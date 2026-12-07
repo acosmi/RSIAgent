@@ -7738,11 +7738,7 @@ fn stage8_gate_scripts_are_registered_execution_runners() {
         execution["runner"] = Value::String(runner.into());
         execution_result(execution).unwrap();
     }
-    for runner in [
-        "ctrl_verify_v44.sh",
-        "ctrl_verify_v46.sh",
-        "codex-r7-ctrl_verify.sh",
-    ] {
+    for runner in ["ctrl_verify_v44.sh", "codex-r7-ctrl_verify.sh"] {
         let mut execution = well_formed_execution();
         execution["runner"] = Value::String(runner.into());
         let error = execution_result(execution).expect_err("an unregistered gate runner");
