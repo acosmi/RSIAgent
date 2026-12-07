@@ -10,9 +10,9 @@ use serde_json::Value;
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Component, Path, PathBuf};
 
-const PLAN_VERSION: &str = "v4.5";
-const PLAN_SHA: &str = "f6f9b1e44f3b1f364c0db8720f7eaec490ed7a03ddc053de8bfbab65326e6164";
-/// Registered plan lineage (plan §18.9–§18.11) as (version, file, sha256), oldest first; the last
+const PLAN_VERSION: &str = "v4.6";
+const PLAN_SHA: &str = "e04393ff328ac58195cb95cd46e0c528b8cd6c830407568ca1b84e7d9422d9e1";
+/// Registered plan lineage (plan §18.9–§18.12) as (version, file, sha256), oldest first; the last
 /// entry is the current binding. v4.4 was never bound on its own; the v4.5 rebind registers it.
 const PLAN_LINEAGE: &[(&str, &str, &str)] = &[
     (
@@ -40,26 +40,29 @@ const PLAN_LINEAGE: &[(&str, &str, &str)] = &[
         "RSIAgent-v4.5定稿-工程实施方案-2026-10-24.md",
         "f6f9b1e44f3b1f364c0db8720f7eaec490ed7a03ddc053de8bfbab65326e6164",
     ),
+    (
+        "v4.6",
+        "RSIAgent-v4.6定稿-工程实施方案-2026-12-06.md",
+        "e04393ff328ac58195cb95cd46e0c528b8cd6c830407568ca1b84e7d9422d9e1",
+    ),
 ];
-/// Per-record recheck marker (plan §18.10, v4.5 Q-50; §18.5): "required" never passes and
-/// rechecked_<version> must name a plan later than the record's own. The expected marker follows
-/// from the record: a record bound to the current plan carries not_affected explicitly; an older
-/// record of the v4.5 union carries PLAN_RECHECKED; a v4.1/v4.2 record of a task outside that
-/// union keeps V43_RECHECKED when v4.3 rechecked its task (a record outside the current union
-/// keeps its historical value, §18.10); every other record keeps not_affected (explicit or absent).
-/// v4.4 was never bound by the index on its own, so rechecked_v4.4 is not a marker.
-const PLAN_RECHECKED: &str = "rechecked_v4.5";
+/// §18.12 applies the current union to registered records. Q-63 requires a current review for a new backfill.
+const PLAN_RECHECKED: &str = "rechecked_v4.6";
+const V45_RECHECKED: &str = "rechecked_v4.5";
 const V43_RECHECKED: &str = "rechecked_v4.3";
 const PLAN_RECHECK_VALUES: &[&str] = &[
     "not_affected",
     "required",
     "rechecked_v4.2",
     V43_RECHECKED,
+    V45_RECHECKED,
     PLAN_RECHECKED,
 ];
+/// §19.8 literal landing tasks. E16 is the parent key, separate from its subpackages.
+const PLAN_RECHECK_TASKS: &[&str] = &["E03", "E04", "E08", "E16", "E16.1", "E16.6"];
 /// Exact E-task union of the landing points of plan §19.6 (as corrected by v4.5) and §19.7
 /// (plan §18.11); keys match literally, so "E16" is the parent key only (plan §18.10, Q-50).
-const PLAN_RECHECK_TASKS: &[&str] = &[
+const V45_RECHECK_TASKS: &[&str] = &[
     "E00", "E01", "E02", "E03", "E04", "E05", "E06", "E07", "E08", "E09", "E10", "E13", "E16",
     "E16.1", "E16.3", "E16.5", "E16.6",
 ];
@@ -243,6 +246,13 @@ const EXPECTED_WITHDRAWN: &[(&str, u64, &str, &str, &str)] = &[
         200,
         "§3.4",
         "AG-192",
+        "pending_recheck",
+    ),
+    (
+        "E16.1.ag166a_import_format_and_coverage",
+        263,
+        "§6.3/V052 (Q-64)",
+        "AG-212",
         "pending_recheck",
     ),
 ];
@@ -2464,6 +2474,7 @@ fn expected_merge_for_pr(pr: u64) -> Result<Option<&'static str>, String> {
         249 => Some("081bd4e6bca3548bd72e8dbc6f06f6ba27b24dfe"),
         250 => Some("0e8a53832654480850a8066669f1b4dfc36ed5d8"),
         251 => Some("efde9b7d09bfd033131653dd0ea2515c2023c3dc"),
+        263 => None,
         _ => return Err(format!("no reviewed merge status for PR {pr}")),
     })
 }
@@ -2653,14 +2664,33 @@ fn validate_evidence_record(
                 "{id} belongs to {task}, which the {PLAN_VERSION} revision touches, but was not rechecked"
             ));
         }
+    } else if !EXPECTED_RECORD_DIGESTS
+        .iter()
+        .any(|(known, _)| *known == id)
+    {
+        if recheck != PLAN_RECHECKED {
+            return Err(format!(
+                "{id} is a new backfill under plan {PLAN_VERSION} and must carry plan_recheck {PLAN_RECHECKED} (Q-63)"
+            ));
+        }
     } else if recheck == PLAN_RECHECKED {
         return Err(format!(
             "{id} plan_recheck {PLAN_RECHECKED} is valid only inside the {PLAN_VERSION} recheck union; {task} is outside it and keeps its historical marker"
         ));
+    } else if V45_RECHECK_TASKS.contains(&task) && position(version) < position("v4.5") {
+        if recheck != V45_RECHECKED {
+            return Err(format!(
+                "{id} belongs to {task}, which the v4.5 revision touches, but was not rechecked"
+            ));
+        }
+    } else if recheck == V45_RECHECKED {
+        return Err(format!(
+            "{id} plan_recheck {V45_RECHECKED} is valid only inside the v4.5 recheck union; {task} is outside it and keeps its historical marker"
+        ));
     } else if V43_RECHECK_FROM.contains(&version) && V43_RECHECK_TASKS.contains(&task) {
         if recheck != V43_RECHECKED {
             return Err(format!(
-                "{id} belongs to {task}, which is outside the {PLAN_VERSION} recheck union but was rechecked by v4.3, so it keeps plan_recheck {V43_RECHECKED}"
+                "{id} belongs to {task}, which is outside the v4.5 recheck union but was rechecked by v4.3, so it keeps plan_recheck {V43_RECHECKED}"
             ));
         }
     } else if recheck != "not_affected" {
@@ -3783,7 +3813,7 @@ fn expected_field_semantics() -> Vec<(&'static str, String)> {
         // Appended by the AG-182 rework (review R-01/R-03/R-06/R-07).
         (
             "plan_recheck",
-            "per-record recheck marker of the plan §18.10 machine form: a record bound to the current plan carries not_affected explicitly; a record bound to an earlier plan carries rechecked_v4.5 when its task is in the v4.5 recheck union, keeps rechecked_v4.3 when it was verified against v4.1 or v4.2 and its task is outside that union but was rechecked by v4.3 (every task except E17 and E18), and otherwise keeps not_affected (explicit or absent); rechecked_v4.5 is valid only inside the v4.5 recheck union, rechecked_v4.4 is never valid because v4.4 was never bound by the index on its own, and required never passes".to_string(),
+            "per-record recheck marker under plan §18.10 and §18.12: a run under v4.6 explicitly carries not_affected; a historical record in the v4.6 union or a newly backfilled historical run carries rechecked_v4.6. A registered record outside the v4.6 union keeps its historical marker: rechecked_v4.5 if the v4.5 binding rechecked it, rechecked_v4.3 if v4.3 rechecked it and v4.5 did not, or not_affected. A recheck names a later bound plan; rechecked_v4.4 was never a registered marker, and required never passes".to_string(),
         ),
         (
             "record_pins",
@@ -4081,6 +4111,9 @@ fn validate_record_pins(
         return Err("public record digest table contains an unpinned historical id".into());
     }
     for (id, expected) in &pins.records {
+        if pins.withdrawn.contains_key(id) {
+            continue;
+        }
         let (_, record) = records.get(id).ok_or_else(|| {
             format!(
                 "{id} pinned historical record is missing from verified_subscopes; a historical record leaves the index only through a reviewed withdrawal"
@@ -4675,7 +4708,7 @@ fn historical_records_keep_lineage_digests_but_top_level_must_be_current() {
     validate_manifest(&baseline, &root).unwrap();
 
     // A record verified against the current plan states not_affected explicitly (plan §18.5).
-    let (task, index) = record_position(&baseline, "E01.ag182_rerun_controller_acceptance");
+    let (task, index) = record_position(&baseline, "E10.ag211_replay_terminal_semantics");
     let rerun = &baseline["e_scopes"][&task]["verified_subscopes"][index];
     assert_eq!(rerun["plan_version"], PLAN_VERSION);
     assert_eq!(rerun["plan_recheck"], "not_affected");
@@ -4707,9 +4740,9 @@ fn historical_records_keep_lineage_digests_but_top_level_must_be_current() {
     mismatched["e_scopes"]["E01"]["verified_subscopes"][0]["plan_version"] =
         Value::String(PLAN_VERSION.into());
     let error = validate_manifest(&mismatched, &root)
-        .expect_err("a v4.5 version paired with the v4.1 digest was accepted");
+        .expect_err("a v4.6 version paired with the v4.1 digest was accepted");
     assert!(
-        error.contains("not the registered digest of plan v4.5"),
+        error.contains("not the registered digest of plan v4.6"),
         "{error}"
     );
 
@@ -4741,7 +4774,7 @@ fn historical_records_keep_lineage_digests_but_top_level_must_be_current() {
     let error = validate_manifest(&stale_top, &root)
         .expect_err("a top level still bound to v4.1 was accepted");
     assert!(
-        error.contains("not bound to the current plan v4.5"),
+        error.contains("not bound to the current plan v4.6"),
         "{error}"
     );
 }
@@ -4792,7 +4825,7 @@ fn rejects_pending_or_unknown_plan_recheck_markers() {
         let version = record["plan_version"].as_str().unwrap().to_string();
         record["plan_recheck"] = Value::String("not_affected".into());
         let not_rechecked = format!(
-            "{id} belongs to {task}, which the v4.5 revision touches, but was not rechecked"
+            "{id} belongs to {task}, which the v4.6 revision touches, but was not rechecked"
         );
         let error = validate_manifest(&downgraded, &root)
             .expect_err("a record of a touched task without a recheck was accepted");
@@ -4802,7 +4835,12 @@ fn rejects_pending_or_unknown_plan_recheck_markers() {
                 .iter()
                 .position(|(known, _, _)| *known == wanted)
         };
-        for previous in ["rechecked_v4.2", "rechecked_v4.3", "rechecked_v4.4"] {
+        for previous in [
+            "rechecked_v4.2",
+            "rechecked_v4.3",
+            "rechecked_v4.4",
+            "rechecked_v4.5",
+        ] {
             let mut previous_recheck = load_manifest(&root);
             previous_recheck["e_scopes"][task]["verified_subscopes"][0]["plan_recheck"] =
                 Value::String(previous.into());
@@ -4816,7 +4854,7 @@ fn rejects_pending_or_unknown_plan_recheck_markers() {
                 not_rechecked.clone()
             };
             let error = validate_manifest(&previous_recheck, &root)
-                .expect_err("a previous-plan marker was accepted in place of a v4.5 recheck");
+                .expect_err("a previous-plan marker was accepted in place of a v4.6 recheck");
             assert!(error.contains(&expected), "{task} {previous}: {error}");
         }
         let mut missing = load_manifest(&root);
@@ -4852,7 +4890,7 @@ fn rejects_missing_or_unregistered_plan_lineage() {
     truncated["plan_lineage"].as_array_mut().unwrap().remove(0);
     let error = lineage_error(&truncated);
     assert!(
-        error.contains("plan_lineage must list exactly the 5 registered plan versions"),
+        error.contains("plan_lineage must list exactly the 6 registered plan versions"),
         "{error}"
     );
 
@@ -4883,7 +4921,7 @@ fn rejects_missing_or_unregistered_plan_lineage() {
         }));
     let error = lineage_error(&extended);
     assert!(
-        error.contains("plan_lineage must list exactly the 5 registered plan versions"),
+        error.contains("plan_lineage must list exactly the 6 registered plan versions"),
         "{error}"
     );
 
@@ -4894,15 +4932,22 @@ fn rejects_missing_or_unregistered_plan_lineage() {
         .remove(3);
     let error = lineage_error(&without_v44);
     assert!(
-        error.contains("plan_lineage must list exactly the 5 registered plan versions"),
+        error.contains("plan_lineage must list exactly the 6 registered plan versions"),
         "a lineage skipping the never-bound v4.4 was accepted: {error}"
     );
 }
 
 #[test]
-fn v45_recheck_tasks_are_the_literal_union_of_the_plan_landing_points() {
-    // plan §19.6 (as corrected by v4.5) ∪ §19.7; "E16" is the parent key only (plan §18.10).
-    let actual: BTreeSet<String> = PLAN_RECHECK_TASKS
+fn recheck_tasks_are_the_literal_unions_of_the_plan_landing_points() {
+    assert_eq!(
+        PLAN_RECHECK_TASKS
+            .iter()
+            .map(ToString::to_string)
+            .collect::<BTreeSet<_>>(),
+        split_set("E03 E04 E08 E16 E16.1 E16.6")
+    );
+    // The v4.5 union is retained for unchanged historical markers.
+    let actual: BTreeSet<String> = V45_RECHECK_TASKS
         .iter()
         .map(|task| task.to_string())
         .collect();
@@ -4911,7 +4956,7 @@ fn v45_recheck_tasks_are_the_literal_union_of_the_plan_landing_points() {
         split_set("E00 E01 E02 E03 E04 E05 E06 E07 E08 E09 E10 E13 E16 E16.1 E16.3 E16.5 E16.6")
     );
     for outside in ["E11", "E12", "E14", "E15", "E16.2", "E16.4", "E17", "E18"] {
-        assert!(!PLAN_RECHECK_TASKS.contains(&outside), "{outside}");
+        assert!(!V45_RECHECK_TASKS.contains(&outside), "{outside}");
     }
     let v43: BTreeSet<String> = V43_RECHECK_TASKS
         .iter()
@@ -4971,7 +5016,7 @@ fn v43_scenarios_are_registered_without_execution_credit_and_reject_tampering() 
     wrong_owner["traceability"]["v_scenarios"][119]["e_tasks"] = serde_json::json!(["E17"]);
     let error = validate_manifest(&wrong_owner, &root).expect_err("a wrong V120 owner");
     assert!(
-        error.contains("V120 E responsibility mapping differs from plan v4.5"),
+        error.contains("V120 E responsibility mapping differs from plan v4.6"),
         "{error}"
     );
 }
@@ -4988,7 +5033,7 @@ fn e09_scenarios_include_the_v097_ablation_obligation() {
         .retain(|item| item.as_str() != Some("V097"));
     let error = validate_manifest(&without_scenario, &root).expect_err("E09 without V097");
     assert!(
-        error.contains("E09 scenario responsibility differs from plan v4.5"),
+        error.contains("E09 scenario responsibility differs from plan v4.6"),
         "{error}"
     );
 
@@ -5005,7 +5050,7 @@ fn e09_scenarios_include_the_v097_ablation_obligation() {
         .retain(|item| item.as_str() != Some("E09"));
     let error = validate_manifest(&without_task, &root).expect_err("V097 without E09");
     assert!(
-        error.contains("V097 E responsibility mapping differs from plan v4.5"),
+        error.contains("V097 E responsibility mapping differs from plan v4.6"),
         "{error}"
     );
 }
@@ -5103,7 +5148,7 @@ fn rejects_well_formed_but_wrong_so_pin_and_mapping() {
             Value::String("aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa".into());
         let error = validate_manifest(&value, &root).expect_err("a wrong SO pin");
         assert!(
-            error.contains("SO01 pin/provenance differs from plan v4.5"),
+            error.contains("SO01 pin/provenance differs from plan v4.6"),
             "wrong SO {field} was accepted: {error}"
         );
     }
@@ -5111,7 +5156,7 @@ fn rejects_well_formed_but_wrong_so_pin_and_mapping() {
     mapping["traceability"]["so_sources"][0]["e_tasks"] = serde_json::json!(["E99"]);
     let error = validate_manifest(&mapping, &root).expect_err("a wrong SO mapping");
     assert!(
-        error.contains("SO01 task mapping differs from plan v4.5"),
+        error.contains("SO01 task mapping differs from plan v4.6"),
         "{error}"
     );
 }
@@ -5123,7 +5168,7 @@ fn rejects_broken_commitment_and_v_trace_links() {
     b["traceability"]["b_commitments"][0]["e_tasks"] = serde_json::json!(["E18"]);
     let error = validate_manifest(&b, &root).expect_err("a broken B01 chain");
     assert!(
-        error.contains("B01 trace chain differs from plan v4.5"),
+        error.contains("B01 trace chain differs from plan v4.6"),
         "{error}"
     );
 
@@ -5131,7 +5176,7 @@ fn rejects_broken_commitment_and_v_trace_links() {
     v["traceability"]["v_scenarios"][0]["e_tasks"] = serde_json::json!(["E18"]);
     let error = validate_manifest(&v, &root).expect_err("a broken V001 mapping");
     assert!(
-        error.contains("V001 E responsibility mapping differs from plan v4.5"),
+        error.contains("V001 E responsibility mapping differs from plan v4.6"),
         "{error}"
     );
 
@@ -6036,11 +6081,11 @@ fn set_marker(value: &mut Value, id: &str, marker: Option<&str>) {
 }
 
 #[test]
-fn v45_recheck_markers_follow_the_machine_form_and_name_a_later_plan() {
+fn recheck_markers_follow_the_machine_form_and_name_a_later_plan() {
     let root = repo_root();
     let baseline = load_manifest(&root);
     validate_manifest(&baseline, &root).unwrap();
-    assert_eq!(PLAN_RECHECKED, "rechecked_v4.5");
+    assert_eq!(PLAN_RECHECKED, "rechecked_v4.6");
     assert_eq!(
         PLAN_RECHECK_VALUES.iter().copied().collect::<BTreeSet<_>>(),
         [
@@ -6048,7 +6093,8 @@ fn v45_recheck_markers_follow_the_machine_form_and_name_a_later_plan() {
             "required",
             "rechecked_v4.2",
             "rechecked_v4.3",
-            "rechecked_v4.5"
+            "rechecked_v4.5",
+            "rechecked_v4.6",
         ]
         .into_iter()
         .collect()
@@ -6059,7 +6105,7 @@ fn v45_recheck_markers_follow_the_machine_form_and_name_a_later_plan() {
     let kept: Vec<&String> = records
         .iter()
         .filter(|(_, (task, record))| {
-            !PLAN_RECHECK_TASKS.contains(&task.as_str())
+            !V45_RECHECK_TASKS.contains(&task.as_str())
                 && V43_RECHECK_FROM.contains(&record["plan_version"].as_str().unwrap())
                 && V43_RECHECK_TASKS.contains(&task.as_str())
         })
@@ -6081,6 +6127,10 @@ fn v45_recheck_markers_follow_the_machine_form_and_name_a_later_plan() {
     }
     // Probe f2 and siblings: E11.controller cannot claim v4.5, v4.4 or v4.2, nor drop to not_affected.
     for (marker, expected) in [
+        (
+            "rechecked_v4.6",
+            "E11.controller_acceptance plan_recheck rechecked_v4.6 is valid only inside the v4.6 recheck union",
+        ),
         (
             "rechecked_v4.5",
             "E11.controller_acceptance plan_recheck rechecked_v4.5 is valid only inside the v4.5 recheck union",
@@ -6163,6 +6213,33 @@ fn v45_recheck_markers_follow_the_machine_form_and_name_a_later_plan() {
 }
 
 #[test]
+fn new_backfill_requires_the_current_recheck_outside_the_union() {
+    let root = repo_root();
+    let mut manifest = load_manifest(&root);
+    let (task, index) = record_position(&manifest, "E10.ag147_replay_lineage_versioning_v43");
+    let mut record = manifest["e_scopes"][&task]["verified_subscopes"][index].clone();
+    record["id"] = Value::String("E10.fixture_new_backfill".into());
+    record["log_path"] = Value::String("out/fixture/q63-new-backfill.log".into());
+    record["source_sha"] = Value::String("a".repeat(40));
+    manifest["e_scopes"][&task]["verified_subscopes"]
+        .as_array_mut()
+        .unwrap()
+        .push(record);
+    let error =
+        validate_manifest(&manifest, &root).expect_err("a backfill missing its v4.6 recheck");
+    assert!(
+        error.contains("E10.fixture_new_backfill is a new backfill under plan v4.6"),
+        "{error}"
+    );
+    set_marker(
+        &mut manifest,
+        "E10.fixture_new_backfill",
+        Some(PLAN_RECHECKED),
+    );
+    validate_manifest(&manifest, &root).unwrap();
+}
+
+#[test]
 fn current_records_state_not_affected_and_relations_need_v45() {
     let root = repo_root();
     let baseline = load_manifest(&root);
@@ -6172,29 +6249,37 @@ fn current_records_state_not_affected_and_relations_need_v45() {
         .map(|(_, record)| record)
         .filter(|record| record["plan_version"] == PLAN_VERSION)
         .collect();
-    assert_eq!(current.len(), 115);
-    // The 33 AG-182 records of PR #200 keep their original assertion.
-    let ag182: Vec<&&Value> = current
+    assert_eq!(current.len(), 1);
+    assert_eq!(current[0]["id"], "E10.ag211_replay_terminal_semantics");
+    assert_eq!(current[0]["plan_recheck"], "not_affected");
+    let v45: Vec<&Value> = records
+        .values()
+        .map(|(_, record)| record)
+        .filter(|record| record["plan_version"] == "v4.5")
+        .collect();
+    assert_eq!(v45.len(), 114);
+    // The 33 AG-182 records of PR #200 keep their original run identities.
+    let ag182: Vec<&&Value> = v45
         .iter()
         .filter(|record| record["pr"] == "https://github.com/acosmi/RSIAgent/pull/200")
         .collect();
     assert_eq!(ag182.len(), 33);
-    assert!(
-        ag182
-            .iter()
-            .all(|record| record["plan_recheck"] == "not_affected")
-    );
-    // AG-210 folded 82 records of exactly these 42 pull requests, all marked not_affected.
-    let folded: Vec<&&Value> = current
+    // The remaining 81 AG-210 records keep their original run identities after the Q-64 withdrawal.
+    let folded: Vec<&&Value> = v45
         .iter()
         .filter(|record| record["pr"] != "https://github.com/acosmi/RSIAgent/pull/200")
         .collect();
-    assert_eq!(folded.len(), 82);
-    assert!(
-        folded
-            .iter()
-            .all(|record| record["plan_recheck"] == "not_affected")
-    );
+    assert_eq!(folded.len(), 81);
+    for record in &v45 {
+        let id = record["id"].as_str().unwrap();
+        let task = evidence_task(id).unwrap();
+        let expected = if PLAN_RECHECK_TASKS.contains(&task.as_str()) {
+            PLAN_RECHECKED
+        } else {
+            "not_affected"
+        };
+        assert_eq!(record["plan_recheck"], expected, "{id}");
+    }
     let folded_prs: BTreeSet<u64> = folded
         .iter()
         .map(|record| pull_request_number(&record["pr"], "pr").unwrap())
@@ -6218,21 +6303,26 @@ fn current_records_state_not_affected_and_relations_need_v45() {
         })
         .collect();
     assert_eq!(backfills.len(), 12);
-    assert!(
-        backfills
-            .iter()
-            .all(|record| record["plan_version"] == "v4.3"
-                && record["plan_sha256"] == PLAN_LINEAGE[2].2
-                && record["plan_recheck"] == PLAN_RECHECKED)
-    );
-    let rerun = "E01.ag182_rerun_controller_acceptance";
+    for record in backfills {
+        let id = record["id"].as_str().unwrap();
+        let task = evidence_task(id).unwrap();
+        let expected = if PLAN_RECHECK_TASKS.contains(&task.as_str()) {
+            PLAN_RECHECKED
+        } else {
+            V45_RECHECKED
+        };
+        assert_eq!(record["plan_version"], "v4.3", "{id}");
+        assert_eq!(record["plan_sha256"], PLAN_LINEAGE[2].2, "{id}");
+        assert_eq!(record["plan_recheck"], expected, "{id}");
+    }
+    let rerun = "E10.ag211_replay_terminal_semantics";
     for (marker, expected) in [
         (
             None,
             "must carry plan_recheck not_affected explicitly (plan §18.5)",
         ),
         (Some("required"), "still requires a recheck"),
-        (Some("rechecked_v4.5"), "does not name a plan later"),
+        (Some("rechecked_v4.6"), "does not name a plan later"),
     ] {
         let mut value = baseline.clone();
         set_marker(&mut value, rerun, marker);
@@ -6248,6 +6338,7 @@ fn current_records_state_not_affected_and_relations_need_v45() {
         "{error}"
     );
     // Review R-07: a record carrying supersedes/completes cannot be rebound to an earlier plan.
+    let rerun = "E01.ag182_rerun_controller_acceptance";
     for id in [
         rerun,
         "E10.ag182_replay_v3_controller_acceptance",
@@ -6258,7 +6349,12 @@ fn current_records_state_not_affected_and_relations_need_v45() {
         let record = &mut value["e_scopes"][&task]["verified_subscopes"][index];
         record["plan_version"] = Value::String("v4.3".into());
         record["plan_sha256"] = Value::String(PLAN_LINEAGE[2].2.into());
-        record["plan_recheck"] = Value::String(PLAN_RECHECKED.into());
+        let marker = if PLAN_RECHECK_TASKS.contains(&task.as_str()) {
+            PLAN_RECHECKED
+        } else {
+            V45_RECHECKED
+        };
+        record["plan_recheck"] = Value::String(marker.into());
         let error = validate_manifest(&value, &root).expect_err("a relation on an older plan");
         assert!(
             error.contains(&format!(
@@ -6284,7 +6380,7 @@ fn withdrawn_tuples_relation_pairs_and_historical_records_are_pinned() {
     let root = repo_root();
     let baseline = load_manifest(&root);
     let pins = ReviewedPins::reviewed();
-    assert_eq!(pins.withdrawn.len(), 24);
+    assert_eq!(pins.withdrawn.len(), 25);
     assert_eq!(repinned(&baseline).withdrawn, pins.withdrawn);
     let records = collect_records(&baseline["e_scopes"]);
     assert_eq!(relation_pairs(&records), pins.relations);
@@ -6306,11 +6402,18 @@ fn withdrawn_tuples_relation_pairs_and_historical_records_are_pinned() {
     // by AG-182 (12 backfills and the 33 PR #200 records carrying the backfilled merge 02a135aa);
     // AG-210 adds the 82 records folded in from the index requests of 42 pull requests (#201-#251).
     assert_eq!(pins.records.len(), 220);
-    assert_eq!(
-        pins.records.keys().collect::<BTreeSet<_>>(),
-        records.keys().collect::<BTreeSet<_>>()
-    );
+    let mut expected: BTreeSet<&str> = pins
+        .records
+        .keys()
+        .filter(|id| !pins.withdrawn.contains_key(*id))
+        .map(String::as_str)
+        .collect();
+    expected.insert("E10.ag211_replay_terminal_semantics");
+    assert_eq!(expected, records.keys().map(String::as_str).collect());
     for (id, digest) in &pins.records {
+        if pins.withdrawn.contains_key(id) {
+            continue;
+        }
         assert_eq!(
             record_digest(&records[id].1).unwrap(),
             *pins.public_records.get(id).unwrap_or(digest),
@@ -6429,12 +6532,13 @@ fn withdrawn_records_are_the_reviewed_list_and_never_revive() {
     let baseline = load_manifest(&root);
     let withdrawn = baseline["withdrawn_records"].as_array().unwrap();
     assert_eq!(withdrawn.len(), EXPECTED_WITHDRAWN.len());
-    assert_eq!(withdrawn.len(), 24);
+    assert_eq!(withdrawn.len(), 25);
 
     // Probe a: revive E09.ag033 inside verified_subscopes.
     let mut revived = baseline.clone();
     let mut clone = revived["e_scopes"]["E09"]["verified_subscopes"][0].clone();
     clone["id"] = Value::String("E09.ag033_run_next_trusted_gate".into());
+    clone["plan_recheck"] = Value::String(PLAN_RECHECKED.into());
     clone["log_path"] = Value::String("out/fixture/revived.log".into());
     revived["e_scopes"]["E09"]["verified_subscopes"]
         .as_array_mut()
@@ -6531,6 +6635,8 @@ fn with_synthetic_supersession(baseline: &Value) -> (Value, usize) {
     let (task, index) = record_position(&value, "E05.ag182_rerun_controller_acceptance");
     let mut record = value["e_scopes"][&task]["verified_subscopes"][index].clone();
     record["id"] = Value::String("E05.fixture_reverification".into());
+    record["plan_version"] = Value::String(PLAN_VERSION.into());
+    record["plan_sha256"] = Value::String(PLAN_SHA.into());
     record["log_path"] = Value::String("out/fixture/reverification.log".into());
     record["source_sha"] = Value::String("e".repeat(40));
     record.as_object_mut().unwrap().remove("completes");
@@ -6650,6 +6756,8 @@ fn supersedes_and_completes_point_at_the_right_records() {
     let mut fresh = baseline.clone();
     let mut record = fresh["e_scopes"][&task]["verified_subscopes"][index].clone();
     record["id"] = Value::String("E01.fixture_completion".into());
+    record["plan_version"] = Value::String(PLAN_VERSION.into());
+    record["plan_sha256"] = Value::String(PLAN_SHA.into());
     record["log_path"] = Value::String("out/fixture/completion.log".into());
     record["source_sha"] = Value::String("f".repeat(40));
     record["completes"] = serde_json::json!(["E01.ag057_explicit_sample_registration"]);
@@ -7592,7 +7700,7 @@ fn v121_to_v123_and_v048_follow_the_v45_responsibility_table() {
         .push(Value::String("E06".into()));
     let error = validate_manifest(&v081, &root).expect_err("E06 carrying V081");
     assert!(
-        error.contains("V081 E responsibility mapping differs from plan v4.5"),
+        error.contains("V081 E responsibility mapping differs from plan v4.6"),
         "{error}"
     );
 }
@@ -7627,22 +7735,22 @@ fn trace_index_coverage_spans_v123_and_the_harness2_ranges() {
         (
             "E16.6",
             "V001–V123",
-            "E16.6 complete index responsibility differs from plan v4.5",
+            "E16.6 complete index responsibility differs from plan v4.6",
         ),
         (
             "E16.6",
             "HSP01",
-            "E16.6 complete index responsibility differs from plan v4.5",
+            "E16.6 complete index responsibility differs from plan v4.6",
         ),
         (
             "E00",
             "V087–V123",
-            "E00 trace-only responsibility differs from plan v4.5",
+            "E00 trace-only responsibility differs from plan v4.6",
         ),
         (
             "E00",
             "HSF01–HSF16",
-            "E00 trace-only responsibility differs from plan v4.5",
+            "E00 trace-only responsibility differs from plan v4.6",
         ),
     ] {
         let mut value = baseline.clone();
@@ -7796,7 +7904,7 @@ fn rejects_duplicated_runs_and_inconsistent_merge_facts_across_records() {
     // One test run (log_path) supports one record: E13's evidence borrowed under E15.
     let mut borrowed = e13.clone();
     borrowed["id"] = Value::String("E15.controller_acceptance".into());
-    borrowed["plan_recheck"] = Value::String(V43_RECHECKED.into());
+    borrowed["plan_recheck"] = Value::String(PLAN_RECHECKED.into());
     for (log, expected) in [
         (
             None,
