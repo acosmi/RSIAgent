@@ -1759,7 +1759,16 @@ class V45RebindTests(unittest.TestCase):
         manifest["e_scopes"]["E06"]["scenarios"].append("V081")
         self.assertIn("E06: scenario execution responsibility differs", self._errors(manifest)[0])
         manifest = _valid_manifest_dict()
-        for vid in ("V121", "V122", "V123"):
+        v121 = next(entry for entry in manifest["traceability"]["v_scenarios"] if entry["id"] == "V121")
+        self.assertEqual((v121["status"], v121["verification_status"]), ("implemented_not_verified", "implemented_not_verified"))
+        self.assertEqual(set(v121["related_evidence_refs"]), {
+            "E03.ag189_config_projection_consumed_development_v45",
+            "E09.ag189_exploration_current_projection_content_v45",
+            "E13.ag187_identity_only_consolidation_content_gate_v45",
+            "E13.ag189_consolidation_projection_content_v45",
+        })
+        # These two snapshots follow current delivery status and are updated by their delivery changes.
+        for vid in ("V122", "V123"):
             entry = next(entry for entry in manifest["traceability"]["v_scenarios"] if entry["id"] == vid)
             self.assertEqual((entry["status"], entry["verification_status"], entry["related_evidence_refs"]), ("planned", "planned", []))
 

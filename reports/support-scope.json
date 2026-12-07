@@ -11052,11 +11052,16 @@
           "E13",
           "E16"
         ],
-        "status": "planned",
-        "verification_status": "planned",
+        "status": "implemented_not_verified",
+        "verification_status": "implemented_not_verified",
         "effect_status": "not_claimed",
-        "related_evidence_refs": [],
-        "remaining": "v4.4 scenario family (plan §13.5) registered for traceability by the v4.5 rebind; scenario execution and independent second acceptance have not been performed"
+        "related_evidence_refs": [
+          "E03.ag189_config_projection_consumed_development_v45",
+          "E09.ag189_exploration_current_projection_content_v45",
+          "E13.ag187_identity_only_consolidation_content_gate_v45",
+          "E13.ag189_consolidation_projection_content_v45"
+        ],
+        "remaining": "The E03, E09 and E13 references cover local software slices only. E07 real-host consumption, rejection through the C_skillopt and C_probe_compose paths, real models and independent second acceptance remain unverified."
       },
       {
         "id": "V122",
