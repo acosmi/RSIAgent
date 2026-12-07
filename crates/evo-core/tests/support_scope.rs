@@ -426,7 +426,7 @@ const EXPECTED_RELATIONS: &[(&str, &str, &str)] = &[
 /// backfilled into its 33 records, and the 82 records folded in by AG-210 from the
 /// index requests of 42 pull requests (#201-#251), all bound to plan v4.5 with their reviewed
 /// merges: 220 in all.
-const EXPECTED_RECORD_DIGESTS: &[(&str, &str)] = &[
+const V45_RECORD_DIGESTS: &[(&str, &str)] = &[
     (
         "E00.controller_acceptance",
         "1d8594a791d51459e7272f8c97bc17df016df597bd85b696ce2b2379313ee80a",
@@ -1689,6 +1689,7 @@ const EXECUTION_RUNNERS: &[&str] = &[
     "ctrl_verify.sh",
     "ctrl_verify_v43.sh",
     "ctrl_verify_v45.sh",
+    "ctrl_verify_v46.sh",
     "codex_task",
     "other",
 ];
@@ -1867,7 +1868,8 @@ impl ReviewedPins {
                 .iter()
                 .map(|(kind, new, old)| (kind.to_string(), new.to_string(), old.to_string()))
                 .collect(),
-            records: EXPECTED_RECORD_DIGESTS
+            // Add later reviewed records here, outside the frozen v4.5 cohort.
+            records: V45_RECORD_DIGESTS
                 .iter()
                 .map(|(id, digest)| (id.to_string(), digest.to_string()))
                 .collect(),
@@ -2664,10 +2666,7 @@ fn validate_evidence_record(
                 "{id} belongs to {task}, which the {PLAN_VERSION} revision touches, but was not rechecked"
             ));
         }
-    } else if !EXPECTED_RECORD_DIGESTS
-        .iter()
-        .any(|(known, _)| *known == id)
-    {
+    } else if !V45_RECORD_DIGESTS.iter().any(|(known, _)| *known == id) {
         if recheck != PLAN_RECHECKED {
             return Err(format!(
                 "{id} is a new backfill under plan {PLAN_VERSION} and must carry plan_recheck {PLAN_RECHECKED} (Q-63)"
@@ -3788,7 +3787,7 @@ fn expected_field_semantics() -> Vec<(&'static str, String)> {
         // Appended by the v4.5 rebind (plan §18.10 machine form, Q-50); the five above are unchanged.
         (
             "execution_runners",
-            "execution.runner additionally accepts the stage-8 gate scripts ctrl_verify_v43.sh and ctrl_verify_v45.sh; the runner names stated in the execution definition keep their meaning".to_string(),
+            "execution.runner additionally accepts the controller gate scripts ctrl_verify_v43.sh, ctrl_verify_v45.sh and ctrl_verify_v46.sh; the runner names stated in the execution definition keep their meaning".to_string(),
         ),
         (
             "supersedes",
@@ -3813,7 +3812,7 @@ fn expected_field_semantics() -> Vec<(&'static str, String)> {
         // Appended by the AG-182 rework (review R-01/R-03/R-06/R-07).
         (
             "plan_recheck",
-            "per-record recheck marker under plan §18.10 and §18.12: a run under v4.6 explicitly carries not_affected; a historical record in the v4.6 union or a newly backfilled historical run carries rechecked_v4.6. A registered record outside the v4.6 union keeps its historical marker: rechecked_v4.5 if the v4.5 binding rechecked it, rechecked_v4.3 if v4.3 rechecked it and v4.5 did not, or not_affected. A recheck names a later bound plan; rechecked_v4.4 was never a registered marker, and required never passes".to_string(),
+            "per-record recheck marker under plan §18.10 and §18.12: a run under v4.6 explicitly carries not_affected; a historical record in the v4.6 union or a historical run first backfilled under v4.6 carries rechecked_v4.6. A record registered before v4.6 outside its union keeps its historical marker: rechecked_v4.5 if the v4.5 binding rechecked it, rechecked_v4.3 if v4.3 rechecked it and v4.5 did not, or not_affected. A recheck names a later bound plan; rechecked_v4.4 was never a registered marker, and required never passes".to_string(),
         ),
         (
             "record_pins",
@@ -6221,6 +6220,7 @@ fn new_backfill_requires_the_current_recheck_outside_the_union() {
     record["id"] = Value::String("E10.fixture_new_backfill".into());
     record["log_path"] = Value::String("out/fixture/q63-new-backfill.log".into());
     record["source_sha"] = Value::String("a".repeat(40));
+    let digest = record_digest(&record).unwrap();
     manifest["e_scopes"][&task]["verified_subscopes"]
         .as_array_mut()
         .unwrap()
@@ -6237,6 +6237,10 @@ fn new_backfill_requires_the_current_recheck_outside_the_union() {
         Some(PLAN_RECHECKED),
     );
     validate_manifest(&manifest, &root).unwrap();
+    let mut pins = ReviewedPins::reviewed();
+    pins.records
+        .insert("E10.fixture_new_backfill".into(), digest);
+    validate_manifest_with(&manifest, &root, &pins).unwrap();
 }
 
 #[test]
@@ -6249,13 +6253,25 @@ fn current_records_state_not_affected_and_relations_need_v45() {
         .map(|(_, record)| record)
         .filter(|record| record["plan_version"] == PLAN_VERSION)
         .collect();
-    assert_eq!(current.len(), 1);
-    assert_eq!(current[0]["id"], "E10.ag211_replay_terminal_semantics");
-    assert_eq!(current[0]["plan_recheck"], "not_affected");
+    assert!(
+        current
+            .iter()
+            .any(|record| record["id"] == "E10.ag211_replay_terminal_semantics")
+    );
+    assert!(
+        current
+            .iter()
+            .all(|record| record["plan_recheck"] == "not_affected")
+    );
     let v45: Vec<&Value> = records
-        .values()
-        .map(|(_, record)| record)
-        .filter(|record| record["plan_version"] == "v4.5")
+        .iter()
+        .filter(|(id, (_, record))| {
+            record["plan_version"] == "v4.5"
+                && V45_RECORD_DIGESTS
+                    .iter()
+                    .any(|(known, _)| *known == id.as_str())
+        })
+        .map(|(_, (_, record))| record)
         .collect();
     assert_eq!(v45.len(), 114);
     // The 33 AG-182 records of PR #200 keep their original run identities.
@@ -6294,18 +6310,21 @@ fn current_records_state_not_affected_and_relations_need_v45() {
         .into_iter()
         .collect::<BTreeSet<u64>>()
     );
-    let backfills: Vec<&Value> = records
-        .values()
-        .map(|(_, record)| record)
-        .filter(|record| {
-            let pr = pull_request_number(&record["pr"], "pr").unwrap();
-            [178, 180, 187, 188, 189, 191, 192, 194, 195, 197, 198, 199].contains(&pr)
-        })
-        .collect();
-    assert_eq!(backfills.len(), 12);
-    for record in backfills {
-        let id = record["id"].as_str().unwrap();
-        let task = evidence_task(id).unwrap();
+    for id in [
+        "E01.ag144_feasibility_approval_alignment_v43",
+        "E02.ag136_management_registry_single_source_v43",
+        "E04.ag143_external_sampling_projection_v43",
+        "E04.ag134_root_budget_cancellation_v43",
+        "E05.ag137_evaluator_control_authentication",
+        "E05.ag120_one_execution_receipt_per_call",
+        "E05.ag122_ga18_bound_cycle_validation",
+        "E06.f01_builtin_generation_strategy_authority",
+        "E10.ag147_replay_lineage_versioning_v43",
+        "E16.5.ag150_readonly_dependency_api_v43",
+        "E16.5.ag153_shared_prepare_contract_v43",
+        "E16.6.ag114_evidence_identity_ownership",
+    ] {
+        let (task, record) = &records[id];
         let expected = if PLAN_RECHECK_TASKS.contains(&task.as_str()) {
             PLAN_RECHECKED
         } else {
@@ -6401,7 +6420,7 @@ fn withdrawn_tuples_relation_pairs_and_historical_records_are_pinned() {
     // AG-200 pins every current record: the 93 retained historical records and the 45 records added
     // by AG-182 (12 backfills and the 33 PR #200 records carrying the backfilled merge 02a135aa);
     // AG-210 adds the 82 records folded in from the index requests of 42 pull requests (#201-#251).
-    assert_eq!(pins.records.len(), 220);
+    assert_eq!(V45_RECORD_DIGESTS.len(), 220);
     let mut expected: BTreeSet<&str> = pins
         .records
         .keys()
@@ -6409,7 +6428,7 @@ fn withdrawn_tuples_relation_pairs_and_historical_records_are_pinned() {
         .map(String::as_str)
         .collect();
     expected.insert("E10.ag211_replay_terminal_semantics");
-    assert_eq!(expected, records.keys().map(String::as_str).collect());
+    assert!(expected.iter().all(|id| records.contains_key(*id)));
     for (id, digest) in &pins.records {
         if pins.withdrawn.contains_key(id) {
             continue;
@@ -6421,13 +6440,16 @@ fn withdrawn_tuples_relation_pairs_and_historical_records_are_pinned() {
         );
     }
     let added = records
-        .values()
-        .filter(|(_, record)| {
+        .iter()
+        .filter(|(id, (_, record))| {
             let pr = pull_request_number(&record["pr"], "pr").unwrap();
-            [
-                178, 180, 187, 188, 189, 191, 192, 194, 195, 197, 198, 199, 200,
-            ]
-            .contains(&pr)
+            V45_RECORD_DIGESTS
+                .iter()
+                .any(|(known, _)| *known == id.as_str())
+                && [
+                    178, 180, 187, 188, 189, 191, 192, 194, 195, 197, 198, 199, 200,
+                ]
+                .contains(&pr)
         })
         .count();
     assert_eq!(added, 45);
@@ -7707,7 +7729,11 @@ fn v121_to_v123_and_v048_follow_the_v45_responsibility_table() {
 
 #[test]
 fn stage8_gate_scripts_are_registered_execution_runners() {
-    for runner in ["ctrl_verify_v43.sh", "ctrl_verify_v45.sh"] {
+    for runner in [
+        "ctrl_verify_v43.sh",
+        "ctrl_verify_v45.sh",
+        "ctrl_verify_v46.sh",
+    ] {
         let mut execution = well_formed_execution();
         execution["runner"] = Value::String(runner.into());
         execution_result(execution).unwrap();

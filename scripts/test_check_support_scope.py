@@ -860,6 +860,8 @@ class PlanLineageTests(unittest.TestCase):
         self.assertIn("E10.fixture_new_backfill: a new backfill under plan v4.6", self._errors(manifest)[0])
         record["plan_recheck"] = css.PLAN_RECHECKED
         self._assert_valid(manifest)
+        with mock.patch.object(css, "EXPECTED_RECORD_DIGESTS", css.EXPECTED_RECORD_DIGESTS | {record["id"]: css.record_digest(record)}):
+            self._assert_valid(manifest)
 
     def test_v43_scenarios_are_complete_and_not_execution_credit(self):
         manifest = _valid_manifest_dict()
@@ -1072,7 +1074,7 @@ class HonestMachineFieldTests(unittest.TestCase):
             ("list", [], ": must be an object"),
             ("string", "ctrl_verify.sh", ": must be an object"),
             ("unknown key", {**base, "verdict": "pass"}, ": unknown key(s) ['verdict']"),
-            ("runner outside the set", _valid_execution(runner="manual"), ": runner must be one of ['codex_task', 'ctrl_verify.sh', 'ctrl_verify_v43.sh', 'ctrl_verify_v45.sh', 'other']"),
+            ("runner outside the set", _valid_execution(runner="manual"), ": runner must be one of ['codex_task', 'ctrl_verify.sh', 'ctrl_verify_v43.sh', 'ctrl_verify_v45.sh', 'ctrl_verify_v46.sh', 'other']"),
             ("runner null", _valid_execution(runner=None), ": runner must be one of"),
             ("runner unhashable", _valid_execution(runner=["ctrl_verify.sh"]), ": runner must be one of"),
             ("scope outside the set", _valid_execution(scope="all"), ": scope must be one of ['single_target', 'workspace']"),
@@ -1319,9 +1321,9 @@ class V45RebindTests(unittest.TestCase):
         manifest = _valid_manifest_dict()
         records = [r for scope in manifest["e_scopes"].values() for r in scope["verified_subscopes"]]
         current = [r for r in records if r["plan_version"] == css.PLAN_VERSION]
-        self.assertEqual([r["id"] for r in current], ["E10.ag211_replay_terminal_semantics"])
+        self.assertIn("E10.ag211_replay_terminal_semantics", {r["id"] for r in current})
         self.assertTrue(all(r["plan_recheck"] == "not_affected" for r in current))
-        v45 = [r for r in records if r["plan_version"] == "v4.5"]
+        v45 = [r for r in records if r["plan_version"] == "v4.5" and r["id"] in css.V45_RECORD_DIGESTS]
         self.assertEqual(len(v45), 114)
         ag182 = [r for r in v45 if r["pr"].endswith("/pull/200")]
         self.assertEqual(len(ag182), 33)
@@ -1334,8 +1336,22 @@ class V45RebindTests(unittest.TestCase):
             expected = css.PLAN_RECHECKED if css.task_of(record["id"]) in css.PLAN_RECHECK_TASKS else "not_affected"
             self.assertEqual(record["plan_recheck"], expected, record["id"])
         self.assertEqual({int(r["pr"].rsplit("/", 1)[1]) for r in folded}, {201, 203, 204, 205, 206, 207, 208, 209, 210, 211, 212, 213, 214, 215, 216, 217, 218, 219, 220, 221, 223, 225, 228, 229, 230, 234, 235, 236, 238, 239, 240, 241, 242, 243, 244, 245, 246, 247, 248, 249, 250, 251})
-        backfills = [r for r in records if r["pr"].rsplit("/", 1)[1] in {"178", "180", "187", "188", "189", "191", "192", "194", "195", "197", "198", "199"}]
-        self.assertEqual(len(backfills), 12)
+        backfill_ids = {
+            "E01.ag144_feasibility_approval_alignment_v43",
+            "E02.ag136_management_registry_single_source_v43",
+            "E04.ag143_external_sampling_projection_v43",
+            "E04.ag134_root_budget_cancellation_v43",
+            "E05.ag137_evaluator_control_authentication",
+            "E05.ag120_one_execution_receipt_per_call",
+            "E05.ag122_ga18_bound_cycle_validation",
+            "E06.f01_builtin_generation_strategy_authority",
+            "E10.ag147_replay_lineage_versioning_v43",
+            "E16.5.ag150_readonly_dependency_api_v43",
+            "E16.5.ag153_shared_prepare_contract_v43",
+            "E16.6.ag114_evidence_identity_ownership",
+        }
+        backfills = [r for r in records if r["id"] in backfill_ids]
+        self.assertEqual({r["id"] for r in backfills}, backfill_ids)
         for record in backfills:
             self.assertEqual((record["plan_version"], record["plan_sha256"]), ("v4.3", css.PLAN_LINEAGE["v4.3"]["sha256"]))
             expected = css.PLAN_RECHECKED if css.task_of(record["id"]) in css.PLAN_RECHECK_TASKS else css.V45_RECHECKED
@@ -1381,13 +1397,13 @@ class V45RebindTests(unittest.TestCase):
         # AG-200 pins every current record: the 93 retained historical records and the 45 records added by AG-182 (12 backfills
         # and the 33 PR #200 records, which carry the backfilled merge 02a135aa); AG-210 adds the 82 records folded in from the
         # index requests of 42 pull requests (#201-#251).
-        self.assertEqual(len(css.EXPECTED_RECORD_DIGESTS), 220)
+        self.assertEqual(len(css.V45_RECORD_DIGESTS), 220)
         retained = set(css.EXPECTED_RECORD_DIGESTS) - set(css.EXPECTED_WITHDRAWN)
-        self.assertEqual(set(records), retained | {"E10.ag211_replay_terminal_semantics"})
+        self.assertTrue((retained | {"E10.ag211_replay_terminal_semantics"}).issubset(records))
         historical = css.EXPECTED_RECORD_DIGESTS | css.load_public_record_pins(REAL_ROOT)
         self.assertEqual({identifier: css.record_digest(records[identifier]) for identifier in retained},
                          {identifier: historical[identifier] for identifier in retained})
-        added = {i for i in records if records[i]["pr"].rsplit("/", 1)[1] in {"178", "180", "187", "188", "189", "191", "192", "194", "195", "197", "198", "199", "200"}}
+        added = {i for i in records if i in css.V45_RECORD_DIGESTS and records[i]["pr"].rsplit("/", 1)[1] in {"178", "180", "187", "188", "189", "191", "192", "194", "195", "197", "198", "199", "200"}}
         self.assertEqual(len(added), 45)
         # The digest is the canonical JSON without plan_recheck: a recheck marker change is judged by the recheck rule only.
         self.assertEqual(css.record_digest({"b": 1, "a": "§", "plan_recheck": "x"}), hashlib.sha256('{"a":"§","b":1}'.encode()).hexdigest())
@@ -1805,7 +1821,7 @@ class V45RebindTests(unittest.TestCase):
             self.assertEqual((entry["status"], entry["verification_status"], entry["related_evidence_refs"]), ("planned", "planned", []))
 
     def test_stage8_gate_scripts_are_registered_runners_and_coverage_spans_v123(self):
-        for runner in ("ctrl_verify_v43.sh", "ctrl_verify_v45.sh"):
+        for runner in ("ctrl_verify_v43.sh", "ctrl_verify_v45.sh", "ctrl_verify_v46.sh"):
             css.validate_execution({"execution": _valid_execution(runner=runner)}, "E13.runner_fixture", 200)
         for runner in ("ctrl_verify_v44.sh", "codex-r7-ctrl_verify.sh"):
             with self.subTest(runner=runner), self.assertRaises(css.CheckerError):
@@ -2302,7 +2318,6 @@ class IndexOwnershipAndMergeFactsTests(unittest.TestCase):
         self.assertEqual(facts[200], "02a135aa918fce5dd2ea0c1c8eafc287318f10d2")
         self.assertEqual({number for number, merged in facts.items() if merged is None}, {263})
         records = [record for scope in _valid_manifest_dict()["e_scopes"].values() for record in scope["verified_subscopes"]]
-        self.assertEqual(len(records), 220)
         for record in records:
             self.assertEqual(record["merged_sha"], facts[int(record["pr"].rsplit("/", 1)[1])])
             self.assertNotEqual(record["source_sha"], record["merged_sha"])

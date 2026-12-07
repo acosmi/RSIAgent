@@ -92,7 +92,7 @@ FIELD_SEMANTICS = {
     ),
     # Appended by the v4.5 rebind (plan §18.10 machine form, v4.5 Q-50); the five definitions above are unchanged.
     "execution_runners": (
-        "execution.runner additionally accepts the stage-8 gate scripts ctrl_verify_v43.sh and ctrl_verify_v45.sh; "
+        "execution.runner additionally accepts the controller gate scripts ctrl_verify_v43.sh, ctrl_verify_v45.sh and ctrl_verify_v46.sh; "
         "the runner names stated in the execution definition keep their meaning"
     ),
     "supersedes": (
@@ -121,7 +121,7 @@ FIELD_SEMANTICS = {
     # Appended by the AG-182 rework (review R-01/R-03/R-06/R-07): the recheck rule and the V080.d pins.
     "plan_recheck": (
         "per-record recheck marker under plan §18.10 and §18.12: a run under v4.6 explicitly carries not_affected; a historical record in the "
-        "v4.6 union or a newly backfilled historical run carries rechecked_v4.6. A registered record outside the v4.6 union keeps its historical "
+        "v4.6 union or a historical run first backfilled under v4.6 carries rechecked_v4.6. A record registered before v4.6 outside its union keeps its historical "
         "marker: rechecked_v4.5 if the v4.5 binding rechecked it, rechecked_v4.3 if v4.3 rechecked it and v4.5 did not, or not_affected. "
         "A recheck names a later bound plan; rechecked_v4.4 was never a registered marker, and required never passes"
     ),
@@ -163,7 +163,7 @@ FIELD_SEMANTICS = {
     ),
 }
 EXECUTION_KEYS = {"runner", "command", "scope", "exit_code", "evidence"}
-EXECUTION_RUNNERS = {"ctrl_verify.sh", "ctrl_verify_v43.sh", "ctrl_verify_v45.sh", "codex_task", "other"}
+EXECUTION_RUNNERS = {"ctrl_verify.sh", "ctrl_verify_v43.sh", "ctrl_verify_v45.sh", "ctrl_verify_v46.sh", "codex_task", "other"}
 EXECUTION_SCOPES = {"workspace", "single_target"}
 # `execution.command` must be what was run, not the declared single-target command copied a second time.
 DECLARED_COMMAND_PREFIX = "cargo test --locked --offline"
@@ -274,7 +274,7 @@ EXPECTED_RELATIONS = {
 # records: the 93 historical records retained from the v4.3 index binding (base a389c4e3) and the 45 records added by AG-182 (PR #200),
 # pinned by AG-200 after the merge of PR #200 (02a135aa) was backfilled into its 33 records (FIELD_SEMANTICS["record_pins"]).
 # AG-210 adds the 82 records folded in from the index requests of 42 pull requests (#201-#251): 220 in all.
-EXPECTED_RECORD_DIGESTS = {
+V45_RECORD_DIGESTS = {
     "E00.controller_acceptance": "1d8594a791d51459e7272f8c97bc17df016df597bd85b696ce2b2379313ee80a",
     "E00.ag099_step_future_default_test_stack": "ff982495a71a566a1a2f30c43a74ebce147321b32a65979fcc6ea9c9bfd229fa",
     "E00.ag182_rerun_controller_acceptance": "ff8adb183d2bb8270d680fbcd6b01f096944b787f425a9b7cbe8d957a35b6a59",
@@ -506,6 +506,9 @@ MISSING_ENTRY_KEYS = {"path", "record_id", "field", "expected_bytes", "expected_
 MISSING_WINDOW_KEYS = {"after", "before"}
 # Reviewed SHA-256 of the register file itself (AG-200, review S-1), pinned here and in the Rust test: the manifest pointer, this constant
 # and the file must agree, so an edited entry (an expected identity included) cannot pass by refreshing the pointer alone.
+# Extend the reviewed pins here as new records are merged and pinned. The v4.5 cohort above stays frozen.
+EXPECTED_RECORD_DIGESTS = V45_RECORD_DIGESTS.copy()
+
 EXPECTED_MISSING_REGISTER_SHA256 = "b843e3f9692c5ba18ce9148278b3267584222461406fdccc17162ed84c115337"
 # Reviewed (record_id, field, path) entries of the register (42), pinned here and in the Rust test so that removing one entry
 # and registering another (same count, re-pinned SHA-256) fails in both checkers.
@@ -1081,7 +1084,7 @@ def validate_evidence(record: Any, task: str, repo_root: Path, packages: dict[st
     elif task in PLAN_RECHECK_TASKS:
         if recheck != PLAN_RECHECKED:
             raise CheckerError(f"{identifier}: task {task} is touched by the {PLAN_VERSION} revision; a record still bound to plan {version} must carry plan_recheck {PLAN_RECHECKED!r}, got {recheck!r}")
-    elif identifier not in EXPECTED_RECORD_DIGESTS:
+    elif identifier not in V45_RECORD_DIGESTS:
         if recheck != PLAN_RECHECKED:
             raise CheckerError(f"{identifier}: a new backfill under plan {PLAN_VERSION} must carry plan_recheck {PLAN_RECHECKED!r} (Q-63), got {recheck!r}")
     elif recheck == PLAN_RECHECKED:
