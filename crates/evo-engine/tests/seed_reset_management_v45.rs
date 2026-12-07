@@ -692,6 +692,27 @@ async fn seed_reset_stage_refuses_an_environment_source_revoked_while_queued() {
     let private_before = fixture.raw_body("artifact", job.private_input_ref).await;
     fixture.revoke_run(ENVIRONMENT_SOURCE_ID).await;
     let before = fixture.business_shape().await;
+    tokio::time::timeout(std::time::Duration::from_secs(90), async {
+        loop {
+            let record = fixture
+                .dispatcher
+                .status(&fixture.admin, job.id)
+                .await
+                .unwrap();
+            if matches!(
+                record.identity().state,
+                ManagementJobState::Succeeded
+                    | ManagementJobState::Failed
+                    | ManagementJobState::Cancelled
+                    | ManagementJobState::Blocked
+            ) {
+                break;
+            }
+            tokio::time::sleep(std::time::Duration::from_millis(5)).await;
+        }
+    })
+    .await
+    .expect("the queued reset reached a persisted terminal state");
     let status = fixture.terminal(job.id).await;
     assert_eq!(status["state"], json!("failed"), "{status}");
     assert_eq!(status["step"], json!("failed"));
@@ -705,6 +726,43 @@ async fn seed_reset_stage_refuses_an_environment_source_revoked_while_queued() {
         fixture.raw_body("artifact", job.private_input_ref).await,
         private_before
     );
+    assert_eq!(fixture.get("artifact", &staged_id(key)).await, None);
+    assert_eq!(fixture.business_shape().await, before);
+    fixture.store.close().await;
+}
+
+#[tokio::test]
+async fn seed_reset_stage_cannot_take_an_environment_created_after_submit() {
+    let fixture = Fixture::new().await;
+    let mut occupied = seeded_job(
+        &fixture.admin,
+        "seed.reset_stage",
+        "holds-late-snapshot-slot",
+        ManagementJobState::Running,
+    );
+    fixture.put_job(&occupied).await;
+    assert_eq!(fixture.concurrent_dispatches().await, 1);
+    let key = "late-environment-reset";
+    let run_id = "late-environment-run";
+    let queued = fixture
+        .submit(
+            "seed.reset_stage",
+            reset_payload(key, &fixture.install_id, run_id),
+        )
+        .await
+        .unwrap();
+    assert_eq!(queued.identity().state, ManagementJobState::Queued);
+    fixture.prepare_environment(run_id).await;
+    let before = fixture.business_shape().await;
+    occupied.state = ManagementJobState::Cancelled;
+    occupied.step = "cancelled".into();
+    occupied.lease_token = None;
+    occupied.lease_until = 0;
+    fixture.put_job(&occupied).await;
+    let status = fixture.terminal(queued.identity().id).await;
+    assert_eq!(status["state"], json!("failed"), "{status}");
+    assert_eq!(status["error_code"], json!("not_found"));
+    assert_eq!(status["committed_side_effects"], json!([]));
     assert_eq!(fixture.get("artifact", &staged_id(key)).await, None);
     assert_eq!(fixture.business_shape().await, before);
     fixture.store.close().await;

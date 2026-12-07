@@ -108,6 +108,22 @@ fn system() -> SystemSnapshotV3 {
     }
 }
 
+fn environment_request(run_id: &str) -> CompletePrepareRunRequest {
+    CompletePrepareRunRequest {
+        run_id: run_id.into(),
+        profile_id: "profile".into(),
+        system_snapshot: system(),
+        host_surface_id: "surface".into(),
+        host_capabilities: HostCapabilities {
+            available: BTreeSet::new(),
+            granted: BTreeSet::new(),
+        },
+        task_input_digest: hash(b"seed-reset-task-input"),
+        evolution_enabled: true,
+        capability_level: CapabilityLevel::ToolOnly,
+    }
+}
+
 /// A job row of `operation` as the dispatcher derives its ids, for the
 /// queued-cancel, restart and Draining fixtures.
 pub fn seeded_job(
@@ -199,25 +215,10 @@ impl Fixture {
         )
         .await
         .unwrap();
-        let snapshot = ReleaseStore::prepare_complete_run(
-            &host,
-            &store,
-            CompletePrepareRunRequest {
-                run_id: RUN_ID.into(),
-                profile_id: "profile".into(),
-                system_snapshot: system(),
-                host_surface_id: "surface".into(),
-                host_capabilities: HostCapabilities {
-                    available: BTreeSet::new(),
-                    granted: BTreeSet::new(),
-                },
-                task_input_digest: hash(b"seed-reset-task-input"),
-                evolution_enabled: true,
-                capability_level: CapabilityLevel::ToolOnly,
-            },
-        )
-        .await
-        .unwrap();
+        let snapshot =
+            ReleaseStore::prepare_complete_run(&host, &store, environment_request(RUN_ID))
+                .await
+                .unwrap();
         let identity = SeedIdentity {
             publisher: "org.rsia".into(),
             asset_id: "reasoning-seed".into(),
@@ -393,6 +394,13 @@ impl Fixture {
         let jobs: Vec<Value> = session.list(&self.admin, "job").await.unwrap();
         session.commit().await.unwrap();
         jobs.len()
+    }
+
+    pub async fn prepare_environment(&self, run_id: &str) {
+        let host = Context::new(NS, "host", Role::Host).unwrap();
+        ReleaseStore::prepare_complete_run(&host, &self.store, environment_request(run_id))
+            .await
+            .unwrap();
     }
 
     /// Gives the Host snapshot a separate revocable upstream for closure tests.

@@ -4460,6 +4460,7 @@ async fn run_seed_reset_stage(
             &request.install_id,
             &request.request_key,
             &request.run_id,
+            &current.private_input_ref,
         )
         .await?;
         let outcome = JobOutcome {

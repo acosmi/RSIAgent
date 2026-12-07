@@ -1435,6 +1435,7 @@ impl PersistentSeedStore {
         install_id: &str,
         request_key: &str,
         run_id: &str,
+        private_input_ref: &str,
     ) -> Result<E16Envelope<StagedAssetPayload>> {
         let raw: serde_json::Value = session.need(ctx, "artifact", install_id).await?;
         match raw["schema_version"].as_str() {
@@ -1454,6 +1455,15 @@ impl PersistentSeedStore {
             ctx, session, run_id,
         )
         .await?;
+        // The accepted input must already depend on the snapshot it uses.
+        if !session
+            .dependency_edges(ctx, "artifact", private_input_ref)
+            .await?
+            .iter()
+            .any(|(kind, id)| kind == "artifact" && id == &snapshot.id)
+        {
+            return Err(Error::NotFound);
+        }
         if snapshot.expected_environment_digest()? != install.payload.environment_digest {
             return Err(Error::Conflict("seed reset environment differs".into()));
         }
