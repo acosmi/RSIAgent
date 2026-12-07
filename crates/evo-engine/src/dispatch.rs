@@ -4443,9 +4443,9 @@ async fn run_seed_install(
 }
 
 /// `seed.reset_stage`: the staged asset, its edge, its audit record and the
-/// terminal job state share one registered write session. The kernel reads
-/// the install and the live run inside that session; the handler adds no
-/// check of its own.
+/// terminal job state share one registered write session. The handler
+/// requires Admin and the kernel reads the install and the live run inside
+/// that session.
 async fn run_seed_reset_stage(
     ctx: &Context,
     store: &Store,
@@ -8251,10 +8251,10 @@ fn private_dependencies(request: &ParsedRequest) -> Result<Vec<(String, String)>
             }
         }
         ParsedRequest::SeedResetStage(request) => {
-            // The install being reset is the physical input of the staged
-            // asset; a revoked install source redacts the request with the job
-            // that holds it. The run only supplies the current environment.
+            // The install supplies the baseline, and the run supplies the
+            // live environment. Revocation of either blocks the reset.
             dependencies.push(("artifact".into(), request.install_id.clone()));
+            dependencies.push(("run".into(), request.run_id.clone()));
         }
         ParsedRequest::TraceExportPrepare(request) => {
             // The private input depends on every captured source run, so a

@@ -30,12 +30,14 @@
 mod seed_reset;
 
 use evo_core::{Context, Error, Role, fingerprint, hash};
-use evo_engine::dispatch::ManagementDispatcher;
+use evo_engine::dispatch::{ManagementDispatcher, ManagementJobState};
 use evo_engine::packages::E16Envelope;
 use evo_engine::seeds::{
     E16_SEED_INSTALL_SCHEMA, PersistentSeedStore, SeedInstallPayloadV1, SeedStatus,
 };
-use seed_reset::{BASELINE, COMPILER_VERSION, Fixture, NS, RUN_ID, reset_payload, staged_id};
+use seed_reset::{
+    BASELINE, COMPILER_VERSION, Fixture, NS, RUN_ID, reset_payload, seeded_job, staged_id,
+};
 use serde_json::{Value, json};
 
 #[tokio::test]
@@ -295,6 +297,14 @@ async fn a_legacy_install_confers_no_reset_and_writes_nothing() {
     assert_eq!(status["error_code"], json!("conflict"));
     assert_eq!(status["result"], Value::Null);
     assert_eq!(status["committed_side_effects"], json!([]), "{status}");
+    assert_eq!(
+        fixture.audit_count(
+            "management.job.admission_failed",
+            status["id"].as_str().unwrap(),
+        ),
+        0,
+        "the legacy install reached the kernel before being refused"
+    );
     assert_eq!(fixture.business_shape().await, before);
     assert!(
         !fixture
@@ -570,7 +580,7 @@ async fn seed_reset_stage_refuses_an_install_that_is_not_installed() {
 #[tokio::test]
 async fn seed_reset_stage_is_refused_after_the_install_source_is_revoked() {
     let fixture = Fixture::new().await;
-    fixture.revoke_install_source().await;
+    fixture.revoke_run("seed-source").await;
     let before = fixture.business_shape().await;
     let jobs_before = fixture.job_count().await;
     let error = fixture
@@ -602,6 +612,78 @@ async fn seed_reset_stage_is_refused_after_the_install_source_is_revoked() {
     assert_eq!(fixture.business_shape().await, before);
     assert!(!fixture.has_staging_audit());
     assert_eq!(fixture.staged_packages().await, 0);
+    fixture.store.close().await;
+}
+
+#[tokio::test]
+async fn seed_reset_stage_refuses_a_revoked_environment_run_at_submit() {
+    let fixture = Fixture::new().await;
+    fixture.revoke_run(RUN_ID).await;
+    let before = fixture.business_shape().await;
+    let jobs_before = fixture.job_count().await;
+    let job = seeded_job(
+        &fixture.admin,
+        "seed.reset_stage",
+        "revoked-environment",
+        ManagementJobState::Queued,
+    );
+    let error = fixture
+        .submit(
+            &job.operation,
+            reset_payload(&job.request_key, &fixture.install_id, RUN_ID),
+        )
+        .await
+        .unwrap_err();
+    assert!(
+        matches!(&error, Error::Conflict(message)
+            if message.contains(RUN_ID) && message.contains("whose source was revoked")),
+        "{error:?}"
+    );
+    assert_eq!(fixture.job_count().await, jobs_before);
+    assert_eq!(fixture.get("artifact", &job.private_input_ref).await, None);
+    assert_eq!(fixture.business_shape().await, before);
+    fixture.store.close().await;
+}
+
+#[tokio::test]
+async fn seed_reset_stage_refuses_an_environment_run_revoked_while_queued() {
+    let fixture = Fixture::new().await;
+    let occupied = seeded_job(
+        &fixture.admin,
+        "seed.reset_stage",
+        "holds-dispatch-slot",
+        ManagementJobState::Running,
+    );
+    fixture.put_job(&occupied).await;
+    assert_eq!(fixture.concurrent_dispatches().await, 1);
+    let key = "revoke-queued-environment";
+    let queued = fixture
+        .submit(
+            "seed.reset_stage",
+            reset_payload(key, &fixture.install_id, RUN_ID),
+        )
+        .await
+        .unwrap();
+    let job = queued.identity();
+    assert_eq!(job.state, ManagementJobState::Queued);
+    let private_before = fixture.raw_body("artifact", job.private_input_ref).await;
+    fixture.revoke_run(RUN_ID).await;
+    let before = fixture.business_shape().await;
+    let status = fixture.terminal(job.id).await;
+    assert_eq!(status["state"], json!("failed"), "{status}");
+    assert_eq!(status["step"], json!("failed"));
+    assert_eq!(status["error_code"], json!("conflict"));
+    assert_eq!(status["committed_side_effects"], json!([]));
+    assert_eq!(
+        fixture.audit_count("management.job.admission_failed", job.id),
+        1
+    );
+    assert_eq!(
+        fixture.raw_body("artifact", job.private_input_ref).await,
+        private_before
+    );
+    assert_eq!(fixture.get("artifact", &staged_id(key)).await, None);
+    assert_eq!(fixture.business_shape().await, before);
     fixture.store.close().await;
 }
 

@@ -391,15 +391,14 @@ impl Fixture {
         jobs.len()
     }
 
-    /// Revokes the install's one source run through the lifecycle API, at
-    /// the current clock.
-    pub async fn revoke_install_source(&self) {
+    /// Commits the run tombstone and queues its cleanup through the lifecycle API.
+    pub async fn revoke_run(&self, run_id: &str) {
         LifecycleStore::begin_revoke(
             &self.admin,
             &self.store,
             TypedObjectRef {
                 kind: "run".into(),
-                id: "seed-source".into(),
+                id: run_id.into(),
             },
             "seed reset fixture",
             now().unwrap(),
@@ -464,8 +463,12 @@ impl Fixture {
     }
 
     fn sqlite(&self, script: &str, argument: &str) -> String {
+        let script = format!(
+            "import json, sqlite3, sys\nfrom pathlib import Path\n\
+             c = sqlite3.connect(Path(sys.argv[1]).resolve().as_uri() + '?mode=ro', uri=True)\n{script}"
+        );
         let output = std::process::Command::new("python3")
-            .args(["-B", "-c", script])
+            .args(["-B", "-c", &script])
             .arg(&self.database)
             .arg(argument)
             .output()
@@ -478,29 +481,11 @@ impl Fixture {
         String::from_utf8(output.stdout).unwrap()
     }
 
-    /// Every stored object of the namespace except the management job and
-    /// private-input rows: kind, id and body, ordered.
-    pub fn objects(&self) -> Value {
-        self.sqlite(
-            r#"
-import json, sqlite3, sys
-c = sqlite3.connect('file:' + sys.argv[1] + '?mode=ro', uri=True)
-rows = [list(r) for r in c.execute("SELECT kind,id,body FROM objects WHERE namespace=? AND id NOT LIKE 'management-%' ORDER BY kind,id", (sys.argv[2],))]
-print(json.dumps(rows))
-"#,
-            NS,
-        )
-        .parse()
-        .unwrap()
-    }
-
     /// The audit chain as (operation, entity) pairs, in order.
     pub fn audit(&self) -> Vec<(String, String)> {
         let rows: Value = self
             .sqlite(
                 r#"
-import json, sqlite3, sys
-c = sqlite3.connect('file:' + sys.argv[1] + '?mode=ro', uri=True)
 rows = [list(r) for r in c.execute("SELECT json_extract(payload,'$.operation'),json_extract(payload,'$.entity') FROM audit WHERE namespace=? ORDER BY seq", (sys.argv[2],))]
 print(json.dumps(rows))
 "#,
@@ -519,11 +504,24 @@ print(json.dumps(rows))
             .collect()
     }
 
-    /// The stored objects, the business audit records and the blob files: a
-    /// refusal or a replay must leave all three unchanged.
+    /// The business objects, edges, audits and blob files. A refusal or a
+    /// replay must leave them unchanged.
     pub async fn business_shape(&self) -> Value {
+        let rows: Value = self
+            .sqlite(
+                r#"
+namespace = (sys.argv[2],)
+objects = c.execute("SELECT kind,id,body FROM objects WHERE namespace=? AND id NOT LIKE 'management-%' ORDER BY kind,id", namespace).fetchall()
+dependencies = c.execute("SELECT src_kind,src_id,dst_kind,dst_id FROM dependencies WHERE namespace=? AND src_id NOT LIKE 'management-%' ORDER BY src_kind,src_id,dst_kind,dst_id", namespace).fetchall()
+print(json.dumps({"objects": objects, "dependencies": dependencies}))
+"#,
+                NS,
+            )
+            .parse()
+            .unwrap();
         json!({
-            "objects": self.objects(),
+            "objects": rows["objects"],
+            "dependencies": rows["dependencies"],
             "audit": self.business_audit(),
             "files": blob_files(self.dir.path()),
         })
