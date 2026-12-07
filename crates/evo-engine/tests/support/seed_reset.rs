@@ -10,11 +10,14 @@ use evo_core::contract::{
     CapabilityLevel, HostCapabilities, HostSurfaceManifest, SurfaceCoverage, SurfaceItem,
     SystemSnapshotV3, ToolSourceV1,
 };
+use evo_core::evidence::{ExecutionAttestation, Purpose, TaskOrigin};
+use evo_core::optimization::{OptimizationTrace, TraceOutcome};
 use evo_core::{Context, Error, Role, fingerprint, hash, now};
 use evo_engine::capacity::unix_now_secs;
 use evo_engine::dispatch::{
     ManagementDispatcher, ManagementJobState, ManagementJobV2, VersionedManagementJob,
 };
+use evo_engine::evidence::{StoredRunRecord, StoredTraceAuthority, store_trace_authority};
 use evo_engine::packages::E16SourceRef;
 use evo_engine::release_store::{CompletePrepareRunRequest, ReleaseStore};
 use evo_engine::seeds::{
@@ -22,7 +25,7 @@ use evo_engine::seeds::{
     SeedUpstream,
 };
 use evo_storage::Store;
-use evo_storage::lifecycle::{LifecycleStore, TypedObjectRef};
+use evo_storage::lifecycle::{CleanupStatus, LifecycleStore, TypedObjectRef};
 use serde_json::{Value, json};
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -30,6 +33,7 @@ pub const NS: &str = "tenant";
 pub const ADMIN: &str = "admin";
 pub const RESET_SCHEMA: &str = "rsia.management.seed_reset_stage.v1";
 pub const RUN_ID: &str = "seed-reset-run";
+pub const ENVIRONMENT_SOURCE_ID: &str = "seed-reset-environment-source";
 pub const BASELINE: &[u8] = b"baseline seed";
 pub const COMPILER_VERSION: &str = "compiler-v1";
 
@@ -391,8 +395,60 @@ impl Fixture {
         jobs.len()
     }
 
+    /// Gives the Host snapshot a separate revocable upstream for closure tests.
+    pub async fn link_environment_source(&self) -> String {
+        let host = Context::new(NS, "host", Role::Host).unwrap();
+        let snapshot = ReleaseStore::read_run_snapshot(&host, &self.store, RUN_ID)
+            .await
+            .unwrap();
+        let excerpt = "Upstream trace for the seed reset closure fixture";
+        store_trace_authority(
+            &self.store,
+            &host,
+            &StoredTraceAuthority {
+                schema_version: "rsia.optimization.source.v1".into(),
+                record: StoredRunRecord {
+                    id: ENVIRONMENT_SOURCE_ID.into(),
+                    body: excerpt.as_bytes().to_vec(),
+                    parent_family: "seed-reset-fixture".into(),
+                    task_origin: TaskOrigin::TrustedRun,
+                    execution_attestation: ExecutionAttestation::TrustedHost,
+                    purpose: Purpose::Development,
+                },
+                trace: OptimizationTrace {
+                    run_id: ENVIRONMENT_SOURCE_ID.into(),
+                    parent_family: "seed-reset-fixture".into(),
+                    source_digest: hash(excerpt.as_bytes()),
+                    purpose: Purpose::Development,
+                    outcome: TraceOutcome::Incomplete,
+                    diagnosis: None,
+                    excerpt: excerpt.into(),
+                    seed: 0,
+                },
+                excerpt_start: 0,
+                excerpt_end: excerpt.len(),
+            },
+        )
+        .await
+        .unwrap();
+        let mut session = self.store.session().await.unwrap();
+        // The fixture adds an edge to exercise closure admission without a release workflow.
+        session
+            .put_edge(
+                &host,
+                "artifact",
+                &snapshot.id,
+                "run",
+                ENVIRONMENT_SOURCE_ID,
+            )
+            .await
+            .unwrap();
+        session.commit().await.unwrap();
+        snapshot.id.clone()
+    }
+
     /// Commits the run tombstone and queues its cleanup through the lifecycle API.
-    pub async fn revoke_run(&self, run_id: &str) {
+    pub async fn revoke_run(&self, run_id: &str) -> CleanupStatus {
         LifecycleStore::begin_revoke(
             &self.admin,
             &self.store,
@@ -404,7 +460,7 @@ impl Fixture {
             now().unwrap(),
         )
         .await
-        .unwrap();
+        .unwrap()
     }
 
     fn exec_sql(&self, statement: &str) {

@@ -1282,12 +1282,9 @@ impl ManagementDispatcher {
             let admission = match validate_request_authority(trusted, &request) {
                 Err(error) => Err(error),
                 Ok(()) => {
-                    ensure_dependencies_live(
-                        trusted,
-                        &mut session,
-                        &private_dependencies(&request)?,
-                    )
-                    .await
+                    let dependencies =
+                        private_dependencies(trusted, &mut session, &request).await?;
+                    ensure_dependencies_live(trusted, &mut session, &dependencies).await
                 }
             };
             if let Err(error) = admission {
@@ -1548,7 +1545,7 @@ async fn persist_management(
         session.commit().await?;
         return Ok(current);
     }
-    let dependencies = private_dependencies(&request)?;
+    let dependencies = private_dependencies(ctx, &mut session, &request).await?;
     ensure_dependencies_live(ctx, &mut session, &dependencies).await?;
     session
         .admit_capacity(&[(evo_core::capacity::CapacityItem::ManagementJobRecord, 1)])
@@ -4732,9 +4729,8 @@ fn validate_request_authority(ctx: &Context, request: &ParsedRequest) -> Result<
         ParsedRequest::SeedResetStage(request) => {
             ctx.require(&[Role::Admin])?;
             identifier(&request.request_key)?;
-            // Both ids become dependency rows at submit; whether the install
-            // is a Current record of the caller and whether the run is live
-            // are judged by the kernel before its first write.
+            // These ids identify the install and its environment snapshot.
+            // The kernel judges their identity and live authority.
             identifier(&request.install_id)?;
             identifier(&request.run_id)?;
         }
@@ -5021,7 +5017,8 @@ async fn begin_management_step(
     }
     let request = decode_private_request(body, &current)?;
     validate_request_authority(ctx, &request)?;
-    ensure_dependencies_live(ctx, session, &private_dependencies(&request)?).await?;
+    let dependencies = private_dependencies(ctx, session, &request).await?;
+    ensure_dependencies_live(ctx, session, &dependencies).await?;
     Ok(current)
 }
 
@@ -6175,7 +6172,8 @@ async fn consumer_progress(
     validate_request_authority(ctx, &request)?;
     if !matches!(&request, ParsedRequest::ReplayRun(_)) {
         let mut sources = store.session().await?;
-        ensure_dependencies_live(ctx, &mut sources, &private_dependencies(&request)?).await?;
+        let dependencies = private_dependencies(ctx, &mut sources, &request).await?;
+        ensure_dependencies_live(ctx, &mut sources, &dependencies).await?;
         sources.commit().await?;
     }
     match request {
@@ -8067,7 +8065,11 @@ fn stable_id(prefix: &str, ctx: &Context, operation: &str, request_key: &str) ->
     format!("{prefix}-{}", &digest[..24])
 }
 
-fn private_dependencies(request: &ParsedRequest) -> Result<Vec<(String, String)>> {
+async fn private_dependencies(
+    ctx: &Context,
+    session: &mut Session,
+    request: &ParsedRequest,
+) -> Result<Vec<(String, String)>> {
     let mut dependencies = Vec::new();
     match request {
         ParsedRequest::ExperimentRegister(request) => {
@@ -8251,10 +8253,15 @@ fn private_dependencies(request: &ParsedRequest) -> Result<Vec<(String, String)>
             }
         }
         ParsedRequest::SeedResetStage(request) => {
-            // The install supplies the baseline, and the run supplies the
-            // live environment. Revocation of either blocks the reset.
             dependencies.push(("artifact".into(), request.install_id.clone()));
-            dependencies.push(("run".into(), request.run_id.clone()));
+            // Bind the stored Host snapshot, including a redacted row, so
+            // admission can check its source closure before the kernel reads it.
+            for complete in [false, true] {
+                let id = crate::release_store::run_snapshot_storage_id(&request.run_id, complete);
+                if session.object_row(ctx, "artifact", &id).await?.is_some() {
+                    dependencies.push(("artifact".into(), id));
+                }
+            }
         }
         ParsedRequest::TraceExportPrepare(request) => {
             // The private input depends on every captured source run, so a
@@ -9029,7 +9036,8 @@ impl ManagementDispatcher {
                 .map_err(InputFault::into_error)?;
             validate_request_authority(ctx, &request)?;
             let mut session = self.store.session().await?;
-            ensure_dependencies_live(ctx, &mut session, &private_dependencies(&request)?).await?;
+            let dependencies = private_dependencies(ctx, &mut session, &request).await?;
+            ensure_dependencies_live(ctx, &mut session, &dependencies).await?;
             session.commit().await?;
             ConsumerProgress::NotCommitted
         } else {

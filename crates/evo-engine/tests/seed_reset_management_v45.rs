@@ -29,14 +29,16 @@
 #[path = "support/seed_reset.rs"]
 mod seed_reset;
 
-use evo_core::{Context, Error, Role, fingerprint, hash};
+use evo_core::{Context, Error, Role, fingerprint, hash, now};
 use evo_engine::dispatch::{ManagementDispatcher, ManagementJobState};
 use evo_engine::packages::E16Envelope;
 use evo_engine::seeds::{
     E16_SEED_INSTALL_SCHEMA, PersistentSeedStore, SeedInstallPayloadV1, SeedStatus,
 };
+use evo_storage::lifecycle::{CleanupState, LifecycleStore};
 use seed_reset::{
-    BASELINE, COMPILER_VERSION, Fixture, NS, RUN_ID, reset_payload, seeded_job, staged_id,
+    BASELINE, COMPILER_VERSION, ENVIRONMENT_SOURCE_ID, Fixture, NS, RUN_ID, reset_payload,
+    seeded_job, staged_id,
 };
 use serde_json::{Value, json};
 
@@ -616,9 +618,22 @@ async fn seed_reset_stage_is_refused_after_the_install_source_is_revoked() {
 }
 
 #[tokio::test]
-async fn seed_reset_stage_refuses_a_revoked_environment_run_at_submit() {
+async fn seed_reset_stage_refuses_a_redacted_environment_at_submit() {
     let fixture = Fixture::new().await;
-    fixture.revoke_run(RUN_ID).await;
+    let snapshot_id = fixture.link_environment_source().await;
+    let pending = fixture.revoke_run(ENVIRONMENT_SOURCE_ID).await;
+    let cleaned = LifecycleStore::cleanup_step(
+        &fixture.admin,
+        &fixture.store,
+        &pending.job_id,
+        64,
+        now().unwrap(),
+    )
+    .await
+    .unwrap();
+    assert_eq!(cleaned.state, CleanupState::Complete, "{cleaned:?}");
+    let snapshot = fixture.get("artifact", &snapshot_id).await.unwrap();
+    assert_eq!(snapshot["schema_version"], json!("rsia.redacted.v1"));
     let before = fixture.business_shape().await;
     let jobs_before = fixture.job_count().await;
     let job = seeded_job(
@@ -636,7 +651,7 @@ async fn seed_reset_stage_refuses_a_revoked_environment_run_at_submit() {
         .unwrap_err();
     assert!(
         matches!(&error, Error::Conflict(message)
-            if message.contains(RUN_ID) && message.contains("whose source was revoked")),
+            if message.contains(&snapshot_id) && message.contains("which was redacted because its source was revoked")),
         "{error:?}"
     );
     assert_eq!(fixture.job_count().await, jobs_before);
@@ -646,8 +661,9 @@ async fn seed_reset_stage_refuses_a_revoked_environment_run_at_submit() {
 }
 
 #[tokio::test]
-async fn seed_reset_stage_refuses_an_environment_run_revoked_while_queued() {
+async fn seed_reset_stage_refuses_an_environment_source_revoked_while_queued() {
     let fixture = Fixture::new().await;
+    let snapshot_id = fixture.link_environment_source().await;
     let occupied = seeded_job(
         &fixture.admin,
         "seed.reset_stage",
@@ -666,8 +682,15 @@ async fn seed_reset_stage_refuses_an_environment_run_revoked_while_queued() {
         .unwrap();
     let job = queued.identity();
     assert_eq!(job.state, ManagementJobState::Queued);
+    let mut session = fixture.store.session().await.unwrap();
+    let snapshot_dependents = session
+        .dependents(&fixture.admin, "artifact", &snapshot_id)
+        .await
+        .unwrap();
+    session.commit().await.unwrap();
+    assert!(snapshot_dependents.contains(&("artifact".into(), job.private_input_ref.into())));
     let private_before = fixture.raw_body("artifact", job.private_input_ref).await;
-    fixture.revoke_run(RUN_ID).await;
+    fixture.revoke_run(ENVIRONMENT_SOURCE_ID).await;
     let before = fixture.business_shape().await;
     let status = fixture.terminal(job.id).await;
     assert_eq!(status["state"], json!("failed"), "{status}");

@@ -320,7 +320,7 @@ pub fn validate_run_application_v3_binding(record: &RunApplicationSnapshotV3) ->
     };
     config.validate()?;
     if record.schema_version != RUN_APPLICATION_SCHEMA_V3
-        || record.id != format!("run-snapshot-v3-{}", record.run_id)
+        || record.id != run_snapshot_storage_id(&record.run_id, true)
         || record.host_capabilities_digest != fingerprint(&record.host_capabilities)?
         || record.environment_digest
             != record
@@ -1065,11 +1065,7 @@ impl ReleaseStore {
         request: PreparedRunMaterial,
     ) -> Result<LoadedRunApplicationSnapshot> {
         let complete = request.system_snapshot.complete();
-        let snapshot_id = if complete.is_some() {
-            format!("run-snapshot-v3-{}", request.run_id)
-        } else {
-            format!("run-snapshot-{}", request.run_id)
-        };
+        let snapshot_id = run_snapshot_storage_id(&request.run_id, complete.is_some());
         let requested_environment_digest = match complete {
             Some(s) => s.environment_digest(&request.host_capabilities)?,
             None => request.system_snapshot.digest()?,
@@ -3529,13 +3525,21 @@ async fn require_current_run_source(
     Ok(())
 }
 
+pub(crate) fn run_snapshot_storage_id(run_id: &str, complete: bool) -> String {
+    if complete {
+        format!("run-snapshot-v3-{run_id}")
+    } else {
+        format!("run-snapshot-{run_id}")
+    }
+}
+
 async fn load_run_original_in_session(
     s: &mut Session,
     ctx: &Context,
     run_id: &str,
 ) -> Result<Option<LoadedRunApplicationSnapshot>> {
-    let old_id = format!("run-snapshot-{run_id}");
-    let new_id = format!("run-snapshot-v3-{run_id}");
+    let old_id = run_snapshot_storage_id(run_id, false);
+    let new_id = run_snapshot_storage_id(run_id, true);
     let old = s
         .get::<LoadedRunApplicationSnapshot>(ctx, "artifact", &old_id)
         .await?;
