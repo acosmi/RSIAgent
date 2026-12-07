@@ -24,9 +24,9 @@ PROJECT_LICENSE_SHA256 = "164d42969d38c372e7cd85fe0daf749b6e8409fbd28afd36d1d2b0
 PROJECT_LICENSE_README = 'RSIAgent is source-available under a research- and community-friendly non-commercial license (`source_available_personal_noncommercial_free`). The root `LICENSE` governs all grants: personal learning, academic and scientific research, educational use, benchmarking, and internal non-commercial technical evaluation (by individuals, universities, research institutions, non-profits, or engineering teams) are free of charge; open-source forking, academic reproduction artifacts, and non-commercial community sharing of modifications are permitted provided the original copyright notice and `LICENSE` are retained; deploying RSIAgent in commercial production operations, offering it as a paid or managed cloud/SaaS service, or embedding/distributing it in commercial products or revenue-generating services requires prior written authorization from Acosmi (fushihua@acosmi.com, https://acosmi.com). Third-party licenses and notices remain applicable to their corresponding material. Workspace crates remain unpublished.'
 PROJECT_LICENSE_MEMBERS = ['apps/rsia', 'crates/evo-core', 'crates/evo-engine', 'crates/evo-http', 'crates/evo-mcp', 'crates/evo-storage']
 
-PLAN_VERSION = "v4.5"
-PLAN_SHA256 = "f6f9b1e44f3b1f364c0db8720f7eaec490ed7a03ddc053de8bfbab65326e6164"
-# Registered plan lineage (plan §18.9–§18.11), oldest first; the last entry is the current binding. The manifest
+PLAN_VERSION = "v4.6"
+PLAN_SHA256 = "e04393ff328ac58195cb95cd46e0c528b8cd6c830407568ca1b84e7d9422d9e1"
+# Registered plan lineage (plan §18.9–§18.12), oldest first; the last entry is the current binding. The manifest
 # top level and the external plan file must be the current version. Historical evidence records keep the
 # plan_version/plan_sha256 they were verified against and are accepted only as a registered pair. v4.4 was never
 # bound by the index on its own; the v4.5 rebind registers it in the lineage (plan §18.11).
@@ -36,20 +36,18 @@ PLAN_LINEAGE = {
     "v4.3": {"file": "RSIAgent-v4.3定稿-工程实施方案-2026-10-12.md", "sha256": "73dd00bf5ef6e9757d0c391c9a8be4ca92b6e06a750aacb542817f82cbd208a7"},
     "v4.4": {"file": "RSIAgent-v4.4定稿-工程实施方案-2026-10-23.md", "sha256": "45ae29d71396f77dffc3baab7fed50564334734623bcec15f267778ddebeb496"},
     "v4.5": {"file": "RSIAgent-v4.5定稿-工程实施方案-2026-10-24.md", "sha256": "f6f9b1e44f3b1f364c0db8720f7eaec490ed7a03ddc053de8bfbab65326e6164"},
+    "v4.6": {"file": "RSIAgent-v4.6定稿-工程实施方案-2026-12-06.md", "sha256": "e04393ff328ac58195cb95cd46e0c528b8cd6c830407568ca1b84e7d9422d9e1"},
 }
-# Per-record recheck marker (plan §18.10 machine form, v4.5 Q-50; §18.5). "required" is a pending obligation and never
-# passes, and a rechecked_<version> marker must name a lineage version later than the record's own plan_version. The
-# expected marker follows from the record (FIELD_SEMANTICS["plan_recheck"]): a record bound to the current plan carries
-# not_affected explicitly (§18.5); an older record of the v4.5 recheck union carries PLAN_RECHECKED; a v4.1/v4.2 record of
-# a task outside that union keeps V43_RECHECKED when v4.3 rechecked its task, because a record outside the current union
-# keeps its historical value (§18.10); every other record keeps not_affected (explicit or absent). v4.4 was never bound
-# by the index on its own, so rechecked_v4.4 is not a marker.
-PLAN_RECHECKED = "rechecked_v4.5"
+# §18.12 applies the current union to registered records. Q-63 requires a current review for a new backfill.
+PLAN_RECHECKED = "rechecked_v4.6"
+V45_RECHECKED = "rechecked_v4.5"
 V43_RECHECKED = "rechecked_v4.3"
-PLAN_RECHECK_VALUES = {"not_affected", "required", "rechecked_v4.2", V43_RECHECKED, PLAN_RECHECKED}
+PLAN_RECHECK_VALUES = {"not_affected", "required", "rechecked_v4.2", V43_RECHECKED, V45_RECHECKED, PLAN_RECHECKED}
+# §19.8 literal landing tasks. E16 is the parent key, separate from its subpackages.
+PLAN_RECHECK_TASKS = {"E03", "E04", "E08", "E16", "E16.1", "E16.6"}
 # Exact E-task union of the landing points of plan §19.6 (as corrected by v4.5) and §19.7 (plan §18.11); the keys
 # match literally, so "E16" is the parent key only and is not expanded to E16.1–E16.6 (plan §18.10, v4.5 Q-50).
-PLAN_RECHECK_TASKS = {"E00", "E01", "E02", "E03", "E04", "E05", "E06", "E07", "E08", "E09", "E10", "E13", "E16", "E16.1", "E16.3", "E16.5", "E16.6"}
+V45_RECHECK_TASKS = {"E00", "E01", "E02", "E03", "E04", "E05", "E06", "E07", "E08", "E09", "E10", "E13", "E16", "E16.1", "E16.3", "E16.5", "E16.6"}
 # Tasks rechecked by the v4.3 revision (AG-124/#165): every task except the optional extensions E17/E18.
 V43_RECHECK_TASKS = {"E00", "E01", "E02", "E03", "E04", "E05", "E06", "E07", "E08", "E09", "E10", "E11", "E12", "E13", "E14", "E15", "E16", "E16.1", "E16.2", "E16.3", "E16.4", "E16.5", "E16.6"}
 V43_RECHECK_FROM = {"v4.1", "v4.2"}
@@ -94,7 +92,7 @@ FIELD_SEMANTICS = {
     ),
     # Appended by the v4.5 rebind (plan §18.10 machine form, v4.5 Q-50); the five definitions above are unchanged.
     "execution_runners": (
-        "execution.runner additionally accepts the stage-8 gate scripts ctrl_verify_v43.sh and ctrl_verify_v45.sh; "
+        "execution.runner additionally accepts the controller gate scripts ctrl_verify_v43.sh, ctrl_verify_v45.sh and ctrl_verify_v46.sh; "
         "the runner names stated in the execution definition keep their meaning"
     ),
     "supersedes": (
@@ -122,11 +120,10 @@ FIELD_SEMANTICS = {
     ),
     # Appended by the AG-182 rework (review R-01/R-03/R-06/R-07): the recheck rule and the V080.d pins.
     "plan_recheck": (
-        "per-record recheck marker of the plan §18.10 machine form: a record bound to the current plan carries not_affected explicitly; a record "
-        "bound to an earlier plan carries rechecked_v4.5 when its task is in the v4.5 recheck union, keeps rechecked_v4.3 when it was verified "
-        "against v4.1 or v4.2 and its task is outside that union but was rechecked by v4.3 (every task except E17 and E18), and otherwise keeps "
-        "not_affected (explicit or absent); rechecked_v4.5 is valid only inside the v4.5 recheck union, rechecked_v4.4 is never valid because v4.4 "
-        "was never bound by the index on its own, and required never passes"
+        "per-record recheck marker under plan §18.10 and §18.12: a run under v4.6 explicitly carries not_affected; a historical record in the "
+        "v4.6 union or a historical run first backfilled under v4.6 carries rechecked_v4.6. A record registered before v4.6 outside its union keeps its historical "
+        "marker: rechecked_v4.5 if the v4.5 binding rechecked it, rechecked_v4.3 if v4.3 rechecked it and v4.5 did not, or not_affected. "
+        "A recheck names a later bound plan; rechecked_v4.4 was never a registered marker, and required never passes"
     ),
     "record_pins": (
         "both checkers pin the reviewed supersedes and completes pairs (new record id to old record id) and, for every historical record retained "
@@ -166,7 +163,7 @@ FIELD_SEMANTICS = {
     ),
 }
 EXECUTION_KEYS = {"runner", "command", "scope", "exit_code", "evidence"}
-EXECUTION_RUNNERS = {"ctrl_verify.sh", "ctrl_verify_v43.sh", "ctrl_verify_v45.sh", "codex_task", "other"}
+EXECUTION_RUNNERS = {"ctrl_verify.sh", "ctrl_verify_v43.sh", "ctrl_verify_v45.sh", "ctrl_verify_v46.sh", "codex_task", "other"}
 EXECUTION_SCOPES = {"workspace", "single_target"}
 # `execution.command` must be what was run, not the declared single-target command copied a second time.
 DECLARED_COMMAND_PREFIX = "cargo test --locked --offline"
@@ -209,6 +206,7 @@ WITHDRAWN_KEYS = {"id", "withdrawn_in_pr", "clause", "owner_task", "status"}
 WITHDRAWN_STATUSES = {"pending_recheck", "superseded", "replaced_by_binding"}
 OWNER_TASK_RE = re.compile(r"^AG-[0-9]{3}[a-z]?$")
 EXPECTED_WITHDRAWN = {
+    "E16.1.ag166a_import_format_and_coverage": (263, "§6.3/V052 (Q-64)", "AG-212", "pending_recheck"),
     # withdrawn by PR #165 (AG-124, v4.3 recheck) and PR #169 (AG-128, E04.ag054 correction)
     "E10.controller_acceptance": (165, "§7.4.2–§7.4.3", "AG-182", "superseded"),
     "E10.replay_management_controller_acceptance": (165, "§7.4.2–§7.4.3", "AG-182", "superseded"),
@@ -276,7 +274,7 @@ EXPECTED_RELATIONS = {
 # records: the 93 historical records retained from the v4.3 index binding (base a389c4e3) and the 45 records added by AG-182 (PR #200),
 # pinned by AG-200 after the merge of PR #200 (02a135aa) was backfilled into its 33 records (FIELD_SEMANTICS["record_pins"]).
 # AG-210 adds the 82 records folded in from the index requests of 42 pull requests (#201-#251): 220 in all.
-EXPECTED_RECORD_DIGESTS = {
+V45_RECORD_DIGESTS = {
     "E00.controller_acceptance": "1d8594a791d51459e7272f8c97bc17df016df597bd85b696ce2b2379313ee80a",
     "E00.ag099_step_future_default_test_stack": "ff982495a71a566a1a2f30c43a74ebce147321b32a65979fcc6ea9c9bfd229fa",
     "E00.ag182_rerun_controller_acceptance": "ff8adb183d2bb8270d680fbcd6b01f096944b787f425a9b7cbe8d957a35b6a59",
@@ -508,6 +506,9 @@ MISSING_ENTRY_KEYS = {"path", "record_id", "field", "expected_bytes", "expected_
 MISSING_WINDOW_KEYS = {"after", "before"}
 # Reviewed SHA-256 of the register file itself (AG-200, review S-1), pinned here and in the Rust test: the manifest pointer, this constant
 # and the file must agree, so an edited entry (an expected identity included) cannot pass by refreshing the pointer alone.
+# Extend the reviewed pins here as new records are merged and pinned. The v4.5 cohort above stays frozen.
+EXPECTED_RECORD_DIGESTS = V45_RECORD_DIGESTS.copy()
+
 EXPECTED_MISSING_REGISTER_SHA256 = "b843e3f9692c5ba18ce9148278b3267584222461406fdccc17162ed84c115337"
 # Reviewed (record_id, field, path) entries of the register (42), pinned here and in the Rust test so that removing one entry
 # and registering another (same count, re-pinned SHA-256) fails in both checkers.
@@ -1083,11 +1084,19 @@ def validate_evidence(record: Any, task: str, repo_root: Path, packages: dict[st
     elif task in PLAN_RECHECK_TASKS:
         if recheck != PLAN_RECHECKED:
             raise CheckerError(f"{identifier}: task {task} is touched by the {PLAN_VERSION} revision; a record still bound to plan {version} must carry plan_recheck {PLAN_RECHECKED!r}, got {recheck!r}")
+    elif identifier not in V45_RECORD_DIGESTS:
+        if recheck != PLAN_RECHECKED:
+            raise CheckerError(f"{identifier}: a new backfill under plan {PLAN_VERSION} must carry plan_recheck {PLAN_RECHECKED!r} (Q-63), got {recheck!r}")
     elif recheck == PLAN_RECHECKED:
         raise CheckerError(f"{identifier}: plan_recheck {PLAN_RECHECKED!r} is valid only inside the {PLAN_VERSION} recheck union; task {task} is outside it, so the record keeps its historical marker")
+    elif task in V45_RECHECK_TASKS and order.index(version) < order.index("v4.5"):
+        if recheck != V45_RECHECKED:
+            raise CheckerError(f"{identifier}: task {task} is touched by the v4.5 revision; a record still bound to plan {version} must keep plan_recheck {V45_RECHECKED!r}, got {recheck!r}")
+    elif recheck == V45_RECHECKED:
+        raise CheckerError(f"{identifier}: plan_recheck {V45_RECHECKED!r} is valid only inside the v4.5 recheck union; task {task} is outside it, so the record keeps its historical marker")
     elif version in V43_RECHECK_FROM and task in V43_RECHECK_TASKS:
         if recheck != V43_RECHECKED:
-            raise CheckerError(f"{identifier}: task {task} is outside the {PLAN_VERSION} recheck union but was rechecked by the v4.3 revision; a record bound to plan {version} keeps plan_recheck {V43_RECHECKED!r}, got {recheck!r}")
+            raise CheckerError(f"{identifier}: task {task} is outside the v4.5 recheck union but was rechecked by the v4.3 revision; a record bound to plan {version} keeps plan_recheck {V43_RECHECKED!r}, got {recheck!r}")
     elif recheck != "not_affected":
         raise CheckerError(f"{identifier}: no registered recheck applies to a plan {version} record of task {task}; it keeps plan_recheck 'not_affected', got {recheck!r}")
     for field in ("supersedes", "completes"):
@@ -1279,6 +1288,8 @@ def validate_record_pins(evidence_records: list[dict[str, Any]], public_pins: di
     """plan §18.10 / V080.d: the historical records retained from the previous index binding are never rewritten."""
     by_id = {record["id"]: record for record in evidence_records}
     for identifier, expected in EXPECTED_RECORD_DIGESTS.items():
+        if identifier in EXPECTED_WITHDRAWN:
+            continue
         record = by_id.get(identifier)
         if record is None:
             raise CheckerError(f"{identifier}: pinned historical record is missing from verified_subscopes; a historical record leaves the index only through a reviewed withdrawal")
