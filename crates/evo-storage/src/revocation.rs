@@ -177,6 +177,14 @@ impl Session {
         {
             return Ok(false);
         }
+        self.seed_reset_closure_live(ctx, id).await
+    }
+
+    /// First admission checks a pre-existing stage's closure before writing
+    /// anything. It confers no permission to reuse an older watermark.
+    #[doc(hidden)]
+    pub async fn seed_reset_closure_live(&mut self, ctx: &Context, id: &str) -> Result<bool> {
+        identifier(id)?;
         Ok(
             status_in_tx(&mut self.tx, ctx.namespace(), &[("artifact", id)], true).await?
                 == RevocationStatus::Live,

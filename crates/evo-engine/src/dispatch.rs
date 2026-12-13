@@ -467,6 +467,17 @@ struct SeedResetStageManagementRequest {
     run_id: String,
 }
 
+impl SeedResetStageManagementRequest {
+    fn stage_id(&self, ctx: &Context) -> Result<String> {
+        crate::packages::e16_storage_id(
+            "staged-asset",
+            ctx.namespace(),
+            ctx.actor(),
+            &self.request_key,
+        )
+    }
+}
+
 const ASSET_STAGE_SCHEMA: &str = "rsia.management.asset_stage.v1";
 const ASSET_ABORT_SCHEMA: &str = "rsia.management.asset_abort.v1";
 const ASSET_HANDOFF_SCHEMA: &str = "rsia.management.asset_handoff.v1";
@@ -1547,6 +1558,22 @@ async fn persist_management(
     }
     let dependencies = private_dependencies(ctx, &mut session, &request).await?;
     ensure_dependencies_live(ctx, &mut session, &dependencies).await?;
+    // Only a first submission can consume an existing stage. The ordinary
+    // gate above handles its revocations; the typed E16 check also rejects a
+    // missing or redacted upstream run. Payload/state conflicts stay in the
+    // kernel; a cached terminal job already returned above (§6.1.2, V102.b).
+    if let ParsedRequest::SeedResetStage(reset) = &request {
+        let id = reset.stage_id(ctx)?;
+        if dependencies
+            .iter()
+            .any(|(kind, source)| kind == "artifact" && source == &id)
+            && !session.seed_reset_closure_live(ctx, &id).await?
+        {
+            return Err(Error::Conflict(
+                "seed reset stage source closure is unavailable".into(),
+            ));
+        }
+    }
     session
         .admit_capacity(&[(evo_core::capacity::CapacityItem::ManagementJobRecord, 1)])
         .await?;
@@ -8255,6 +8282,16 @@ async fn private_dependencies(
         }
         ParsedRequest::SeedResetStage(request) => {
             dependencies.push(("artifact".into(), request.install_id.clone()));
+            // A public reset can already have staged this exact key. Its
+            // additional sources are dependencies too, not a future output.
+            let stage_id = request.stage_id(ctx)?;
+            if session
+                .object_row(ctx, "artifact", &stage_id)
+                .await?
+                .is_some()
+            {
+                dependencies.push(("artifact".into(), stage_id));
+            }
             // Bind the stored Host snapshot, including a redacted row, so
             // admission can check its source closure before the kernel reads it.
             for complete in [false, true] {

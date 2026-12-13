@@ -662,6 +662,18 @@ impl SeedAccess {
         if record.revoke_watermark == watermark {
             return Ok(true);
         }
+        self.revalidate(ctx, session, record, watermark).await
+    }
+
+    // Reset replay must prove the stage's own edges even when it is stamped
+    // today: the installation used to derive it may have an older stamp.
+    async fn revalidate<T>(
+        self,
+        ctx: &Context,
+        session: &mut Session,
+        record: &E16Envelope<T>,
+        watermark: u64,
+    ) -> Result<bool> {
         if !matches!(self, Self::CurrentReset)
             || record.revoke_watermark == 0
             || record.revoke_watermark > watermark
@@ -1665,12 +1677,16 @@ impl PersistentSeedStore {
                 || existing.payload.content_blob_digest != install.payload.baseline_blob_digest
                 || existing.payload.content_bytes != baseline.len() as u64
                 || existing.payload.environment_digest != environment_digest
-                || (existing.revoke_watermark != watermark
+                // A closed stage is not a new success. A real terminal job
+                // replays its historical result before entering this kernel.
+                || (matches!(access, SeedAccess::CurrentReset)
+                    && existing.payload.state != StagedAssetState::Staged)
+                || ((install.revoke_watermark != watermark || existing.revoke_watermark != watermark)
                     && (existing.id != id
                         || existing.request_key != request_key
                         || existing.revoke_watermark < install.revoke_watermark
                         || fingerprint(&existing.payload)? != fingerprint(&payload)?
-                        || !access.permits(ctx, session, &existing, watermark).await?))
+                        || !access.revalidate(ctx, session, &existing, watermark).await?))
             {
                 return Err(Error::Conflict("seed reset request key changed".into()));
             }

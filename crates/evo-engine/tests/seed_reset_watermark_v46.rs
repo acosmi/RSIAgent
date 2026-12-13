@@ -10,6 +10,35 @@ use evo_storage::Store;
 use seed_reset::{COMPILER_VERSION, Fixture, RUN_ID, reset_payload, staged_id};
 use serde_json::json;
 
+// Unlike business_shape, a V102.b refusal must leave even the management
+// input, job, cache, dependency edges, audit and sequence tables untouched.
+fn database_snapshot(f: &Fixture) -> Vec<u8> {
+    let output = std::process::Command::new("python3")
+        .args(["-B", "-c", r#"
+import hashlib, pathlib, sqlite3, sys
+db = sqlite3.connect(pathlib.Path(sys.argv[1]).resolve().as_uri() + "?mode=ro", uri=True)
+db.execute("BEGIN")
+tables = db.execute("SELECT name,sql FROM sqlite_master WHERE type='table' ORDER BY name").fetchall()
+assert {"objects","dependencies","audit","idempotency"} <= {name for name, _ in tables}
+for name, ddl in tables:
+    table = '"' + name.replace('"', '""') + '"'
+    cols = '*' if 'WITHOUT ROWID' in (ddl or '').upper() else 'rowid,*'
+    rows = sorted(repr(row) for row in db.execute('SELECT ' + cols + ' FROM ' + table))
+    print(name, hashlib.sha256(repr((ddl, rows)).encode()).hexdigest())
+db.close()
+"#])
+        .arg(&f.database)
+        .output()
+        .unwrap();
+    assert!(
+        output.status.success(),
+        "{}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    assert!(!output.stdout.is_empty());
+    output.stdout
+}
+
 async fn revoke_unrelated(f: &Fixture, id: &str) -> u64 {
     f.put("run", id, &json!({"id":id})).await;
     f.revoke_run(id).await.watermark_seq
@@ -128,6 +157,161 @@ async fn an_old_stage_cannot_replay_if_its_own_upstream_was_revoked() {
     assert_eq!(f.business_shape().await, before);
     // The install itself remains valid; only that staged image is blocked.
     public_reset(&f, "different").await.unwrap();
+    f.store.close().await;
+}
+
+#[tokio::test]
+async fn first_management_submit_refuses_a_revoked_stage_only_source_before_any_write() {
+    let f = Fixture::new().await;
+    let stage = public_reset(&f, "public-first").await.unwrap();
+    f.put("run", "stage-source", &json!({"id":"stage-source"}))
+        .await;
+    link(&f, "artifact", &stage.id, "stage-source").await;
+    f.revoke_run("stage-source").await;
+    let before = database_snapshot(&f);
+    let result = f
+        .submit(
+            "seed.reset_stage",
+            reset_payload("public-first", &f.install_id, RUN_ID),
+        )
+        .await;
+    assert!(
+        matches!(result, Err(Error::Conflict(ref reason)) if reason.contains("stage-source")),
+        "{result:?}"
+    );
+    assert_eq!(database_snapshot(&f), before);
+    f.store.close().await;
+}
+
+#[tokio::test]
+async fn abort_is_not_a_successful_first_managed_reset_even_at_the_current_stamp() {
+    for advance in [true, false] {
+        let f = Fixture::new().await;
+        if advance {
+            revoke_unrelated(&f, "other-run").await;
+        }
+        let stage = public_reset(&f, "public-first").await.unwrap();
+        let abort = f
+            .run_job(
+                "asset.abort",
+                json!({
+                    "schema_version":"rsia.management.asset_abort.v1",
+                    "request_key":"close",
+                    "staged_asset_id":stage.id
+                }),
+            )
+            .await;
+        assert_eq!(abort["result"]["state"], "aborted");
+        let before = f.business_shape().await;
+        let status = f
+            .run_job(
+                "seed.reset_stage",
+                reset_payload("public-first", &f.install_id, RUN_ID),
+            )
+            .await;
+        assert_eq!(status["state"], "failed", "{status}");
+        assert_eq!(status["error_code"], "conflict");
+        assert_eq!(status["committed_side_effects"], json!([]));
+        assert!(public_reset(&f, "public-first").await.is_err());
+        assert_eq!(f.business_shape().await, before);
+        f.store.close().await;
+    }
+}
+
+#[tokio::test]
+async fn a_prior_terminal_management_job_is_a_receipt_not_a_new_staging() {
+    let f = Fixture::new().await;
+    revoke_unrelated(&f, "other-run").await;
+    let payload = reset_payload("original", &f.install_id, RUN_ID);
+    let done = f.run_job("seed.reset_stage", payload.clone()).await;
+    assert_eq!(done["state"], "succeeded");
+    let id = staged_id("original");
+    let abort = f
+        .run_job(
+            "asset.abort",
+            json!({
+                "schema_version":"rsia.management.asset_abort.v1",
+                "request_key":"close",
+                "staged_asset_id":id
+            }),
+        )
+        .await;
+    assert_eq!(abort["result"]["state"], "aborted");
+    f.put("run", "stage-only", &json!({"id":"stage-only"}))
+        .await;
+    link(&f, "artifact", &id, "stage-only").await;
+    f.revoke_run("stage-only").await;
+    let before = database_snapshot(&f);
+    let replay = f.run_job("seed.reset_stage", payload).await;
+    assert_eq!(replay["id"], done["id"]);
+    assert_eq!(replay["result"], done["result"]);
+    assert_eq!(replay["state"], "succeeded");
+    assert_eq!(database_snapshot(&f), before);
+    f.store.close().await;
+}
+
+#[tokio::test]
+async fn current_stage_of_older_install_still_requires_exact_identity_payload_and_live_closure() {
+    let f = Fixture::new().await;
+    let stamp = revoke_unrelated(&f, "other-run").await;
+    let stage = public_reset(&f, "current").await.unwrap();
+    assert_eq!(stage.revoke_watermark, stamp);
+    let current = f.get("artifact", &stage.id).await.unwrap();
+    let before = database_snapshot(&f);
+    assert_eq!(public_reset(&f, "current").await.unwrap().id, stage.id);
+    assert_eq!(database_snapshot(&f), before);
+    // Storage itself enforces the physical id. Exercise the remaining
+    // request and material identity fields through its normal typed API.
+    for path in ["/payload/compiler_version", "/request_key"] {
+        let mut changed = current.clone();
+        *changed.pointer_mut(path).unwrap() = json!("different");
+        f.put("artifact", &stage.id, &changed).await;
+        let before = database_snapshot(&f);
+        assert!(public_reset(&f, "current").await.is_err(), "{path}");
+        assert_eq!(database_snapshot(&f), before);
+    }
+    f.put("artifact", &stage.id, &current).await;
+    link(&f, "artifact", &stage.id, "missing-stage-dependency").await;
+    let before = database_snapshot(&f);
+    assert!(public_reset(&f, "current").await.is_err());
+    assert!(
+        f.submit(
+            "seed.reset_stage",
+            reset_payload("current", &f.install_id, RUN_ID)
+        )
+        .await
+        .is_err()
+    );
+    assert_eq!(database_snapshot(&f), before);
+    f.store.close().await;
+}
+
+#[tokio::test]
+async fn a_live_current_stage_can_be_bound_on_first_submission_without_restaging() {
+    let f = Fixture::new().await;
+    revoke_unrelated(&f, "other-run").await;
+    let stage = public_reset(&f, "public-first").await.unwrap();
+    let before = f.business_shape().await;
+    let status = f
+        .run_job(
+            "seed.reset_stage",
+            reset_payload("public-first", &f.install_id, RUN_ID),
+        )
+        .await;
+    assert_eq!(status["state"], "succeeded", "{status}");
+    assert_eq!(status["result"]["staged_asset_id"], stage.id);
+    assert_eq!(f.business_shape().await, before);
+    let mut session = f.store.session().await.unwrap();
+    let edges = session
+        .dependency_edges(
+            &f.admin,
+            "artifact",
+            status["private_input_ref"].as_str().unwrap(),
+        )
+        .await
+        .unwrap();
+    assert!(edges.contains(&("artifact".to_owned(), stage.id)));
+    session.commit().await.unwrap();
     f.store.close().await;
 }
 
