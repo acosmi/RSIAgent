@@ -6,7 +6,10 @@
 //! a revocation watermark advance refuses the final registered publication
 //! before its first filesystem effect.
 use evo_core::{Context, Error, Role, hash};
-use evo_storage::Store;
+use evo_storage::{
+    ManagementJobState, ManagementJobV2, ManagementResultV2, ManagementSeedClassification,
+    ManagementSeedResultV2, Store, decode_management_job,
+};
 use serde_json::{Value, json};
 
 fn admin(namespace: &str, actor: &str) -> Context {
@@ -24,6 +27,71 @@ async fn put_blob(store: &Store, ctx: &Context, bytes: &[u8]) -> String {
         .put_blob_bounded(ctx, bytes, 64 * 1024 * 1024)
         .await
         .unwrap()
+}
+
+#[test]
+fn seed_results_are_tied_to_their_own_management_operation() {
+    let baseline_digest = hash(b"seed baseline");
+    let results = [
+        (
+            "seed.reset_stage",
+            "seed.install",
+            ManagementSeedResultV2::SeedResetStaged {
+                install_id: "seed-install".into(),
+                staged_asset_id: "staged-asset".into(),
+                baseline_digest: baseline_digest.clone(),
+            },
+        ),
+        (
+            "seed.install",
+            "seed.reset_stage",
+            ManagementSeedResultV2::SeedInstalled {
+                install_id: "seed-install".into(),
+                classification: ManagementSeedClassification::Unmodified,
+                baseline_digest,
+                local_digest: hash(b"local seed"),
+                upstream_digest: None,
+                staged_asset_id: None,
+            },
+        ),
+    ];
+    for (operation, foreign_operation, result) in results {
+        let mut job = ManagementJobV2 {
+            id: "management-job-seed".into(),
+            schema_version: "rsia.management_job.v2".into(),
+            operation: operation.into(),
+            request_key: "seed-result".into(),
+            payload_digest: hash(b"seed payload"),
+            owner_actor: "admin".into(),
+            owner_role: Role::Admin,
+            state: ManagementJobState::Succeeded,
+            step: "finished".into(),
+            private_input_ref: "management-input-seed".into(),
+            result: Some(ManagementResultV2::Seed(result)),
+            error_code: None,
+            cancel_requested: false,
+            lease_token: None,
+            lease_until: 0,
+            generation: 1,
+            diagnostics: Vec::new(),
+            created_at: 1,
+            cancel_arrival: None,
+            pending_terminal_state: None,
+            optimization: None,
+            backup: None,
+        };
+        let raw = serde_json::to_string(&job).unwrap();
+        assert_eq!(
+            decode_management_job(&raw).unwrap().identity().operation,
+            operation
+        );
+        job.operation = foreign_operation.into();
+        let wrong = serde_json::to_string(&job).unwrap();
+        assert!(matches!(
+            decode_management_job(&wrong),
+            Err(Error::Conflict(reason)) if reason == "management_job_invalid_shape"
+        ));
+    }
 }
 
 /// The blob location and bytes are derived from the authenticated namespace and

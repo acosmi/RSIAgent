@@ -85,10 +85,8 @@ fn required_management_role(ctx: &Context, operation: &str) -> Result<()> {
         | "budget.stage_plan.bind"
         | "budget.calls.list_open"
         | "budget.call.reconcile"
-        // seed.install is the one wired seed operation. seed.reset_stage
-        // keeps the unknown-operation default: its trusted current
-        // environment supplier does not exist, so it is not wired here.
         | "seed.install"
+        | "seed.reset_stage"
         // monitoring.environment.record stays on the unknown-operation default:
         // its Host entry and same-session registered-control source are not
         // implemented here. The drift administration itself is Admin-only.
@@ -453,6 +451,22 @@ struct SeedInstallManagementRequest {
     upstream_blob_digest: String,
 }
 
+const SEED_RESET_STAGE_SCHEMA: &str = "rsia.management.seed_reset_stage.v1";
+
+/// `seed.reset_stage`: one existing seed install and the live Host-written
+/// run whose environment the reset is checked against. The current
+/// environment digest is read from that run by the kernel; the wire carries
+/// no environment or compiler label, path, root, role, owner, namespace or
+/// content.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+struct SeedResetStageManagementRequest {
+    schema_version: String,
+    request_key: String,
+    install_id: String,
+    run_id: String,
+}
+
 const ASSET_STAGE_SCHEMA: &str = "rsia.management.asset_stage.v1";
 const ASSET_ABORT_SCHEMA: &str = "rsia.management.asset_abort.v1";
 const ASSET_HANDOFF_SCHEMA: &str = "rsia.management.asset_handoff.v1";
@@ -540,6 +554,7 @@ enum ParsedRequest {
     MonitoringDriftRecord(Box<MonitoringDriftRecordManagementRequest>),
     ConsolidationTrigger(Box<ConsolidationTriggerManagementRequest>),
     SeedInstall(Box<SeedInstallManagementRequest>),
+    SeedResetStage(Box<SeedResetStageManagementRequest>),
     SourceRevoke(Box<SourceRevokeManagementRequest>),
     CleanupContinue(Box<CleanupContinueManagementRequest>),
 }
@@ -584,6 +599,7 @@ impl<'de> Deserialize<'de> for ParsedRequest {
             MonitoringDriftRecord(Box<MonitoringDriftRecordManagementRequest>),
             ConsolidationTrigger(Box<ConsolidationTriggerManagementRequest>),
             SeedInstall(Box<SeedInstallManagementRequest>),
+            SeedResetStage(Box<SeedResetStageManagementRequest>),
             SourceRevoke(Box<SourceRevokeManagementRequest>),
             CleanupContinue(Box<CleanupContinueManagementRequest>),
         }
@@ -614,6 +630,7 @@ impl<'de> Deserialize<'de> for ParsedRequest {
                 Other::MonitoringDriftRecord(value) => Self::MonitoringDriftRecord(value),
                 Other::ConsolidationTrigger(value) => Self::ConsolidationTrigger(value),
                 Other::SeedInstall(value) => Self::SeedInstall(value),
+                Other::SeedResetStage(value) => Self::SeedResetStage(value),
                 Other::SourceRevoke(value) => Self::SourceRevoke(value),
                 Other::CleanupContinue(value) => Self::CleanupContinue(value),
             },
@@ -1265,12 +1282,9 @@ impl ManagementDispatcher {
             let admission = match validate_request_authority(trusted, &request) {
                 Err(error) => Err(error),
                 Ok(()) => {
-                    ensure_dependencies_live(
-                        trusted,
-                        &mut session,
-                        &private_dependencies(&request)?,
-                    )
-                    .await
+                    let dependencies =
+                        private_dependencies(trusted, &mut session, &request).await?;
+                    ensure_dependencies_live(trusted, &mut session, &dependencies).await
                 }
             };
             if let Err(error) = admission {
@@ -1472,6 +1486,7 @@ impl ParsedRequest {
             Self::MonitoringDriftRecord(request) => &request.request_key,
             Self::ConsolidationTrigger(request) => &request.request_key,
             Self::SeedInstall(request) => &request.request_key,
+            Self::SeedResetStage(request) => &request.request_key,
             Self::SourceRevoke(request) => &request.request_key,
             Self::CleanupContinue(request) => &request.request_key,
         }
@@ -1530,7 +1545,7 @@ async fn persist_management(
         session.commit().await?;
         return Ok(current);
     }
-    let dependencies = private_dependencies(&request)?;
+    let dependencies = private_dependencies(ctx, &mut session, &request).await?;
     ensure_dependencies_live(ctx, &mut session, &dependencies).await?;
     session
         .admit_capacity(&[(evo_core::capacity::CapacityItem::ManagementJobRecord, 1)])
@@ -2480,6 +2495,9 @@ async fn execute_request(
         }
         ParsedRequest::SeedInstall(request) => {
             return run_seed_install(ctx, store, claimed.clone(), *request, control).await;
+        }
+        ParsedRequest::SeedResetStage(request) => {
+            return run_seed_reset_stage(ctx, store, claimed.clone(), *request, control).await;
         }
         ParsedRequest::SourceRevoke(request) => {
             return run_source_revoke(ctx, store, claimed.clone(), *request, control).await;
@@ -4421,6 +4439,55 @@ async fn run_seed_install(
     commit_management_outcome(session, claimed, finished).await
 }
 
+/// `seed.reset_stage`: the staged asset, its edge, its audit record and the
+/// terminal job state share one registered write session. The handler
+/// requires Admin and the kernel reads the install and the live run inside
+/// that session.
+async fn run_seed_reset_stage(
+    ctx: &Context,
+    store: &Store,
+    claimed: ManagementJobV2,
+    request: SeedResetStageManagementRequest,
+    control: &WorkerControl,
+) -> Result<ObservedWorkerExit> {
+    ctx.require(&[Role::Admin])?;
+    let mut session = store.registered_blob_write_session().await?;
+    let finished = async {
+        let mut current = begin_management_step(ctx, &mut session, &claimed, control).await?;
+        let staged = crate::seeds::PersistentSeedStore::stage_reset_managed_in_session(
+            ctx,
+            &mut session,
+            &request.install_id,
+            &request.request_key,
+            &request.run_id,
+            &current.private_input_ref,
+        )
+        .await?;
+        let outcome = JobOutcome {
+            state: ManagementJobState::Succeeded,
+            step: "seed_reset_staged".into(),
+            result: Some(ManagementResultV2::Seed(
+                ManagementSeedResultV2::SeedResetStaged {
+                    install_id: request.install_id,
+                    staged_asset_id: staged.id,
+                    baseline_digest: staged.payload.baseline_digest,
+                },
+            )),
+            error_code: None,
+        };
+        apply_completed_outcome(&mut current, &outcome)?;
+        session
+            .put(ctx, "job", &current.id, ctx.actor(), &current)
+            .await?;
+        session
+            .audit(ctx, "management.job.finish", &current.id)
+            .await?;
+        Ok::<JobOutcome, Error>(outcome)
+    }
+    .await;
+    commit_management_outcome(session, claimed, finished).await
+}
+
 fn import_management_result_state(
     state: crate::import::ImportResultState,
 ) -> ManagementImportResultState {
@@ -4659,6 +4726,14 @@ fn validate_request_authority(ctx: &Context, request: &ParsedRequest) -> Result<
             ] {
                 crate::packages::validate_digest(digest, "seed install blob")?;
             }
+        }
+        ParsedRequest::SeedResetStage(request) => {
+            ctx.require(&[Role::Admin])?;
+            identifier(&request.request_key)?;
+            // These ids identify the install and its environment snapshot.
+            // The kernel judges their identity and live authority.
+            identifier(&request.install_id)?;
+            identifier(&request.run_id)?;
         }
         ParsedRequest::TraceExportPrepare(request) => {
             ctx.require(&[Role::Admin])?;
@@ -4943,7 +5018,8 @@ async fn begin_management_step(
     }
     let request = decode_private_request(body, &current)?;
     validate_request_authority(ctx, &request)?;
-    ensure_dependencies_live(ctx, session, &private_dependencies(&request)?).await?;
+    let dependencies = private_dependencies(ctx, session, &request).await?;
+    ensure_dependencies_live(ctx, session, &dependencies).await?;
     Ok(current)
 }
 
@@ -6006,12 +6082,16 @@ async fn consumer_progress(
         }
         return Ok(ConsumerProgress::NotCommitted);
     }
-    if record.identity().operation == "seed.install" {
-        // The install handler writes Prepared, the three registered blobs,
-        // Installed, the edges, the audit record and the terminal job state in
-        // one transaction. A non-terminal record therefore proves no install
-        // effect; a terminal one with its bound result is its own committed
-        // outcome.
+    if matches!(
+        record.identity().operation,
+        "seed.install" | "seed.reset_stage"
+    ) {
+        // Each seed handler writes its business rows, the edges, the audit
+        // records and the terminal job state in one transaction and makes no
+        // budget call. A non-terminal record therefore proves no seed effect
+        // (it is never Unknown, so neither job drains, not even after a
+        // revocation redacted its private input); a terminal one with its
+        // bound result is its own committed outcome.
         if is_terminal(record.identity().state)
             && matches!(record.result(), Some(ManagementResultV2::Seed(_)))
         {
@@ -6093,7 +6173,8 @@ async fn consumer_progress(
     validate_request_authority(ctx, &request)?;
     if !matches!(&request, ParsedRequest::ReplayRun(_)) {
         let mut sources = store.session().await?;
-        ensure_dependencies_live(ctx, &mut sources, &private_dependencies(&request)?).await?;
+        let dependencies = private_dependencies(ctx, &mut sources, &request).await?;
+        ensure_dependencies_live(ctx, &mut sources, &dependencies).await?;
         sources.commit().await?;
     }
     match request {
@@ -6645,8 +6726,10 @@ async fn consumer_progress(
         ParsedRequest::MonitoringDriftRecord(_) | ParsedRequest::ConsolidationTrigger(_) => {
             Ok(ConsumerProgress::NotCommitted)
         }
-        // Unreachable: the seed short-circuit above owns this operation.
-        ParsedRequest::SeedInstall(_) => Ok(ConsumerProgress::NotCommitted),
+        // Unreachable: the seed short-circuit above owns both operations.
+        ParsedRequest::SeedInstall(_) | ParsedRequest::SeedResetStage(_) => {
+            Ok(ConsumerProgress::NotCommitted)
+        }
         // Unreachable: the revocation short-circuit above owns these two.
         ParsedRequest::SourceRevoke(_) | ParsedRequest::CleanupContinue(_) => {
             Ok(ConsumerProgress::NotCommitted)
@@ -7523,8 +7606,10 @@ async fn cancel_job_atomic(
                 saved.operation.as_str(),
                 "monitoring.drift.record" | "consolidation.trigger"
             ) && matches!(saved.result, Some(ManagementResultV2::Monitoring(_))))
-            || (saved.operation == "seed.install"
-                && matches!(saved.result, Some(ManagementResultV2::Seed(_))))
+            || (matches!(
+                saved.operation.as_str(),
+                "seed.install" | "seed.reset_stage"
+            ) && matches!(saved.result, Some(ManagementResultV2::Seed(_))))
             || (matches!(
                 saved.operation.as_str(),
                 "source.revoke" | "cleanup.continue"
@@ -7904,6 +7989,16 @@ fn parse_request(operation: &str, payload: Value) -> Result<ParsedRequest> {
                 ));
             }
         },
+        "seed.reset_stage" => match payload["schema_version"].as_str() {
+            Some(SEED_RESET_STAGE_SCHEMA) => ParsedRequest::SeedResetStage(Box::new(
+                serde_json::from_value(payload).map_err(|_| invalid())?,
+            )),
+            _ => {
+                return Err(Error::Invalid(
+                    "unsupported management payload schema".into(),
+                ));
+            }
+        },
         "meta.start" => {
             ParsedRequest::Blocked(serde_json::from_value(payload).map_err(|_| invalid())?)
         }
@@ -7945,6 +8040,7 @@ fn parse_request(operation: &str, payload: Value) -> Result<ParsedRequest> {
         ParsedRequest::MonitoringDriftRecord(request) => &request.schema_version,
         ParsedRequest::ConsolidationTrigger(request) => &request.schema_version,
         ParsedRequest::SeedInstall(request) => &request.schema_version,
+        ParsedRequest::SeedResetStage(request) => &request.schema_version,
         ParsedRequest::SourceRevoke(request) => &request.schema_version,
         ParsedRequest::CleanupContinue(request) => &request.schema_version,
     };
@@ -7970,7 +8066,11 @@ fn stable_id(prefix: &str, ctx: &Context, operation: &str, request_key: &str) ->
     format!("{prefix}-{}", &digest[..24])
 }
 
-fn private_dependencies(request: &ParsedRequest) -> Result<Vec<(String, String)>> {
+async fn private_dependencies(
+    ctx: &Context,
+    session: &mut Session,
+    request: &ParsedRequest,
+) -> Result<Vec<(String, String)>> {
     let mut dependencies = Vec::new();
     match request {
         ParsedRequest::ExperimentRegister(request) => {
@@ -8151,6 +8251,17 @@ fn private_dependencies(request: &ParsedRequest) -> Result<Vec<(String, String)>
                 &request.upstream_blob_digest,
             ] {
                 dependencies.push(("blob".into(), digest.clone()));
+            }
+        }
+        ParsedRequest::SeedResetStage(request) => {
+            dependencies.push(("artifact".into(), request.install_id.clone()));
+            // Bind the stored Host snapshot, including a redacted row, so
+            // admission can check its source closure before the kernel reads it.
+            for complete in [false, true] {
+                let id = crate::release_store::run_snapshot_storage_id(&request.run_id, complete);
+                if session.object_row(ctx, "artifact", &id).await?.is_some() {
+                    dependencies.push(("artifact".into(), id));
+                }
             }
         }
         ParsedRequest::TraceExportPrepare(request) => {
@@ -8491,6 +8602,11 @@ pub enum ManagementCommittedEffect {
         baseline_digest: String,
         local_digest: String,
     },
+    SeedResetStaged {
+        install_id: String,
+        staged_asset_id: String,
+        baseline_digest: String,
+    },
     SourceRevoked {
         source_kind: ManagementRevocationSourceKind,
         source_id: String,
@@ -8768,6 +8884,15 @@ fn committed_effects(result: Option<&ManagementResultV2>) -> Vec<ManagementCommi
             baseline_digest: baseline_digest.clone(),
             local_digest: local_digest.clone(),
         }],
+        Some(ManagementResultV2::Seed(ManagementSeedResultV2::SeedResetStaged {
+            install_id,
+            staged_asset_id,
+            baseline_digest,
+        })) => vec![ManagementCommittedEffect::SeedResetStaged {
+            install_id: install_id.clone(),
+            staged_asset_id: staged_asset_id.clone(),
+            baseline_digest: baseline_digest.clone(),
+        }],
         Some(ManagementResultV2::Revocation(ManagementRevocationResultV2::SourceRevoked {
             source_kind,
             source_id,
@@ -8912,7 +9037,8 @@ impl ManagementDispatcher {
                 .map_err(InputFault::into_error)?;
             validate_request_authority(ctx, &request)?;
             let mut session = self.store.session().await?;
-            ensure_dependencies_live(ctx, &mut session, &private_dependencies(&request)?).await?;
+            let dependencies = private_dependencies(ctx, &mut session, &request).await?;
+            ensure_dependencies_live(ctx, &mut session, &dependencies).await?;
             session.commit().await?;
             ConsumerProgress::NotCommitted
         } else {
