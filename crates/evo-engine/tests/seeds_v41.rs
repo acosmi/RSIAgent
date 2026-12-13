@@ -13,6 +13,9 @@
 //! - V092: No-Auto-Elevation
 //! - V098: Audit-Traceability
 
+#[path = "support/seed_install_material.rs"]
+mod seed_install_material;
+
 use evo_core::{Context, Error, Role, fingerprint, hash};
 use evo_engine::dispatch::{ManagementDispatcher, ManagementJobState, ManagementResultV2};
 use evo_engine::packages::{E16Envelope, E16SourceRef, PersistentPackageStore, StagedAssetState};
@@ -746,10 +749,10 @@ async fn management_seed_install_shares_the_global_capacity_gates() {
         .await
         .unwrap();
     let input = serde_json::json!({
-        "schema_version": "rsia.management.seed_install_input.v1",
+        "schema_version": "rsia.management.seed_install_input.v2",
         "catalog_asset_id": "improver-i0",
         "source_refs": sources,
-        "environment_digest": hash(b"environment"),
+        "environment": seed_install_material::environment(),
         "compiler_version": "builtin-i0-v2",
     });
     let input_digest = store
