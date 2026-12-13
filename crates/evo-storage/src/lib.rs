@@ -704,6 +704,15 @@ pub enum ManagementTraceExportResultV2 {
     },
 }
 
+/// The management envelope stays v2. Its import receipt carries the
+/// reader's exact wire; the adjacent version pair must match the shape.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(untagged)]
+pub enum ManagementImportCoverage {
+    V3(evo_core::evidence::ImportTraceCoverageV3),
+    LegacyV2(evo_core::evidence::TraceCoverage),
+}
+
 /// Closed results of the two import management operations. They carry the
 /// registered/frozen identifiers, bounded counters and the import's own fixed
 /// coverage only: never event records, physical roots or the original bytes.
@@ -726,7 +735,7 @@ pub enum ManagementImportResultV2 {
         locator_count: u64,
         event_record_count: u64,
         native_trace_count: u64,
-        coverage: Box<evo_core::evidence::TraceCoverage>,
+        coverage: Box<ManagementImportCoverage>,
         reader_version: String,
         normalization_version: String,
         generation_status: String,
@@ -1313,6 +1322,40 @@ fn seed_install_result_binding_is_valid(job: &ManagementJobV2) -> bool {
     }
 }
 
+fn import_result_binding_is_valid(job: &ManagementJobV2) -> bool {
+    use evo_core::evidence::{
+        IMPORT_NORMALIZATION_V2, IMPORT_NORMALIZATION_V3, IMPORT_READER_SET_V2,
+        IMPORT_READER_SET_V3,
+    };
+    match job.result.as_ref() {
+        Some(ManagementResultV2::Import(ManagementImportResultV2::ImportRegistered { .. })) => {
+            job.operation == "import.register"
+        }
+        Some(ManagementResultV2::Import(ManagementImportResultV2::ImportCompleted {
+            coverage,
+            reader_version,
+            normalization_version,
+            state,
+            ..
+        })) => {
+            job.operation == "import.execute"
+                && match coverage.as_ref() {
+                    ManagementImportCoverage::V3(current) => {
+                        reader_version == IMPORT_READER_SET_V3
+                            && normalization_version == IMPORT_NORMALIZATION_V3
+                            && (*state != ManagementImportResultState::Complete
+                                || current.complete())
+                    }
+                    ManagementImportCoverage::LegacyV2(_) => {
+                        reader_version == IMPORT_READER_SET_V2
+                            && normalization_version == IMPORT_NORMALIZATION_V2
+                    }
+                }
+        }
+        _ => true,
+    }
+}
+
 fn management_job_from_value(value: Value) -> Result<VersionedManagementJob> {
     let invalid_shape = || Error::Conflict("management_job_invalid_shape".into());
     let schema = value
@@ -1341,20 +1384,7 @@ fn management_job_from_value(value: Value) -> Result<VersionedManagementJob> {
                     .is_some_and(|progress| !progress.valid_wire())
                 || (matches!(job.result, Some(ManagementResultV2::Backup(_)))
                     && job.operation != "backup.create")
-                || (matches!(
-                    job.result,
-                    Some(ManagementResultV2::Import(
-                        ManagementImportResultV2::ImportRegistered { .. }
-                    ))
-                ) && job.operation != "import.register")
-                || (matches!(
-                    job.result,
-                    Some(ManagementResultV2::Import(
-                        ManagementImportResultV2::ImportCompleted { .. }
-                    ))
-                ) && job.operation != "import.execute")
-                || (matches!(job.result, Some(ManagementResultV2::Import(_)))
-                    && !matches!(job.operation.as_str(), "import.register" | "import.execute"))
+                || !import_result_binding_is_valid(&job)
                 || !asset_export_result_binding_is_valid(&job)
                 || !monitoring_result_binding_is_valid(&job)
                 || !seed_install_result_binding_is_valid(&job)

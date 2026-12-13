@@ -415,6 +415,10 @@ async fn import_execute_loads_actual_selection_and_pinned_sources() {
         generation_status.as_str(),
         "blocked_external_generation_conditions_unavailable"
     );
+    let evo_storage::ManagementImportCoverage::V3(coverage) = coverage.as_ref() else {
+        panic!("new imports require the v3 reader's coverage");
+    };
+    assert!(!coverage.raw_event_span_limit_hit);
     assert!(coverage.discovery_exhausted && coverage.files_known);
     assert_eq!(coverage.parsed_ok, 2);
     assert_eq!(coverage.parsed_fail, 0);
@@ -462,6 +466,72 @@ async fn import_execute_loads_actual_selection_and_pinned_sources() {
         }])
     );
     store.close().await;
+}
+
+#[tokio::test]
+async fn raw_span_limit_preserves_partial_in_version_bound_management_receipts() {
+    let (_dir, store) = store().await;
+    let admin = admin();
+    bump(&store, &admin, "ag212-span").await;
+    let raw = json!({"role":"user","content":"ok","meta":"x".repeat(evo_core::evidence::MAX_EVENT_BYTES)}).to_string();
+    let digest = put_blob(&store, &admin, raw.as_bytes()).await;
+    let dispatcher = ManagementDispatcher::new(store.clone(), vec![admin.clone()]).unwrap();
+    let registration = done(
+        &dispatcher,
+        &admin,
+        "import.register",
+        register_payload(
+            "span-register",
+            &[("span-source", &digest, "claude_fixture")],
+        ),
+    )
+    .await;
+    let status = done(
+        &dispatcher,
+        &admin,
+        "import.execute",
+        execute_payload("span-execute", registered(&registration).0),
+    )
+    .await;
+    let ManagementImportResultV2::ImportCompleted {
+        coverage, state, ..
+    } = completed(&status)
+    else {
+        unreachable!()
+    };
+    let evo_storage::ManagementImportCoverage::V3(current) = coverage.as_ref() else {
+        panic!("v3 receipt needs a resource bit");
+    };
+    assert_eq!(*state, ManagementImportResultState::Partial);
+    assert!(current.raw_event_span_limit_hit && !current.complete());
+    assert_eq!(
+        (
+            current.event_truncated,
+            current.char_truncated,
+            current.parameter_truncated_events,
+            current.parameter_truncated_bytes
+        ),
+        (0, 0, 0, 0)
+    );
+    let job = dispatcher.status(&admin, &status.id).await.unwrap();
+    let decode = |value: &Value| evo_storage::decode_management_job(&value.to_string());
+    let mut wire = serde_json::to_value(job).unwrap();
+    decode(&wire).unwrap();
+    let mut mislabeled = wire.clone();
+    mislabeled["result"]["state"] = json!("complete");
+    assert!(decode(&mislabeled).is_err());
+    wire["result"]["coverage"]
+        .as_object_mut()
+        .unwrap()
+        .remove("raw_event_span_limit_hit");
+    assert!(decode(&wire).is_err());
+    // Historical v2 receipts retain their exact old coverage shape.
+    wire["result"]["reader_version"] = json!("rsia.e16.reader_set.v2");
+    wire["result"]["normalization_version"] = json!("rsia.e16.import_normalization.v2");
+    let old = decode(&wire).unwrap();
+    assert_eq!(serde_json::to_value(old).unwrap(), wire);
+    wire["result"]["coverage"]["raw_event_span_limit_hit"] = json!(true);
+    assert!(decode(&wire).is_err());
 }
 
 /// Replaying the exact same request key returns the same job, selection and

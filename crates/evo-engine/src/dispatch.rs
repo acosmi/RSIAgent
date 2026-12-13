@@ -3560,7 +3560,9 @@ async fn run_import_execute(
                     locator_count: result.payload.locators.len() as u64,
                     event_record_count: result.payload.event_records.len() as u64,
                     native_trace_count: result.payload.native_traces.len() as u64,
-                    coverage: Box::new(result.payload.import_coverage.clone()),
+                    coverage: Box::new(evo_storage::ManagementImportCoverage::V3(
+                        result.payload.import_coverage.clone(),
+                    )),
                     reader_version: result.payload.reader_version.clone(),
                     normalization_version: result.payload.normalization_version.clone(),
                     generation_status: result.payload.generation_status.clone(),

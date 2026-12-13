@@ -1277,6 +1277,7 @@ async fn frozen_v2_reads_without_upgrade_and_v3_gets_its_own_lineage_and_cleanup
     let view = service.read_result_version(admin, &old.id).await.unwrap();
     assert_eq!(view.state, ImportResultReadState::Legacy);
     assert_eq!(view.record, PARENT_V2);
+    assert!(!view.record.contains("raw_event_span_limit_hit"));
     assert_eq!(view.legacy_v1_id, legacy.result.id);
     assert_eq!(view.legacy_v2_id, old.id);
     assert_ne!(view.current_v3_id, old.id);
@@ -1424,6 +1425,37 @@ async fn neither_missing_counts_nor_a_changed_version_make_legacy_current() {
         );
         put(store, admin, id, &record).await;
     }
+    // The bit is required on all three v3 coverage carriers, not a
+    // defaultable addition to a Native header or legacy import.
+    for pointer in [
+        "/payload/aggregate_summary/coverage",
+        "/payload/evidence_set/coverage",
+        "/payload/import_coverage",
+    ] {
+        let mut missing = serde_json::to_value(&current).unwrap();
+        assert_eq!(
+            missing
+                .pointer_mut(pointer)
+                .unwrap()
+                .as_object_mut()
+                .unwrap()
+                .remove("raw_event_span_limit_hit"),
+            Some(json!(false))
+        );
+        put(store, admin, &current.id, &missing).await;
+        assert!(
+            matches!(service.read_result_version(admin,&current.id).await, Err(Error::Conflict(reason)) if reason == "import_result_invalid")
+        );
+        let mut mixed = serde_json::to_value(&current).unwrap();
+        mixed.pointer_mut(pointer).unwrap()["raw_event_span_limit_hit"] = json!(true);
+        put(store, admin, &current.id, &mixed).await;
+        assert!(
+            matches!(service.read_result_version(admin,&current.id).await, Err(Error::Conflict(reason)) if reason == "import_result_invalid")
+        );
+    }
+    let mut header = golden();
+    header["coverage"]["raw_event_span_limit_hit"] = json!(true);
+    assert!(parse_fixture(SourceFormat::RsiaTraceV1, &header.to_string()).is_err());
     for role in ["aggregate_summary", "evidence_set"] {
         for key in ["parameter_truncated_events", "parameter_truncated_bytes"] {
             let mut missing = serde_json::to_value(&current).unwrap();
@@ -1515,6 +1547,7 @@ async fn v3_retained_utf8_event_is_shortened_not_dropped_across_replay() {
     assert_eq!(result.payload.state, ImportResultState::Partial);
     let own = &result.payload.import_coverage;
     own.validate_declared(1).unwrap();
+    assert!(own.raw_event_span_limit_hit);
     assert_eq!(
         (
             own.events_seen,

@@ -245,6 +245,9 @@ pub struct SourceCoverage {
     pub parameter_truncated_bytes: u64,
     pub excerpt_truncated: u64,
     pub outbound_truncated: u64,
+    /// The original event exceeded the byte budget. This is a resource
+    /// observation, not a claim that normalized content was shortened.
+    pub raw_event_span_limit_hit: bool,
 }
 
 impl SourceCoverage {
@@ -262,6 +265,7 @@ impl SourceCoverage {
             && self.parameter_truncated_bytes == 0
             && self.excerpt_truncated == 0
             && self.outbound_truncated == 0
+            && !self.raw_event_span_limit_hit
     }
 
     pub fn as_label(&self) -> &'static str {
@@ -274,8 +278,8 @@ impl SourceCoverage {
 }
 
 /// Complete coverage carrier (§6.3, v4.5 Q-43): parameter truncation is counted
-/// apart from event and character truncation. A Native trace header declares one
-/// (unverified); an import result records its own reader statistics in another.
+/// apart from event and character truncation. Preserve this exact wire for
+/// Native v1 declarations and historical v2 reader statistics.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct TraceCoverage {
@@ -330,6 +334,68 @@ impl TraceCoverage {
             ));
         }
         Ok(())
+    }
+}
+
+/// The v3 reader observes the raw event span independently of the three
+/// truncation classes. Keep its extra field mandatory and its wire closed:
+/// Native v1 headers and legacy v2 records neither supply nor accept it.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ImportTraceCoverageV3 {
+    pub discovery_exhausted: bool,
+    pub files_known: bool,
+    pub bytes_read: u64,
+    pub parsed_ok: u64,
+    pub parsed_fail: u64,
+    pub permission_denied: u64,
+    pub missing: u64,
+    pub unsupported_format: u64,
+    pub zero_records: u64,
+    pub events_seen: u64,
+    pub events_exported: u64,
+    pub events_filtered: u64,
+    pub event_truncated: u64,
+    pub char_truncated: u64,
+    pub parameter_truncated_events: u64,
+    pub parameter_truncated_bytes: u64,
+    pub excerpt_truncated: u64,
+    pub outbound_truncated: u64,
+    pub raw_event_span_limit_hit: bool,
+}
+
+impl ImportTraceCoverageV3 {
+    // Reuse the trace equation without projecting a v3 record to an old
+    // wire on a read or exposing a separate, less conservative public gate.
+    fn trace_counts(&self) -> TraceCoverage {
+        TraceCoverage {
+            discovery_exhausted: self.discovery_exhausted,
+            files_known: self.files_known,
+            bytes_read: self.bytes_read,
+            parsed_ok: self.parsed_ok,
+            parsed_fail: self.parsed_fail,
+            permission_denied: self.permission_denied,
+            missing: self.missing,
+            unsupported_format: self.unsupported_format,
+            zero_records: self.zero_records,
+            events_seen: self.events_seen,
+            events_exported: self.events_exported,
+            events_filtered: self.events_filtered,
+            event_truncated: self.event_truncated,
+            char_truncated: self.char_truncated,
+            parameter_truncated_events: self.parameter_truncated_events,
+            parameter_truncated_bytes: self.parameter_truncated_bytes,
+            excerpt_truncated: self.excerpt_truncated,
+            outbound_truncated: self.outbound_truncated,
+        }
+    }
+
+    pub fn complete(&self) -> bool {
+        !self.raw_event_span_limit_hit && self.trace_counts().complete()
+    }
+
+    pub fn validate_declared(&self, exported: u64) -> Result<()> {
+        self.trace_counts().validate_declared(exported)
     }
 }
 

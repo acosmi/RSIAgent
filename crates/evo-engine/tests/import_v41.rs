@@ -214,6 +214,140 @@ fn test_v052_coverage_dimensions_and_resource_bounds_truncation() {
 }
 
 #[test]
+fn raw_span_limit_does_not_count_unchanged_content_as_shortened() {
+    let raw = br#"{"format":"claude.fixture","role":"user","content":"a\u4e2d","meta":"padding"}"#;
+    for allowed in [false, true] {
+        let mut selection = authorized_selection(vec!["/authorized".into()], vec!["src".into()]);
+        selection.allow_model_excerpts = allowed;
+        for max_event_bytes in [raw.len() + 1, raw.len(), raw.len() - 1, "a中".len()] {
+            let result = ingest_imported_sources(
+                &selection,
+                &[("src", raw)],
+                Some(ImportForensicLimits {
+                    max_event_bytes,
+                    ..ImportForensicLimits::default()
+                }),
+            )
+            .unwrap();
+            assert_eq!(result.events.len(), 1);
+            assert_eq!(result.events[0].content, "a中");
+            assert_eq!(result.events[0].raw_fragment_digest, hash(raw));
+            assert_eq!(result.locators.len(), usize::from(allowed));
+            let c = &result.aggregate_summary.coverage;
+            assert_eq!(&result.evidence_set.coverage, c);
+            assert_eq!(
+                (
+                    c.event_truncated,
+                    c.char_truncated,
+                    c.parameter_truncated_events,
+                    c.parameter_truncated_bytes
+                ),
+                (0, 0, 0, 0)
+            );
+            assert_eq!(
+                (c.excerpt_truncated, c.outbound_truncated, c.parsed_fail),
+                (0, 0, 0)
+            );
+            assert!(c.discovery_exhausted && c.files_known);
+            assert_eq!(c.raw_event_span_limit_hit, raw.len() > max_event_bytes);
+            assert_eq!(c.complete(), raw.len() <= max_event_bytes);
+        }
+    }
+}
+
+#[tokio::test]
+async fn raw_span_limit_stays_partial_across_local_only_replay() {
+    use evo_core::evidence::MAX_EVENT_BYTES;
+    let directory = tempfile::tempdir().unwrap();
+    let path = directory.path().join("span.jsonl");
+    let mut envelope =
+        serde_json::json!({"format":"claude.fixture","role":"user","content":"ok","meta":""});
+    let padding = MAX_EVENT_BYTES + 1 - envelope.to_string().len();
+    envelope["meta"] = serde_json::json!("x".repeat(padding));
+    let body = envelope.to_string();
+    assert_eq!(body.len(), MAX_EVENT_BYTES + 1);
+    tokio::fs::write(&path, body.as_bytes()).await.unwrap();
+    let store = Store::open(&directory.path().join("span.sqlite3"))
+        .await
+        .unwrap();
+    let admin = Context::new("tenant", "admin", Role::Admin).unwrap();
+    let mut session = store.session().await.unwrap();
+    session
+        .bump_watermark(&admin, &hash(b"ag212-span"))
+        .await
+        .unwrap();
+    session.commit().await.unwrap();
+    let service = PersistentImportService::new(store.clone());
+    let mut request = reconnect_request(&path, body.as_bytes());
+    request.request_key = "ag212-span".into();
+    let selection = service.register(&admin, request).await.unwrap();
+    let result = service.execute(&admin, &selection.id).await.unwrap();
+    let payload = &result.payload;
+    assert_eq!(payload.state, ImportResultState::Partial);
+    assert!(payload.locators.is_empty());
+    assert_eq!(payload.event_records.len(), 1);
+    assert_eq!(
+        payload.event_records[0].normalized_content_digest,
+        hash(b"ok")
+    );
+    let own = &payload.import_coverage;
+    own.validate_declared(1).unwrap();
+    assert_eq!(
+        (
+            own.event_truncated,
+            own.char_truncated,
+            own.parameter_truncated_events,
+            own.parameter_truncated_bytes
+        ),
+        (0, 0, 0, 0)
+    );
+    assert_eq!(
+        (
+            own.excerpt_truncated,
+            own.outbound_truncated,
+            own.parsed_fail
+        ),
+        (0, 0, 0)
+    );
+    assert!(own.raw_event_span_limit_hit);
+    assert!(!own.complete());
+    for c in [
+        &payload.aggregate_summary.coverage,
+        &payload.evidence_set.as_ref().unwrap().coverage,
+    ] {
+        assert_eq!(
+            (
+                c.event_truncated,
+                c.char_truncated,
+                c.parameter_truncated_events,
+                c.parameter_truncated_bytes
+            ),
+            (0, 0, 0, 0)
+        );
+        assert!(c.raw_event_span_limit_hit);
+        assert!(!c.complete());
+    }
+    let view = read_persisted_imported_evidence(&admin, &store, &result.id)
+        .await
+        .unwrap();
+    let evo_engine::evidence::ImportedCoverageView::Current(summary) = view.coverage else {
+        panic!("new import projected as legacy");
+    };
+    assert!(summary.raw_event_span_limit_hit && !summary.complete());
+    let reopened = PersistentImportService::new(store);
+    let view = reopened
+        .read_result_version(&admin, &result.id)
+        .await
+        .unwrap();
+    assert_eq!(view.state, ImportResultReadState::CurrentVerified);
+    let replay = reopened.execute(&admin, &selection.id).await.unwrap();
+    assert_eq!(serde_json::to_string(&replay).unwrap(), view.record);
+    assert_eq!(replay.payload.state, ImportResultState::Partial);
+    assert!(!replay.payload.import_coverage.complete());
+    assert!(!replay.payload.aggregate_summary.coverage.complete());
+}
+
+#[test]
 fn test_v052_coverage_requires_separate_parameter_counters() {
     let selection = authorized_selection(vec!["/authorized".into()], vec!["src".into()]);
     let raw = br#"{"format":"claude.fixture","role":"user","content":"A"}"#;
@@ -1915,6 +2049,7 @@ async fn legacy_import_bytes_stay_readable_without_current_material_authority() 
         let counts = wire["coverage"].as_object_mut().unwrap();
         counts.remove("parameter_truncated_events");
         counts.remove("parameter_truncated_bytes");
+        counts.remove("raw_event_span_limit_hit");
     }
     set["schema_version"] = serde_json::json!(evo_core::evidence::LEGACY_EVIDENCE_SCHEMA_V2);
     set["digest"] = serde_json::json!("");

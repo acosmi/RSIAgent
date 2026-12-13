@@ -6,11 +6,12 @@ use evo_core::evidence::{
     IMPORT_RESULT_SCHEMA_V2, IMPORT_RESULT_SCHEMA_V3, IMPORT_RESULT_VERSIONS, ImportArtifactRef,
     ImportArtifactSchema, ImportMaterialCursor, ImportMaterialDispatchPolicy,
     ImportMaterialPrivacyStatus, ImportMaterialReadRequest, ImportProjectionCoverage,
-    ImportedDevelopmentMaterial, ImportedMaterialExcerpt, ImportedSourceBinding,
-    LEGACY_IMPORT_RESULT_SCHEMA_V1, LegacySourceCoverageV2, MAX_DISCOVERED_FILES, MAX_EVENT_BYTES,
-    MAX_EXCERPTS, MAX_HEADER_PROBE_BYTES, MAX_TOTAL_EXCERPT_BYTES, MAX_TOTAL_READ_BYTES, Purpose,
-    SourceCoverage, SourceSelection, TaskOrigin, TraceCoverage, assert_authorized_path,
-    import_result_id_v2, import_result_id_v3, legacy_import_result_id_v1,
+    ImportTraceCoverageV3, ImportedDevelopmentMaterial, ImportedMaterialExcerpt,
+    ImportedSourceBinding, LEGACY_IMPORT_RESULT_SCHEMA_V1, LegacySourceCoverageV2,
+    MAX_DISCOVERED_FILES, MAX_EVENT_BYTES, MAX_EXCERPTS, MAX_HEADER_PROBE_BYTES,
+    MAX_TOTAL_EXCERPT_BYTES, MAX_TOTAL_READ_BYTES, Purpose, SourceCoverage, SourceSelection,
+    TaskOrigin, TraceCoverage, assert_authorized_path, import_result_id_v2, import_result_id_v3,
+    legacy_import_result_id_v1,
 };
 use evo_core::{Context, Error, Result, Role, fingerprint, hash, identifier, now};
 use evo_storage::{ManagementImportStatusCounts, Store, VerifiedBlobInput};
@@ -1549,13 +1550,12 @@ fn ingest_selected_sources(
                 .ok_or_else(|| Error::Invalid("event_locator_mismatch".into()))?;
             ev.raw_fragment_digest = hash(raw_fragment);
 
-            if ev.content.len() > limits.max_event_bytes
-                || ev.byte_end.saturating_sub(ev.byte_start) > limits.max_event_bytes
-            {
-                // Q-64: this event is exported, not dropped. Retain the
-                // conservative limit on the original byte span as well.
+            // Q-64: a large envelope (for example, escaped JSON) need not
+            // shorten the decoded content. Only count an actual UTF-8 cut.
+            coverage.raw_event_span_limit_hit |= raw_fragment.len() > limits.max_event_bytes;
+            if ev.content.len() > limits.max_event_bytes {
                 coverage.char_truncated += 1;
-                let mut trunc_len = ev.content.len().min(limits.max_event_bytes);
+                let mut trunc_len = limits.max_event_bytes;
                 while !ev.content.is_char_boundary(trunc_len) {
                     trunc_len -= 1;
                 }
@@ -1804,14 +1804,14 @@ pub enum ImportResultState {
 /// event sequences.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
-pub struct ImportResultPayload<C = SourceCoverage> {
+pub struct ImportResultPayload<C = SourceCoverage, T = ImportTraceCoverageV3> {
     pub selection_id: String,
     pub reader_version: String,
     pub normalization_version: String,
     pub state: ImportResultState,
     pub evidence_set: Option<EvidenceSet<C>>,
     pub aggregate_summary: AggregateSummary<C>,
-    pub import_coverage: TraceCoverage,
+    pub import_coverage: T,
     pub locators: Vec<EvidenceLocator>,
     pub event_records: Vec<PersistedImportEvent>,
     pub native_traces: Vec<NativeTraceSource>,
@@ -1835,7 +1835,8 @@ pub struct LegacyImportResultPayloadV1 {
 pub type SourceSelectionRecord = ImportEnvelope<SourceSelectionPayload>;
 pub type ImportSourceRecord = ImportEnvelope<ImportSourcePayload>;
 pub type ImportResultRecord = ImportEnvelope<ImportResultPayload>;
-pub type LegacyImportResultRecordV2 = ImportEnvelope<ImportResultPayload<LegacySourceCoverageV2>>;
+pub type LegacyImportResultRecordV2 =
+    ImportEnvelope<ImportResultPayload<LegacySourceCoverageV2, TraceCoverage>>;
 pub type LegacyImportResultRecordV1 = ImportEnvelope<LegacyImportResultPayloadV1>;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -1933,7 +1934,21 @@ impl StoredImportResult {
                 {
                     return Err(invalid());
                 }
+                let span_hit = record.payload.import_coverage.raw_event_span_limit_hit;
+                if span_hit
+                    != record
+                        .payload
+                        .aggregate_summary
+                        .coverage
+                        .raw_event_span_limit_hit
+                    || (span_hit && record.payload.state == ImportResultState::Complete)
+                {
+                    return Err(invalid());
+                }
                 if let Some(set) = &record.payload.evidence_set {
+                    if span_hit != set.coverage.raw_event_span_limit_hit {
+                        return Err(invalid());
+                    }
                     set.validate_current()?;
                 }
                 return Ok(());
@@ -1980,7 +1995,7 @@ impl StoredImportResult {
     }
 }
 
-impl<C> ImportEnvelope<ImportResultPayload<C>> {
+impl<C, T> ImportEnvelope<ImportResultPayload<C, T>> {
     fn core(&self) -> ResultCore<'_> {
         ResultCore {
             id: &self.id,
@@ -3790,7 +3805,7 @@ fn import_result_payload_v3(selection_id: &str, attempt: &ImportAttempt) -> Impo
     // these readers neither drop nor filter an event after parsing it. Never
     // add a file count to events_seen or to the event-only trace equation.
     // Expanding Native header declarations here would mix two authorities.
-    let import_coverage = TraceCoverage {
+    let import_coverage = ImportTraceCoverageV3 {
         discovery_exhausted: coverage.discovery_exhausted,
         files_known: coverage.files_known,
         bytes_read: coverage.bytes_read,
@@ -3809,6 +3824,7 @@ fn import_result_payload_v3(selection_id: &str, attempt: &ImportAttempt) -> Impo
         parameter_truncated_bytes: coverage.parameter_truncated_bytes,
         excerpt_truncated: coverage.excerpt_truncated,
         outbound_truncated: coverage.outbound_truncated,
+        raw_event_span_limit_hit: coverage.raw_event_span_limit_hit,
     };
     // A Native header's declared coverage can lower the result to partial,
     // never raise it to complete.
@@ -4046,6 +4062,7 @@ fn merge_coverage(target: &mut SourceCoverage, additional: &SourceCoverage) {
     target.parameter_truncated_bytes += additional.parameter_truncated_bytes;
     target.excerpt_truncated += additional.excerpt_truncated;
     target.outbound_truncated += additional.outbound_truncated;
+    target.raw_event_span_limit_hit |= additional.raw_event_span_limit_hit;
 }
 
 async fn current_watermark(session: &mut evo_storage::Session, ctx: &Context) -> Result<u64> {
@@ -4405,6 +4422,7 @@ mod tests {
         let added = SourceCoverage {
             parameter_truncated_events: 2,
             parameter_truncated_bytes: 33,
+            raw_event_span_limit_hit: true,
             ..target.clone()
         };
         merge_coverage(&mut target, &added);
@@ -4415,6 +4433,7 @@ mod tests {
             ),
             (3, 43)
         );
+        assert!(target.raw_event_span_limit_hit);
         assert_eq!((target.event_truncated, target.char_truncated), (0, 0));
         assert!(!target.complete());
     }
