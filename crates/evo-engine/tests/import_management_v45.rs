@@ -344,7 +344,7 @@ async fn import_management_rejects_paths_roles_and_authority_booleans() {
 }
 
 /// Register then execute through the management surface: the execute loads the
-/// real selection and pinned source bytes, re-derives the v2 result and stores
+/// real selection and pinned source bytes, re-derives the v3 result and stores
 /// it with the real reader/normalization versions and blocked generation.
 #[tokio::test]
 async fn import_execute_loads_actual_selection_and_pinned_sources() {
@@ -406,10 +406,10 @@ async fn import_execute_loads_actual_selection_and_pinned_sources() {
     assert_eq!(*event_record_count, 2);
     assert_eq!(*native_trace_count, 0);
     assert_eq!(*locator_count, 0);
-    assert_eq!(reader_version.as_str(), "rsia.e16.reader_set.v2");
+    assert_eq!(reader_version.as_str(), "rsia.e16.reader_set.v3");
     assert_eq!(
         normalization_version.as_str(),
-        "rsia.e16.import_normalization.v2"
+        "rsia.e16.import_normalization.v3"
     );
     assert_eq!(
         generation_status.as_str(),
@@ -421,6 +421,13 @@ async fn import_execute_loads_actual_selection_and_pinned_sources() {
     assert_eq!(coverage.missing, 0);
     assert_eq!(coverage.events_seen, 2);
     assert_eq!(coverage.events_exported, 2);
+    assert_eq!(
+        (
+            coverage.parameter_truncated_events,
+            coverage.parameter_truncated_bytes
+        ),
+        (0, 0)
+    );
     assert_eq!(coverage.bytes_read, (CLAUDE.len() + PI.len()) as u64);
 
     let service = PersistentImportService::new(store.clone());
@@ -612,13 +619,17 @@ async fn import_management_namespace_and_owner_cannot_be_spoofed() {
     assert!(
         other_artifacts.iter().all(|value| value["schema_version"]
             != "rsia.e16.source_selection.v1"
-            && value["schema_version"] != "rsia.e16.import_result.v2"),
+            && !matches!(
+                value["schema_version"].as_str(),
+                Some("rsia.e16.import_result.v2" | "rsia.e16.import_result.v3")
+            )),
         "no spoofed selection/result in the other namespace"
     );
     assert!(
-        other_actor_artifacts
-            .iter()
-            .all(|value| value["schema_version"] != "rsia.e16.import_result.v2"),
+        other_actor_artifacts.iter().all(|value| !matches!(
+            value["schema_version"].as_str(),
+            Some("rsia.e16.import_result.v2" | "rsia.e16.import_result.v3")
+        )),
         "no spoofed result for the other actor"
     );
     store.close().await;
@@ -662,9 +673,10 @@ async fn import_management_revoked_dependency_is_refused_before_write() {
     let artifacts: Vec<Value> = session.list(&admin, "artifact").await.unwrap();
     session.commit().await.unwrap();
     assert!(
-        artifacts
-            .iter()
-            .all(|value| value["schema_version"] != "rsia.e16.import_result.v2"),
+        artifacts.iter().all(|value| !matches!(
+            value["schema_version"].as_str(),
+            Some("rsia.e16.import_result.v2" | "rsia.e16.import_result.v3")
+        )),
         "a refused execute leaves no result row"
     );
     store.close().await;

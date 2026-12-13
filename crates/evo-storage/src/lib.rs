@@ -355,8 +355,10 @@ pub const TRACE_EXPORT_ROOT: &str = "trace-exports";
 /// Schema identifiers the capacity measurement recognises. They mirror the
 /// engine's persisted schema versions; the engine asserts they stay equal.
 pub const CAPACITY_MANAGEMENT_JOB_SCHEMA: &str = "rsia.management_job.v1";
-pub const CAPACITY_IMPORT_RESULT_SCHEMA: &str = evo_core::evidence::IMPORT_RESULT_SCHEMA_V2;
-/// Legacy results keep counting: v1 and v2 share one event bound (§3.3.2).
+pub const CAPACITY_IMPORT_RESULT_SCHEMA: &str = evo_core::evidence::IMPORT_RESULT_SCHEMA_V3;
+pub const CAPACITY_LEGACY_IMPORT_RESULT_SCHEMA_V2: &str =
+    evo_core::evidence::IMPORT_RESULT_SCHEMA_V2;
+/// Legacy results keep counting: all three versions share one event bound (§3.3.2).
 pub const CAPACITY_LEGACY_IMPORT_RESULT_SCHEMA_V1: &str =
     evo_core::evidence::LEGACY_IMPORT_RESULT_SCHEMA_V1;
 const IMPORTED_EVENTS_PATH: &str = "$.payload.aggregate_summary.total_events";
@@ -4637,7 +4639,7 @@ impl Session {
     }
 
     /// Create a new import result artifact only when the deployment-wide E16.5
-    /// event count admits its delta (§3.3.2): imported events of v1 and v2
+    /// event count admits its delta (§3.3.2): imported events of v1, v2 and v3
     /// results in every namespace plus event objects, the count
     /// `capacity_usage_v41` reports. Count and insert share this transaction; a
     /// stored count that is not a nonnegative integer fails closed.
@@ -4665,11 +4667,12 @@ impl Session {
         }
         let invalid: i64 = sqlx::query_scalar(
             "SELECT COUNT(*) FROM objects WHERE kind='artifact'
-             AND json_extract(body,'$.schema_version') IN (?,?)
+             AND json_extract(body,'$.schema_version') IN (?,?,?)
              AND (json_type(body,?) IS NULL OR json_type(body,?)!='integer'
                   OR json_extract(body,?)<0)",
         )
         .bind(CAPACITY_LEGACY_IMPORT_RESULT_SCHEMA_V1)
+        .bind(CAPACITY_LEGACY_IMPORT_RESULT_SCHEMA_V2)
         .bind(CAPACITY_IMPORT_RESULT_SCHEMA)
         .bind(IMPORTED_EVENTS_PATH)
         .bind(IMPORTED_EVENTS_PATH)

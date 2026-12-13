@@ -2,14 +2,15 @@
 //! Strict implementation of v4.1 §6.3, §5.6, §13.1 E16.1.
 use evo_core::evidence::{
     AggregateSummary, EvidenceLocator, EvidenceMember, EvidenceSet, ExecutionAttestation,
-    IMPORT_NORMALIZATION_V2, IMPORT_READER_SET_V2, IMPORT_RESULT_SCHEMA_V2, IMPORT_RESULT_VERSIONS,
-    ImportArtifactRef, ImportArtifactSchema, ImportMaterialCursor, ImportMaterialDispatchPolicy,
+    IMPORT_NORMALIZATION_V2, IMPORT_NORMALIZATION_V3, IMPORT_READER_SET_V2, IMPORT_READER_SET_V3,
+    IMPORT_RESULT_SCHEMA_V2, IMPORT_RESULT_SCHEMA_V3, IMPORT_RESULT_VERSIONS, ImportArtifactRef,
+    ImportArtifactSchema, ImportMaterialCursor, ImportMaterialDispatchPolicy,
     ImportMaterialPrivacyStatus, ImportMaterialReadRequest, ImportProjectionCoverage,
     ImportedDevelopmentMaterial, ImportedMaterialExcerpt, ImportedSourceBinding,
-    LEGACY_IMPORT_RESULT_SCHEMA_V1, MAX_DISCOVERED_FILES, MAX_EVENT_BYTES, MAX_EXCERPTS,
-    MAX_HEADER_PROBE_BYTES, MAX_TOTAL_EXCERPT_BYTES, MAX_TOTAL_READ_BYTES, Purpose, SourceCoverage,
-    SourceSelection, TaskOrigin, TraceCoverage, assert_authorized_path, import_result_id_v2,
-    legacy_import_result_id_v1,
+    LEGACY_IMPORT_RESULT_SCHEMA_V1, LegacySourceCoverageV2, MAX_DISCOVERED_FILES, MAX_EVENT_BYTES,
+    MAX_EXCERPTS, MAX_HEADER_PROBE_BYTES, MAX_TOTAL_EXCERPT_BYTES, MAX_TOTAL_READ_BYTES, Purpose,
+    SourceCoverage, SourceSelection, TaskOrigin, TraceCoverage, assert_authorized_path,
+    import_result_id_v2, import_result_id_v3, legacy_import_result_id_v1,
 };
 use evo_core::{Context, Error, Result, Role, fingerprint, hash, identifier, now};
 use evo_storage::{ManagementImportStatusCounts, Store, VerifiedBlobInput};
@@ -137,7 +138,7 @@ pub struct NativeTraceHeader {
     pub coverage: TraceCoverage,
 }
 
-/// One Native source of a v2 result: its header and the original sequence of
+/// One Native source of a v2/v3 result: its header and the original sequence of
 /// each persisted event (`event_index` remains the locator index).
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -1418,12 +1419,16 @@ fn ingest_selected_sources(
     let mut coverage = SourceCoverage {
         discovery_exhausted: true,
         files_known: true,
+        parameter_truncated_events: 0,
+        parameter_truncated_bytes: 0,
         ..SourceCoverage::default()
     };
 
     let count_to_process = if sources.len() > limits.max_files {
         coverage.discovery_exhausted = false;
         coverage.files_known = false;
+        // The omitted items are sources, not a known number of events.
+        coverage.event_truncated = (sources.len() - limits.max_files) as u64;
         limits.max_files
     } else {
         sources.len()
@@ -1440,7 +1445,7 @@ fn ingest_selected_sources(
     let mut excerpt_bytes_used = 0usize;
     let mut native_traces = Vec::new();
 
-    for source in &sources[..count_to_process] {
+    for (source_index, source) in sources[..count_to_process].iter().enumerate() {
         let source_name = source.source_name;
         let raw_bytes = source.raw_bytes;
         let member_id = if identifier(source_name).is_ok() {
@@ -1459,7 +1464,9 @@ fn ingest_selected_sources(
             .saturating_sub(usize::try_from(coverage.bytes_read).unwrap_or(usize::MAX));
         if raw_bytes.len() > remaining_read {
             coverage.bytes_read += remaining_read as u64;
-            coverage.event_truncated += 1;
+            // File-limit omissions above are outside this slice. Count the
+            // rest once, including the source we cannot finish reading.
+            coverage.event_truncated += (count_to_process - source_index) as u64;
             coverage.outbound_truncated += 1;
             break;
         }
@@ -1545,8 +1552,9 @@ fn ingest_selected_sources(
             if ev.content.len() > limits.max_event_bytes
                 || ev.byte_end.saturating_sub(ev.byte_start) > limits.max_event_bytes
             {
+                // Q-64: this event is exported, not dropped. Retain the
+                // conservative limit on the original byte span as well.
                 coverage.char_truncated += 1;
-                coverage.event_truncated += 1;
                 let mut trunc_len = ev.content.len().min(limits.max_event_bytes);
                 while !ev.content.is_char_boundary(trunc_len) {
                     trunc_len -= 1;
@@ -1651,7 +1659,7 @@ fn ingest_selected_sources(
         None
     } else {
         let raw_set_id = format!(
-            "es_imp_{}",
+            "es_imp_v3_{}",
             &evo_core::hash(format!("{:?}", selection).as_bytes())[..12]
         );
         Some(EvidenceSet::build(raw_set_id, members, coverage, clusters)?)
@@ -1669,8 +1677,8 @@ fn ingest_selected_sources(
 pub const IMPORT_REGISTRATION_SCHEMA: &str = "rsia.e16.import_registration.v1";
 pub const SOURCE_SELECTION_SCHEMA: &str = "rsia.e16.source_selection.v1";
 pub const IMPORT_SOURCE_SCHEMA: &str = "rsia.e16.import_source.v1";
-/// The current result schema; v1 results stay readable as legacy history.
-pub const IMPORT_RESULT_SCHEMA: &str = IMPORT_RESULT_SCHEMA_V2;
+/// Only v3 is written. v1 and v2 remain readable as legacy history.
+pub const IMPORT_RESULT_SCHEMA: &str = IMPORT_RESULT_SCHEMA_V3;
 const IMPORT_ARTIFACT_KIND: &str = "artifact";
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -1790,19 +1798,19 @@ pub enum ImportResultState {
     Failed,
 }
 
-/// Current (v2) result: the v1 fields plus the reader and normalization
+/// Versioned result: the v1 fields plus the reader and normalization
 /// versions it was derived with, this import's own statistics in the complete
 /// coverage carrier, and each Native source's declared header and original
 /// event sequences.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
-pub struct ImportResultPayload {
+pub struct ImportResultPayload<C = SourceCoverage> {
     pub selection_id: String,
     pub reader_version: String,
     pub normalization_version: String,
     pub state: ImportResultState,
-    pub evidence_set: Option<EvidenceSet>,
-    pub aggregate_summary: AggregateSummary,
+    pub evidence_set: Option<EvidenceSet<C>>,
+    pub aggregate_summary: AggregateSummary<C>,
     pub import_coverage: TraceCoverage,
     pub locators: Vec<EvidenceLocator>,
     pub event_records: Vec<PersistedImportEvent>,
@@ -1817,8 +1825,8 @@ pub struct ImportResultPayload {
 pub struct LegacyImportResultPayloadV1 {
     pub selection_id: String,
     pub state: ImportResultState,
-    pub evidence_set: Option<EvidenceSet>,
-    pub aggregate_summary: AggregateSummary,
+    pub evidence_set: Option<EvidenceSet<LegacySourceCoverageV2>>,
+    pub aggregate_summary: AggregateSummary<LegacySourceCoverageV2>,
     pub locators: Vec<EvidenceLocator>,
     pub event_records: Vec<PersistedImportEvent>,
     pub generation_status: String,
@@ -1827,6 +1835,7 @@ pub struct LegacyImportResultPayloadV1 {
 pub type SourceSelectionRecord = ImportEnvelope<SourceSelectionPayload>;
 pub type ImportSourceRecord = ImportEnvelope<ImportSourcePayload>;
 pub type ImportResultRecord = ImportEnvelope<ImportResultPayload>;
+pub type LegacyImportResultRecordV2 = ImportEnvelope<ImportResultPayload<LegacySourceCoverageV2>>;
 pub type LegacyImportResultRecordV1 = ImportEnvelope<LegacyImportResultPayloadV1>;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -1843,9 +1852,10 @@ pub struct ImportResultReadView {
     pub schema_version: String,
     pub state: ImportResultReadState,
     pub selection_id: String,
-    /// Both lineage identities derive from the one selection.
+    /// All lineage identities derive from the same immutable selection.
     pub legacy_v1_id: String,
-    pub current_v2_id: String,
+    pub legacy_v2_id: String,
+    pub current_v3_id: String,
     /// The stored record text, byte for byte.
     pub record: String,
 }
@@ -1855,11 +1865,12 @@ pub struct ImportResultReadView {
 /// current variant is not boxed.
 #[allow(clippy::large_enum_variant)]
 pub(crate) enum StoredImportResult {
-    V2(ImportResultRecord),
+    V3(ImportResultRecord),
+    LegacyV2(LegacyImportResultRecordV2),
     LegacyV1(LegacyImportResultRecordV1),
 }
 
-/// What both stored result versions keep alike; every static read checks this.
+/// Version-independent fields only; no projection of missing counters.
 pub(crate) struct ResultCore<'a> {
     pub(crate) id: &'a str,
     pub(crate) request_key: &'a str,
@@ -1868,7 +1879,7 @@ pub(crate) struct ResultCore<'a> {
     pub(crate) revoke_watermark: u64,
     pub(crate) selection_id: &'a str,
     pub(crate) state: ImportResultState,
-    pub(crate) evidence_set: Option<&'a EvidenceSet>,
+    pub(crate) evidence_members: Option<&'a [EvidenceMember]>,
     pub(crate) total_events: usize,
     pub(crate) locators: &'a [EvidenceLocator],
     pub(crate) event_records: &'a [PersistedImportEvent],
@@ -1882,35 +1893,71 @@ impl StoredImportResult {
     fn decode(body: &str) -> Result<Self> {
         let invalid = || Error::Conflict("import_result_invalid".into());
         let value: Value = serde_json::from_str(body).map_err(|_| invalid())?;
+        Self::decode_value(value)
+    }
+
+    pub(crate) fn decode_value(value: Value) -> Result<Self> {
+        let invalid = || Error::Conflict("import_result_invalid".into());
         let schema = value.get("schema_version").and_then(Value::as_str);
         let version = IMPORT_RESULT_VERSIONS
             .iter()
             .find(|row| Some(row.schema_version) == schema)
             .ok_or_else(|| Error::Invalid("import_result_version_unsupported".into()))?;
-        if version.retains_judge {
-            serde_json::from_value(value).map(Self::V2)
-        } else {
-            serde_json::from_value(value).map(Self::LegacyV1)
+        match version.schema_version {
+            LEGACY_IMPORT_RESULT_SCHEMA_V1 => serde_json::from_value(value).map(Self::LegacyV1),
+            IMPORT_RESULT_SCHEMA_V2 => serde_json::from_value(value).map(Self::LegacyV2),
+            IMPORT_RESULT_SCHEMA_V3 if version.retains_judge => {
+                serde_json::from_value(value).map(Self::V3)
+            }
+            _ => return Err(Error::Invalid("import_result_version_unsupported".into())),
         }
         .map_err(|_| invalid())
     }
 
+    pub(crate) fn expected_id(&self, selection: &SourceSelectionRecord) -> Result<String> {
+        match self {
+            Self::V3(_) => import_result_id_v3(&selection.id, &selection.input_digest),
+            Self::LegacyV2(_) => import_result_id_v2(&selection.id, &selection.input_digest),
+            Self::LegacyV1(_) => Ok(legacy_import_result_id_v1(&selection.id)),
+        }
+    }
+
+    /// Verify only the frozen wire, never re-derive a legacy decision with a
+    /// current reader. In particular a relabeled v2 set is not a v3 input.
+    pub(crate) fn validate_wire(&self) -> Result<()> {
+        let invalid = || Error::Conflict("import_result_invalid".into());
+        let legacy = match self {
+            Self::V3(record) => {
+                if record.payload.reader_version != IMPORT_READER_SET_V3
+                    || record.payload.normalization_version != IMPORT_NORMALIZATION_V3
+                {
+                    return Err(invalid());
+                }
+                if let Some(set) = &record.payload.evidence_set {
+                    set.validate_current()?;
+                }
+                return Ok(());
+            }
+            Self::LegacyV2(record) => {
+                if record.payload.reader_version != IMPORT_READER_SET_V2
+                    || record.payload.normalization_version != IMPORT_NORMALIZATION_V2
+                {
+                    return Err(invalid());
+                }
+                &record.payload.evidence_set
+            }
+            Self::LegacyV1(record) => &record.payload.evidence_set,
+        };
+        if let Some(set) = legacy {
+            set.validate_legacy()?;
+        }
+        Ok(())
+    }
+
     pub(crate) fn core(&self) -> ResultCore<'_> {
         match self {
-            Self::V2(record) => ResultCore {
-                id: &record.id,
-                request_key: &record.request_key,
-                input_digest: &record.input_digest,
-                source_refs: &record.source_refs,
-                revoke_watermark: record.revoke_watermark,
-                selection_id: &record.payload.selection_id,
-                state: record.payload.state,
-                evidence_set: record.payload.evidence_set.as_ref(),
-                total_events: record.payload.aggregate_summary.total_events,
-                locators: &record.payload.locators,
-                event_records: &record.payload.event_records,
-                generation_status: &record.payload.generation_status,
-            },
+            Self::V3(record) => record.core(),
+            Self::LegacyV2(record) => record.core(),
             Self::LegacyV1(record) => ResultCore {
                 id: &record.id,
                 request_key: &record.request_key,
@@ -1919,12 +1966,39 @@ impl StoredImportResult {
                 revoke_watermark: record.revoke_watermark,
                 selection_id: &record.payload.selection_id,
                 state: record.payload.state,
-                evidence_set: record.payload.evidence_set.as_ref(),
+                evidence_members: record
+                    .payload
+                    .evidence_set
+                    .as_ref()
+                    .map(|set| set.members.as_slice()),
                 total_events: record.payload.aggregate_summary.total_events,
                 locators: &record.payload.locators,
                 event_records: &record.payload.event_records,
                 generation_status: &record.payload.generation_status,
             },
+        }
+    }
+}
+
+impl<C> ImportEnvelope<ImportResultPayload<C>> {
+    fn core(&self) -> ResultCore<'_> {
+        ResultCore {
+            id: &self.id,
+            request_key: &self.request_key,
+            input_digest: &self.input_digest,
+            source_refs: &self.source_refs,
+            revoke_watermark: self.revoke_watermark,
+            selection_id: &self.payload.selection_id,
+            state: self.payload.state,
+            evidence_members: self
+                .payload
+                .evidence_set
+                .as_ref()
+                .map(|set| set.members.as_slice()),
+            total_events: self.payload.aggregate_summary.total_events,
+            locators: &self.payload.locators,
+            event_records: &self.payload.event_records,
+            generation_status: &self.payload.generation_status,
         }
     }
 }
@@ -1963,7 +2037,7 @@ pub(crate) struct PreparedManagementRegistration {
 }
 
 /// A validated execution plan: the live selection, its exact sources and the
-/// v2 result derived from the pinned bytes (or the already stored result).
+/// v3 result derived from the pinned bytes (or the already stored result).
 pub(crate) struct PreparedManagementExecution {
     selection: SourceSelectionRecord,
     sources: Vec<ImportSourceRecord>,
@@ -2466,8 +2540,8 @@ impl PersistentImportService {
         identifier(selection_id)?;
         let _guard = self.operation_lock.lock().await;
         let (selection, source_records) = self.load_live_selection(ctx, selection_id).await?;
-        // A v1 result of this selection keeps its own id and stays legacy.
-        let result_id = import_result_id_v2(&selection.id, &selection.input_digest)?;
+        // Past results keep their own ids and stay legacy.
+        let result_id = import_result_id_v3(&selection.id, &selection.input_digest)?;
         let mut session = self.store.session().await?;
         let result_exists = session
             .get::<Value>(ctx, IMPORT_ARTIFACT_KIND, &result_id)
@@ -2533,7 +2607,7 @@ impl PersistentImportService {
         Ok(result)
     }
 
-    /// The fixed v2 derivation of one live selection from its pinned blob
+    /// The fixed v3 derivation of one live selection from its pinned blob
     /// bytes. It reads every Ready blob outside any caller transaction and
     /// never writes; `execute` and the management preflight share it.
     async fn derive_import_result(
@@ -2542,13 +2616,15 @@ impl PersistentImportService {
         selection: &SourceSelectionRecord,
         source_records: &[ImportSourceRecord],
     ) -> Result<ImportResultRecord> {
-        let result_id = import_result_id_v2(&selection.id, &selection.input_digest)?;
+        let result_id = import_result_id_v3(&selection.id, &selection.input_digest)?;
         let mut remaining = MAX_TOTAL_READ_BYTES;
         let mut ready_sources = Vec::new();
         let mut owned_bytes = Vec::new();
         let mut unavailable_coverage = SourceCoverage {
             discovery_exhausted: true,
             files_known: true,
+            parameter_truncated_events: 0,
+            parameter_truncated_bytes: 0,
             ..SourceCoverage::default()
         };
         for source in source_records {
@@ -2627,6 +2703,8 @@ impl PersistentImportService {
                     coverage: SourceCoverage {
                         discovery_exhausted: true,
                         files_known: true,
+                        parameter_truncated_events: 0,
+                        parameter_truncated_bytes: 0,
                         ..SourceCoverage::default()
                     },
                     ..AggregateSummary::default()
@@ -2650,7 +2728,7 @@ impl PersistentImportService {
                 set.independent_clusters,
             )?);
         }
-        let payload = import_result_payload_v2(&selection.id, &ingest);
+        let payload = import_result_payload_v3(&selection.id, &ingest);
         if payload.aggregate_summary.total_events != payload.event_records.len() {
             return Err(Error::Conflict("import event count mismatch".into()));
         }
@@ -2681,8 +2759,15 @@ impl PersistentImportService {
             payload,
         };
 
+        if let Some(set) = &result.payload.evidence_set {
+            set.validate_current()?;
+        }
         validate_import_evidence_sources(
-            result.payload.evidence_set.as_ref(),
+            result
+                .payload
+                .evidence_set
+                .as_ref()
+                .map(|set| set.members.as_slice()),
             &result.payload.locators,
             selection,
             source_records,
@@ -2968,7 +3053,7 @@ impl PersistentImportService {
     }
 
     /// Build the execution plan outside the job transaction: the live
-    /// selection, its exact sources and the stored result or the v2 result
+    /// selection, its exact sources and the stored result or the v3 result
     /// derived from the pinned blobs.
     pub(crate) async fn prepare_management_execution(
         &self,
@@ -2978,7 +3063,7 @@ impl PersistentImportService {
         ctx.require(&[Role::Admin])?;
         identifier(selection_id)?;
         let (selection, source_records) = self.load_live_selection(ctx, selection_id).await?;
-        let result_id = import_result_id_v2(&selection.id, &selection.input_digest)?;
+        let result_id = import_result_id_v3(&selection.id, &selection.input_digest)?;
         let mut session = self.store.session().await?;
         let result_exists = session
             .get::<Value>(ctx, IMPORT_ARTIFACT_KIND, &result_id)
@@ -3081,7 +3166,7 @@ impl PersistentImportService {
         Ok(prepared.result.clone())
     }
 
-    /// The current (v2) result after its static checks. A v1 result is legacy
+    /// The current (v3) result after static checks. v1 and v2 are legacy
     /// history: readable through `read_result_version`, never a current input.
     pub async fn load_live_result(
         &self,
@@ -3089,8 +3174,10 @@ impl PersistentImportService {
         result_id: &str,
     ) -> Result<ImportResultRecord> {
         match self.load_static_result(ctx, result_id).await? {
-            StoredImportResult::V2(record) => Ok(record),
-            StoredImportResult::LegacyV1(_) => Err(Error::Conflict("import_result_legacy".into())),
+            StoredImportResult::V3(record) => Ok(record),
+            StoredImportResult::LegacyV1(_) | StoredImportResult::LegacyV2(_) => {
+                Err(Error::Conflict("import_result_legacy".into()))
+            }
         }
     }
 
@@ -3103,8 +3190,8 @@ impl PersistentImportService {
     }
 
     /// Admin read projection through the static version table (§5.1.1): the
-    /// stored version, its read state, both lineage ids of its selection and the
-    /// stored text. A valid v1 record reads as legacy; a v2 record is
+    /// stored version, its read state, all lineage ids of its selection and the
+    /// stored text. A valid v1/v2 record reads as legacy; a v3 record is
     /// current_verified only when the fixed derivation recomputed from the exact
     /// raw bytes equals it.
     pub async fn read_result_version(
@@ -3119,11 +3206,14 @@ impl PersistentImportService {
                 LEGACY_IMPORT_RESULT_SCHEMA_V1,
                 ImportResultReadState::Legacy,
             ),
-            StoredImportResult::V2(record) => {
+            StoredImportResult::LegacyV2(_) => {
+                (IMPORT_RESULT_SCHEMA_V2, ImportResultReadState::Legacy)
+            }
+            StoredImportResult::V3(record) => {
                 let rebuilt = self
                     .reconstruct_local_import(ctx, &read.selection, &read.sources)
                     .await?;
-                if fingerprint(&import_result_payload_v2(&read.selection.id, &rebuilt))?
+                if fingerprint(&import_result_payload_v3(&read.selection.id, &rebuilt))?
                     != fingerprint(&record.payload)?
                 {
                     return Err(Error::Conflict(
@@ -3131,7 +3221,7 @@ impl PersistentImportService {
                     ));
                 }
                 (
-                    IMPORT_RESULT_SCHEMA_V2,
+                    IMPORT_RESULT_SCHEMA_V3,
                     ImportResultReadState::CurrentVerified,
                 )
             }
@@ -3142,13 +3232,14 @@ impl PersistentImportService {
             state,
             selection_id: read.selection.id.clone(),
             legacy_v1_id: legacy_import_result_id_v1(&read.selection.id),
-            current_v2_id: import_result_id_v2(&read.selection.id, &read.selection.input_digest)?,
+            legacy_v2_id: import_result_id_v2(&read.selection.id, &read.selection.input_digest)?,
+            current_v3_id: import_result_id_v3(&read.selection.id, &read.selection.input_digest)?,
             record: read.body,
         })
     }
 
     /// Static identity, closure, live-source and watermark checks of a stored
-    /// result of either known version; for Admin also the raw bytes its evidence
+    /// result of any known version; for Admin also the raw bytes its evidence
     /// binds. Nothing is re-derived here.
     async fn static_result(&self, ctx: &Context, result_id: &str) -> Result<StaticImportResult> {
         ctx.require(&[Role::Admin, Role::Evaluator])?;
@@ -3168,12 +3259,7 @@ impl PersistentImportService {
         let source_records =
             load_and_validate_source_records(&mut session, ctx, &selection).await?;
         validate_import_sources_own(&mut session, ctx, &selection, &source_records).await?;
-        let expected_id = match &stored {
-            StoredImportResult::V2(_) => {
-                import_result_id_v2(&selection.id, &selection.input_digest)?
-            }
-            StoredImportResult::LegacyV1(_) => legacy_import_result_id_v1(&selection.id),
-        };
+        let expected_id = stored.expected_id(&selection)?;
         if result.id != expected_id {
             return Err(Error::Conflict("import_result_invalid".into()));
         }
@@ -3200,7 +3286,7 @@ impl PersistentImportService {
         // Evaluator access is a summary-only historical view, not a byte proof.
         if ctx.role() == Role::Admin {
             validate_import_evidence_sources(
-                result.evidence_set,
+                result.evidence_members,
                 result.locators,
                 &selection,
                 &source_records,
@@ -3245,7 +3331,7 @@ impl PersistentImportService {
         event_index: usize,
     ) -> Result<Vec<u8>> {
         ctx.require(&[Role::Admin])?;
-        // Bounded raw fragments of both known versions stay readable.
+        // Bounded raw fragments of all known versions stay readable.
         let result = self.load_static_result(ctx, result_id).await?;
         let event = result
             .core()
@@ -3311,7 +3397,7 @@ impl PersistentImportService {
         let rebuilt = self
             .reconstruct_local_import(ctx, &snapshot.selection, &snapshot.sources)
             .await?;
-        if fingerprint(&import_result_payload_v2(&snapshot.selection.id, &rebuilt))?
+        if fingerprint(&import_result_payload_v3(&snapshot.selection.id, &rebuilt))?
             != fingerprint(&snapshot.result.payload)?
         {
             return Err(Error::Conflict(
@@ -3383,8 +3469,8 @@ impl PersistentImportService {
             .body;
         let stored = StoredImportResult::decode(&body)?;
         validate_result_record(ctx, &stored)?;
-        // A v1 result is refused before any reconstruction or new derivation.
-        let StoredImportResult::V2(result) = stored else {
+        // Legacy results are refused before any reconstruction or new derivation.
+        let StoredImportResult::V3(result) = stored else {
             return Err(Error::Conflict("import_result_legacy".into()));
         };
         if result.id != pinned.id
@@ -3401,7 +3487,7 @@ impl PersistentImportService {
         validate_selection_record(ctx, &selection)?;
         if selection.id != result.payload.selection_id
             || selection.payload.purpose != Purpose::Development
-            || result.id != import_result_id_v2(&selection.id, &selection.input_digest)?
+            || result.id != import_result_id_v3(&selection.id, &selection.input_digest)?
             || result.owner_actor != selection.owner_actor
             || result.request_key != selection.request_key
             || result.revoke_watermark != selection.revoke_watermark
@@ -3507,6 +3593,8 @@ impl PersistentImportService {
         let mut unavailable = SourceCoverage {
             discovery_exhausted: true,
             files_known: true,
+            parameter_truncated_events: 0,
+            parameter_truncated_bytes: 0,
             ..SourceCoverage::default()
         };
         for source in sources {
@@ -3587,6 +3675,8 @@ impl PersistentImportService {
                     coverage: SourceCoverage {
                         discovery_exhausted: true,
                         files_known: true,
+                        parameter_truncated_events: 0,
+                        parameter_truncated_bytes: 0,
                         ..SourceCoverage::default()
                     },
                     ..AggregateSummary::default()
@@ -3689,14 +3779,17 @@ fn persisted_local_event(event: &ImportedEvent) -> PersistedImportEvent {
     }
 }
 
-/// The fixed v2 derivation (reader_set.v2, normalization.v2) of one import
+/// The fixed v3 derivation (reader_set.v3, normalization.v3) of one import
 /// attempt: `execute` persists it and every current verification recomputes it
 /// from the exact raw bytes.
-fn import_result_payload_v2(selection_id: &str, attempt: &ImportAttempt) -> ImportResultPayload {
+fn import_result_payload_v3(selection_id: &str, attempt: &ImportAttempt) -> ImportResultPayload {
     let coverage = &attempt.aggregate_summary.coverage;
     let events = attempt.events.len() as u64;
-    // This import's own statistics: the readers drop or filter no event and
-    // render no tool parameters, so none are truncated.
+    // SourceCoverage counts omitted *sources* at the file/total-read limit.
+    // Their event count is unknown. TraceCoverage covers only parsed events;
+    // these readers neither drop nor filter an event after parsing it. Never
+    // add a file count to events_seen or to the event-only trace equation.
+    // Expanding Native header declarations here would mix two authorities.
     let import_coverage = TraceCoverage {
         discovery_exhausted: coverage.discovery_exhausted,
         files_known: coverage.files_known,
@@ -3710,10 +3803,10 @@ fn import_result_payload_v2(selection_id: &str, attempt: &ImportAttempt) -> Impo
         events_seen: events,
         events_exported: events,
         events_filtered: 0,
-        event_truncated: coverage.event_truncated,
+        event_truncated: 0,
         char_truncated: coverage.char_truncated,
-        parameter_truncated_events: 0,
-        parameter_truncated_bytes: 0,
+        parameter_truncated_events: coverage.parameter_truncated_events,
+        parameter_truncated_bytes: coverage.parameter_truncated_bytes,
         excerpt_truncated: coverage.excerpt_truncated,
         outbound_truncated: coverage.outbound_truncated,
     };
@@ -3721,7 +3814,8 @@ fn import_result_payload_v2(selection_id: &str, attempt: &ImportAttempt) -> Impo
     // never raise it to complete.
     let state = if attempt.evidence_set.is_none() {
         ImportResultState::Failed
-    } else if import_coverage.complete()
+    } else if coverage.complete()
+        && import_coverage.complete()
         && attempt
             .native_traces
             .iter()
@@ -3733,8 +3827,8 @@ fn import_result_payload_v2(selection_id: &str, attempt: &ImportAttempt) -> Impo
     };
     ImportResultPayload {
         selection_id: selection_id.into(),
-        reader_version: IMPORT_READER_SET_V2.into(),
-        normalization_version: IMPORT_NORMALIZATION_V2.into(),
+        reader_version: IMPORT_READER_SET_V3.into(),
+        normalization_version: IMPORT_NORMALIZATION_V3.into(),
         state,
         evidence_set: attempt.evidence_set.clone(),
         aggregate_summary: attempt.aggregate_summary.clone(),
@@ -3948,6 +4042,8 @@ fn merge_coverage(target: &mut SourceCoverage, additional: &SourceCoverage) {
     target.zero_records += additional.zero_records;
     target.event_truncated += additional.event_truncated;
     target.char_truncated += additional.char_truncated;
+    target.parameter_truncated_events += additional.parameter_truncated_events;
+    target.parameter_truncated_bytes += additional.parameter_truncated_bytes;
     target.excerpt_truncated += additional.excerpt_truncated;
     target.outbound_truncated += additional.outbound_truncated;
 }
@@ -4162,23 +4258,14 @@ fn validate_source_record(ctx: &Context, record: &ImportSourceRecord) -> Result<
 // Content checks within the existing Admin writer/reader. Imported history
 // remains unverified; these checks never manufacture source permissions.
 fn validate_import_evidence_sources(
-    evidence_set: Option<&EvidenceSet>,
+    evidence_members: Option<&[EvidenceMember]>,
     locators: &[EvidenceLocator],
     selection: &SourceSelectionRecord,
     sources: &[ImportSourceRecord],
 ) -> Result<()> {
     let mut members = BTreeSet::new();
-    if let Some(set) = evidence_set {
-        let rebuilt = EvidenceSet::build(
-            set.id.clone(),
-            set.members.clone(),
-            set.coverage.clone(),
-            set.independent_clusters.clone(),
-        )?;
-        if fingerprint(&rebuilt)? != fingerprint(set)? {
-            return Err(Error::Conflict("import evidence identity mismatch".into()));
-        }
-        for member in &set.members {
+    if let Some(evidence_members) = evidence_members {
+        for member in evidence_members {
             let source = sources
                 .iter()
                 .find(|source| source.id == member.source_id)
@@ -4207,9 +4294,8 @@ fn validate_import_evidence_sources(
 }
 
 fn verify_import_evidence_bytes(result: &ResultCore, source_id: &str, raw: &[u8]) -> Result<()> {
-    if let Some(set) = result.evidence_set {
-        for member in set
-            .members
+    if let Some(members) = result.evidence_members {
+        for member in members
             .iter()
             .filter(|member| member.source_id == source_id)
         {
@@ -4242,28 +4328,27 @@ fn verify_import_evidence_bytes(result: &ResultCore, source_id: &str, raw: &[u8]
 
 fn validate_result_record(ctx: &Context, stored: &StoredImportResult) -> Result<()> {
     match stored {
-        StoredImportResult::V2(record) => {
+        StoredImportResult::V3(record) => {
+            validate_envelope(ctx, record, IMPORT_RESULT_SCHEMA_V3)?;
+        }
+        StoredImportResult::LegacyV2(record) => {
             validate_envelope(ctx, record, IMPORT_RESULT_SCHEMA_V2)?;
-            if record.payload.reader_version != IMPORT_READER_SET_V2
-                || record.payload.normalization_version != IMPORT_NORMALIZATION_V2
-            {
-                return Err(Error::Conflict("import_result_invalid".into()));
-            }
         }
         StoredImportResult::LegacyV1(record) => {
             validate_envelope(ctx, record, LEGACY_IMPORT_RESULT_SCHEMA_V1)?;
         }
     }
+    stored.validate_wire()?;
     let record = stored.core();
     if record.generation_status != "blocked_external_generation_conditions_unavailable"
-        || record.evidence_set.is_some_and(|set| {
-            set.members.iter().any(|member| {
+        || record.evidence_members.is_some_and(|members| {
+            members.iter().any(|member| {
                 member.task_origin != TaskOrigin::ImportedHistory
                     || member.execution_attestation != ExecutionAttestation::UnverifiedImport
             })
         })
-        || (record.state == ImportResultState::Failed && record.evidence_set.is_some())
-        || (record.state != ImportResultState::Failed && record.evidence_set.is_none())
+        || (record.state == ImportResultState::Failed && record.evidence_members.is_some())
+        || (record.state != ImportResultState::Failed && record.evidence_members.is_none())
     {
         return Err(Error::Conflict("invalid persisted import result".into()));
     }
@@ -4307,6 +4392,32 @@ fn validate_digest(value: &str) -> Result<()> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn coverage_merges_both_parameter_dimensions_without_changing_other_classes() {
+        let mut target = SourceCoverage {
+            discovery_exhausted: true,
+            files_known: true,
+            parameter_truncated_events: 1,
+            parameter_truncated_bytes: 10,
+            ..SourceCoverage::default()
+        };
+        let added = SourceCoverage {
+            parameter_truncated_events: 2,
+            parameter_truncated_bytes: 33,
+            ..target.clone()
+        };
+        merge_coverage(&mut target, &added);
+        assert_eq!(
+            (
+                target.parameter_truncated_events,
+                target.parameter_truncated_bytes
+            ),
+            (3, 43)
+        );
+        assert_eq!((target.event_truncated, target.char_truncated), (0, 0));
+        assert!(!target.complete());
+    }
 
     #[test]
     fn unknown_and_codex_are_unsupported_not_empty() {

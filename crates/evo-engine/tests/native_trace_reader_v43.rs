@@ -4,10 +4,11 @@
 //! legacy rows are a portable derivative of one real parent capture
 //! (`synthetic_derivative_not_observed_producer`), not the observed bytes.
 use evo_core::evidence::{
-    ExecutionAttestation, IMPORT_NORMALIZATION_V2, IMPORT_READER_SET_V2, IMPORT_RESULT_SCHEMA_V2,
-    IMPORT_RESULT_VERSIONS, ImportArtifactRef, ImportArtifactSchema, ImportEventKey,
-    ImportMaterialReadRequest, LEGACY_IMPORT_RESULT_SCHEMA_V1, Purpose, SourceSelection,
-    TaskOrigin, import_result_id_v2, legacy_import_result_id_v1,
+    ExecutionAttestation, IMPORT_NORMALIZATION_V3, IMPORT_READER_SET_V3, IMPORT_RESULT_SCHEMA_V2,
+    IMPORT_RESULT_SCHEMA_V3, IMPORT_RESULT_VERSIONS, ImportArtifactRef, ImportArtifactSchema,
+    ImportEventKey, ImportMaterialReadRequest, LEGACY_IMPORT_RESULT_SCHEMA_V1, Purpose,
+    SourceSelection, TaskOrigin, import_result_id_v2, import_result_id_v3,
+    legacy_import_result_id_v1,
 };
 use evo_core::{Context, Error, Role, fingerprint, hash};
 use evo_engine::dependency_integrity::{
@@ -20,15 +21,16 @@ use evo_engine::evidence::{
 use evo_engine::import::{
     IMPORT_REGISTRATION_SCHEMA, ImportRegistrationRequest, ImportResultReadState,
     ImportResultRecord, ImportResultState, ImportRetentionScope, ImportSourceRecord,
-    ImportSourceSpec, LegacyImportResultRecordV1, PersistentImportService, PinnedSourceBytes,
-    SourceFormat, SourceSelectionRecord, detect_format, detect_format_from_bytes,
-    ingest_imported_sources, ingest_pinned_imported_sources, parse_fixture,
+    ImportSourceSpec, LegacyImportResultRecordV1, LegacyImportResultRecordV2,
+    PersistentImportService, PinnedSourceBytes, SourceFormat, SourceSelectionRecord, detect_format,
+    detect_format_from_bytes, ingest_imported_sources, ingest_pinned_imported_sources,
+    parse_fixture,
 };
 use evo_storage::Store;
 use evo_storage::budget::{
     BudgetArtifact, BudgetCallReservation, BudgetStage, RootBudgetAuthorization,
 };
-use evo_storage::lifecycle::{LifecycleStore, TypedObjectRef};
+use evo_storage::lifecycle::{CleanupState, LifecycleStore, TypedObjectRef};
 use evo_storage::typed_budget::{E16_BUDGET_REQUEST_SCHEMA, E16BudgetRequest, E16BudgetSourceRef};
 use serde_json::{Value, json};
 
@@ -749,7 +751,7 @@ async fn native_invalid_second_record_keeps_no_success_prefix() {
             .iter()
             .all(|locator| locator.source_id == ingested.evidence_set.members[0].source_id)
     );
-    // The persisted v2 result of the same sources keeps no prefix either.
+    // The persisted v3 result of the same sources keeps no prefix either.
     let (directory, store, admin) = open("ag148-prefix").await;
     let selection = register(
         &store,
@@ -1031,7 +1033,7 @@ fn pinned_pi_and_claude_fixtures_keep_original_contracts() {
 // ---------------------------------------------------------------------------
 
 #[tokio::test]
-async fn result_v2_identity_binds_reader_and_normalization_versions() {
+async fn result_v3_identity_binds_reader_and_normalization_versions() {
     assert_eq!(
         IMPORT_RESULT_VERSIONS
             .iter()
@@ -1039,24 +1041,25 @@ async fn result_v2_identity_binds_reader_and_normalization_versions() {
             .collect::<Vec<_>>(),
         [
             (LEGACY_IMPORT_RESULT_SCHEMA_V1, false),
-            (IMPORT_RESULT_SCHEMA_V2, true)
+            (IMPORT_RESULT_SCHEMA_V2, false),
+            (IMPORT_RESULT_SCHEMA_V3, true)
         ]
     );
     let imported = import_three().await;
     let (selection, result) = (&imported.selection, &imported.result);
-    assert_eq!(result.schema_version, IMPORT_RESULT_SCHEMA_V2);
-    assert_eq!(result.payload.reader_version, IMPORT_READER_SET_V2);
+    assert_eq!(result.schema_version, IMPORT_RESULT_SCHEMA_V3);
+    assert_eq!(result.payload.reader_version, IMPORT_READER_SET_V3);
     assert_eq!(
         result.payload.normalization_version,
-        IMPORT_NORMALIZATION_V2
+        IMPORT_NORMALIZATION_V3
     );
     assert_eq!(
         result.id,
-        import_result_id_v2(&selection.id, &selection.input_digest).unwrap()
+        import_result_id_v3(&selection.id, &selection.input_digest).unwrap()
     );
     let tuple = |reader: &str, normalization: &str| {
         let digest = fingerprint(&(
-            IMPORT_RESULT_SCHEMA_V2,
+            IMPORT_RESULT_SCHEMA_V3,
             reader,
             normalization,
             selection.id.as_str(),
@@ -1066,15 +1069,15 @@ async fn result_v2_identity_binds_reader_and_normalization_versions() {
         format!("e16res-{}", &digest[..24])
     };
     assert_eq!(
-        tuple(IMPORT_READER_SET_V2, IMPORT_NORMALIZATION_V2),
+        tuple(IMPORT_READER_SET_V3, IMPORT_NORMALIZATION_V3),
         result.id
     );
     assert_ne!(
-        tuple("rsia.e16.reader_set.v1", IMPORT_NORMALIZATION_V2),
+        tuple("rsia.e16.reader_set.v1", IMPORT_NORMALIZATION_V3),
         result.id
     );
     assert_ne!(
-        tuple(IMPORT_READER_SET_V2, "rsia.e16.import_normalization.v1"),
+        tuple(IMPORT_READER_SET_V3, "rsia.e16.import_normalization.v1"),
         result.id
     );
     assert_ne!(result.id, legacy_import_result_id_v1(&selection.id));
@@ -1095,14 +1098,19 @@ async fn result_v2_identity_binds_reader_and_normalization_versions() {
         .await
         .unwrap();
     assert_eq!(view.state, ImportResultReadState::CurrentVerified);
-    assert_eq!(view.schema_version, IMPORT_RESULT_SCHEMA_V2);
-    assert_eq!(view.current_v2_id, result.id);
+    assert_eq!(view.schema_version, IMPORT_RESULT_SCHEMA_V3);
+    assert_eq!(view.current_v3_id, result.id);
+    assert_eq!(
+        view.legacy_v2_id,
+        import_result_id_v2(&selection.id, &selection.input_digest).unwrap()
+    );
+    assert_ne!(view.current_v3_id, view.legacy_v2_id);
     assert_eq!(view.legacy_v1_id, legacy_import_result_id_v1(&selection.id));
     assert_eq!(
         view.record,
         stored_body(&imported.store, &imported.admin, &result.id).await
     );
-    // A stored v2 result claiming another algorithm version is invalid.
+    // A stored v3 result claiming another algorithm version is invalid.
     for (pointer, replacement) in [
         ("/payload/reader_version", "rsia.e16.reader_set.v1"),
         (
@@ -1131,7 +1139,7 @@ async fn legacy_result_static_reads_keep_original_bytes() {
     );
     assert_eq!(
         evo_storage::CAPACITY_IMPORT_RESULT_SCHEMA,
-        IMPORT_RESULT_SCHEMA_V2
+        IMPORT_RESULT_SCHEMA_V3
     );
     let legacy = install_legacy(true).await;
     let (store, admin, rows) = (&legacy.store, &legacy.admin, &legacy.fixture["rows"]);
@@ -1165,8 +1173,8 @@ async fn legacy_result_static_reads_keep_original_bytes() {
     assert_eq!(view.selection_id, legacy.selection.id);
     assert_eq!(view.legacy_v1_id, legacy.result.id);
     assert_eq!(
-        view.current_v2_id,
-        import_result_id_v2(&legacy.selection.id, &legacy.selection.input_digest).unwrap()
+        view.current_v3_id,
+        import_result_id_v3(&legacy.selection.id, &legacy.selection.input_digest).unwrap()
     );
     for event in &legacy.result.payload.event_records {
         let fragment = service
@@ -1200,6 +1208,234 @@ async fn legacy_result_static_reads_keep_original_bytes() {
     // Reads, audits and inspections never rewrite the historical rows.
     for (id, text) in &texts {
         assert_eq!(stored_body(store, admin, id).await, *text);
+    }
+}
+
+// Exact object_row bytes from a231705be585a0bd08a3967ce10cfff963716d44:
+// install_legacy(true), then PersistentImportService::execute on that selection.
+// The writer is real, the registered sources are the portable fixtures above.
+const PARENT_V2: &str =
+    include_str!("../../../fixtures/imports/rsia.e16.import_result.v2.parent.json");
+
+async fn install_parent_v2(legacy: &Legacy) -> LegacyImportResultRecordV2 {
+    assert_eq!(
+        hash(PARENT_V2.as_bytes()),
+        "b61d48272230c6ff392b6368c6cd4f36dc26da90bb5dfee2863e0dd883af701c"
+    );
+    let record: LegacyImportResultRecordV2 = serde_json::from_str(PARENT_V2).unwrap();
+    assert_eq!(
+        record.id,
+        import_result_id_v2(&legacy.selection.id, &legacy.selection.input_digest).unwrap()
+    );
+    assert_eq!(record.schema_version, IMPORT_RESULT_SCHEMA_V2);
+    assert_eq!(record.payload.reader_version, "rsia.e16.reader_set.v2");
+    assert_eq!(
+        record.payload.normalization_version,
+        "rsia.e16.import_normalization.v2"
+    );
+    assert_eq!(
+        record.payload.evidence_set.as_ref().unwrap().schema_version,
+        "rsia.evidence_set.v2"
+    );
+    let mut session = legacy.store.session().await.unwrap();
+    session
+        .put(
+            &legacy.admin,
+            "artifact",
+            &record.id,
+            legacy.admin.actor(),
+            &record,
+        )
+        .await
+        .unwrap();
+    for source in &record.source_refs {
+        session
+            .put_edge(
+                &legacy.admin,
+                "artifact",
+                &record.id,
+                "artifact",
+                &source.id,
+            )
+            .await
+            .unwrap();
+    }
+    session.commit().await.unwrap();
+    assert_eq!(
+        stored_body(&legacy.store, &legacy.admin, &record.id).await,
+        PARENT_V2
+    );
+    record
+}
+
+#[tokio::test]
+async fn frozen_v2_reads_without_upgrade_and_v3_gets_its_own_lineage_and_cleanup() {
+    let legacy = install_legacy(true).await;
+    let (store, admin) = (&legacy.store, &legacy.admin);
+    let old = install_parent_v2(&legacy).await;
+    let service = PersistentImportService::new(store.clone());
+    let view = service.read_result_version(admin, &old.id).await.unwrap();
+    assert_eq!(view.state, ImportResultReadState::Legacy);
+    assert_eq!(view.record, PARENT_V2);
+    assert_eq!(view.legacy_v1_id, legacy.result.id);
+    assert_eq!(view.legacy_v2_id, old.id);
+    assert_ne!(view.current_v3_id, old.id);
+    assert!(
+        !artifacts(store, admin)
+            .await
+            .iter()
+            .any(|row| row["id"] == view.current_v3_id)
+    );
+    let evaluator = Context::new(LEGACY_NAMESPACE, "legacy-evaluator", Role::Evaluator).unwrap();
+    let summary = read_persisted_imported_evidence(&evaluator, store, &old.id)
+        .await
+        .unwrap();
+    assert!(summary.legacy && !summary.formal_evaluation_eligible);
+    let old_wire = serde_json::to_value(summary.coverage).unwrap();
+    for field in ["parameter_truncated_events", "parameter_truncated_bytes"] {
+        assert!(
+            old_wire.get(field).is_none(),
+            "no synthetic zero for {field}"
+        );
+    }
+    assert!(
+        matches!(service.load_live_result(admin,&old.id).await, Err(Error::Conflict(code)) if code == "import_result_legacy")
+    );
+    let event = &old.payload.event_records[0];
+    let bytes = service
+        .read_event_fragment(admin, &old.id, &event.source_id, event.event_index)
+        .await
+        .unwrap();
+    assert_eq!(hash(&bytes), event.raw_fragment_digest);
+    for schema in [
+        ImportArtifactSchema::LegacyImportResultV2,
+        ImportArtifactSchema::ImportResult,
+    ] {
+        let request = ImportMaterialReadRequest {
+            result: ImportArtifactRef {
+                schema,
+                id: old.id.clone(),
+                object_digest: fingerprint(&old).unwrap(),
+            },
+            events: vec![ImportEventKey {
+                source_id: event.source_id.clone(),
+                event_index: event.event_index,
+            }],
+        };
+        assert!(
+            matches!(read_persisted_imported_development_material(admin, store, &request).await, Err(Error::Conflict(code)) if code == "import_result_legacy")
+        );
+    }
+    assert!(
+        matches!(store.snapshot_e16_budget_sources(admin, &[TypedObjectRef { kind: "artifact".into(), id: old.id.clone() }]).await,
+        Err(Error::Conflict(code)) if code == "import_result_legacy")
+    );
+    let inspection = inspect_e16_content_edges(admin, store, &old.id, InspectionBudget::default())
+        .await
+        .unwrap();
+    assert_eq!(
+        inspection.status,
+        InspectionStatus::Complete,
+        "{inspection:#?}"
+    );
+
+    let current = service.execute(admin, &legacy.selection.id).await.unwrap();
+    assert_eq!(current.id, view.current_v3_id);
+    assert_eq!(current.schema_version, IMPORT_RESULT_SCHEMA_V3);
+    assert_ne!(
+        old.payload.evidence_set.as_ref().unwrap().id,
+        current.payload.evidence_set.as_ref().unwrap().id
+    );
+    let current_view = service
+        .read_result_version(admin, &current.id)
+        .await
+        .unwrap();
+    assert_eq!(current_view.state, ImportResultReadState::CurrentVerified);
+    assert_eq!(current_view.legacy_v2_id, old.id);
+    assert_eq!(
+        stored_body(store, admin, &legacy.result.id).await,
+        legacy.fixture["rows"]["result"].as_str().unwrap()
+    );
+    assert_eq!(stored_body(store, admin, &old.id).await, PARENT_V2);
+
+    let mut status = LifecycleStore::begin_revoke(
+        admin,
+        store,
+        TypedObjectRef {
+            kind: "artifact".into(),
+            id: event.source_id.clone(),
+        },
+        "ag212 portable cleanup",
+        10,
+    )
+    .await
+    .unwrap();
+    for now in 11..40 {
+        status = LifecycleStore::cleanup_step(admin, store, &status.job_id, 16, now)
+            .await
+            .unwrap();
+        if status.pending_nodes == 0 {
+            break;
+        }
+    }
+    assert_eq!(status.state, CleanupState::Complete);
+    for (id, schema) in [
+        (&legacy.result.id, LEGACY_IMPORT_RESULT_SCHEMA_V1),
+        (&old.id, IMPORT_RESULT_SCHEMA_V2),
+        (&current.id, IMPORT_RESULT_SCHEMA_V3),
+    ] {
+        let row: Value = serde_json::from_str(&stored_body(store, admin, id).await).unwrap();
+        assert_eq!(row["original_schema"], schema);
+        assert_eq!(row["original_kind"], "import_result");
+        assert!(row.get("payload").is_none());
+    }
+}
+
+#[tokio::test]
+async fn neither_missing_counts_nor_a_changed_version_make_legacy_current() {
+    let legacy = install_legacy(true).await;
+    let (store, admin) = (&legacy.store, &legacy.admin);
+    let old = install_parent_v2(&legacy).await;
+    let service = PersistentImportService::new(store.clone());
+    let current = service.execute(admin, &legacy.selection.id).await.unwrap();
+    for (id, record, other) in [
+        (
+            &old.id,
+            serde_json::to_value(&old).unwrap(),
+            IMPORT_RESULT_SCHEMA_V3,
+        ),
+        (
+            &current.id,
+            serde_json::to_value(&current).unwrap(),
+            IMPORT_RESULT_SCHEMA_V2,
+        ),
+    ] {
+        let mut wrong = record.clone();
+        wrong["schema_version"] = json!(other);
+        put(store, admin, id, &wrong).await;
+        assert!(
+            matches!(service.read_result_version(admin,id).await,Err(Error::Conflict(reason)) if reason=="import_result_invalid")
+        );
+        let mut mismatched = record.clone();
+        mismatched["payload"]["reader_version"] = json!("unknown-reader");
+        put(store, admin, id, &mismatched).await;
+        assert!(
+            matches!(service.read_result_version(admin,id).await,Err(Error::Conflict(reason)) if reason=="import_result_invalid")
+        );
+        put(store, admin, id, &record).await;
+    }
+    for role in ["aggregate_summary", "evidence_set"] {
+        for key in ["parameter_truncated_events", "parameter_truncated_bytes"] {
+            let mut missing = serde_json::to_value(&current).unwrap();
+            missing["payload"][role]["coverage"]
+                .as_object_mut()
+                .unwrap()
+                .remove(key);
+            put(store, admin, &current.id, &missing).await;
+            assert!(
+                matches!(service.read_result_version(admin,&current.id).await,Err(Error::Conflict(reason)) if reason=="import_result_invalid")
+            );
+        }
     }
 }
 
@@ -1254,6 +1490,68 @@ async fn legacy_material_refusal_precedes_reconstruction() {
             .is_err()
     );
     assert_eq!(artifacts(store, admin).await, before);
+}
+
+#[tokio::test]
+async fn v3_retained_utf8_event_is_shortened_not_dropped_across_replay() {
+    let (directory, store, admin) = open("ag212-multibyte").await;
+    let prefix = "x".repeat(evo_core::evidence::MAX_EVENT_BYTES - 1);
+    let body = json!({"format":"claude.fixture","role":"user","content":format!("{prefix}中")})
+        .to_string();
+    let selection = register(
+        &store,
+        &admin,
+        directory.path(),
+        "one-long-event",
+        &[(
+            "long.jsonl",
+            SourceFormat::ClaudeFixture,
+            Some(body.as_bytes()),
+        )],
+    )
+    .await;
+    let service = PersistentImportService::new(store.clone());
+    let result = service.execute(&admin, &selection.id).await.unwrap();
+    assert_eq!(result.payload.state, ImportResultState::Partial);
+    let own = &result.payload.import_coverage;
+    own.validate_declared(1).unwrap();
+    assert_eq!(
+        (
+            own.events_seen,
+            own.events_exported,
+            own.event_truncated,
+            own.char_truncated
+        ),
+        (1, 1, 0, 1)
+    );
+    assert_eq!(
+        result.payload.event_records[0].normalized_content_digest,
+        hash(prefix.as_bytes())
+    );
+    for counts in [
+        &result.payload.aggregate_summary.coverage,
+        &result.payload.evidence_set.as_ref().unwrap().coverage,
+    ] {
+        assert_eq!(
+            (
+                counts.event_truncated,
+                counts.char_truncated,
+                counts.parameter_truncated_events,
+                counts.parameter_truncated_bytes
+            ),
+            (0, 1, 0, 0)
+        );
+        assert!(!counts.complete());
+    }
+    let first = stored_body(&store, &admin, &result.id).await;
+    let view = service
+        .read_result_version(&admin, &result.id)
+        .await
+        .unwrap();
+    assert_eq!(view.state, ImportResultReadState::CurrentVerified);
+    assert_eq!(view.record, first);
+    let replay = service.execute(&admin, &selection.id).await.unwrap();
+    assert_eq!(serde_json::to_string(&replay).unwrap(), first);
 }
 
 #[tokio::test]
@@ -1332,7 +1630,7 @@ async fn unknown_result_version_is_not_legacy() {
     let original = serde_json::to_value(&imported.result).unwrap();
     let evaluator = Context::new("ag148-current", "evaluator", Role::Evaluator).unwrap();
     let mut unknown = original.clone();
-    unknown["schema_version"] = json!("rsia.e16.import_result.v3");
+    unknown["schema_version"] = json!("rsia.e16.import_result.v4");
     let mut unlabeled = original.clone();
     unlabeled.as_object_mut().unwrap().remove("schema_version");
     for stored in [unknown, unlabeled] {
@@ -1426,7 +1724,7 @@ async fn versioned_import_replay_is_idempotent() {
         .unwrap();
     assert_eq!(
         current.id,
-        import_result_id_v2(&legacy.selection.id, &legacy.selection.input_digest).unwrap()
+        import_result_id_v3(&legacy.selection.id, &legacy.selection.input_digest).unwrap()
     );
     assert_ne!(current.id, legacy.result.id);
     // The pre-header Native sample fails the strict reader; Pi and Claude stay.
@@ -1609,12 +1907,12 @@ async fn legacy_result_cannot_become_new_e16_budget_source() {
         .snapshot_e16_budget_sources(&host, &[key(&current.id)])
         .await
         .unwrap();
-    assert_eq!(refs[0].schema_version, IMPORT_RESULT_SCHEMA_V2);
+    assert_eq!(refs[0].schema_version, IMPORT_RESULT_SCHEMA_V3);
     store
         .reserve_e16_budget_call(&host, &reservation(refs))
         .await
         .unwrap();
-    // A v2 row claiming another algorithm version is no current source.
+    // A v3 row claiming another algorithm version is no current source.
     let mut forged = serde_json::to_value(&current).unwrap();
     forged["payload"]["reader_version"] = json!("rsia.e16.reader_set.v1");
     put(store, admin, &current.id, &forged).await;

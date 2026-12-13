@@ -28,7 +28,7 @@ use evo_core::contract::{
     Profile, SkillPatch, SkillSnapshot,
 };
 use evo_core::evaluation::{ProfileKind, Verdict};
-use evo_core::evidence::{EvidenceSet, Purpose, SourceSelection};
+use evo_core::evidence::{EvidenceSet, LegacySourceCoverageV2, Purpose, SourceSelection};
 use evo_core::optimization::{MergeRecord, ModelRequestContext, OptimizationTrace};
 use evo_core::skill_edit::{
     EditApplyReport, EditApplyStatus, EvidenceClosure, MAX_CHANGED_BYTES, MAX_EDITS_PER_BATCH,
@@ -91,6 +91,7 @@ pub enum ReviewGap {
     UnsupportedSchema,
     UnsupportedKind,
     SourceChanged,
+    SourceLegacy,
     ReadChanged,
     SupportLimit,
     MaterialInvalid,
@@ -1313,10 +1314,19 @@ fn project_bundle(projection: &mut Projection, bundle: &ReadBundle) -> ReadResul
     })
 }
 
+/// Read-only stage history. The wire shape *and* its embedded schema and
+/// digest must agree; the legacy arm never feeds a current writer.
+#[derive(Debug, Deserialize, Serialize)]
+#[serde(untagged)]
+enum PreparedEvidence {
+    Current(EvidenceSet),
+    Legacy(EvidenceSet<LegacySourceCoverageV2>),
+}
+
 #[derive(Debug, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 struct PreparedMaterial {
-    evidence: EvidenceSet,
+    evidence: PreparedEvidence,
     selection: SourceSelection,
     bindings: Vec<(String, String, String)>,
     traces: Vec<OptimizationTrace>,
@@ -1644,6 +1654,9 @@ async fn read_stage(
     let (prepared, compiler_inputs) = match prepared_facts.first() {
         Some(fact) => {
             let (material, inputs) = read_prepared(ctx, session, set, &facts, fact).await?;
+            if matches!(&material.evidence, PreparedEvidence::Legacy(_)) {
+                projection.gaps.insert(ReviewGap::SourceLegacy);
+            }
             (Some(material), inputs)
         }
         None => (None, None),
@@ -1834,6 +1847,7 @@ async fn read_stage(
         ]);
     }
     complete &= projection.detail == ReviewDetail::Exact
+        && !projection.gaps.contains(&ReviewGap::SourceLegacy)
         && !projection.gaps.contains(&ReviewGap::PrivacyBlocked)
         && !projection.gaps.contains(&ReviewGap::UnsupportedText);
     Ok((view, complete))
@@ -1879,6 +1893,20 @@ async fn read_prepared(
             .remove("job_scope");
     }
     let material: PreparedMaterial = decode(&payload)?;
+    let (members, clusters, current_coverage) = match &material.evidence {
+        PreparedEvidence::Current(evidence) => {
+            evidence.validate_current().map_err(material_error)?;
+            (
+                &evidence.members,
+                &evidence.independent_clusters,
+                Some(&evidence.coverage),
+            )
+        }
+        PreparedEvidence::Legacy(evidence) => {
+            evidence.validate_legacy().map_err(material_error)?;
+            (&evidence.members, &evidence.independent_clusters, None)
+        }
+    };
     let context = &material.context;
     let expected_input = match (&material.compiler_request, &material.compiler_binding) {
         (Some(_), Some(binding)) => {
@@ -1917,7 +1945,7 @@ async fn read_prepared(
     if material.bindings.len() > MAX_REVIEW_REFS
         || material.traces.len() > MAX_REVIEW_REFS
         || context.source_closure.len() > MAX_REVIEW_REFS
-        || material.evidence.members.len() > MAX_REVIEW_REFS
+        || members.len() > MAX_REVIEW_REFS
     {
         return Err(ReadFailure::Gap(ReviewGap::SupportLimit));
     }
@@ -2118,11 +2146,13 @@ async fn read_prepared(
     }
     let actual = crate::evidence::ingest_trusted_run_records(&material.selection, &records)
         .map_err(material_error)?;
+    // All versions must bind the live members and their independent clusters.
+    // Only current evidence has the Q-64 counters to compare. The v2 digest
+    // was checked on its original typed bytes above, not a zero-filled v3.
     if fingerprint(&actual.members).map_err(material_error)?
-        != fingerprint(&material.evidence.members).map_err(material_error)?
-        || actual.independent_clusters != material.evidence.independent_clusters
-        || fingerprint(&actual.coverage).map_err(material_error)?
-            != fingerprint(&material.evidence.coverage).map_err(material_error)?
+        != fingerprint(members).map_err(material_error)?
+        || actual.independent_clusters != *clusters
+        || current_coverage.is_some_and(|coverage| *coverage != actual.coverage)
     {
         return Err(ReadFailure::Gap(ReviewGap::MaterialInvalid));
     }

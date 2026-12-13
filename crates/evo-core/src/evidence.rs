@@ -4,7 +4,8 @@ use serde::{Deserialize, Serialize};
 use std::collections::BTreeSet;
 use std::path::Path;
 
-pub const EVIDENCE_SCHEMA: &str = "rsia.evidence_set.v2";
+pub const LEGACY_EVIDENCE_SCHEMA_V2: &str = "rsia.evidence_set.v2";
+pub const EVIDENCE_SCHEMA: &str = "rsia.evidence_set.v3";
 pub const MAX_DISCOVERED_FILES: usize = 200;
 pub const MAX_EXCERPTS: usize = 32;
 pub const MAX_HEADER_PROBE_BYTES: usize = 64 * 1024;
@@ -206,9 +207,11 @@ pub fn assert_authorized_path(path: &str, roots: &[String]) -> Result<()> {
     reject_log_command(path)
 }
 
-#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+/// Frozen coverage wire used by both historical import results. Missing
+/// parameter counts are unknown, never zero. This type has no completion gate.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
-pub struct SourceCoverage {
+pub struct LegacySourceCoverageV2 {
     pub discovery_exhausted: bool,
     pub files_known: bool,
     pub bytes_read: u64,
@@ -224,6 +227,26 @@ pub struct SourceCoverage {
     pub outbound_truncated: u64,
 }
 
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct SourceCoverage {
+    pub discovery_exhausted: bool,
+    pub files_known: bool,
+    pub bytes_read: u64,
+    pub parsed_ok: u64,
+    pub parsed_fail: u64,
+    pub permission_denied: u64,
+    pub missing: u64,
+    pub unsupported_format: u64,
+    pub zero_records: u64,
+    pub event_truncated: u64,
+    pub char_truncated: u64,
+    pub parameter_truncated_events: u64,
+    pub parameter_truncated_bytes: u64,
+    pub excerpt_truncated: u64,
+    pub outbound_truncated: u64,
+}
+
 impl SourceCoverage {
     pub fn complete(&self) -> bool {
         self.discovery_exhausted
@@ -235,6 +258,8 @@ impl SourceCoverage {
             && self.zero_records == 0
             && self.event_truncated == 0
             && self.char_truncated == 0
+            && self.parameter_truncated_events == 0
+            && self.parameter_truncated_bytes == 0
             && self.excerpt_truncated == 0
             && self.outbound_truncated == 0
     }
@@ -250,7 +275,7 @@ impl SourceCoverage {
 
 /// Complete coverage carrier (§6.3, v4.5 Q-43): parameter truncation is counted
 /// apart from event and character truncation. A Native trace header declares one
-/// (unverified); a v2 import result records its own reader statistics in another.
+/// (unverified); an import result records its own reader statistics in another.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct TraceCoverage {
@@ -343,16 +368,46 @@ pub fn verify_evidence_member_content_v3(
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
-pub struct EvidenceSet {
+pub struct EvidenceSet<C = SourceCoverage> {
     pub schema_version: String,
     pub id: String,
     pub members: Vec<EvidenceMember>,
-    pub coverage: SourceCoverage,
+    pub coverage: C,
     pub independent_clusters: BTreeSet<String>,
     pub digest: String,
 }
 
+// The digest must be checked on the original wire. In particular a v2
+// evidence set is never rebuilt with a v3 schema or synthesized counters.
+impl<C: Serialize + Clone> EvidenceSet<C> {
+    fn validate_wire(&self, expected: &str) -> Result<()> {
+        if self.schema_version != expected || self.members.is_empty() {
+            return Err(Error::Conflict("import evidence identity mismatch".into()));
+        }
+        identifier(&self.id)?;
+        for member in &self.members {
+            member.validate()?;
+        }
+        let mut unsigned = self.clone();
+        unsigned.digest.clear();
+        if fingerprint(&unsigned)? != self.digest {
+            return Err(Error::Conflict("import evidence identity mismatch".into()));
+        }
+        Ok(())
+    }
+}
+
+impl EvidenceSet<LegacySourceCoverageV2> {
+    pub fn validate_legacy(&self) -> Result<()> {
+        self.validate_wire(LEGACY_EVIDENCE_SCHEMA_V2)
+    }
+}
+
 impl EvidenceSet {
+    pub fn validate_current(&self) -> Result<()> {
+        self.validate_wire(EVIDENCE_SCHEMA)
+    }
+
     pub fn build(
         id: impl Into<String>,
         members: Vec<EvidenceMember>,
@@ -458,14 +513,14 @@ pub fn verify_evidence_locator_content_v3<'a>(
 /// Aggregate summary of forensic history across sources (§5.6, §6.3).
 #[derive(Debug, Clone, Default, Serialize, Deserialize, PartialEq, Eq)]
 #[serde(deny_unknown_fields)]
-pub struct AggregateSummary {
+pub struct AggregateSummary<C = SourceCoverage> {
     pub total_sources: usize,
     pub total_events: usize,
     pub tool_calls_count: usize,
     pub failure_count: usize,
     pub unique_clusters: usize,
     pub counter_examples: Vec<String>,
-    pub coverage: SourceCoverage,
+    pub coverage: C,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -564,6 +619,7 @@ pub struct ModelEvidenceRequest {
 
 impl ModelEvidenceRequest {
     pub fn from_set(set: &EvidenceSet, excerpts: Vec<String>) -> Result<Self> {
+        set.validate_current()?;
         if set.members.len() < 2 || set.independent_clusters.len() < 2 {
             return Err(Error::Invalid(
                 "generator request needs at least two authorized independent sources".into(),
@@ -598,6 +654,9 @@ pub const LEGACY_IMPORT_RESULT_SCHEMA_V1: &str = "rsia.e16.import_result.v1";
 pub const IMPORT_RESULT_SCHEMA_V2: &str = "rsia.e16.import_result.v2";
 pub const IMPORT_READER_SET_V2: &str = "rsia.e16.reader_set.v2";
 pub const IMPORT_NORMALIZATION_V2: &str = "rsia.e16.import_normalization.v2";
+pub const IMPORT_RESULT_SCHEMA_V3: &str = "rsia.e16.import_result.v3";
+pub const IMPORT_READER_SET_V3: &str = "rsia.e16.reader_set.v3";
+pub const IMPORT_NORMALIZATION_V3: &str = "rsia.e16.import_normalization.v3";
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct ImportResultVersion {
@@ -606,10 +665,9 @@ pub struct ImportResultVersion {
     pub retains_judge: bool,
 }
 
-/// Reviewed static version table of persisted import results (§5.1.1). v1 keeps
-/// no judge: its readers are retired, so a valid v1 record reads as legacy. A
-/// schema outside this table is unsupported, never legacy or current.
-pub const IMPORT_RESULT_VERSIONS: [ImportResultVersion; 2] = [
+/// Reviewed table (§5.1.1). Only the current reader recomputes derived
+/// content. A known historical format is distinct from an unknown version.
+pub const IMPORT_RESULT_VERSIONS: [ImportResultVersion; 3] = [
     ImportResultVersion {
         schema_version: LEGACY_IMPORT_RESULT_SCHEMA_V1,
         introduced_change: "PR44 readers: Native schema/role fallback to user and internal authority alias",
@@ -618,6 +676,11 @@ pub const IMPORT_RESULT_VERSIONS: [ImportResultVersion; 2] = [
     ImportResultVersion {
         schema_version: IMPORT_RESULT_SCHEMA_V2,
         introduced_change: "AG-148 strict Native reader (reader_set.v2) and normalization.v2",
+        retains_judge: false,
+    },
+    ImportResultVersion {
+        schema_version: IMPORT_RESULT_SCHEMA_V3,
+        introduced_change: "AG-212 independent source, content and parameter truncation (Q-64)",
         retains_judge: true,
     },
 ];
@@ -627,13 +690,24 @@ pub fn legacy_import_result_id_v1(selection_id: &str) -> String {
     format!("e16res-{}", &crate::hash(selection_id.as_bytes())[..24])
 }
 
-/// Current result identity binds schema, reader and normalization versions to
-/// the selection input, so both lineage ids derive from one selection.
+/// Frozen v2 identity, also used to locate the v3 predecessor.
 pub fn import_result_id_v2(selection_id: &str, selection_input_digest: &str) -> Result<String> {
     let digest = fingerprint(&(
         IMPORT_RESULT_SCHEMA_V2,
         IMPORT_READER_SET_V2,
         IMPORT_NORMALIZATION_V2,
+        selection_id,
+        selection_input_digest,
+    ))?;
+    Ok(format!("e16res-{}", &digest[..24]))
+}
+
+/// A new result never overwrites the v1/v2 rows for the same selection.
+pub fn import_result_id_v3(selection_id: &str, selection_input_digest: &str) -> Result<String> {
+    let digest = fingerprint(&(
+        IMPORT_RESULT_SCHEMA_V3,
+        IMPORT_READER_SET_V3,
+        IMPORT_NORMALIZATION_V3,
         selection_id,
         selection_input_digest,
     ))?;
@@ -648,8 +722,10 @@ pub enum ImportArtifactSchema {
     #[serde(rename = "rsia.e16.import_source.v1")]
     ImportSource,
     /// The current result version, the only one a new material request names.
-    #[serde(rename = "rsia.e16.import_result.v2")]
+    #[serde(rename = "rsia.e16.import_result.v3")]
     ImportResult,
+    #[serde(rename = "rsia.e16.import_result.v2")]
+    LegacyImportResultV2,
     /// Statically readable history; refused as input of any new derivation.
     #[serde(rename = "rsia.e16.import_result.v1")]
     LegacyImportResultV1,
@@ -664,7 +740,8 @@ impl ImportArtifactSchema {
         match self {
             Self::SourceSelection => "rsia.e16.source_selection.v1",
             Self::ImportSource => "rsia.e16.import_source.v1",
-            Self::ImportResult => IMPORT_RESULT_SCHEMA_V2,
+            Self::ImportResult => IMPORT_RESULT_SCHEMA_V3,
+            Self::LegacyImportResultV2 => IMPORT_RESULT_SCHEMA_V2,
             Self::LegacyImportResultV1 => LEGACY_IMPORT_RESULT_SCHEMA_V1,
         }
     }
@@ -696,9 +773,9 @@ impl ImportArtifactRef {
         let prefix = match self.schema {
             ImportArtifactSchema::SourceSelection => "e16sel-",
             ImportArtifactSchema::ImportSource => "e16src-",
-            ImportArtifactSchema::ImportResult | ImportArtifactSchema::LegacyImportResultV1 => {
-                "e16res-"
-            }
+            ImportArtifactSchema::ImportResult
+            | ImportArtifactSchema::LegacyImportResultV2
+            | ImportArtifactSchema::LegacyImportResultV1 => "e16res-",
         };
         if self.id.strip_prefix(prefix).is_none_or(|suffix| {
             suffix.len() != 24
@@ -738,7 +815,10 @@ pub struct ImportMaterialReadRequest {
 impl ImportMaterialReadRequest {
     pub fn validate(&self) -> Result<()> {
         self.result.validate()?;
-        if self.result.schema == ImportArtifactSchema::LegacyImportResultV1 {
+        if matches!(
+            self.result.schema,
+            ImportArtifactSchema::LegacyImportResultV1 | ImportArtifactSchema::LegacyImportResultV2
+        ) {
             return Err(Error::Conflict("import_result_legacy".into()));
         }
         if self.result.schema != ImportArtifactSchema::ImportResult

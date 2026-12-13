@@ -1317,22 +1317,31 @@ mod e16_mode {
     /// binding to the legacy result is refused.
     #[tokio::test]
     async fn historical_e16_call_settlement_keeps_v1_source_bindings() {
+        check_historical_binding("rsia.e16.import_result.v1").await;
+    }
+
+    #[tokio::test]
+    async fn historical_e16_call_settlement_keeps_v2_source_bindings() {
+        check_historical_binding("rsia.e16.import_result.v2").await;
+    }
+
+    async fn check_historical_binding(schema: &str) {
         let (dir, store) = database().await;
         put(&store, "artifact", "s", &source("s")).await;
         let mut legacy = source("legacy-result");
-        legacy["schema_version"] = json!("rsia.e16.import_result.v1");
+        legacy["schema_version"] = json!(schema);
         legacy["payload"] = json!({"aggregate_summary": {"total_events": 1}});
         put(&store, "artifact", "legacy-result", &legacy).await;
         let legacy_ref = E16BudgetSourceRef {
             namespace: "n".into(),
             kind: "artifact".into(),
             id: "legacy-result".into(),
-            schema_version: "rsia.e16.import_result.v1".into(),
+            schema_version: schema.into(),
             owner_actor: admin().actor().into(),
             storage_body_digest: hash(serde_json::to_string(&legacy).unwrap().as_bytes()),
         };
-        // The pre-AG-148 binding: a real call whose request and ref also name
-        // the v1 result (written below the API, as that writer no longer exists).
+        // A real call whose request and ref also name a historical result.
+        // Install the binding below the API: current writers refuse it.
         let call = new_call(&store, "historical", &["s"]).await;
         let mut request: E16BudgetRequest =
             serde_json::from_str(&call.request_artifact.as_ref().unwrap().body).unwrap();
