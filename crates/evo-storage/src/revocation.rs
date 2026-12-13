@@ -163,6 +163,34 @@ pub(crate) async fn status_in_tx(
 }
 
 impl Session {
+    /// Revalidate an older seed-reset input in this transaction. Unlike a
+    /// compensation decision, an absent run/artifact or a redacted run must
+    /// never authorize a new derivation. Start at the actual stored artifact,
+    /// not just the caller's list of direct sources.
+    #[doc(hidden)]
+    pub async fn seed_reset_artifact_live(&mut self, ctx: &Context, id: &str) -> Result<bool> {
+        identifier(id)?;
+        if !self
+            .watermark(ctx)
+            .await?
+            .is_some_and(|(seq, digest)| seq > 0 && valid_digest(&digest))
+        {
+            return Ok(false);
+        }
+        self.seed_reset_closure_live(ctx, id).await
+    }
+
+    /// First admission checks a pre-existing stage's closure before writing
+    /// anything. It confers no permission to reuse an older watermark.
+    #[doc(hidden)]
+    pub async fn seed_reset_closure_live(&mut self, ctx: &Context, id: &str) -> Result<bool> {
+        identifier(id)?;
+        Ok(
+            status_in_tx(&mut self.tx, ctx.namespace(), &[("artifact", id)], true).await?
+                == RevocationStatus::Live,
+        )
+    }
+
     /// Complete closure status for a compensation decision. An incomplete walk
     /// is a blocked source decision, never permission to release a reservation.
     #[doc(hidden)]

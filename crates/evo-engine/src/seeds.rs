@@ -632,6 +632,72 @@ struct ReadSeedInstall {
     raw: serde_json::Value,
 }
 
+/// Only a Current reset may recheck an older immutable image (V102.a/b).
+/// Publication, ordinary reads, install/update and legacy evidence still
+/// require an exact stamp. This does not replace the source digest checks.
+#[derive(Clone, Copy)]
+enum SeedAccess {
+    Exact,
+    CurrentReset,
+}
+
+impl SeedAccess {
+    async fn permits_now<T>(
+        self,
+        ctx: &Context,
+        session: &mut Session,
+        record: &E16Envelope<T>,
+    ) -> Result<bool> {
+        let watermark = current_watermark(session, ctx).await?;
+        self.permits(ctx, session, record, watermark).await
+    }
+
+    async fn permits<T>(
+        self,
+        ctx: &Context,
+        session: &mut Session,
+        record: &E16Envelope<T>,
+        watermark: u64,
+    ) -> Result<bool> {
+        if record.revoke_watermark == watermark {
+            return Ok(true);
+        }
+        self.revalidate(ctx, session, record, watermark).await
+    }
+
+    // Reset replay must prove the stage's own edges even when it is stamped
+    // today: the installation used to derive it may have an older stamp.
+    async fn revalidate<T>(
+        self,
+        ctx: &Context,
+        session: &mut Session,
+        record: &E16Envelope<T>,
+        watermark: u64,
+    ) -> Result<bool> {
+        if !matches!(self, Self::CurrentReset)
+            || record.revoke_watermark == 0
+            || record.revoke_watermark > watermark
+            || record.source_refs.is_empty()
+        {
+            return Ok(false);
+        }
+        // All declared sources must still participate in the physical
+        // dependency graph. Also judge any additional upstream dependencies.
+        let edges = session
+            .dependency_edges(ctx, "artifact", &record.id)
+            .await?;
+        if !record.source_refs.iter().all(|source| {
+            matches!(source.kind.as_str(), "artifact" | "run")
+                && edges
+                    .binary_search_by(|(kind, id)| (kind, id).cmp(&(&source.kind, &source.id)))
+                    .is_ok()
+        }) {
+            return Ok(false);
+        }
+        session.seed_reset_artifact_live(ctx, &record.id).await
+    }
+}
+
 /// The Current install as the common material the read paths and the reset
 /// tail consume. Nothing is persisted: the identity, the three material
 /// digests and the environment label are the Current record's own values.
@@ -1152,6 +1218,15 @@ impl PersistentSeedStore {
         session: &mut Session,
         current: &E16Envelope<SeedInstallPayloadV2>,
     ) -> Result<()> {
+        Self::verify_installed_image_for(ctx, session, current, SeedAccess::Exact).await
+    }
+
+    async fn verify_installed_image_for(
+        ctx: &Context,
+        session: &mut Session,
+        current: &E16Envelope<SeedInstallPayloadV2>,
+        access: SeedAccess,
+    ) -> Result<()> {
         let invalid = || Error::Conflict("seed install is invalid".into());
         let payload = &current.payload;
         if current.schema_version != E16_CURRENT_SEED_INSTALL_SCHEMA
@@ -1189,7 +1264,7 @@ impl PersistentSeedStore {
                     "e16-seed-install-{}",
                     fingerprint(&(E16_CURRENT_SEED_INSTALL_SCHEMA, ctx.namespace(), &identity))?
                 )
-            || current_watermark(session, ctx).await? != current.revoke_watermark
+            || !access.permits_now(ctx, session, current).await?
         {
             return Err(invalid());
         }
@@ -1225,6 +1300,15 @@ impl PersistentSeedStore {
     }
 
     async fn read_material(ctx: &Context, store: &Store, id: &str) -> Result<ReadSeedInstall> {
+        Self::read_material_for(ctx, store, id, SeedAccess::Exact).await
+    }
+
+    async fn read_material_for(
+        ctx: &Context,
+        store: &Store,
+        id: &str,
+        access: SeedAccess,
+    ) -> Result<ReadSeedInstall> {
         ctx.require(&[Role::Admin, Role::Worker])?;
         let mut session = store.session().await?;
         let raw: serde_json::Value = session.need(ctx, "artifact", id).await?;
@@ -1281,11 +1365,19 @@ impl PersistentSeedStore {
             serde_json::from_value(raw.clone())
                 .map_err(|_| Error::Conflict("seed install is invalid".into()))?
         };
+        let access = if current.is_some()
+            && envelope.id == id
+            && envelope.payload.status == SeedStatus::Installed
+        {
+            access
+        } else {
+            SeedAccess::Exact
+        };
         if !matches!(
             envelope.schema_version.as_str(),
             E16_SEED_INSTALL_SCHEMA | E16_CURRENT_SEED_INSTALL_SCHEMA
         ) || envelope.namespace != ctx.namespace()
-            || current_watermark(&mut session, ctx).await? != envelope.revoke_watermark
+            || !access.permits_now(ctx, &mut session, &envelope).await?
         {
             return Err(Error::Conflict("seed install is stale or invalid".into()));
         }
@@ -1333,7 +1425,7 @@ impl PersistentSeedStore {
         let mut session = store.session().await?;
         let current_raw: serde_json::Value = session.need(ctx, "artifact", id).await?;
         if fingerprint(&current_raw)? != fingerprint(&raw)?
-            || current_watermark(&mut session, ctx).await? != envelope.revoke_watermark
+            || !access.permits_now(ctx, &mut session, &envelope).await?
         {
             return Err(Error::Conflict(
                 "seed install changed during content read".into(),
@@ -1389,7 +1481,7 @@ impl PersistentSeedStore {
             material: install,
             raw: install_raw,
             ..
-        } = Self::read_material(ctx, store, install_id).await?;
+        } = Self::read_material_for(ctx, store, install_id, SeedAccess::CurrentReset).await?;
         if install.owner_actor != ctx.actor()
             || install.payload.environment_digest != environment_digest
             || install.payload.status != SeedStatus::Installed
@@ -1450,7 +1542,17 @@ impl PersistentSeedStore {
         if install.owner_actor != ctx.actor() {
             return Err(Error::Conflict("seed reset owner differs".into()));
         }
-        Self::verify_installed_image_in_session(ctx, session, &install).await?;
+        Self::verify_installed_image_for(ctx, session, &install, SeedAccess::CurrentReset).await?;
+        if current_watermark(session, ctx).await? > install.revoke_watermark
+            && (install.id != install_id
+                || !session
+                    .seed_reset_artifact_live(ctx, private_input_ref)
+                    .await?)
+        {
+            return Err(Error::Conflict(
+                "seed reset sources cannot be verified".into(),
+            ));
+        }
         let snapshot = crate::release_store::ReleaseStore::validate_run_snapshot_live_in_session(
             ctx, session, run_id,
         )
@@ -1534,10 +1636,35 @@ impl PersistentSeedStore {
             install.payload.baseline_digest.as_str(),
         ))?;
         let watermark = current_watermark(session, ctx).await?;
-        if watermark != install.revoke_watermark {
+        let access = if install.schema_version == E16_CURRENT_SEED_INSTALL_SCHEMA
+            && install.payload.status == SeedStatus::Installed
+        {
+            SeedAccess::CurrentReset
+        } else {
+            SeedAccess::Exact
+        };
+        if !access.permits(ctx, session, install, watermark).await? {
             return Err(Error::Conflict("seed install watermark advanced".into()));
         }
         verify_sources(session, ctx, &sources).await?;
+        let payload = StagedAssetPayload {
+            publisher: install.payload.publisher.clone(),
+            asset_id: install.payload.asset_id.clone(),
+            package_kind: install.payload.kind.clone(),
+            manifest_digest: fingerprint(&install.payload)?,
+            content_blob_digest: install.payload.baseline_blob_digest.clone(),
+            content_bytes: baseline.len() as u64,
+            baseline_digest: install.payload.baseline_digest.clone(),
+            local_digest: install.payload.local_digest.clone(),
+            upstream_digest: install.payload.upstream_digest.clone(),
+            environment_digest: environment_digest.into(),
+            package_schema_version: "rsia.seed.reset.v1".into(),
+            compiler_version: compiler_version.into(),
+            state: StagedAssetState::Staged,
+            quarantine_reason: None,
+            candidate_material: None,
+            candidate_ref: None,
+        };
         if let Some(existing) = session
             .get::<E16Envelope<StagedAssetPayload>>(ctx, "artifact", &id)
             .await?
@@ -1546,11 +1673,20 @@ impl PersistentSeedStore {
                 || existing.input_digest != input_digest
                 || existing.namespace != ctx.namespace()
                 || existing.owner_actor != ctx.actor()
-                || existing.revoke_watermark != watermark
                 || existing.source_refs != sources
                 || existing.payload.content_blob_digest != install.payload.baseline_blob_digest
                 || existing.payload.content_bytes != baseline.len() as u64
                 || existing.payload.environment_digest != environment_digest
+                // A closed stage is not a new success. A real terminal job
+                // replays its historical result before entering this kernel.
+                || (matches!(access, SeedAccess::CurrentReset)
+                    && existing.payload.state != StagedAssetState::Staged)
+                || ((install.revoke_watermark != watermark || existing.revoke_watermark != watermark)
+                    && (existing.id != id
+                        || existing.request_key != request_key
+                        || existing.revoke_watermark < install.revoke_watermark
+                        || fingerprint(&existing.payload)? != fingerprint(&payload)?
+                        || !access.revalidate(ctx, session, &existing, watermark).await?))
             {
                 return Err(Error::Conflict("seed reset request key changed".into()));
             }
@@ -1578,24 +1714,7 @@ impl PersistentSeedStore {
             updated_at: timestamp,
             source_refs: sources,
             revoke_watermark: watermark,
-            payload: StagedAssetPayload {
-                publisher: install.payload.publisher.clone(),
-                asset_id: install.payload.asset_id.clone(),
-                package_kind: install.payload.kind.clone(),
-                manifest_digest: fingerprint(&install.payload)?,
-                content_blob_digest: install.payload.baseline_blob_digest.clone(),
-                content_bytes: baseline.len() as u64,
-                baseline_digest: install.payload.baseline_digest.clone(),
-                local_digest: install.payload.local_digest.clone(),
-                upstream_digest: install.payload.upstream_digest.clone(),
-                environment_digest: environment_digest.into(),
-                package_schema_version: "rsia.seed.reset.v1".into(),
-                compiler_version: compiler_version.into(),
-                state: StagedAssetState::Staged,
-                quarantine_reason: None,
-                candidate_material: None,
-                candidate_ref: None,
-            },
+            payload,
         };
         put_envelope(session, ctx, &envelope).await?;
         session
