@@ -39,3 +39,9 @@ pub mod startup_gate;
 pub mod streaming_evaluator;
 pub mod trace_export;
 pub mod zip_reader;
+
+#[cfg(test)]
+extern crate self as evo_engine;
+#[cfg(test)]
+#[path = "../tests/support/v101_timing.rs"]
+mod v101_timing;
