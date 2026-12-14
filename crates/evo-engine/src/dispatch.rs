@@ -7009,8 +7009,7 @@ impl ManagementDispatcher {
                     call.lease_token == owned.reference.lease_token
                         && call.lease_epoch == owned.reference.lease_epoch
                 }
-                evo_storage::budget::BudgetCallState::Dispatched
-                | evo_storage::budget::BudgetCallState::Uncertain => requested,
+                evo_storage::budget::BudgetCallState::Dispatched => requested,
                 _ => false,
             };
             if !cancel {
