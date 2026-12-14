@@ -6,8 +6,8 @@ use crate::budget::{BudgetArtifact, BudgetCallRecord};
 use crate::lifecycle::{TypedObjectRef, parse_strict_json};
 use crate::{Session, Store, internal};
 use evo_core::evidence::{
-    IMPORT_NORMALIZATION_V2, IMPORT_READER_SET_V2, IMPORT_RESULT_SCHEMA_V2,
-    LEGACY_IMPORT_RESULT_SCHEMA_V1, import_result_id_v2,
+    IMPORT_NORMALIZATION_V3, IMPORT_READER_SET_V3, IMPORT_RESULT_SCHEMA_V2,
+    IMPORT_RESULT_SCHEMA_V3, LEGACY_IMPORT_RESULT_SCHEMA_V1, import_result_id_v3,
 };
 use evo_core::{Context, Error, Result, Role, fingerprint, hash, identifier, text};
 use serde::{Deserialize, Serialize, de::DeserializeOwned};
@@ -102,8 +102,9 @@ fn e16_schema(schema: &str) -> bool {
         schema,
         "rsia.e16.source_selection.v1"
             | "rsia.e16.import_source.v1"
-            | "rsia.e16.import_result.v1"
-            | "rsia.e16.import_result.v2"
+            | LEGACY_IMPORT_RESULT_SCHEMA_V1
+            | IMPORT_RESULT_SCHEMA_V2
+            | IMPORT_RESULT_SCHEMA_V3
     )
 }
 
@@ -202,7 +203,7 @@ struct SelectionInput {
 }
 
 /// Only the current result version can become a new budget source (§5.1.1): a
-/// v1 result is legacy history, and a v2 result must carry the current
+/// v1 or v2 result is legacy history, and a v3 result must carry the current
 /// algorithm versions and the id they derive from its selection. Calls already
 /// bound to a source never pass through here, so their history is unchanged.
 async fn new_source_is_current_in_tx(
@@ -211,15 +212,17 @@ async fn new_source_is_current_in_tx(
     reference: &E16BudgetSourceRef,
 ) -> Result<()> {
     match reference.schema_version.as_str() {
-        LEGACY_IMPORT_RESULT_SCHEMA_V1 => Err(Error::Conflict("import_result_legacy".into())),
-        IMPORT_RESULT_SCHEMA_V2 => {
+        LEGACY_IMPORT_RESULT_SCHEMA_V1 | IMPORT_RESULT_SCHEMA_V2 => {
+            Err(Error::Conflict("import_result_legacy".into()))
+        }
+        IMPORT_RESULT_SCHEMA_V3 => {
             let result: ResultIdentity = artifact_in_tx(tx, namespace, &reference.id).await?;
             let selection: SelectionInput =
                 artifact_in_tx(tx, namespace, &result.payload.selection_id).await?;
-            if result.payload.reader_version != IMPORT_READER_SET_V2
-                || result.payload.normalization_version != IMPORT_NORMALIZATION_V2
+            if result.payload.reader_version != IMPORT_READER_SET_V3
+                || result.payload.normalization_version != IMPORT_NORMALIZATION_V3
                 || result.id
-                    != import_result_id_v2(&result.payload.selection_id, &selection.input_digest)?
+                    != import_result_id_v3(&result.payload.selection_id, &selection.input_digest)?
             {
                 return Err(Error::Conflict("import_result_invalid".into()));
             }

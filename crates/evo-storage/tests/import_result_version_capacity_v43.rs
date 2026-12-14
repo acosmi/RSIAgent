@@ -1,8 +1,11 @@
-//! AG-148 (v4.5 §3.3.2, E16.5): legacy v1 and current v2 import results share
+//! AG-148 (v4.5 §3.3.2, E16.5): legacy v1/v2 and current v3 import results share
 //! the one instance event capacity of 10 000, counted across namespaces; a new
-//! result only ever lands as v2 through the bounded writer.
+//! result only ever lands as v3 through the bounded writer.
 use evo_core::{Context, Error, Role};
-use evo_storage::{CAPACITY_IMPORT_RESULT_SCHEMA, CAPACITY_LEGACY_IMPORT_RESULT_SCHEMA_V1, Store};
+use evo_storage::{
+    CAPACITY_IMPORT_RESULT_SCHEMA, CAPACITY_LEGACY_IMPORT_RESULT_SCHEMA_V1,
+    CAPACITY_LEGACY_IMPORT_RESULT_SCHEMA_V2, Store,
+};
 use serde_json::{Value, json};
 
 const LIMIT: u64 = 10_000;
@@ -75,9 +78,21 @@ async fn result_versions_share_one_event_capacity() {
         ),
     )
     .await;
+    put(
+        &store,
+        &ctx,
+        "artifact",
+        "legacy-v2",
+        &result(
+            CAPACITY_LEGACY_IMPORT_RESULT_SCHEMA_V2,
+            "legacy-v2",
+            json!(1_000),
+        ),
+    )
+    .await;
     // An `event` object counts with the results, as in capacity_usage_v41.
     put(&store, &ctx, "event", "event-1", &json!({"id": "event-1"})).await;
-    create(&store, &ctx, "current", 3_999).await.unwrap();
+    create(&store, &ctx, "current", 2_999).await.unwrap();
     assert_eq!(used(&store).await, LIMIT);
     exceeded(create(&store, &ctx, "one-more", 1).await, LIMIT, 1);
     // The writer creates only a current result whose declared count is the delta.
@@ -86,7 +101,11 @@ async fn result_versions_share_one_event_capacity() {
             result(CAPACITY_LEGACY_IMPORT_RESULT_SCHEMA_V1, "v1", json!(0)),
             0,
         ),
-        (result(CAPACITY_IMPORT_RESULT_SCHEMA, "v2", json!(2)), 1),
+        (
+            result(CAPACITY_LEGACY_IMPORT_RESULT_SCHEMA_V2, "v2", json!(0)),
+            0,
+        ),
+        (result(CAPACITY_IMPORT_RESULT_SCHEMA, "v3", json!(2)), 1),
     ] {
         let mut session = store.session().await.unwrap();
         let outcome = session
@@ -187,6 +206,7 @@ async fn invalid_versioned_event_count_fails_closed() {
     let (other, ctx) = (admin("other"), admin("n"));
     for schema in [
         CAPACITY_LEGACY_IMPORT_RESULT_SCHEMA_V1,
+        CAPACITY_LEGACY_IMPORT_RESULT_SCHEMA_V2,
         CAPACITY_IMPORT_RESULT_SCHEMA,
     ] {
         for invalid in [json!(null), json!(-1), json!("7"), json!(1.5), json!(true)] {

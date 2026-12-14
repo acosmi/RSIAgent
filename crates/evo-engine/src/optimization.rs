@@ -3540,6 +3540,7 @@ async fn verify_optimization_sources_in_session(
     watermark: u64,
 ) -> Result<()> {
     validate_outbound_grant(selection)?;
+    evidence.validate_current()?;
     crate::evidence::validate_stored_sources(session, context, &selection.run_ids, watermark)
         .await?;
     let grant: evo_core::evidence::SourceSelection = session

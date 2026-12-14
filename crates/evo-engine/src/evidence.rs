@@ -1,23 +1,32 @@
 //! Authorized forensic entry: aggregate, then locate. Never execute log commands.
 use evo_core::evidence::{
-    EvidenceMember, EvidenceSet, ExecutionAttestation, MAX_DISCOVERED_FILES, Purpose,
-    SourceCoverage, SourceSelection, TaskOrigin, assert_authorized_path,
-    assert_not_whole_home_scan,
+    AggregateSummary, EvidenceMember, EvidenceSet, ExecutionAttestation, LegacySourceCoverageV2,
+    MAX_DISCOVERED_FILES, Purpose, SourceCoverage, SourceSelection, TaskOrigin,
+    assert_authorized_path, assert_not_whole_home_scan,
 };
 use evo_core::{Error, Result, identifier};
 use std::collections::BTreeSet;
+
+/// Historical summaries retain the wire that was actually recorded. Never
+/// convert a missing pair of parameter counts into a complete current result.
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
+#[serde(untagged)]
+pub enum ImportedCoverageView {
+    Current(SourceCoverage),
+    Legacy(LegacySourceCoverageV2),
+}
 
 #[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct ImportedEvidenceSummaryView {
     pub result_id: String,
-    /// The stored result version; a legacy (v1) summary is historical metadata
+    /// The stored result version; a legacy (v1/v2) summary is historical metadata
     /// only and never a current import.
     pub result_schema: String,
     pub legacy: bool,
     pub evidence_set_id: String,
     pub evidence_digest: String,
-    pub coverage: SourceCoverage,
+    pub coverage: ImportedCoverageView,
     pub total_sources: usize,
     pub total_events: usize,
     pub independent_clusters: usize,
@@ -39,25 +48,45 @@ pub async fn read_persisted_imported_evidence(
     let stored = crate::import::PersistentImportService::new(store.clone())
         .load_static_result(context, result_id)
         .await?;
-    let (result_id, result_schema, legacy, evidence_set, summary, generation_status) = match stored
-    {
-        crate::import::StoredImportResult::V2(record) => (
+    use crate::import::StoredImportResult;
+    match stored {
+        StoredImportResult::V3(record) => imported_summary(
             record.id,
             record.schema_version,
-            false,
             record.payload.evidence_set,
             record.payload.aggregate_summary,
             record.payload.generation_status,
+            ImportedCoverageView::Current,
         ),
-        crate::import::StoredImportResult::LegacyV1(record) => (
+        StoredImportResult::LegacyV2(record) => imported_summary(
             record.id,
             record.schema_version,
-            true,
             record.payload.evidence_set,
             record.payload.aggregate_summary,
             record.payload.generation_status,
+            ImportedCoverageView::Legacy,
         ),
-    };
+        StoredImportResult::LegacyV1(record) => imported_summary(
+            record.id,
+            record.schema_version,
+            record.payload.evidence_set,
+            record.payload.aggregate_summary,
+            record.payload.generation_status,
+            ImportedCoverageView::Legacy,
+        ),
+    }
+}
+
+fn imported_summary<C>(
+    result_id: String,
+    result_schema: String,
+    evidence_set: Option<EvidenceSet<C>>,
+    summary: AggregateSummary<C>,
+    generation_status: String,
+    project: fn(C) -> ImportedCoverageView,
+) -> Result<ImportedEvidenceSummaryView> {
+    let coverage = project(summary.coverage);
+    let legacy = matches!(coverage, ImportedCoverageView::Legacy(_));
     let evidence_set =
         evidence_set.ok_or_else(|| Error::Invalid("import produced no usable evidence".into()))?;
     Ok(ImportedEvidenceSummaryView {
@@ -66,7 +95,7 @@ pub async fn read_persisted_imported_evidence(
         legacy,
         evidence_set_id: evidence_set.id,
         evidence_digest: evidence_set.digest,
-        coverage: summary.coverage,
+        coverage,
         total_sources: summary.total_sources,
         total_events: summary.total_events,
         independent_clusters: summary.unique_clusters,
@@ -117,6 +146,8 @@ pub fn ingest_trusted_runs(
     let mut coverage = SourceCoverage {
         discovery_exhausted: true,
         files_known: true,
+        parameter_truncated_events: 0,
+        parameter_truncated_bytes: 0,
         ..SourceCoverage::default()
     };
     let mut members = Vec::new();
@@ -147,7 +178,12 @@ pub fn ingest_trusted_runs(
         clusters.insert((*id).into());
     }
     require_all_selected_runs(&selected, &seen)?;
-    EvidenceSet::build(format!("es-{}", members.len()), members, coverage, clusters)
+    EvidenceSet::build(
+        format!("es-v3-{}", members.len()),
+        members,
+        coverage,
+        clusters,
+    )
 }
 
 /// Production E03 ingestion path. Unlike the legacy byte adapter above, this
@@ -166,6 +202,8 @@ pub fn ingest_trusted_run_records(
     let mut coverage = SourceCoverage {
         discovery_exhausted: true,
         files_known: true,
+        parameter_truncated_events: 0,
+        parameter_truncated_bytes: 0,
         ..SourceCoverage::default()
     };
     let mut members = Vec::with_capacity(records.len());
@@ -212,7 +250,12 @@ pub fn ingest_trusted_run_records(
         clusters.insert(record.parent_family.clone());
     }
     require_all_selected_runs(&selected, &seen)?;
-    EvidenceSet::build(format!("es-{}", members.len()), members, coverage, clusters)
+    EvidenceSet::build(
+        format!("es-v3-{}", members.len()),
+        members,
+        coverage,
+        clusters,
+    )
 }
 
 fn selected_run_ids(selection: &SourceSelection) -> Result<BTreeSet<&str>> {

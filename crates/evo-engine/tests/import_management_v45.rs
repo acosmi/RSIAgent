@@ -344,7 +344,7 @@ async fn import_management_rejects_paths_roles_and_authority_booleans() {
 }
 
 /// Register then execute through the management surface: the execute loads the
-/// real selection and pinned source bytes, re-derives the v2 result and stores
+/// real selection and pinned source bytes, re-derives the v3 result and stores
 /// it with the real reader/normalization versions and blocked generation.
 #[tokio::test]
 async fn import_execute_loads_actual_selection_and_pinned_sources() {
@@ -406,21 +406,32 @@ async fn import_execute_loads_actual_selection_and_pinned_sources() {
     assert_eq!(*event_record_count, 2);
     assert_eq!(*native_trace_count, 0);
     assert_eq!(*locator_count, 0);
-    assert_eq!(reader_version.as_str(), "rsia.e16.reader_set.v2");
+    assert_eq!(reader_version.as_str(), "rsia.e16.reader_set.v3");
     assert_eq!(
         normalization_version.as_str(),
-        "rsia.e16.import_normalization.v2"
+        "rsia.e16.import_normalization.v3"
     );
     assert_eq!(
         generation_status.as_str(),
         "blocked_external_generation_conditions_unavailable"
     );
+    let evo_storage::ManagementImportCoverage::V3(coverage) = coverage.as_ref() else {
+        panic!("new imports require the v3 reader's coverage");
+    };
+    assert!(!coverage.raw_event_span_limit_hit);
     assert!(coverage.discovery_exhausted && coverage.files_known);
     assert_eq!(coverage.parsed_ok, 2);
     assert_eq!(coverage.parsed_fail, 0);
     assert_eq!(coverage.missing, 0);
     assert_eq!(coverage.events_seen, 2);
     assert_eq!(coverage.events_exported, 2);
+    assert_eq!(
+        (
+            coverage.parameter_truncated_events,
+            coverage.parameter_truncated_bytes
+        ),
+        (0, 0)
+    );
     assert_eq!(coverage.bytes_read, (CLAUDE.len() + PI.len()) as u64);
 
     let service = PersistentImportService::new(store.clone());
@@ -455,6 +466,72 @@ async fn import_execute_loads_actual_selection_and_pinned_sources() {
         }])
     );
     store.close().await;
+}
+
+#[tokio::test]
+async fn raw_span_limit_preserves_partial_in_version_bound_management_receipts() {
+    let (_dir, store) = store().await;
+    let admin = admin();
+    bump(&store, &admin, "ag212-span").await;
+    let raw = json!({"role":"user","content":"ok","meta":"x".repeat(evo_core::evidence::MAX_EVENT_BYTES)}).to_string();
+    let digest = put_blob(&store, &admin, raw.as_bytes()).await;
+    let dispatcher = ManagementDispatcher::new(store.clone(), vec![admin.clone()]).unwrap();
+    let registration = done(
+        &dispatcher,
+        &admin,
+        "import.register",
+        register_payload(
+            "span-register",
+            &[("span-source", &digest, "claude_fixture")],
+        ),
+    )
+    .await;
+    let status = done(
+        &dispatcher,
+        &admin,
+        "import.execute",
+        execute_payload("span-execute", registered(&registration).0),
+    )
+    .await;
+    let ManagementImportResultV2::ImportCompleted {
+        coverage, state, ..
+    } = completed(&status)
+    else {
+        unreachable!()
+    };
+    let evo_storage::ManagementImportCoverage::V3(current) = coverage.as_ref() else {
+        panic!("v3 receipt needs a resource bit");
+    };
+    assert_eq!(*state, ManagementImportResultState::Partial);
+    assert!(current.raw_event_span_limit_hit && !current.complete());
+    assert_eq!(
+        (
+            current.event_truncated,
+            current.char_truncated,
+            current.parameter_truncated_events,
+            current.parameter_truncated_bytes
+        ),
+        (0, 0, 0, 0)
+    );
+    let job = dispatcher.status(&admin, &status.id).await.unwrap();
+    let decode = |value: &Value| evo_storage::decode_management_job(&value.to_string());
+    let mut wire = serde_json::to_value(job).unwrap();
+    decode(&wire).unwrap();
+    let mut mislabeled = wire.clone();
+    mislabeled["result"]["state"] = json!("complete");
+    assert!(decode(&mislabeled).is_err());
+    wire["result"]["coverage"]
+        .as_object_mut()
+        .unwrap()
+        .remove("raw_event_span_limit_hit");
+    assert!(decode(&wire).is_err());
+    // Historical v2 receipts retain their exact old coverage shape.
+    wire["result"]["reader_version"] = json!("rsia.e16.reader_set.v2");
+    wire["result"]["normalization_version"] = json!("rsia.e16.import_normalization.v2");
+    let old = decode(&wire).unwrap();
+    assert_eq!(serde_json::to_value(old).unwrap(), wire);
+    wire["result"]["coverage"]["raw_event_span_limit_hit"] = json!(true);
+    assert!(decode(&wire).is_err());
 }
 
 /// Replaying the exact same request key returns the same job, selection and
@@ -612,13 +689,17 @@ async fn import_management_namespace_and_owner_cannot_be_spoofed() {
     assert!(
         other_artifacts.iter().all(|value| value["schema_version"]
             != "rsia.e16.source_selection.v1"
-            && value["schema_version"] != "rsia.e16.import_result.v2"),
+            && !matches!(
+                value["schema_version"].as_str(),
+                Some("rsia.e16.import_result.v2" | "rsia.e16.import_result.v3")
+            )),
         "no spoofed selection/result in the other namespace"
     );
     assert!(
-        other_actor_artifacts
-            .iter()
-            .all(|value| value["schema_version"] != "rsia.e16.import_result.v2"),
+        other_actor_artifacts.iter().all(|value| !matches!(
+            value["schema_version"].as_str(),
+            Some("rsia.e16.import_result.v2" | "rsia.e16.import_result.v3")
+        )),
         "no spoofed result for the other actor"
     );
     store.close().await;
@@ -662,9 +743,10 @@ async fn import_management_revoked_dependency_is_refused_before_write() {
     let artifacts: Vec<Value> = session.list(&admin, "artifact").await.unwrap();
     session.commit().await.unwrap();
     assert!(
-        artifacts
-            .iter()
-            .all(|value| value["schema_version"] != "rsia.e16.import_result.v2"),
+        artifacts.iter().all(|value| !matches!(
+            value["schema_version"].as_str(),
+            Some("rsia.e16.import_result.v2" | "rsia.e16.import_result.v3")
+        )),
         "a refused execute leaves no result row"
     );
     store.close().await;

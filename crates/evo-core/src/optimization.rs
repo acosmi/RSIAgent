@@ -271,6 +271,7 @@ pub fn build_reflection_batches(
     bindings: &[TrustedSourceBinding],
     traces: Vec<OptimizationTrace>,
 ) -> Result<ReflectionBuild> {
+    evidence.validate_current()?;
     let members: BTreeMap<&str, _> = evidence
         .members
         .iter()
