@@ -651,6 +651,8 @@ impl<'de> Deserialize<'de> for ParsedRequest {
 
 #[derive(Clone)]
 pub struct ManagementDispatcher {
+    #[cfg(test)]
+    pub(crate) v101_monitor: Option<Arc<crate::v101_timing::V101Monitor>>,
     store: Store,
     trusted_contexts: Arc<Vec<Context>>,
     recovery_started: Arc<AtomicBool>,
@@ -690,6 +692,8 @@ impl ManagementDispatcher {
             trusted_contexts: Arc::new(unique),
             recovery_started: Arc::new(AtomicBool::new(false)),
             active_workers: Arc::new(Mutex::new(BTreeSet::new())),
+            #[cfg(test)]
+            v101_monitor: None,
             optimization_runtime: runtime.map(Arc::new),
         })
     }
@@ -1034,6 +1038,14 @@ impl ManagementDispatcher {
                     }
                     Err(error) => {
                         tracing::error!(job_id = %job_id, error = %error, "management background supervisor failed");
+                        #[cfg(test)]
+                        if let Some(v) =
+                            dispatcher.v101_monitor.as_ref().filter(|v| v.owns(&job_id))
+                        {
+                            v.event(if matches!(&error, Error::Conflict(reason) if reason == "call_not_cancellable") {
+                                "supervisor_conflict_call_not_cancellable"
+                            } else { "supervisor_other_error" });
+                        }
                         if !matches!(&error, Error::Conflict(reason) if reason == "management job lease fence changed")
                             && let Err(record_error) =
                                 dispatcher.record_background_error(&job_id, &error).await
@@ -1046,6 +1058,10 @@ impl ManagementDispatcher {
             }
             if let Ok(mut active) = dispatcher.active_workers.lock() {
                 active.remove(&job_id);
+                #[cfg(test)]
+                if let Some(v) = dispatcher.v101_monitor.as_ref().filter(|v| v.owns(&job_id)) {
+                    v.stopped();
+                }
             }
         });
         Ok(())
@@ -1153,6 +1169,15 @@ impl ManagementDispatcher {
             }
         };
         control.stop();
+        #[cfg(test)]
+        if let Some(v) = self.v101_monitor.as_ref().filter(|v| v.owns(&job.id)) {
+            v.event(if matches!(&observed, ObservedWorkerExit::Completed(_)) {
+                "worker_joined_completed"
+            } else {
+                "worker_joined_other"
+            });
+            v.pause(crate::v101_timing::ObservationPoint::Joined).await;
+        }
         loop {
             match self.finish_observed_worker(&ctx, &job, &observed).await {
                 Ok(state) if is_terminal(state) => return Ok(()),
@@ -7003,6 +7028,31 @@ impl ManagementDispatcher {
         let Some(facts) = facts else { return Ok(()) };
         for owned in facts.calls {
             let call = &owned.call;
+            #[cfg(test)]
+            if let Some(v) = self
+                .v101_monitor
+                .as_ref()
+                .filter(|v| v.owns(job_id) && v.has("worker_joined_completed"))
+            {
+                use evo_storage::budget::BudgetCallState;
+                v.event(
+                    match (
+                        requested,
+                        call.state,
+                        call.execution_closed,
+                        call.actual_cost_micros,
+                    ) {
+                        (true, BudgetCallState::Uncertain, true, None) => {
+                            "snapshot_uncertain_closed_requested"
+                        }
+                        (true, BudgetCallState::Finalized, true, Some(10)) => {
+                            "snapshot_finalized_closed_requested"
+                        }
+                        _ => "snapshot_other",
+                    },
+                );
+                v.pause(crate::v101_timing::ObservationPoint::Read).await;
+            }
             let cancel = match call.state {
                 evo_storage::budget::BudgetCallState::Reserved => {
                     // A newer Reserved fence is not ours to release.
@@ -7012,6 +7062,18 @@ impl ManagementDispatcher {
                 evo_storage::budget::BudgetCallState::Dispatched => requested,
                 _ => false,
             };
+            #[cfg(test)]
+            if let Some(v) = self
+                .v101_monitor
+                .as_ref()
+                .filter(|v| v.owns(job_id) && v.has("worker_joined_completed"))
+            {
+                v.event(if cancel {
+                    "decision_cancel"
+                } else {
+                    "decision_skip"
+                });
+            }
             if !cancel {
                 continue;
             }
@@ -7269,6 +7331,11 @@ impl ManagementDispatcher {
             // This entry owns a real exit/startup witness. Budget work happens
             // outside the subsequent management writer transaction.
             self.optimization_budget_actions(ctx, &claimed.id).await?;
+            #[cfg(test)]
+            if let Some(v) = self.v101_monitor.as_ref().filter(|v| v.owns(&claimed.id)) {
+                v.event("budget_actions_returned");
+                v.pause(crate::v101_timing::ObservationPoint::Actions).await;
+            }
         }
         if claimed.operation == "export.complete"
             && !matches!(
