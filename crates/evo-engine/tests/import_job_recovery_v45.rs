@@ -120,10 +120,11 @@ fn completed(status: &ManagementJobStatusV1) -> &str {
 }
 
 /// Every import artifact schema this feature can write.
-const IMPORT_SCHEMAS: [&str; 3] = [
+const IMPORT_SCHEMAS: [&str; 4] = [
     "rsia.e16.source_selection.v1",
     "rsia.e16.import_source.v1",
     "rsia.e16.import_result.v2",
+    "rsia.e16.import_result.v3",
 ];
 
 async fn import_rows(store: &Store, ctx: &Context) -> Vec<Value> {
@@ -395,7 +396,7 @@ async fn import_two_workers_converge_and_terminal_replay_is_stable() {
     let rows = import_rows(&store, &ctx).await;
     assert_eq!(
         rows.iter()
-            .filter(|value| value["schema_version"] == "rsia.e16.import_result.v2")
+            .filter(|value| value["schema_version"] == "rsia.e16.import_result.v3")
             .count(),
         1
     );
@@ -624,7 +625,10 @@ async fn import_changed_source_or_watermark_blocks_stale_completion() {
         import_rows(&store, &ctx)
             .await
             .iter()
-            .all(|value| value["schema_version"] != "rsia.e16.import_result.v2"),
+            .all(|value| !matches!(
+                value["schema_version"].as_str(),
+                Some("rsia.e16.import_result.v2" | "rsia.e16.import_result.v3")
+            )),
         "a missing pinned blob completes no stale result"
     );
 
@@ -669,7 +673,10 @@ async fn import_changed_source_or_watermark_blocks_stale_completion() {
         import_rows(&store, &ctx)
             .await
             .iter()
-            .all(|value| value["schema_version"] != "rsia.e16.import_result.v2"),
+            .all(|value| !matches!(
+                value["schema_version"].as_str(),
+                Some("rsia.e16.import_result.v2" | "rsia.e16.import_result.v3")
+            )),
         "a stale watermark completes no result"
     );
     store.close().await;

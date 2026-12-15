@@ -202,14 +202,202 @@ fn test_v052_coverage_dimensions_and_resource_bounds_truncation() {
     .unwrap();
 
     // Coverage must reflect truncation
-    assert!(res.aggregate_summary.coverage.char_truncated > 0);
-    assert!(res.aggregate_summary.coverage.event_truncated > 0);
+    // Q-64: the event is still present. Only its content was shortened.
+    assert_eq!(res.aggregate_summary.coverage.char_truncated, 1);
+    assert_eq!(res.aggregate_summary.coverage.event_truncated, 0);
     // Truncated coverage MUST be partial, never complete (§6.3, V052)
     assert_eq!(res.aggregate_summary.coverage.as_label(), "partial");
     assert!(!res.aggregate_summary.coverage.complete());
 
     // Content was clamped to max_event_bytes
     assert_eq!(res.events[0].content.len(), 50);
+}
+
+#[test]
+fn raw_span_limit_does_not_count_unchanged_content_as_shortened() {
+    let raw = br#"{"format":"claude.fixture","role":"user","content":"a\u4e2d","meta":"padding"}"#;
+    for allowed in [false, true] {
+        let mut selection = authorized_selection(vec!["/authorized".into()], vec!["src".into()]);
+        selection.allow_model_excerpts = allowed;
+        for max_event_bytes in [raw.len() + 1, raw.len(), raw.len() - 1, "a中".len()] {
+            let result = ingest_imported_sources(
+                &selection,
+                &[("src", raw)],
+                Some(ImportForensicLimits {
+                    max_event_bytes,
+                    ..ImportForensicLimits::default()
+                }),
+            )
+            .unwrap();
+            assert_eq!(result.events.len(), 1);
+            assert_eq!(result.events[0].content, "a中");
+            assert_eq!(result.events[0].raw_fragment_digest, hash(raw));
+            assert_eq!(result.locators.len(), usize::from(allowed));
+            let c = &result.aggregate_summary.coverage;
+            assert_eq!(&result.evidence_set.coverage, c);
+            assert_eq!(
+                (
+                    c.event_truncated,
+                    c.char_truncated,
+                    c.parameter_truncated_events,
+                    c.parameter_truncated_bytes
+                ),
+                (0, 0, 0, 0)
+            );
+            assert_eq!(
+                (c.excerpt_truncated, c.outbound_truncated, c.parsed_fail),
+                (0, 0, 0)
+            );
+            assert!(c.discovery_exhausted && c.files_known);
+            assert_eq!(c.raw_event_span_limit_hit, raw.len() > max_event_bytes);
+            assert_eq!(c.complete(), raw.len() <= max_event_bytes);
+        }
+    }
+}
+
+#[tokio::test]
+async fn raw_span_limit_stays_partial_across_local_only_replay() {
+    use evo_core::evidence::MAX_EVENT_BYTES;
+    let directory = tempfile::tempdir().unwrap();
+    let path = directory.path().join("span.jsonl");
+    let mut envelope =
+        serde_json::json!({"format":"claude.fixture","role":"user","content":"ok","meta":""});
+    let padding = MAX_EVENT_BYTES + 1 - envelope.to_string().len();
+    envelope["meta"] = serde_json::json!("x".repeat(padding));
+    let body = envelope.to_string();
+    assert_eq!(body.len(), MAX_EVENT_BYTES + 1);
+    tokio::fs::write(&path, body.as_bytes()).await.unwrap();
+    let store = Store::open(&directory.path().join("span.sqlite3"))
+        .await
+        .unwrap();
+    let admin = Context::new("tenant", "admin", Role::Admin).unwrap();
+    let mut session = store.session().await.unwrap();
+    session
+        .bump_watermark(&admin, &hash(b"ag212-span"))
+        .await
+        .unwrap();
+    session.commit().await.unwrap();
+    let service = PersistentImportService::new(store.clone());
+    let mut request = reconnect_request(&path, body.as_bytes());
+    request.request_key = "ag212-span".into();
+    let selection = service.register(&admin, request).await.unwrap();
+    let result = service.execute(&admin, &selection.id).await.unwrap();
+    let payload = &result.payload;
+    assert_eq!(payload.state, ImportResultState::Partial);
+    assert!(payload.locators.is_empty());
+    assert_eq!(payload.event_records.len(), 1);
+    assert_eq!(
+        payload.event_records[0].normalized_content_digest,
+        hash(b"ok")
+    );
+    let own = &payload.import_coverage;
+    own.validate_declared(1).unwrap();
+    assert_eq!(
+        (
+            own.event_truncated,
+            own.char_truncated,
+            own.parameter_truncated_events,
+            own.parameter_truncated_bytes
+        ),
+        (0, 0, 0, 0)
+    );
+    assert_eq!(
+        (
+            own.excerpt_truncated,
+            own.outbound_truncated,
+            own.parsed_fail
+        ),
+        (0, 0, 0)
+    );
+    assert!(own.raw_event_span_limit_hit);
+    assert!(!own.complete());
+    for c in [
+        &payload.aggregate_summary.coverage,
+        &payload.evidence_set.as_ref().unwrap().coverage,
+    ] {
+        assert_eq!(
+            (
+                c.event_truncated,
+                c.char_truncated,
+                c.parameter_truncated_events,
+                c.parameter_truncated_bytes
+            ),
+            (0, 0, 0, 0)
+        );
+        assert!(c.raw_event_span_limit_hit);
+        assert!(!c.complete());
+    }
+    let view = read_persisted_imported_evidence(&admin, &store, &result.id)
+        .await
+        .unwrap();
+    let evo_engine::evidence::ImportedCoverageView::Current(summary) = view.coverage else {
+        panic!("new import projected as legacy");
+    };
+    assert!(summary.raw_event_span_limit_hit && !summary.complete());
+    let reopened = PersistentImportService::new(store);
+    let view = reopened
+        .read_result_version(&admin, &result.id)
+        .await
+        .unwrap();
+    assert_eq!(view.state, ImportResultReadState::CurrentVerified);
+    let replay = reopened.execute(&admin, &selection.id).await.unwrap();
+    assert_eq!(serde_json::to_string(&replay).unwrap(), view.record);
+    assert_eq!(replay.payload.state, ImportResultState::Partial);
+    assert!(!replay.payload.import_coverage.complete());
+    assert!(!replay.payload.aggregate_summary.coverage.complete());
+}
+
+#[test]
+fn test_v052_coverage_requires_separate_parameter_counters() {
+    let selection = authorized_selection(vec!["/authorized".into()], vec!["src".into()]);
+    let raw = br#"{"format":"claude.fixture","role":"user","content":"A"}"#;
+    let result = ingest_imported_sources(&selection, &[("src", raw)], None).unwrap();
+    let set = serde_json::to_value(&result.evidence_set).unwrap();
+    let summary = serde_json::to_value(&result.aggregate_summary).unwrap();
+    for key in ["parameter_truncated_events", "parameter_truncated_bytes"] {
+        assert_eq!(set["coverage"][key], 0);
+        assert_eq!(summary["coverage"][key], 0);
+        let mut missing = set.clone();
+        missing["coverage"].as_object_mut().unwrap().remove(key);
+        assert!(serde_json::from_value::<evo_core::evidence::EvidenceSet>(missing).is_err());
+        let mut missing = summary.clone();
+        missing["coverage"].as_object_mut().unwrap().remove(key);
+        assert!(serde_json::from_value::<evo_core::evidence::AggregateSummary>(missing).is_err());
+        let mut truncated = set["coverage"].clone();
+        truncated[key] = serde_json::json!(1);
+        let coverage: evo_core::evidence::SourceCoverage =
+            serde_json::from_value(truncated).unwrap();
+        assert!(!coverage.complete());
+    }
+}
+
+#[test]
+fn test_v052_coverage_omitted_sources_are_not_shortened_events() {
+    let selection = authorized_selection(vec!["/authorized".into()], vec![]);
+    let raw = br#"{"format":"claude.fixture","role":"user","content":"A"}"#.as_slice();
+    let inputs = [("a", raw), ("b", raw), ("c", raw), ("d", raw)];
+    // One source fits. The other three are outside the file limit, the
+    // total-read budget, or a combination of the two; never count them twice.
+    for (max_files, max_total_read_bytes) in [(1, 4 * raw.len()), (4, raw.len()), (2, raw.len())] {
+        let result = ingest_imported_sources(
+            &selection,
+            &inputs,
+            Some(ImportForensicLimits {
+                max_files,
+                max_total_read_bytes,
+                ..ImportForensicLimits::default()
+            }),
+        )
+        .unwrap();
+        let coverage = &result.aggregate_summary.coverage;
+        assert_eq!(result.events.len(), 1);
+        assert_eq!(coverage.event_truncated, 3);
+        assert_eq!(coverage.char_truncated, 0);
+        assert_eq!(coverage.parameter_truncated_events, 0);
+        assert_eq!(coverage.parameter_truncated_bytes, 0);
+        assert_eq!(&result.evidence_set.coverage, coverage);
+        assert!(!coverage.complete());
+    }
 }
 
 // =========================================================================
@@ -1083,7 +1271,11 @@ async fn persistent_import_rejects_namespace_event_capacity_atomically() {
     assert!(artifacts.iter().all(|artifact| {
         !matches!(
             artifact["schema_version"].as_str(),
-            Some("rsia.e16.import_result.v1" | "rsia.e16.import_result.v2")
+            Some(
+                "rsia.e16.import_result.v1"
+                    | "rsia.e16.import_result.v2"
+                    | "rsia.e16.import_result.v3"
+            )
         )
     }));
 }
@@ -1214,6 +1406,12 @@ async fn persistent_import_over_total_budget_is_failed_without_publishing_blob()
     let result = service.execute(&admin, &selection.id).await.unwrap();
     assert_eq!(result.payload.state, ImportResultState::Failed);
     assert_eq!(result.payload.aggregate_summary.coverage.event_truncated, 1);
+    // The unread source has no known event denominator. It is not a
+    // one-event file; only the aggregate counts the omitted source.
+    assert_eq!(result.payload.import_coverage.event_truncated, 0);
+    assert_eq!(result.payload.import_coverage.events_seen, 0);
+    result.payload.import_coverage.validate_declared(0).unwrap();
+    assert!(!result.payload.import_coverage.complete());
     assert!(
         store
             .read_blob(&admin, &expected_digest, 64 * 1024 * 1024)
@@ -1843,6 +2041,22 @@ async fn legacy_import_bytes_stay_readable_without_current_material_authority() 
     )
     .await;
     let legacy_id = legacy_import_result_id_v1(&selection.id);
+    // This test builds an old-shaped row with the current temporary source;
+    // real frozen v1/v2 bytes are separately exercised by native_trace_reader.
+    let mut set = serde_json::to_value(current.payload.evidence_set.as_ref().unwrap()).unwrap();
+    let mut summary = serde_json::to_value(&current.payload.aggregate_summary).unwrap();
+    for wire in [&mut set, &mut summary] {
+        let counts = wire["coverage"].as_object_mut().unwrap();
+        counts.remove("parameter_truncated_events");
+        counts.remove("parameter_truncated_bytes");
+        counts.remove("raw_event_span_limit_hit");
+    }
+    set["schema_version"] = serde_json::json!(evo_core::evidence::LEGACY_EVIDENCE_SCHEMA_V2);
+    set["digest"] = serde_json::json!("");
+    let mut legacy_set: evo_core::evidence::EvidenceSet<
+        evo_core::evidence::LegacySourceCoverageV2,
+    > = serde_json::from_value(set).unwrap();
+    legacy_set.digest = evo_core::fingerprint(&legacy_set).unwrap();
     let legacy = ImportEnvelope {
         schema_version: LEGACY_IMPORT_RESULT_SCHEMA_V1.into(),
         id: legacy_id.clone(),
@@ -1857,8 +2071,8 @@ async fn legacy_import_bytes_stay_readable_without_current_material_authority() 
         payload: LegacyImportResultPayloadV1 {
             selection_id: current.payload.selection_id.clone(),
             state: current.payload.state,
-            evidence_set: current.payload.evidence_set.clone(),
-            aggregate_summary: current.payload.aggregate_summary.clone(),
+            evidence_set: Some(legacy_set),
+            aggregate_summary: serde_json::from_value(summary).unwrap(),
             locators: current.payload.locators.clone(),
             event_records: current.payload.event_records.clone(),
             generation_status: current.payload.generation_status.clone(),
@@ -1880,7 +2094,7 @@ async fn legacy_import_bytes_stay_readable_without_current_material_authority() 
     assert_eq!(view.state, ImportResultReadState::Legacy);
     assert_eq!(view.selection_id, selection.id);
     assert_eq!(view.legacy_v1_id, legacy_id);
-    assert_ne!(view.current_v2_id, legacy_id);
+    assert_ne!(view.current_v3_id, legacy_id);
     assert!(matches!(
         service.load_live_result(&admin, &legacy_id).await,
         Err(Error::Conflict(message)) if message == "import_result_legacy"
@@ -1967,7 +2181,7 @@ async fn current_import_result_keeps_unverified_provenance_and_failure_coverage(
         .unwrap();
     assert_eq!(
         view.schema_version,
-        evo_core::evidence::IMPORT_RESULT_SCHEMA_V2
+        evo_core::evidence::IMPORT_RESULT_SCHEMA_V3
     );
     assert_eq!(view.state, ImportResultReadState::CurrentVerified);
     assert_eq!(

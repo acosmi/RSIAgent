@@ -1840,7 +1840,7 @@ async fn e16_import_source_revocation_cleans_full_result_closure_and_only_its_bl
     assert_eq!(reconnected.job_id, status.job_id);
 }
 
-/// AG-148 (§5.1.1): a legacy v1 and a current v2 result are both cleaned as
+/// AG-148 (§5.1.1): legacy v1/v2 and current v3 results are cleaned as
 /// import results; each keeps its version, original digest and the metadata
 /// history needs, and loses its content.
 #[tokio::test]
@@ -1875,8 +1875,18 @@ async fn result_v2_cleanup_preserves_required_history() {
             e16_import_envelope(
                 "rsia.e16.import_result.v2",
                 "ag148-result-v2",
-                refs,
+                refs.clone(),
                 json!({"aggregate_summary":{"total_events":3},"reader_version":"rsia.e16.reader_set.v2","secret":"V2-RESULT-SECRET"}),
+            ),
+        ),
+        (
+            "ag148-result-v3",
+            "rsia.e16.import_result.v3",
+            e16_import_envelope(
+                "rsia.e16.import_result.v3",
+                "ag148-result-v3",
+                refs,
+                json!({"aggregate_summary":{"total_events":4},"reader_version":"rsia.e16.reader_set.v3","secret":"V3-RESULT-SECRET"}),
             ),
         ),
     ];
@@ -1899,8 +1909,8 @@ async fn result_v2_cleanup_preserves_required_history() {
             .await
             .unwrap();
     }
-    // Both versions count against the one event capacity.
-    assert_eq!(session.capacity_usage_v41(0).await.unwrap().events, 5);
+    // All versions count against the one event capacity.
+    assert_eq!(session.capacity_usage_v41(0).await.unwrap().events, 9);
     session.commit().await.unwrap();
 
     let mut status = LifecycleStore::begin_revoke(

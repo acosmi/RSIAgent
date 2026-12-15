@@ -273,7 +273,7 @@ async fn events(tx: &mut Transaction<'_, Sqlite>) -> Result<u64> {
     let results = occupants(
         tx,
         &format!(
-            "kind='artifact' AND {SCHEMA} IN ('rsia.e16.import_result.v1','rsia.e16.import_result.v2')"
+            "kind='artifact' AND {SCHEMA} IN ('rsia.e16.import_result.v1','rsia.e16.import_result.v2','rsia.e16.import_result.v3')"
         ),
     )
     .await?;

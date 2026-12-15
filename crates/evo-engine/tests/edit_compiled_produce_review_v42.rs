@@ -6,9 +6,9 @@
 //! Every stage fact reviewed here is written by `run_optimization_step` through
 //! the Store journal; no `StepPrepared` or `EditCompiled` is assembled by hand
 //! (plan L101: a fixture's predetermined answer is no substitute for the real
-//! loop). The only direct writes are the source, grant and watermark authority
-//! seeded as `seed_authority` in tests/optimization.rs does, and, in E2, the
-//! tamper itself. The model and the development runner are the explicit
+//! loop). Direct writes seed the source, grant and watermark authority, install
+//! the frozen row from the parent production writer in AG-212's historical
+//! tests or simulate tampering. The model and the development runner are the explicit
 //! deterministic fixtures of tests/optimization.rs (Fixture provenance). Nothing
 //! here covers a real model, the CLI/HTTP review path, other stage facts beyond
 //! `StepPrepared`, the whole of E06/E07/V070, or any benefit.
@@ -47,6 +47,7 @@ use evo_engine::review::{
     review_stored,
 };
 use evo_storage::Store;
+use evo_storage::lifecycle::{CleanupState, LifecycleStore, TypedObjectRef};
 use serde_json::Value;
 use std::collections::BTreeSet;
 use trusted_compiler_inputs::StoreOptimizationJournal;
@@ -895,4 +896,156 @@ async fn e3_the_production_step_prepared_fact_reviews_to_its_complete_prepared_m
         Some(prepared.declared_baseline_digest.as_str()),
         produced.prepared.payload["profile"]["baseline_digest"].as_str()
     );
+}
+
+// Frozen production StepPrepared row from the produce() helper on
+// a231705be585a0bd08a3967ce10cfff963716d44, using only this synthetic store.
+const PARENT_PREPARED: &str =
+    include_str!("../../../fixtures/optimization/step_prepared.evidence_set.v2.parent.json");
+
+#[tokio::test]
+async fn legacy_step_prepared_is_auditable_but_not_current_evidence() {
+    let data = PARENT_PREPARED;
+    assert_eq!(
+        hash(data.as_bytes()),
+        "0be69d133dd6ed81f5d20c9a83a56bbfb74f258c254ec8de5025c24ea48db129"
+    );
+    let fact: StageFact = serde_json::from_str(data).unwrap();
+    fact.validate().unwrap();
+    let prepared = produce().await;
+    let id = &fact.artifact_id;
+    assert_eq!(id, &prepared.prepared.artifact_id);
+    assert!(serde_json::from_value::<EvidenceSet>(fact.payload["evidence"].clone()).is_err());
+    // Reuse the identical source/authority rows; install the typed parent
+    // bytes, not a migrated reconstruction of a current payload.
+    let mut session = prepared.store.session().await.unwrap();
+    session
+        .put(&prepared.admin, "artifact", id, "worker", &fact)
+        .await
+        .unwrap();
+    session.commit().await.unwrap();
+    let response = review(&prepared, id, ReviewDetail::Exact).await;
+    assert!(
+        response.gaps.contains(&ReviewGap::SourceLegacy),
+        "{:?}",
+        response.gaps
+    );
+    assert!(!response.gaps.contains(&ReviewGap::MaterialInvalid));
+    assert!(!response.diff_complete);
+    let Some(ReviewPayload::StageFact(view)) = response.payload else {
+        panic!("legacy stage is no longer readable");
+    };
+    assert!(view.prepared.is_some());
+    let mut session = prepared.store.session().await.unwrap();
+    let row = session
+        .object_row(&prepared.admin, "artifact", id)
+        .await
+        .unwrap()
+        .unwrap();
+    assert_eq!(row.body, data);
+    session.commit().await.unwrap();
+
+    // A current shape with an old embedded schema is not a legacy record,
+    // and the current optimization consumer must refuse it.
+    let inputs = StepInputs::new();
+    let request = inputs.request();
+    let reflection = |evidence: &EvidenceSet| {
+        evo_core::optimization::build_reflection_batches(
+            evidence,
+            request.source_bindings,
+            request.traces.clone(),
+        )
+    };
+    reflection(request.evidence).unwrap();
+    let mut mislabeled = request.evidence.clone();
+    mislabeled.schema_version = evo_core::evidence::LEGACY_EVIDENCE_SCHEMA_V2.into();
+    mislabeled.digest.clear();
+    mislabeled.digest = fingerprint(&mislabeled).unwrap();
+    assert!(matches!(reflection(&mislabeled), Err(Error::Conflict(_))));
+    let mut forged = fact;
+    forged.payload["evidence"]["digest"] = serde_json::json!(hash(b"invalid old evidence"));
+    let forged = forged.seal().unwrap();
+    write_body(
+        &prepared,
+        &forged.artifact_id,
+        &serde_json::to_value(&forged).unwrap(),
+    )
+    .await;
+    assert_refused(
+        &review(&prepared, &forged.artifact_id, ReviewDetail::Exact).await,
+        "invalid legacy evidence",
+    );
+}
+
+#[tokio::test]
+async fn legacy_step_prepared_cleanup_preserves_only_redacted_history() {
+    let prepared = produce().await;
+    let fact: StageFact = serde_json::from_str(PARENT_PREPARED).unwrap();
+    let id = &fact.artifact_id;
+    assert_eq!(id, &prepared.prepared.artifact_id);
+    let (admin, store) = (&prepared.admin, &prepared.store);
+    let mut session = store.session().await.unwrap();
+    session
+        .put(admin, "artifact", id, "worker", &fact)
+        .await
+        .unwrap();
+    session.commit().await.unwrap();
+    // A historical derived fact does not become a revocable source.
+    let direct = LifecycleStore::begin_revoke(
+        admin,
+        store,
+        TypedObjectRef {
+            kind: "artifact".into(),
+            id: id.clone(),
+        },
+        "ag212 invalid derived root",
+        9,
+    )
+    .await;
+    assert!(
+        matches!(direct, Err(Error::Invalid(reason)) if reason == "only a strict E16 import_source artifact is a revocable source")
+    );
+
+    // Exercise cleanup through one of its original trusted-run dependencies.
+    let source = fact
+        .dependencies
+        .iter()
+        .find(|dep| dep.kind == "run")
+        .unwrap();
+    let mut status = LifecycleStore::begin_revoke(
+        admin,
+        store,
+        TypedObjectRef {
+            kind: source.kind.clone(),
+            id: source.id.clone(),
+        },
+        "ag212 legacy step fixture",
+        10,
+    )
+    .await
+    .unwrap();
+    for now in 11..40 {
+        status = LifecycleStore::cleanup_step(admin, store, &status.job_id, 16, now)
+            .await
+            .unwrap();
+        if status.pending_nodes == 0 {
+            break;
+        }
+    }
+    assert_eq!(status.state, CleanupState::Complete);
+    let mut session = store.session().await.unwrap();
+    let row = session
+        .object_row(admin, "artifact", id)
+        .await
+        .unwrap()
+        .unwrap();
+    let redacted: Value = serde_json::from_str(&row.body).unwrap();
+    assert_eq!(redacted["schema_version"], "rsia.redacted.v1");
+    assert_eq!(redacted["original_schema"], fact.schema_version);
+    assert_eq!(
+        redacted["original_digest"],
+        hash(PARENT_PREPARED.as_bytes())
+    );
+    assert!(redacted.get("payload").is_none());
+    session.commit().await.unwrap();
 }
