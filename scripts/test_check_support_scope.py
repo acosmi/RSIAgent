@@ -224,6 +224,9 @@ class ValidManifestTests(unittest.TestCase):
             new_record.update(
                 {
                     "id": "E03.future_controller_subscope",
+                    "plan_version": css.PLAN_VERSION,
+                    "plan_sha256": css.PLAN_SHA256,
+                    "plan_recheck": "not_affected",
                     "source_sha": "a" * 40,
                     "pr_state": "merged",
                     "input_ref": "out/future/input.json",
@@ -724,6 +727,7 @@ class PlanLineageTests(unittest.TestCase):
     V44_SHA = "45ae29d71396f77dffc3baab7fed50564334734623bcec15f267778ddebeb496"
     V45_SHA = "f6f9b1e44f3b1f364c0db8720f7eaec490ed7a03ddc053de8bfbab65326e6164"
     V46_SHA = "e04393ff328ac58195cb95cd46e0c528b8cd6c830407568ca1b84e7d9422d9e1"
+    V47_SHA = "6e0ef9e3a769fb2881611fa59393a31c33c3fb5c6ed304fc896c1035f9ce71df"
 
     def _errors(self, manifest: dict) -> list[str]:
         with tempfile.TemporaryDirectory() as tmp:
@@ -740,18 +744,20 @@ class PlanLineageTests(unittest.TestCase):
         return report
 
     def test_constants_bind_the_current_plan_and_register_the_lineage(self):
-        self.assertEqual(css.PLAN_VERSION, "v4.6")
-        self.assertEqual(css.PLAN_SHA256, self.V46_SHA)
-        self.assertEqual(list(css.PLAN_LINEAGE), ["v4.1", "v4.2", "v4.3", "v4.4", "v4.5", "v4.6"])
+        self.assertEqual(css.PLAN_VERSION, "v4.7")
+        self.assertEqual(css.PLAN_SHA256, self.V47_SHA)
+        self.assertEqual(list(css.PLAN_LINEAGE), ["v4.1", "v4.2", "v4.3", "v4.4", "v4.5", "v4.6", "v4.7"])
         self.assertEqual(css.PLAN_LINEAGE["v4.1"]["sha256"], self.V41_SHA)
         self.assertEqual(css.PLAN_LINEAGE["v4.2"]["sha256"], self.V42_SHA)
         self.assertEqual(css.PLAN_LINEAGE["v4.3"]["sha256"], self.V43_SHA)
         self.assertEqual(css.PLAN_LINEAGE["v4.4"]["sha256"], self.V44_SHA)
         self.assertEqual(css.PLAN_LINEAGE["v4.5"]["sha256"], self.V45_SHA)
         self.assertEqual(css.PLAN_LINEAGE["v4.6"]["sha256"], self.V46_SHA)
-        self.assertEqual(css.PLAN_RECHECK_TASKS, {"E03", "E04", "E08", "E16", "E16.1", "E16.6"})
-        self.assertEqual(css.PLAN_RECHECKED, "rechecked_v4.6")
-        self.assertEqual(css.PLAN_RECHECK_VALUES, {"not_affected", "required", "rechecked_v4.2", "rechecked_v4.3", "rechecked_v4.5", "rechecked_v4.6"})
+        self.assertEqual(css.PLAN_LINEAGE["v4.7"], {"file": "RSIAgent-v4.7定稿-工程实施方案-2026-12-13.md", "sha256": self.V47_SHA})
+        self.assertEqual(css.PLAN_RECHECK_TASKS, {"E02", "E08", "E16", "E16.2", "E16.3", "E16.5", "E16.6"})
+        self.assertEqual(css.V46_RECHECK_TASKS, {"E03", "E04", "E08", "E16", "E16.1", "E16.6"})
+        self.assertEqual(css.PLAN_RECHECKED, "rechecked_v4.7")
+        self.assertEqual(css.PLAN_RECHECK_VALUES, {"not_affected", "required", "rechecked_v4.2", "rechecked_v4.3", "rechecked_v4.5", "rechecked_v4.6", "rechecked_v4.7"})
         self.assertNotIn("rechecked_v4.4", css.PLAN_RECHECK_VALUES, "v4.4 was never bound by the index on its own")
         self.assertEqual(css.V43_RECHECK_TASKS, set(css.EXPECTED_E_IDS) - {"E17", "E18"})
         self.assertEqual(css.RELATION_MIN_VERSION, "v4.5")
@@ -760,10 +766,14 @@ class PlanLineageTests(unittest.TestCase):
         manifest = _valid_manifest_dict()
         manifest["plan_version"], manifest["plan_sha256"] = "v4.1", self.V41_SHA
         errors = self._errors(manifest)
-        self.assertIn("manifest top level is not bound to the current plan v4.6", errors[0])
+        self.assertIn("manifest top level is not bound to the current plan v4.7", errors[0])
         manifest = _valid_manifest_dict()
         manifest["plan_version"], manifest["plan_sha256"] = "v4.3", self.V43_SHA
-        self.assertIn("manifest top level is not bound to the current plan v4.6", self._errors(manifest)[0])
+        self.assertIn("manifest top level is not bound to the current plan v4.7", self._errors(manifest)[0])
+
+        manifest = _valid_manifest_dict()
+        manifest["plan_version"], manifest["plan_sha256"] = "v4.6", self.V46_SHA
+        self.assertIn("manifest top level is not bound to the current plan v4.7", self._errors(manifest)[0])
 
     def test_records_bound_to_either_lineage_pair_are_accepted(self):
         manifest = _valid_manifest_dict()
@@ -783,7 +793,7 @@ class PlanLineageTests(unittest.TestCase):
             ("v4.2 version paired with the v4.1 digest", {"plan_version": "v4.2"}, f"plan_sha256 '{self.V41_SHA}' is not the registered digest of plan v4.2"),
             ("v4.1 version paired with the v4.2 digest", {"plan_sha256": self.V42_SHA}, f"plan_sha256 '{self.V42_SHA}' is not the registered digest of plan v4.1"),
             ("digest outside the lineage", {"plan_sha256": "a" * 64}, f"plan_sha256 '{'a' * 64}' is not the registered digest of plan v4.1"),
-            ("unregistered version", {"plan_version": "v4.0"}, "plan_version 'v4.0' is outside the registered plan lineage ['v4.1', 'v4.2', 'v4.3', 'v4.4', 'v4.5', 'v4.6']"),
+            ("unregistered version", {"plan_version": "v4.0"}, "plan_version 'v4.0' is outside the registered plan lineage ['v4.1', 'v4.2', 'v4.3', 'v4.4', 'v4.5', 'v4.6', 'v4.7']"),
         ]
         for name, patch, expected in cases:
             with self.subTest(case=name):
@@ -802,7 +812,7 @@ class PlanLineageTests(unittest.TestCase):
                 manifest = _valid_manifest_dict()
                 manifest["e_scopes"]["E01"]["verified_subscopes"][0]["plan_recheck"] = value
                 errors = self._errors(manifest)
-                self.assertIn("E01.controller_acceptance: plan_recheck must be one of ['not_affected', 'rechecked_v4.2', 'rechecked_v4.3', 'rechecked_v4.5', 'rechecked_v4.6', 'required']", errors[0])
+                self.assertIn("E01.controller_acceptance: plan_recheck must be one of ['not_affected', 'rechecked_v4.2', 'rechecked_v4.3', 'rechecked_v4.5', 'rechecked_v4.6', 'rechecked_v4.7', 'required']", errors[0])
 
     def test_touched_tasks_require_recheck_marker_but_untouched_records_may_omit_it(self):
         baseline = _valid_manifest_dict()
@@ -810,12 +820,12 @@ class PlanLineageTests(unittest.TestCase):
         for task in sorted(css.PLAN_RECHECK_TASKS):
             if not baseline["e_scopes"][task]["verified_subscopes"]:
                 continue
-            for marker in (None, "not_affected", "rechecked_v4.2", "rechecked_v4.3", "rechecked_v4.4", "rechecked_v4.5"):
+            for marker in (None, "not_affected", "rechecked_v4.2", "rechecked_v4.3", "rechecked_v4.4", "rechecked_v4.5", "rechecked_v4.6"):
                 with self.subTest(task=task, marker=marker):
                     manifest = copy.deepcopy(baseline)
                     record = manifest["e_scopes"][task]["verified_subscopes"][0]
                     version = record["plan_version"]
-                    self.assertEqual(record["plan_recheck"], "rechecked_v4.6")
+                    self.assertEqual(record["plan_recheck"], "rechecked_v4.7")
                     self.assertNotEqual(version, css.PLAN_VERSION)
                     if marker is None:
                         del record["plan_recheck"]
@@ -826,7 +836,7 @@ class PlanLineageTests(unittest.TestCase):
                     elif marker is not None and marker.startswith("rechecked_") and order.index(marker[len("rechecked_"):]) <= order.index(version):
                         expected = f"plan_recheck {marker!r} does not name a plan later than the record's own plan_version {version!r}"
                     else:
-                        expected = f"task {task} is touched by the v4.6 revision; a record still bound to plan {version} must carry plan_recheck 'rechecked_v4.6', got {marker or 'not_affected'!r}"
+                        expected = f"task {task} is touched by the v4.7 revision; a record still bound to plan {version} must carry plan_recheck 'rechecked_v4.7', got {marker or 'not_affected'!r}"
                     self.assertIn(f"{record['id']}: {expected}", self._errors(manifest)[0])
         for task in ("E17", "E18"):
             manifest = copy.deepcopy(baseline)
@@ -838,7 +848,7 @@ class PlanLineageTests(unittest.TestCase):
         manifest["e_scopes"]["E00"]["verified_subscopes"].append(record)
         self._assert_valid(manifest)
         del record["plan_recheck"]
-        self.assertIn("E00.fixture_current_plan: a record bound to the current plan v4.6 must carry plan_recheck 'not_affected' explicitly (plan §18.5), got no marker", self._errors(manifest)[0])
+        self.assertIn("E00.fixture_current_plan: a record bound to the current plan v4.7 must carry plan_recheck 'not_affected' explicitly (plan §18.5), got no marker", self._errors(manifest)[0])
 
     def test_historical_v45_landing_union_stays_pinned(self):
         # plan §19.6 (as corrected by v4.5) ∪ §19.7 (plan §18.11); "E16" is the parent key only (plan §18.10).
@@ -857,11 +867,48 @@ class PlanLineageTests(unittest.TestCase):
             "source_sha": "a" * 40,
         })
         originals.append(record)
-        self.assertIn("E10.fixture_new_backfill: a new backfill under plan v4.6", self._errors(manifest)[0])
+        self.assertIn("E10.fixture_new_backfill: a new backfill under plan v4.7", self._errors(manifest)[0])
+        record["plan_recheck"] = css.V46_RECHECKED
+        self.assertIn("E10.fixture_new_backfill: a new backfill under plan v4.7", self._errors(manifest)[0])
         record["plan_recheck"] = css.PLAN_RECHECKED
         self._assert_valid(manifest)
         with mock.patch.object(css, "EXPECTED_RECORD_DIGESTS", css.EXPECTED_RECORD_DIGESTS | {record["id"]: css.record_digest(record)}):
             self._assert_valid(manifest)
+
+    def test_v47_preserves_v46_reviews_and_withdraws_only_the_three_affected_seed_records(self):
+        baseline = _valid_manifest_dict()
+        records = {r["id"]: r for scope in baseline["e_scopes"].values() for r in scope["verified_subscopes"]}
+        records = {k: r for k, r in records.items() if k in css.V46_REGISTERED_IDS}
+        self.assertEqual(len(records), 217)
+        union = {k for k in records if css.task_of(k) in css.PLAN_RECHECK_TASKS}
+        self.assertEqual(len(union), 86)
+        self.assertEqual({k for k, v in records.items() if v.get("plan_recheck") == css.PLAN_RECHECKED}, union)
+        kept = {k for k in records if css.task_of(k) in css.V46_RECHECK_TASKS and k not in union}
+        self.assertEqual(len(kept), 29)
+        self.assertEqual({k for k, v in records.items() if v.get("plan_recheck") == css.V46_RECHECKED}, kept)
+        for task in ("E03", "E04", "E16.1"):
+            changed = copy.deepcopy(baseline)
+            item = changed["e_scopes"][task]["verified_subscopes"][0]
+            item["plan_recheck"] = "not_affected"
+            self.assertIn(f"{item['id']}: task {task} is touched by the v4.6 revision", self._errors(changed)[0])
+        affected = {f"E16.3.ag166c_seed_install_{suffix}" for suffix in ("management", "recovery", "compat")}
+        historical = [x for x in baseline["withdrawn_records"] if x["withdrawn_in_pr"].endswith("/270")]
+        self.assertEqual({x["id"] for x in historical}, affected)
+        for entry in historical:
+            self.assertEqual((entry["owner_task"], entry["status"]), ("AG-214", "pending_recheck"))
+            self.assertNotIn(entry["id"], records)
+            changed = copy.deepcopy(baseline)
+            seed = changed["e_scopes"]["E16.3"]["verified_subscopes"][0]
+            seed["id"] = entry["id"]
+            self.assertIn("withdrawn record reappears", self._errors(changed)[0])
+        self.assertIn("E16.3.ag166c_seed_blob_management", union)
+        self.assertIn("E16.3.ag166c_seed_classification_adapter", union)
+        for scenario in baseline["traceability"]["v_scenarios"]:
+            self.assertTrue(affected.isdisjoint(scenario["related_evidence_refs"]))
+        changed = copy.deepcopy(baseline)
+        rerun = next(r for r in changed["e_scopes"]["E10"]["verified_subscopes"] if r["id"] == "E10.ag211_replay_terminal_semantics")
+        rerun["description"] += " changed"
+        self.assertIn("historical record differs from its pinned digest", self._errors(changed)[0])
 
     def test_v43_scenarios_are_complete_and_not_execution_credit(self):
         manifest = _valid_manifest_dict()
@@ -1074,7 +1121,7 @@ class HonestMachineFieldTests(unittest.TestCase):
             ("list", [], ": must be an object"),
             ("string", "ctrl_verify.sh", ": must be an object"),
             ("unknown key", {**base, "verdict": "pass"}, ": unknown key(s) ['verdict']"),
-            ("runner outside the set", _valid_execution(runner="manual"), ": runner must be one of ['codex_task', 'ctrl_verify.sh', 'ctrl_verify_v43.sh', 'ctrl_verify_v45.sh', 'ctrl_verify_v46.sh', 'other']"),
+            ("runner outside the set", _valid_execution(runner="manual"), ": runner must be one of ['codex_task', 'ctrl_verify.sh', 'ctrl_verify_v43.sh', 'ctrl_verify_v45.sh', 'ctrl_verify_v46.sh', 'ctrl_verify_v47.sh', 'other']"),
             ("runner null", _valid_execution(runner=None), ": runner must be one of"),
             ("runner unhashable", _valid_execution(runner=["ctrl_verify.sh"]), ": runner must be one of"),
             ("scope outside the set", _valid_execution(scope="all"), ": scope must be one of ['single_target', 'workspace']"),
@@ -1261,12 +1308,12 @@ class V45RebindTests(unittest.TestCase):
 
     def test_plan_recheck_markers_name_a_later_plan_and_preserve_historical_bindings(self):
         manifest = _valid_manifest_dict()
-        outside = [(task, r) for task, scope in manifest["e_scopes"].items() if task not in css.V45_RECHECK_TASKS for r in scope["verified_subscopes"] if r["plan_version"] not in {"v4.5", css.PLAN_VERSION}]
-        self.assertEqual(len(outside), 14)
+        outside = [(task, r) for task, scope in manifest["e_scopes"].items() if task not in css.V45_RECHECK_TASKS | css.V46_RECHECK_TASKS | css.PLAN_RECHECK_TASKS for r in scope["verified_subscopes"] if r["plan_version"] not in {"v4.5", "v4.6", css.PLAN_VERSION}]
+        self.assertEqual(len(outside), 11)
         kept = [r["id"] for task, r in outside if r["plan_version"] in css.V43_RECHECK_FROM and task in css.V43_RECHECK_TASKS]
-        self.assertEqual(len(kept), 11)
+        self.assertEqual(len(kept), 8)
         self.assertTrue(all(r["plan_recheck"] == "rechecked_v4.3" for task, r in outside if r["id"] in kept), "records outside the union keep their historical marker")
-        # Review R-01 / probe f1: deleting the v4.3 marker of any of the 11 records (E12.ag025 first) fails again.
+        # Review R-01 / probe f1: deleting the v4.3 marker of any of the eight records (E12.ag025 first) fails again.
         for identifier in ["E12.ag025_curriculum_cleanup"] + [i for i in kept if i != "E12.ag025_curriculum_cleanup"]:
             with self.subTest(deleted=identifier):
                 manifest = _valid_manifest_dict()
@@ -1276,6 +1323,7 @@ class V45RebindTests(unittest.TestCase):
                 self.assertIn(f"{identifier}: task {task} is outside the v4.5 recheck union but was rechecked by the v4.3 revision; a record bound to plan {record['plan_version']} keeps plan_recheck 'rechecked_v4.3', got 'not_affected'", self._errors(manifest)[0])
         # Probe f2 and siblings: E11.controller cannot claim a v4.5, v4.4 or v4.2 recheck, nor drop to not_affected.
         cases = [
+            ("rechecked_v4.7", "E11.controller_acceptance: plan_recheck 'rechecked_v4.7' is valid only inside the v4.7 recheck union"),
             ("rechecked_v4.6", "E11.controller_acceptance: plan_recheck 'rechecked_v4.6' is valid only inside the v4.6 recheck union"),
             ("rechecked_v4.5", "E11.controller_acceptance: plan_recheck 'rechecked_v4.5' is valid only inside the v4.5 recheck union; task E11 is outside it"),
             ("rechecked_v4.4", "E11.controller_acceptance: plan_recheck must be one of"),
@@ -1321,19 +1369,23 @@ class V45RebindTests(unittest.TestCase):
         manifest = _valid_manifest_dict()
         records = [r for scope in manifest["e_scopes"].values() for r in scope["verified_subscopes"]]
         current = [r for r in records if r["plan_version"] == css.PLAN_VERSION]
-        self.assertIn("E10.ag211_replay_terminal_semantics", {r["id"] for r in current})
-        self.assertTrue(all(r["plan_recheck"] == "not_affected" for r in current))
+        self.assertTrue(all(r["id"] not in css.V46_REGISTERED_IDS and r["plan_recheck"] == "not_affected" for r in current))
+        rerun = self._record(manifest, "E10.ag211_replay_terminal_semantics")
+        self.assertEqual((rerun["plan_version"], rerun["plan_recheck"]), ("v4.6", "not_affected"))
+        self.assertEqual((rerun["merged_sha"], rerun.get("pr_state")), (css.reviewed_merge_facts(REAL_ROOT)[263], "merged"))
         v45 = [r for r in records if r["plan_version"] == "v4.5" and r["id"] in css.V45_RECORD_DIGESTS]
-        self.assertEqual(len(v45), 114)
+        self.assertEqual(len(v45), 111)
         ag182 = [r for r in v45 if r["pr"].endswith("/pull/200")]
         self.assertEqual(len(ag182), 33)
         # AG-200 backfilled the merge of PR #200 (02a135aa, merged 2026-10-25T04:39:38Z) into its 33 records.
         self.assertTrue(all((r["merged_sha"], r["pr_state"]) == ("02a135aa918fce5dd2ea0c1c8eafc287318f10d2", "merged") for r in ag182))
-        # The remaining 81 AG-210 records keep their original run identities after the Q-64 withdrawal.
+        # The 78 retained AG-210 records keep their identities after the Q-64 and AJ-001 withdrawals.
         folded = [r for r in v45 if not r["pr"].endswith("/pull/200")]
-        self.assertEqual(len(folded), 81)
+        self.assertEqual(len(folded), 78)
         for record in v45:
-            expected = css.PLAN_RECHECKED if css.task_of(record["id"]) in css.PLAN_RECHECK_TASKS else "not_affected"
+            task = css.task_of(record["id"])
+            expected = (css.PLAN_RECHECKED if task in css.PLAN_RECHECK_TASKS else
+                        css.V46_RECHECKED if task in css.V46_RECHECK_TASKS else "not_affected")
             self.assertEqual(record["plan_recheck"], expected, record["id"])
         self.assertEqual({int(r["pr"].rsplit("/", 1)[1]) for r in folded}, {201, 203, 204, 205, 206, 207, 208, 209, 210, 211, 212, 213, 214, 215, 216, 217, 218, 219, 220, 221, 223, 225, 228, 229, 230, 234, 235, 236, 238, 239, 240, 241, 242, 243, 244, 245, 246, 247, 248, 249, 250, 251})
         backfill_ids = {
@@ -1354,10 +1406,12 @@ class V45RebindTests(unittest.TestCase):
         self.assertEqual({r["id"] for r in backfills}, backfill_ids)
         for record in backfills:
             self.assertEqual((record["plan_version"], record["plan_sha256"]), ("v4.3", css.PLAN_LINEAGE["v4.3"]["sha256"]))
-            expected = css.PLAN_RECHECKED if css.task_of(record["id"]) in css.PLAN_RECHECK_TASKS else css.V45_RECHECKED
+            task = css.task_of(record["id"])
+            expected = (css.PLAN_RECHECKED if task in css.PLAN_RECHECK_TASKS else
+                        css.V46_RECHECKED if task in css.V46_RECHECK_TASKS else css.V45_RECHECKED)
             self.assertEqual(record["plan_recheck"], expected, record["id"])
         rerun = "E10.ag211_replay_terminal_semantics"
-        for marker, expected in ((None, "a record bound to the current plan v4.6 must carry plan_recheck 'not_affected' explicitly (plan §18.5), got no marker"), ("required", "plan_recheck is 'required'"), ("rechecked_v4.6", "plan_recheck 'rechecked_v4.6' does not name a plan later than the record's own plan_version 'v4.6'")):
+        for marker, expected in ((None, "historical v4.6 run must keep plan_recheck 'not_affected' explicitly"), ("required", "plan_recheck is 'required'"), ("rechecked_v4.6", "plan_recheck 'rechecked_v4.6' does not name a plan later than the record's own plan_version 'v4.6'")):
             with self.subTest(marker=marker):
                 manifest = _valid_manifest_dict()
                 record = self._record(manifest, rerun)
@@ -1388,7 +1442,7 @@ class V45RebindTests(unittest.TestCase):
         manifest = _valid_manifest_dict()
         tuples = {e["id"]: (int(e["withdrawn_in_pr"].rsplit("/", 1)[1]), e["clause"], e["owner_task"], e["status"]) for e in manifest["withdrawn_records"]}
         self.assertEqual(tuples, css.EXPECTED_WITHDRAWN)
-        self.assertEqual(len(css.EXPECTED_WITHDRAWN), 25)
+        self.assertEqual(len(css.EXPECTED_WITHDRAWN), 28)
         records = {r["id"]: r for scope in manifest["e_scopes"].values() for r in scope["verified_subscopes"]}
         pairs = {(kind, r["id"], old) for r in records.values() for kind in ("supersedes", "completes") for old in r.get(kind, [])}
         self.assertEqual(pairs, css.EXPECTED_RELATIONS)
@@ -1399,7 +1453,11 @@ class V45RebindTests(unittest.TestCase):
         # index requests of 42 pull requests (#201-#251).
         self.assertEqual(len(css.V45_RECORD_DIGESTS), 220)
         retained = set(css.EXPECTED_RECORD_DIGESTS) - set(css.EXPECTED_WITHDRAWN)
-        self.assertTrue((retained | {"E10.ag211_replay_terminal_semantics"}).issubset(records))
+        self.assertEqual(len(css.V46_REGISTERED_IDS), 220)
+        self.assertEqual(len(css.EXPECTED_RECORD_DIGESTS), 221)
+        self.assertNotIn("E16.1.ag166a_import_format_and_coverage", css.V46_REGISTERED_IDS)
+        self.assertIn("E10.ag211_replay_terminal_semantics", retained)
+        self.assertTrue(retained.issubset(records))
         historical = css.EXPECTED_RECORD_DIGESTS | css.load_public_record_pins(REAL_ROOT)
         self.assertEqual({identifier: css.record_digest(records[identifier]) for identifier in retained},
                          {identifier: historical[identifier] for identifier in retained})
@@ -1444,7 +1502,7 @@ class V45RebindTests(unittest.TestCase):
     def test_withdrawn_records_are_the_reviewed_list_and_ids_never_revive(self):
         manifest = _valid_manifest_dict()
         self.assertEqual({entry["id"] for entry in manifest["withdrawn_records"]}, css.EXPECTED_WITHDRAWN_IDS)
-        self.assertEqual(len(manifest["withdrawn_records"]), 25)
+        self.assertEqual(len(manifest["withdrawn_records"]), 28)
         revived = copy.deepcopy(manifest["e_scopes"]["E09"]["verified_subscopes"][0])
         revived.update({"id": "E09.ag033_run_next_trusted_gate", "log_path": "out/fixture/revived.log"})
         revived["plan_recheck"] = css.PLAN_RECHECKED
@@ -1821,7 +1879,7 @@ class V45RebindTests(unittest.TestCase):
             self.assertEqual((entry["status"], entry["verification_status"], entry["related_evidence_refs"]), ("planned", "planned", []))
 
     def test_stage8_gate_scripts_are_registered_runners_and_coverage_spans_v123(self):
-        for runner in ("ctrl_verify_v43.sh", "ctrl_verify_v45.sh", "ctrl_verify_v46.sh"):
+        for runner in ("ctrl_verify_v43.sh", "ctrl_verify_v45.sh", "ctrl_verify_v46.sh", "ctrl_verify_v47.sh"):
             css.validate_execution({"execution": _valid_execution(runner=runner)}, "E13.runner_fixture", 200)
         for runner in ("ctrl_verify_v44.sh", "codex-r7-ctrl_verify.sh"):
             with self.subTest(runner=runner), self.assertRaises(css.CheckerError):
@@ -2313,10 +2371,12 @@ class IndexOwnershipAndMergeFactsTests(unittest.TestCase):
 
     def test_runtime_reads_the_single_reviewed_rust_table(self):
         facts = css.reviewed_merge_facts(REAL_ROOT)
-        self.assertEqual(len(facts), 176)
+        self.assertEqual(len(facts), 177)
         # The AG-182 rebind PR, unmerged when its records were registered; AG-200 backfilled its merge.
         self.assertEqual(facts[200], "02a135aa918fce5dd2ea0c1c8eafc287318f10d2")
-        self.assertEqual({number for number, merged in facts.items() if merged is None}, {263})
+        # AG-223 must backfill PR #263 before first pinning the AG-211 record.
+        self.assertEqual(facts[263], "8d34d552a823db06c9cca0a133f3fe19f98ba618")
+        self.assertEqual({number for number, merged in facts.items() if merged is None}, {270})
         records = [record for scope in _valid_manifest_dict()["e_scopes"].values() for record in scope["verified_subscopes"]]
         for record in records:
             self.assertEqual(record["merged_sha"], facts[int(record["pr"].rsplit("/", 1)[1])])
