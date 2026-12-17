@@ -895,7 +895,7 @@ class PlanLineageTests(unittest.TestCase):
         historical = [x for x in baseline["withdrawn_records"] if x["withdrawn_in_pr"].endswith("/270")]
         self.assertEqual({x["id"] for x in historical}, affected)
         for entry in historical:
-            self.assertEqual((entry["owner_task"], entry["status"]), ("AG-214", "pending_recheck"))
+            self.assertEqual((entry["owner_task"], entry["status"]), ("AG-214", "superseded"))
             self.assertNotIn(entry["id"], records)
             changed = copy.deepcopy(baseline)
             seed = changed["e_scopes"]["E16.3"]["verified_subscopes"][0]
@@ -1446,7 +1446,7 @@ class V45RebindTests(unittest.TestCase):
         records = {r["id"]: r for scope in manifest["e_scopes"].values() for r in scope["verified_subscopes"]}
         pairs = {(kind, r["id"], old) for r in records.values() for kind in ("supersedes", "completes") for old in r.get(kind, [])}
         self.assertEqual(pairs, css.EXPECTED_RELATIONS)
-        self.assertEqual(sorted(kind for kind, _, _ in css.EXPECTED_RELATIONS).count("supersedes"), 7)
+        self.assertEqual(sorted(kind for kind, _, _ in css.EXPECTED_RELATIONS).count("supersedes"), 11)
         self.assertEqual(sorted(kind for kind, _, _ in css.EXPECTED_RELATIONS).count("completes"), 25)
         # AG-200 pins every current record: the 93 retained historical records and the 45 records added by AG-182 (12 backfills
         # and the 33 PR #200 records, which carry the backfilled merge 02a135aa); AG-210 adds the 82 records folded in from the
@@ -2371,16 +2371,50 @@ class IndexOwnershipAndMergeFactsTests(unittest.TestCase):
 
     def test_runtime_reads_the_single_reviewed_rust_table(self):
         facts = css.reviewed_merge_facts(REAL_ROOT)
-        self.assertEqual(len(facts), 177)
+        self.assertEqual(len(facts), 180)
         # The AG-182 rebind PR, unmerged when its records were registered; AG-200 backfilled its merge.
         self.assertEqual(facts[200], "02a135aa918fce5dd2ea0c1c8eafc287318f10d2")
         # AG-223 must backfill PR #263 before first pinning the AG-211 record.
         self.assertEqual(facts[263], "8d34d552a823db06c9cca0a133f3fe19f98ba618")
-        self.assertEqual({number for number, merged in facts.items() if merged is None}, {270})
+        self.assertEqual(facts[265], "23addf6006104a9d84b5aeb3bcaafdc322d9d35d")
+        self.assertEqual(facts[269], "4014e6658a3e21e4cea452138a5cd81466fb58b1")
+        self.assertEqual(facts[270], "dd66a96c5a88c3554f64775c2e2863249f50fed6")
+        self.assertEqual({number for number, merged in facts.items() if merged is None}, {271})
         records = [record for scope in _valid_manifest_dict()["e_scopes"].values() for record in scope["verified_subscopes"]]
         for record in records:
             self.assertEqual(record["merged_sha"], facts[int(record["pr"].rsplit("/", 1)[1])])
             self.assertNotEqual(record["source_sha"], record["merged_sha"])
+
+    def test_pr1_ag212_ag213_ag214_rebound_and_hs07_linked(self):
+        manifest = _valid_manifest_dict()
+        records = {r["id"]: r for scope in manifest["e_scopes"].values() for r in scope["verified_subscopes"]}
+        expected_ids = {
+            "E16.1.ag212_import_format_and_coverage_v47",
+            "E16.1.ag212_native_trace_coverage_v3_v47",
+            "E16.1.ag212_import_management_coverage_v3_v47",
+            "E16.1.ag212_import_job_recovery_coverage_v3_v47",
+            "E16.1.ag212_import_result_v3_capacity_v47",
+            "E16.3.ag213_seed_reset_watermark_v47",
+            "E16.3.ag214_seed_install_management_v47",
+            "E16.3.ag214_seed_install_recovery_v47",
+            "E16.3.ag214_seed_install_compat_v47",
+        }
+        self.assertTrue(expected_ids.issubset(records))
+        for rid in expected_ids:
+            self.assertEqual(records[rid]["plan_version"], "v4.7")
+            self.assertEqual(records[rid]["plan_recheck"], "not_affected")
+        withdrawn = {e["id"]: e for e in manifest["withdrawn_records"]}
+        for wid in (
+            "E16.1.ag166a_import_format_and_coverage",
+            "E16.3.ag166c_seed_install_management",
+            "E16.3.ag166c_seed_install_recovery",
+            "E16.3.ag166c_seed_install_compat",
+        ):
+            self.assertEqual(withdrawn[wid]["status"], "superseded")
+        hs07 = next(h for h in manifest["traceability"]["hs_borrowings"] if h["id"] == "HS07")
+        self.assertEqual(hs07["implementation_status"], "implemented_not_verified")
+        self.assertEqual(hs07["verification_status"], "implemented_not_verified")
+        self.assertIn("E16.1.ag212_import_format_and_coverage_v47", hs07["related_evidence_refs"])
 
     def test_cli_rejects_missing_duplicate_or_unsupported_rust_fact_source(self):
         with tempfile.TemporaryDirectory() as tmp:

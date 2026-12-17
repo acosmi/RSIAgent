@@ -472,9 +472,10 @@ pub fn builtin_entry_by_asset_id(asset_id: &str) -> Result<BuiltinSeedEntry> {
 }
 
 pub const SEED_INSTALL_INPUT_SCHEMA: &str = "rsia.management.seed_install_input.v1";
+pub const SEED_INSTALL_INPUT_SCHEMA_V2: &str = "rsia.management.seed_install_input.v2";
 pub const SEED_INSTALL_INPUT_MAX_BYTES: usize = 64 * 1024;
 
-/// The transient, namespace-scoped controlled blob of one `seed.install`
+/// Historical, namespace-scoped controlled blob of one `seed.install`
 /// management request. It carries only the catalog selector, the real source
 /// closure and the environment/compiler labels of the first managed copy;
 /// paths, roots, publishers, roles, owners, namespaces, markers, verification
@@ -490,19 +491,19 @@ pub struct SeedInstallInputV1 {
     pub compiler_version: String,
 }
 
-/// Decode the strict transient install input. Duplicate keys, unknown fields,
-/// a wrong schema, an empty/broken source closure or an invalid
-/// environment/compiler label are refused before any session; the separate
-/// catalog lookup then refuses an unregistered selector before the job
-/// transaction.
-pub fn decode_seed_install_input(bytes: &[u8]) -> Result<SeedInstallInputV1> {
+fn seed_install_input_value(bytes: &[u8]) -> Result<serde_json::Value> {
     if bytes.is_empty() || bytes.len() > SEED_INSTALL_INPUT_MAX_BYTES {
         return Err(Error::Invalid("invalid seed install input size".into()));
     }
     let text = std::str::from_utf8(bytes)
         .map_err(|_| Error::Invalid("seed install input is not UTF-8".into()))?;
-    let value = evo_storage::lifecycle::parse_strict_json(text)?;
-    let mut input: SeedInstallInputV1 = serde_json::from_value(value)
+    evo_storage::lifecycle::parse_strict_json(text)
+}
+
+/// Historical decoding only. A v1 environment label is not an environment
+/// preimage and must not be used by the managed installation worker.
+pub fn decode_seed_install_input(bytes: &[u8]) -> Result<SeedInstallInputV1> {
+    let mut input: SeedInstallInputV1 = serde_json::from_value(seed_install_input_value(bytes)?)
         .map_err(|_| Error::Invalid("invalid seed install input".into()))?;
     if input.schema_version != SEED_INSTALL_INPUT_SCHEMA {
         return Err(Error::Invalid(
@@ -517,6 +518,72 @@ pub fn decode_seed_install_input(bytes: &[u8]) -> Result<SeedInstallInputV1> {
             "seed install input requires a source closure".into(),
         ));
     }
+    input.source_refs = canonical_sources(input.source_refs)?;
+    Ok(input)
+}
+
+/// The complete, declarative preimage of rsia.tool_capability_environment.v3.
+/// This is a content commitment, not a grant, Host witness or freshness proof.
+/// It never creates a run. Managed reset still needs a live Host snapshot.
+#[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub(crate) struct SeedInstallEnvironment {
+    system_snapshot: evo_core::contract::SystemSnapshotV3,
+    host_capabilities: evo_core::contract::HostCapabilities,
+}
+
+impl SeedInstallEnvironment {
+    pub(crate) fn digest(&self) -> Result<String> {
+        // The capability constraints of CompleteHostPrepareConfig, without
+        // manufacturing a Host registration or execution configuration.
+        let caps = &self.host_capabilities;
+        for capability in caps.available.iter().chain(&caps.granted) {
+            identifier(capability)?;
+        }
+        if !caps.granted.is_subset(&caps.available) {
+            return Err(Error::Invalid(
+                "unavailable seed environment capability".into(),
+            ));
+        }
+        // Validates the snapshot schema, tool source and exact tool projection.
+        self.system_snapshot.environment_digest(caps)
+    }
+}
+
+/// Only the controlled input blob changes version. The outer job continues
+/// to commit to its exact bytes and the three catalog material digests.
+#[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub(crate) struct SeedInstallInputV2 {
+    schema_version: String,
+    pub(crate) catalog_asset_id: String,
+    pub(crate) source_refs: Vec<E16SourceRef>,
+    pub(crate) environment: SeedInstallEnvironment,
+    pub(crate) compiler_version: String,
+}
+
+pub(crate) fn decode_seed_install_input_v2(bytes: &[u8]) -> Result<SeedInstallInputV2> {
+    let value = seed_install_input_value(bytes)?;
+    let invalid = || Error::Invalid("invalid seed install input v2".into());
+    // Nested snapshots and tool sources use their registered object wire,
+    // not positional arrays that a derived Rust deserializer may also accept.
+    if !value["environment"]["system_snapshot"]["tool_source"].is_object() {
+        return Err(invalid());
+    }
+    // BTreeSet normalizes order but would silently discard duplicate entries.
+    let caps = &value["environment"]["host_capabilities"];
+    let available = caps["available"].as_array().ok_or_else(invalid)?.len();
+    let granted = caps["granted"].as_array().ok_or_else(invalid)?.len();
+    let mut input: SeedInstallInputV2 = serde_json::from_value(value).map_err(|_| invalid())?;
+    if input.schema_version != SEED_INSTALL_INPUT_SCHEMA_V2
+        || input.source_refs.is_empty()
+        || input.environment.host_capabilities.available.len() != available
+        || input.environment.host_capabilities.granted.len() != granted
+    {
+        return Err(invalid());
+    }
+    identifier(&input.catalog_asset_id)?;
+    identifier(&input.compiler_version)?;
     input.source_refs = canonical_sources(input.source_refs)?;
     Ok(input)
 }

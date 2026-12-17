@@ -5363,12 +5363,164 @@
           },
           "production_consumer": "wired",
           "note": "E16.1 归属为 import 管理接线的直接场景；不重开 whole E16.1。"
+        },
+        {
+          "id": "E16.1.ag212_import_format_and_coverage_v47",
+          "description": "AG-212 (Q-64 / HS07) v4.7 复验：独立统计条数/单条字符/参数截断并落盘 rsia.e16.import_result.v3 原始跨度达限标记，覆盖三阅读器与失败关闭导入路径。",
+          "plan_version": "v4.7",
+          "plan_sha256": "6e0ef9e3a769fb2881611fa59393a31c33c3fb5c6ed304fc896c1035f9ce71df",
+          "plan_recheck": "not_affected",
+          "source_sha": "daeea0a610aabab758aa25b69ca263b7f3c3718d",
+          "pr": "https://github.com/acosmi/RSIAgent/pull/269",
+          "merged_sha": "4014e6658a3e21e4cea452138a5cd81466fb58b1",
+          "pr_state": "merged",
+          "test_entry": "crates/evo-engine/tests/import_v41.rs",
+          "command": "cargo test --locked --offline -p evo-engine --test import_v41",
+          "input_digest": "b2cae797f94e367936264d4cf331485c9728cf0cbe9c4b52f121dccb7ae397f7",
+          "exit_code": 0,
+          "log_path": "out/stage-a0a/pr1/evo-engine_import_v41.log",
+          "actual_result": "import_v41 41 passed / 0 failed",
+          "scope": "本地 Rust 集成测试验证 Q-64 独立截断计数、v3 覆盖记录与三阅读器导入拒绝边界；不声明真实外部宿主日志采集或正式效果收益。",
+          "risk": "不代表真实 Claude Code/Codex 用户目录实采或跨宿主收益证明。",
+          "rollback": "必要时独立 revert PR #269 及本重绑提交，保留原日志与撤出历史。",
+          "record_source": "out/stage-a0a/pr1/record-source-pr1.json",
+          "input_ref": "out/stage-a0a/pr1/input-ag212.json",
+          "execution": {
+            "runner": "other",
+            "command": "PATH=/opt/homebrew/opt/python@3.12/libexec/bin:/opt/homebrew/opt/rustup/bin:/opt/homebrew/bin:$PATH cargo test --locked --offline -p evo-engine --test import_v41",
+            "scope": "single_target",
+            "exit_code": 0,
+            "evidence": "out/stage-a0a/pr1/evo-engine_import_v41.log: import_v41 41 passed / 0 failed"
+          },
+          "production_consumer": "wired",
+          "supersedes": [
+            "E16.1.ag166a_import_format_and_coverage"
+          ]
+        },
+        {
+          "id": "E16.1.ag212_native_trace_coverage_v3_v47",
+          "description": "AG-212 v4.7 复验：原生 Trace 读取首门保留 v3 独立截断分类、多字节边界与原始跨度达限标记。",
+          "plan_version": "v4.7",
+          "plan_sha256": "6e0ef9e3a769fb2881611fa59393a31c33c3fb5c6ed304fc896c1035f9ce71df",
+          "plan_recheck": "not_affected",
+          "source_sha": "daeea0a610aabab758aa25b69ca263b7f3c3718d",
+          "pr": "https://github.com/acosmi/RSIAgent/pull/269",
+          "merged_sha": "4014e6658a3e21e4cea452138a5cd81466fb58b1",
+          "pr_state": "merged",
+          "test_entry": "crates/evo-engine/tests/native_trace_reader_v43.rs",
+          "command": "cargo test --locked --offline -p evo-engine --test native_trace_reader_v43",
+          "input_digest": "b2cae797f94e367936264d4cf331485c9728cf0cbe9c4b52f121dccb7ae397f7",
+          "exit_code": 0,
+          "log_path": "out/stage-a0a/pr1/evo-engine_native_trace_reader_v43.log",
+          "actual_result": "native_trace_reader_v43 22 passed / 0 failed",
+          "scope": "本地 Rust 集成测试验证 native_trace_reader_v43 在 v4.7 下的截断计数与清理边界。",
+          "risk": "仅覆本地引擎阅读器与受控夹具，不替代真实外部宿主端到端联调。",
+          "rollback": "必要时独立 revert PR #269 及本重绑提交。",
+          "record_source": "out/stage-a0a/pr1/record-source-pr1.json",
+          "input_ref": "out/stage-a0a/pr1/input-ag212.json",
+          "execution": {
+            "runner": "other",
+            "command": "PATH=/opt/homebrew/opt/python@3.12/libexec/bin:/opt/homebrew/opt/rustup/bin:/opt/homebrew/bin:$PATH cargo test --locked --offline -p evo-engine --test native_trace_reader_v43",
+            "scope": "single_target",
+            "exit_code": 0,
+            "evidence": "out/stage-a0a/pr1/evo-engine_native_trace_reader_v43.log: native_trace_reader_v43 22 passed / 0 failed"
+          },
+          "production_consumer": "wired"
+        },
+        {
+          "id": "E16.1.ag212_import_management_coverage_v3_v47",
+          "description": "AG-212 v4.7 复验：import.register/execute 受管路径在 v3 覆盖记录与水位推进下的幂等与拒绝边界。",
+          "plan_version": "v4.7",
+          "plan_sha256": "6e0ef9e3a769fb2881611fa59393a31c33c3fb5c6ed304fc896c1035f9ce71df",
+          "plan_recheck": "not_affected",
+          "source_sha": "daeea0a610aabab758aa25b69ca263b7f3c3718d",
+          "pr": "https://github.com/acosmi/RSIAgent/pull/269",
+          "merged_sha": "4014e6658a3e21e4cea452138a5cd81466fb58b1",
+          "pr_state": "merged",
+          "test_entry": "crates/evo-engine/tests/import_management_v45.rs",
+          "command": "cargo test --locked --offline -p evo-engine --test import_management_v45",
+          "input_digest": "b2cae797f94e367936264d4cf331485c9728cf0cbe9c4b52f121dccb7ae397f7",
+          "exit_code": 0,
+          "log_path": "out/stage-a0a/pr1/evo-engine_import_management_v45.log",
+          "actual_result": "import_management_v45 11 passed / 0 failed",
+          "scope": "本地 Rust 管理路径验证 import_management_v45。",
+          "risk": "仅本地受管导入测试，不含真实外部宿主运行。",
+          "rollback": "必要时独立 revert PR #269 及本重绑提交。",
+          "record_source": "out/stage-a0a/pr1/record-source-pr1.json",
+          "input_ref": "out/stage-a0a/pr1/input-ag212.json",
+          "execution": {
+            "runner": "other",
+            "command": "PATH=/opt/homebrew/opt/python@3.12/libexec/bin:/opt/homebrew/opt/rustup/bin:/opt/homebrew/bin:$PATH cargo test --locked --offline -p evo-engine --test import_management_v45",
+            "scope": "single_target",
+            "exit_code": 0,
+            "evidence": "out/stage-a0a/pr1/evo-engine_import_management_v45.log: import_management_v45 11 passed / 0 failed"
+          },
+          "production_consumer": "wired"
+        },
+        {
+          "id": "E16.1.ag212_import_job_recovery_coverage_v3_v47",
+          "description": "AG-212 v4.7 复验：受管导入作业崩溃恢复、取消与 v3 覆盖记录重放。",
+          "plan_version": "v4.7",
+          "plan_sha256": "6e0ef9e3a769fb2881611fa59393a31c33c3fb5c6ed304fc896c1035f9ce71df",
+          "plan_recheck": "not_affected",
+          "source_sha": "daeea0a610aabab758aa25b69ca263b7f3c3718d",
+          "pr": "https://github.com/acosmi/RSIAgent/pull/269",
+          "merged_sha": "4014e6658a3e21e4cea452138a5cd81466fb58b1",
+          "pr_state": "merged",
+          "test_entry": "crates/evo-engine/tests/import_job_recovery_v45.rs",
+          "command": "cargo test --locked --offline -p evo-engine --test import_job_recovery_v45",
+          "input_digest": "b2cae797f94e367936264d4cf331485c9728cf0cbe9c4b52f121dccb7ae397f7",
+          "exit_code": 0,
+          "log_path": "out/stage-a0a/pr1/evo-engine_import_job_recovery_v45.log",
+          "actual_result": "import_job_recovery_v45 8 passed / 0 failed",
+          "scope": "本地 Rust 恢复路径验证 import_job_recovery_v45。",
+          "risk": "仅本地受管导入恢复测试。",
+          "rollback": "必要时独立 revert PR #269 及本重绑提交。",
+          "record_source": "out/stage-a0a/pr1/record-source-pr1.json",
+          "input_ref": "out/stage-a0a/pr1/input-ag212.json",
+          "execution": {
+            "runner": "other",
+            "command": "PATH=/opt/homebrew/opt/python@3.12/libexec/bin:/opt/homebrew/opt/rustup/bin:/opt/homebrew/bin:$PATH cargo test --locked --offline -p evo-engine --test import_job_recovery_v45",
+            "scope": "single_target",
+            "exit_code": 0,
+            "evidence": "out/stage-a0a/pr1/evo-engine_import_job_recovery_v45.log: import_job_recovery_v45 8 passed / 0 failed"
+          },
+          "production_consumer": "wired"
+        },
+        {
+          "id": "E16.1.ag212_import_result_v3_capacity_v47",
+          "description": "AG-212 v4.7 复验：rsia.e16.import_result.v1/v2/v3 在存储层 Event 容量计数与合法脱敏边界保持一致。",
+          "plan_version": "v4.7",
+          "plan_sha256": "6e0ef9e3a769fb2881611fa59393a31c33c3fb5c6ed304fc896c1035f9ce71df",
+          "plan_recheck": "not_affected",
+          "source_sha": "daeea0a610aabab758aa25b69ca263b7f3c3718d",
+          "pr": "https://github.com/acosmi/RSIAgent/pull/269",
+          "merged_sha": "4014e6658a3e21e4cea452138a5cd81466fb58b1",
+          "pr_state": "merged",
+          "test_entry": "crates/evo-storage/tests/import_result_version_capacity_v43.rs",
+          "command": "cargo test --locked --offline -p evo-storage --test import_result_version_capacity_v43",
+          "input_digest": "b2cae797f94e367936264d4cf331485c9728cf0cbe9c4b52f121dccb7ae397f7",
+          "exit_code": 0,
+          "log_path": "out/stage-a0a/pr1/evo-storage_import_result_version_capacity_v43.log",
+          "actual_result": "import_result_version_capacity_v43 3 passed / 0 failed",
+          "scope": "本地存储层验证 v1/v2/v3 导入结果容量计数。",
+          "risk": "仅存储容量单元测试，不证明真实大规模并发。",
+          "rollback": "必要时独立 revert PR #269 及本重绑提交。",
+          "record_source": "out/stage-a0a/pr1/record-source-pr1.json",
+          "input_ref": "out/stage-a0a/pr1/input-ag212.json",
+          "execution": {
+            "runner": "other",
+            "command": "PATH=/opt/homebrew/opt/python@3.12/libexec/bin:/opt/homebrew/opt/rustup/bin:/opt/homebrew/bin:$PATH cargo test --locked --offline -p evo-storage --test import_result_version_capacity_v43",
+            "scope": "single_target",
+            "exit_code": 0,
+            "evidence": "out/stage-a0a/pr1/evo-storage_import_result_version_capacity_v43.log: import_result_version_capacity_v43 3 passed / 0 failed"
+          },
+          "production_consumer": "wired"
         }
       ],
       "remaining": [
         "engineering: AG070 imported development material, AG076 ProgramFixture and AG077 typed budget plumbing are merged. Complete three-reader import learning, persistent provenance/candidate, development selection, real subsequent content use and revocation chain still require scope-specific acceptance.",
-        "evidence boundary: imported history does not create trusted run/AppliedReceipt/FormalEvaluation/Active authority; ProgramFixture cannot substitute for real approval or benefit evidence",
-        "AG-212 must correct the truncation classifications and version the coverage records before re-verifying the withdrawn Q-64 scope."
+        "evidence boundary: imported history does not create trusted run/AppliedReceipt/FormalEvaluation/Active authority; ProgramFixture cannot substitute for real approval or benefit evidence"
       ]
     },
     "E16.2": {
@@ -5879,12 +6031,140 @@
             "evidence": "out/audit-20260930/qa/ag-210-public-evidence/W1-r9-ag166c-21aa633.log.seed_classification_v43: test result: ok. 7 passed; 0 failed"
           },
           "production_consumer": "wired"
+        },
+        {
+          "id": "E16.3.ag213_seed_reset_watermark_v47",
+          "description": "AG-213 (#265) v4.7 复验：无关命名空间撤销推进水位后，seed.reset 按精确来源闭包复验并验证已有 reset 阶段复用条件。",
+          "plan_version": "v4.7",
+          "plan_sha256": "6e0ef9e3a769fb2881611fa59393a31c33c3fb5c6ed304fc896c1035f9ce71df",
+          "plan_recheck": "not_affected",
+          "source_sha": "a7f3b19a97882f6ba6e397a79f37887475aabd34",
+          "pr": "https://github.com/acosmi/RSIAgent/pull/265",
+          "merged_sha": "23addf6006104a9d84b5aeb3bcaafdc322d9d35d",
+          "pr_state": "merged",
+          "test_entry": "crates/evo-engine/tests/seed_reset_watermark_v46.rs",
+          "command": "cargo test --locked --offline -p evo-engine --test seed_reset_watermark_v46",
+          "input_digest": "61a1a9dff65d45e544b23ad034f78c75e80a4b10f93ed06cb8400aa434e374bf",
+          "exit_code": 0,
+          "log_path": "out/stage-a0a/pr1/evo-engine_seed_reset_watermark_v46.log",
+          "actual_result": "seed_reset_watermark_v46 15 passed / 0 failed",
+          "scope": "本地 Rust 集成测试验证 seed.reset 在无关撤销后的来源闭包复验与阶段复用边界（§11.3.1 / V102.a/b）。",
+          "risk": "仅本地引擎受控夹具验证，不声明真实用户目录演练。",
+          "rollback": "必要时独立 revert PR #265 及本重绑提交。",
+          "record_source": "out/stage-a0a/pr1/record-source-pr1.json",
+          "input_ref": "out/stage-a0a/pr1/input-ag213.json",
+          "execution": {
+            "runner": "other",
+            "command": "PATH=/opt/homebrew/opt/python@3.12/libexec/bin:/opt/homebrew/opt/rustup/bin:/opt/homebrew/bin:$PATH cargo test --locked --offline -p evo-engine --test seed_reset_watermark_v46",
+            "scope": "single_target",
+            "exit_code": 0,
+            "evidence": "out/stage-a0a/pr1/evo-engine_seed_reset_watermark_v46.log: seed_reset_watermark_v46 15 passed / 0 failed"
+          },
+          "production_consumer": "wired"
+        },
+        {
+          "id": "E16.3.ag214_seed_install_management_v47",
+          "description": "AG-214 (AJ-001) v4.7 复验：seed.install 受管首装改用 rsia.management.seed_install_input.v2 声明式环境原像（SystemSnapshotV3 + HostCapabilities）派生 environment_digest，拒绝裸摘要、错原像、重复能力与越权写入并验证同键幂等与冲突。",
+          "plan_version": "v4.7",
+          "plan_sha256": "6e0ef9e3a769fb2881611fa59393a31c33c3fb5c6ed304fc896c1035f9ce71df",
+          "plan_recheck": "not_affected",
+          "source_sha": "bdf754c5cfceab192d881f8a63a6a605bac60127",
+          "pr": "https://github.com/acosmi/RSIAgent/pull/271",
+          "merged_sha": null,
+          "pr_state": "open",
+          "test_entry": "crates/evo-engine/tests/seed_management_v45.rs",
+          "command": "cargo test --locked --offline -p evo-engine --test seed_management_v45",
+          "input_digest": "e93efeb8aecc6a97f1748683f0eab23913f6e82c65ed87944b2961cb73180ef9",
+          "exit_code": 0,
+          "log_path": "out/stage-a0a/pr1/evo-engine_seed_management_v45.log",
+          "actual_result": "seed_management_v45 11 passed / 0 failed",
+          "scope": "本地 Rust 集成测试验证受管首装 v2 原像校验、blob 依赖边复核、角色与幂等/冲突边界（§11.1.2 / V115.e / V120.d）。",
+          "risk": "不声明真实外部宿主现场快照采集或用户目录演练。",
+          "rollback": "必要时 revert PR #271 合并提交，保留原始撤出历史。",
+          "record_source": "out/stage-a0a/pr1/record-source-pr1.json",
+          "input_ref": "out/stage-a0a/pr1/input-ag214.json",
+          "execution": {
+            "runner": "other",
+            "command": "PATH=/opt/homebrew/opt/python@3.12/libexec/bin:/opt/homebrew/opt/rustup/bin:/opt/homebrew/bin:$PATH cargo test --locked --offline -p evo-engine --test seed_management_v45",
+            "scope": "single_target",
+            "exit_code": 0,
+            "evidence": "out/stage-a0a/pr1/evo-engine_seed_management_v45.log: seed_management_v45 11 passed / 0 failed"
+          },
+          "production_consumer": "wired",
+          "supersedes": [
+            "E16.3.ag166c_seed_install_management"
+          ]
+        },
+        {
+          "id": "E16.3.ag214_seed_install_recovery_v47",
+          "description": "AG-214 (AJ-001) v4.7 复验：受管首装固定版本 v2 重解析、拒绝旧 v1 排队输入恢复写入、撤销竞态、事务回滚与取消零写入。",
+          "plan_version": "v4.7",
+          "plan_sha256": "6e0ef9e3a769fb2881611fa59393a31c33c3fb5c6ed304fc896c1035f9ce71df",
+          "plan_recheck": "not_affected",
+          "source_sha": "bdf754c5cfceab192d881f8a63a6a605bac60127",
+          "pr": "https://github.com/acosmi/RSIAgent/pull/271",
+          "merged_sha": null,
+          "pr_state": "open",
+          "test_entry": "crates/evo-engine/tests/seed_job_recovery_v45.rs",
+          "command": "cargo test --locked --offline -p evo-engine --test seed_job_recovery_v45",
+          "input_digest": "e93efeb8aecc6a97f1748683f0eab23913f6e82c65ed87944b2961cb73180ef9",
+          "exit_code": 0,
+          "log_path": "out/stage-a0a/pr1/evo-engine_seed_job_recovery_v45.log",
+          "actual_result": "seed_job_recovery_v45 5 passed / 0 failed",
+          "scope": "本地 Rust 恢复测试验证 v2 首装作业重启恢复、撤销竞态与取消边界（§11.1.2 / V102.e / V120.d）。",
+          "risk": "仅本地受控恢复测试，不声明外部宿主实测。",
+          "rollback": "必要时 revert PR #271 合并提交。",
+          "record_source": "out/stage-a0a/pr1/record-source-pr1.json",
+          "input_ref": "out/stage-a0a/pr1/input-ag214.json",
+          "execution": {
+            "runner": "other",
+            "command": "PATH=/opt/homebrew/opt/python@3.12/libexec/bin:/opt/homebrew/opt/rustup/bin:/opt/homebrew/bin:$PATH cargo test --locked --offline -p evo-engine --test seed_job_recovery_v45",
+            "scope": "single_target",
+            "exit_code": 0,
+            "evidence": "out/stage-a0a/pr1/evo-engine_seed_job_recovery_v45.log: seed_job_recovery_v45 5 passed / 0 failed"
+          },
+          "production_consumer": "wired",
+          "supersedes": [
+            "E16.3.ag166c_seed_install_recovery"
+          ]
+        },
+        {
+          "id": "E16.3.ag214_seed_install_compat_v47",
+          "description": "AG-214 (AJ-001) v4.7 复验：合法 v2 环境原像声明下重验全局容量门、原字节重放与历史 v1 只读兼容边界（不授予新安装或重置权）。",
+          "plan_version": "v4.7",
+          "plan_sha256": "6e0ef9e3a769fb2881611fa59393a31c33c3fb5c6ed304fc896c1035f9ce71df",
+          "plan_recheck": "not_affected",
+          "source_sha": "bdf754c5cfceab192d881f8a63a6a605bac60127",
+          "pr": "https://github.com/acosmi/RSIAgent/pull/271",
+          "merged_sha": null,
+          "pr_state": "open",
+          "test_entry": "crates/evo-engine/tests/seeds_v41.rs",
+          "command": "cargo test --locked --offline -p evo-engine --test seeds_v41",
+          "input_digest": "e93efeb8aecc6a97f1748683f0eab23913f6e82c65ed87944b2961cb73180ef9",
+          "exit_code": 0,
+          "log_path": "out/stage-a0a/pr1/evo-engine_seeds_v41.log",
+          "actual_result": "seeds_v41 13 passed / 0 failed",
+          "scope": "本地 Rust 兼容测试验证 v2 首装容量共享、幂等与历史 v1 只读边界（§11.1.2 / V115.e / V120.d）。",
+          "risk": "仅本地引擎兼容测试，不声明真实用户目录演练。",
+          "rollback": "必要时 revert PR #271 合并提交。",
+          "record_source": "out/stage-a0a/pr1/record-source-pr1.json",
+          "input_ref": "out/stage-a0a/pr1/input-ag214.json",
+          "execution": {
+            "runner": "other",
+            "command": "PATH=/opt/homebrew/opt/python@3.12/libexec/bin:/opt/homebrew/opt/rustup/bin:/opt/homebrew/bin:$PATH cargo test --locked --offline -p evo-engine --test seeds_v41",
+            "scope": "single_target",
+            "exit_code": 0,
+            "evidence": "out/stage-a0a/pr1/evo-engine_seeds_v41.log: seeds_v41 13 passed / 0 failed"
+          },
+          "production_consumer": "wired",
+          "supersedes": [
+            "E16.3.ag166c_seed_install_compat"
+          ]
         }
       ],
       "remaining": [
         "real user-directory seed drills are unverified",
-        "F08 compared against the proposal text only (frozen contract absent)",
-        "AJ-001 managed first-install authorization, protected context revalidation and revocation recovery await AG-214 re-verification; no credit from the three withdrawn records"
+        "F08 compared against the proposal text only (frozen contract absent)"
       ]
     },
     "E16.4": {
@@ -9430,9 +9710,11 @@
           "E03.controller_acceptance",
           "E03.ag079_local_scoped_acceptance",
           "E16.1.ag076_local_scoped_acceptance",
-          "E16.1.ag070_local_scoped_acceptance"
+          "E16.1.ag070_local_scoped_acceptance",
+          "E16.1.ag212_import_format_and_coverage_v47",
+          "E16.1.ag212_native_trace_coverage_v3_v47"
         ],
-        "remaining": "scenario-level end-to-end evidence is not complete; related evidence is scoped and non-transitive AG-212 owns the pending Q-64 coverage recheck."
+        "remaining": "scenario-level end-to-end evidence is not complete; related evidence is scoped and non-transitive; Q-64 local software coverage re-verified via AG-212 under v4.7."
       },
       {
         "id": "V053",
@@ -10861,7 +11143,11 @@
         "related_evidence_refs": [
           "E16.3.ag127_v43_seed_classification",
           "E16.3.ag158_install_comparison_v45",
-          "E16.3.ag158_builtin_seed_catalog_v45"
+          "E16.3.ag158_builtin_seed_catalog_v45",
+          "E16.3.ag213_seed_reset_watermark_v47",
+          "E16.3.ag214_seed_install_management_v47",
+          "E16.3.ag214_seed_install_recovery_v47",
+          "E16.3.ag214_seed_install_compat_v47"
         ],
         "remaining": "v4.3 scenario registered for traceability; scenario execution and independent second acceptance have not been performed"
       },
@@ -11149,11 +11435,15 @@
         ],
         "adoption": "adopted",
         "specification_status": "included",
-        "implementation_status": "planned",
-        "verification_status": "planned",
+        "implementation_status": "implemented_not_verified",
+        "verification_status": "implemented_not_verified",
         "effect_status": "not_claimed",
-        "related_evidence_refs": [],
-        "remaining": "plan §2.9 borrowing registered for traceability (v4.4 Q-27); the RSIAgent adaptation is not implemented or verified; upstream results are not evidence"
+        "related_evidence_refs": [
+          "E16.1.ag212_import_format_and_coverage_v47",
+          "E16.1.ag212_native_trace_coverage_v3_v47",
+          "E16.1.ag212_import_result_v3_capacity_v47"
+        ],
+        "remaining": "AG-212 (PR #269) implemented and locally verified independent source/content/parameter truncation counts and rsia.e16.import_result.v3 raw-span coverage under v4.7; full cross-host scenario and independent acceptance remain open."
       },
       {
         "id": "HS08",
@@ -11638,28 +11928,28 @@
       "withdrawn_in_pr": "https://github.com/acosmi/RSIAgent/pull/263",
       "clause": "§6.3/V052 (Q-64)",
       "owner_task": "AG-212",
-      "status": "pending_recheck"
+      "status": "superseded"
     },
     {
       "id": "E16.3.ag166c_seed_install_management",
       "withdrawn_in_pr": "https://github.com/acosmi/RSIAgent/pull/270",
       "clause": "§11.1.2 / V115.e / V120.d (AJ-001)",
       "owner_task": "AG-214",
-      "status": "pending_recheck"
+      "status": "superseded"
     },
     {
       "id": "E16.3.ag166c_seed_install_recovery",
       "withdrawn_in_pr": "https://github.com/acosmi/RSIAgent/pull/270",
       "clause": "§11.1.2 / V102.e / V120.d (AJ-001)",
       "owner_task": "AG-214",
-      "status": "pending_recheck"
+      "status": "superseded"
     },
     {
       "id": "E16.3.ag166c_seed_install_compat",
       "withdrawn_in_pr": "https://github.com/acosmi/RSIAgent/pull/270",
       "clause": "§11.1.2 / V115.e / V120.d (AJ-001)",
       "owner_task": "AG-214",
-      "status": "pending_recheck"
+      "status": "superseded"
     }
   ],
   "evidence_missing_register": {

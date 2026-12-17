@@ -261,28 +261,28 @@ const EXPECTED_WITHDRAWN: &[(&str, u64, &str, &str, &str)] = &[
         263,
         "§6.3/V052 (Q-64)",
         "AG-212",
-        "pending_recheck",
+        "superseded",
     ),
     (
         "E16.3.ag166c_seed_install_management",
         270,
         "§11.1.2 / V115.e / V120.d (AJ-001)",
         "AG-214",
-        "pending_recheck",
+        "superseded",
     ),
     (
         "E16.3.ag166c_seed_install_recovery",
         270,
         "§11.1.2 / V102.e / V120.d (AJ-001)",
         "AG-214",
-        "pending_recheck",
+        "superseded",
     ),
     (
         "E16.3.ag166c_seed_install_compat",
         270,
         "§11.1.2 / V115.e / V120.d (AJ-001)",
         "AG-214",
-        "pending_recheck",
+        "superseded",
     ),
 ];
 /// Reviewed relation pairs (kind, new record id, old record id): 7 supersedes and 25 completes.
@@ -321,6 +321,26 @@ const EXPECTED_RELATIONS: &[(&str, &str, &str)] = &[
         "supersedes",
         "E16.6.ag182_v45_project_license_metadata",
         "E16.6.ag131_v43_project_license_metadata",
+    ),
+    (
+        "supersedes",
+        "E16.1.ag212_import_format_and_coverage_v47",
+        "E16.1.ag166a_import_format_and_coverage",
+    ),
+    (
+        "supersedes",
+        "E16.3.ag214_seed_install_management_v47",
+        "E16.3.ag166c_seed_install_management",
+    ),
+    (
+        "supersedes",
+        "E16.3.ag214_seed_install_recovery_v47",
+        "E16.3.ag166c_seed_install_recovery",
+    ),
+    (
+        "supersedes",
+        "E16.3.ag214_seed_install_compat_v47",
+        "E16.3.ag166c_seed_install_compat",
     ),
     (
         "completes",
@@ -2523,7 +2543,10 @@ fn expected_merge_for_pr(pr: u64) -> Result<Option<&'static str>, String> {
         250 => Some("0e8a53832654480850a8066669f1b4dfc36ed5d8"),
         251 => Some("efde9b7d09bfd033131653dd0ea2515c2023c3dc"),
         263 => Some("8d34d552a823db06c9cca0a133f3fe19f98ba618"),
-        270 => None,
+        265 => Some("23addf6006104a9d84b5aeb3bcaafdc322d9d35d"),
+        269 => Some("4014e6658a3e21e4cea452138a5cd81466fb58b1"),
+        270 => Some("dd66a96c5a88c3554f64775c2e2863249f50fed6"),
+        271 => None,
         _ => return Err(format!("no reviewed merge status for PR {pr}")),
     })
 }
@@ -6375,7 +6398,7 @@ fn v47_keeps_prior_reviews_and_withdraws_only_three_managed_install_records() {
         .iter()
         .filter(|(_, number, _, _, _)| *number == 270)
         .map(|(id, _, _, owner, status)| {
-            assert_eq!((*owner, *status), ("AG-214", "pending_recheck"));
+            assert_eq!((*owner, *status), ("AG-214", "superseded"));
             id.to_string()
         })
         .collect();
@@ -6586,7 +6609,7 @@ fn withdrawn_tuples_relation_pairs_and_historical_records_are_pinned() {
             .iter()
             .filter(|(kind, _, _)| kind == "supersedes")
             .count(),
-        7
+        11
     );
     assert_eq!(
         pins.relations
