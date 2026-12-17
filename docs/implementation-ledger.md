@@ -6,6 +6,25 @@ plan_version：`v4.7`；plan_sha256：`6e0ef9e3a769fb2881611fa59393a31c33c3fb5c6
 用户于 2026-09-19 明确确认 v4.1 替代 v4，并授权将本台账上传远程；方案正文、内部合同、归档及 QA 原始材料只保留本地。2026-10-01 第四轮由 Codex 主控持续推进；实施子代理统一使用 gpt-6.1-sol，逐卡记录思考档位。每个任务独立 PR；主控全量复跑及至少两个反例通过后，以固定 head 按依赖顺序合并并核对合并树。历史轮次的合并操作者按各节原始记录保留。2026-10-11 起第五轮由 Claude Fable 5.1 主控，子代理按任务规模使用 Claude Sonnet 5.5 / Opus 5.5；2026-10-12 起第六阶段由 Claude Opus 5.5 主控，实施与侦察子代理一律 Claude Opus 5.5（effort high），验收通过的 PR 由主控按用户授权以固定 head admin 合并；第四轮二次验收结论见下一节。Actions派发、付费运行和部署/发布未授权。
 
 
+## 2026-12-17 Stage A-0a PR-4：`Harness²`（`HS01–HS04 / HS08`）与 `V121–V123` 自动化闭环
+
+- 按 `RSIAgent-v4.7定稿-工程实施方案-2026-12-13.md §§2.9, 3.1.1, 3.6, 5.8 (Q-45), 6.1.2, 6.7.4, 6.7.5 (Q-46), 13.5 (V121–V123)` 与 `01_RSIAgent一期封板与二期演进实施定稿_纯引擎版_v3.0终稿.md §2.1.4` 引擎内生闭环全部一期采纳项，严守不改 `0001..0008` 迁移、不改一期冻结 HTTP/工具契约、`HS05/HS06` 维持一期排除：
+  1. **`HS01`（`development.probe_compose.{enable,disable}` 管理操作与默认关闭，无派生索引/台账运行时耦合）**：
+     - 复用 `rsia.management_job.v2`，在 `crates/evo-storage/src/lib.rs` 新增 `ManagementProbeComposeResultV2`（`ProbeComposeEnabled` / `ProbeComposeDisabled`）、`ManagementResultV2::ProbeCompose`、`probe_compose_result_binding_is_valid` 及按持久化单调 `audit.seq DESC LIMIT 1` 查询的 `Session::latest_succeeded_probe_compose_job`（零迁移变更）。
+     - 在 `crates/evo-engine/src/development_projection.rs` 新增纯 SQLite 核验函数 `verify_registered_projection_runner_control`（仅读取命名空间内未脱敏未撤销的 `development_control_v1`，显式拒绝 `IdentityOnly`、未注册或已撤销控制，不读 `reports/support-scope.json` 或台账）。
+     - 在 `crates/evo-engine/src/dispatch.rs` 接线 `development.probe_compose.enable` / `development.probe_compose.disable`（`Role::Admin`、严格 `#[serde(deny_unknown_fields)]`，`persist_management` 在建作业与 `admit_capacity` 之前前置校验保障非法/未注册/`identity_only`/缺 `ledger_entry` 请求零写入，worker 提交事务内再次复核防 TOCTOU，保持 `development.control.register` 未接线）。
+  2. **`HS03 / HS04`（逐编辑假设标注与来源/不确定性绑定，严格遵守 Q-45 L749 禁令）**：
+     - 在 `crates/evo-core/src/optimization.rs` 新增 `EditProbeVerdict`（`Helped | Hurt | NoObservedEffect | Confounded`）、`ExperienceUncertainty`（`Low | Medium | High | Unverified`）、`EditProbeObservationV1`（带 `evidence_refs` 与可选 `uncertainty`，禁止 `Confounded + Low` 矛盾）及 `MergeRecord.probe_observations` 与 `merge_suggestions_with_observations`（不自动删除 `NoObservedEffect` 编辑，空时字节级兼容）。
+     - 在 `crates/evo-core/src/strategy.rs` 仅向 `OptimizationHistoryEntry` 兼容追加唯一字段 `probe_observations`（严守 §5.8 Q-45 裁决**不新增 `cue` / `lesson` / `experience` 字段**，注入未知字段即 `deny_unknown_fields` 失败关闭），强约束 `DataUse::Development`、显式 `uncertainty` 绑定、`16 KiB` UTF-8 预算计入，并在 `crates/evo-engine/src/exploration.rs::record_history` 核验引用来源活跃并写入依赖边接入 `LifecycleStore` 撤销闭包。
+  3. **`HS02 / HS08 / V121 / V122.a–g` 引擎协调器与自动化验证套件**：
+     - 在 `crates/evo-engine/src/optimization.rs` 补齐 `verify_skill_content_development_evidence_in_session` / `verify_skill_content_development_evidence` / `verify_development_selection_for_skill_content`，显式拦截 `IdentityOnly` 进入 `C_skillopt` / `E07` Skill 内容开发证据（同时保留基础身份/收据/账本证明）。
+     - 新增 `crates/evo-engine/src/probe_compose.rs` 实现 `C_probe_compose` 固定方法协调器与验证门：`ProbeComposeRegistrationV1`、`require_probe_compose_enabled`、`validate_probe_selection_partition`（`probe / selection / formal` 严格分簇隔离）、`compile_probe_compose_round` & `reexpress_candidate_against_approved_parent`（同前像、无硬编码 INV/DOM 互斥写区、每兄弟与合成独立过 `§5.3.1` 4 条/4096B 编译、拒拆未评估片段）、`build_probe_merge_record` & `verify_selection_score_isolation`（观察与分数隔离、拒伪造 grader 收据与探针分冒充选择分）、`ProbeComposeBudgetStage`（4 阶段根账本映射、`CandidateGeneration = 0`）、`claim_step_merge_slot`（复用白名单 `StageFactKind::RequestPrepared` 实现同步 `§6.7.2` 合并与合成双向互斥）、`settle_probe_compose_budget_call`（四类派发后故障均结为 `Uncertain` 不重发不退额）与 `CompleteFailureDenominatorV1` / `ProbeComposeComparisonReportV1`（完整失败分母与三对照描述性声明）。
+     - 新增集成测试套件 `crates/evo-engine/tests/harness2_v121_v122.rs`（6 passed / 0 failed，覆盖 `V121.a–d` + `V122.a–g` + `HS01–HS04/HS08`；`V121.e` 巩固配对复验 `monitoring_trusted_cycle_v42` 17 passed）。
+  4. **`V123.a / V123.b / V123.c` 双轨可执行自动化检查套件与负例注入**：
+     - Python 轨：`scripts/check_harness2_v123.py`（现仓 `v123_valid: true` 退出码 0）+ `scripts/test_check_harness2_v123.py`（4/4 OK，含篡改 `blob_sha`/缺许可/未读标已审、换 commit 未重查 NOTICE / `LICENSE` 漂移、上游论文/README/demo 注入门槛或 `related_evidence_refs` 与非 `unauthorized_research_action` 登记全部负例注入）。
+     - Rust 轨：`crates/evo-core/tests/harness2_v123.rs`（4 passed / 0 failed，独立镜像覆盖全部 `V123.a/b/c` 正负例）。
+  5. **派生索引登记时机**：本 PR 不改 `reports/support-scope.json`，留待 PR-6 以真实合并 SHA 统一绑定 `v4.7` 现役证据记录并按双检查器状态词体系区分 `support-scope.json`（`implemented_not_verified`）与机器台账 `generated-ledger.json`（`verified_local`）。
+
 ## 2026-12-16 Stage A-0a PR-3：5 项未接线 `CapacityItem` 闭环
 
 - 按 `RSIAgent-v4.7定稿-工程实施方案-2026-12-13.md §3.3.2` 与 `01_RSIAgent一期封板与二期演进实施定稿_纯引擎版_v3.0终稿.md §2.2` 闭环全部 5 项未接线 `CapacityItem`（绝不编造伪生产者）：

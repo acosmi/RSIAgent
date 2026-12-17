@@ -515,6 +515,31 @@ pub enum ManagementResultV2 {
     Monitoring(ManagementMonitoringResultV2),
     Seed(ManagementSeedResultV2),
     Revocation(ManagementRevocationResultV2),
+    ProbeCompose(ManagementProbeComposeResultV2),
+}
+
+/// Closed management results of `development.probe_compose.{enable,disable}`
+/// (plan §6.7.5 Q-46, HS01). Stored inside `rsia.management_job.v2` so no new
+/// persistent object type is introduced and both operations count against
+/// `CapacityItem::ManagementJobRecord`.
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "snake_case", tag = "result", deny_unknown_fields)]
+pub enum ManagementProbeComposeResultV2 {
+    ProbeComposeEnabled {
+        e07_record_id: String,
+        plan_sha256: String,
+        runner_contract_digest: String,
+        implementation_version: String,
+        max_candidates_per_step: u32,
+        repeat_count: u32,
+        budget_cap_micros: u64,
+        ledger_entry: String,
+    },
+    ProbeComposeDisabled {
+        reason: String,
+        ledger_entry: Option<String>,
+        withdrawn_record_id: Option<String>,
+    },
 }
 
 /// Closed management results of the revocation operations (§11.3, E08). They
@@ -1280,6 +1305,54 @@ fn revocation_result_binding_is_valid(job: &ManagementJobV2) -> bool {
     }
 }
 
+fn probe_compose_result_binding_is_valid(job: &ManagementJobV2) -> bool {
+    let valid_token = |value: &str, max: usize| {
+        let trimmed = value.trim();
+        !trimmed.is_empty() && trimmed.len() <= max && !trimmed.contains('\0')
+    };
+    match job.result.as_ref() {
+        Some(ManagementResultV2::ProbeCompose(
+            ManagementProbeComposeResultV2::ProbeComposeEnabled {
+                e07_record_id,
+                plan_sha256,
+                runner_contract_digest,
+                implementation_version,
+                max_candidates_per_step,
+                repeat_count,
+                budget_cap_micros,
+                ledger_entry,
+            },
+        )) => {
+            job.operation == "development.probe_compose.enable"
+                && valid_token(e07_record_id, 256)
+                && storage_sha256_is_valid(plan_sha256)
+                && storage_sha256_is_valid(runner_contract_digest)
+                && valid_token(implementation_version, 128)
+                && *max_candidates_per_step >= 1
+                && *repeat_count >= 1
+                && *budget_cap_micros >= 1
+                && valid_token(ledger_entry, 256)
+        }
+        Some(ManagementResultV2::ProbeCompose(
+            ManagementProbeComposeResultV2::ProbeComposeDisabled {
+                reason,
+                ledger_entry,
+                withdrawn_record_id,
+            },
+        )) => {
+            job.operation == "development.probe_compose.disable"
+                && valid_token(reason, 512)
+                && ledger_entry
+                    .as_deref()
+                    .is_none_or(|value| valid_token(value, 256))
+                && withdrawn_record_id
+                    .as_deref()
+                    .is_none_or(|value| valid_token(value, 256))
+        }
+        _ => true,
+    }
+}
+
 fn storage_sha256_is_valid(value: &str) -> bool {
     value.len() == 64
         && value
@@ -1390,6 +1463,7 @@ fn management_job_from_value(value: Value) -> Result<VersionedManagementJob> {
                 || !seed_install_result_binding_is_valid(&job)
                 || !budget_result_binding_is_valid(&job)
                 || !revocation_result_binding_is_valid(&job)
+                || !probe_compose_result_binding_is_valid(&job)
             {
                 return Err(invalid_shape());
             }
@@ -4805,6 +4879,50 @@ impl Session {
         rows.into_iter()
             .map(|(id, body)| Ok((id, crate::lifecycle::parse_strict_json(&body)?)))
             .collect()
+    }
+
+    /// Returns the most recent terminal `Succeeded` management job for
+    /// `development.probe_compose.{enable,disable}` in `ctx.namespace()`,
+    /// ordered strictly by the monotonic persisted `audit.seq` of its
+    /// `"management.job.finish"` commit record (plan §6.7.5 Q-46).
+    pub async fn latest_succeeded_probe_compose_job(
+        &mut self,
+        ctx: &Context,
+    ) -> Result<Option<ManagementJobV2>> {
+        let row: Option<String> = sqlx::query_scalar(
+            "SELECT o.body
+             FROM audit a
+             JOIN objects o
+               ON o.namespace = a.namespace
+              AND o.kind = 'job'
+              AND o.id = json_extract(a.payload, '$.entity')
+             WHERE a.namespace = ?1
+               AND json_valid(a.payload)
+               AND json_extract(a.payload, '$.operation') = 'management.job.finish'
+               AND json_valid(o.body)
+               AND json_extract(o.body, '$.schema_version') = 'rsia.management_job.v2'
+               AND json_extract(o.body, '$.operation') IN (
+                   'development.probe_compose.enable',
+                   'development.probe_compose.disable'
+               )
+               AND json_extract(o.body, '$.state') = 'succeeded'
+             ORDER BY a.seq DESC
+             LIMIT 1",
+        )
+        .bind(ctx.namespace())
+        .fetch_optional(&mut *self.tx)
+        .await
+        .map_err(internal)?;
+        let Some(raw) = row else {
+            return Ok(None);
+        };
+        let value = crate::lifecycle::parse_strict_json(&raw)?;
+        match management_job_from_value(value)? {
+            VersionedManagementJob::V2(job) => Ok(Some(job)),
+            VersionedManagementJob::V1(_) => {
+                Err(Error::Conflict("management_job_invalid_shape".into()))
+            }
+        }
     }
 
     /// Read a bounded page without truncating the collection. Keep this Session

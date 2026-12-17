@@ -96,7 +96,10 @@ fn required_management_role(ctx: &Context, operation: &str) -> Result<()> {
         // Failed cleanup retries are Admin-only (§6.1.2); the management face
         // of revocation is Admin for both operations.
         | "source.revoke"
-        | "cleanup.continue" => ctx.require(&[Role::Admin]),
+        | "cleanup.continue"
+        // C_probe_compose enable/disable facts are Admin-only (§6.7.5 Q-46).
+        | "development.probe_compose.enable"
+        | "development.probe_compose.disable" => ctx.require(&[Role::Admin]),
         _ => Err(Error::Invalid("management_operation_not_wired".into())),
     }
 }
@@ -109,9 +112,10 @@ pub use evo_storage::{
     ManagementJobV2, ManagementMonitoringResultV2, ManagementOptimizationCallProducer,
     ManagementOptimizationCallRef, ManagementOptimizationProgressV2,
     ManagementOptimizationResultV2, ManagementOptimizationStageRef, ManagementPartialResultV2,
-    ManagementPendingTerminalState, ManagementResult, ManagementResultV2,
-    ManagementRevocationResultV2, ManagementRevocationSourceKind, ManagementSeedClassification,
-    ManagementSeedResultV2, ManagementTraceExportResultV2, VersionedManagementJob,
+    ManagementPendingTerminalState, ManagementProbeComposeResultV2, ManagementResult,
+    ManagementResultV2, ManagementRevocationResultV2, ManagementRevocationSourceKind,
+    ManagementSeedClassification, ManagementSeedResultV2, ManagementTraceExportResultV2,
+    VersionedManagementJob,
 };
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -435,6 +439,66 @@ struct ConsolidationTriggerManagementRequest {
 
 const SEED_INSTALL_SCHEMA: &str = "rsia.management.seed_install.v1";
 
+pub const DEVELOPMENT_PROBE_COMPOSE_ENABLE_SCHEMA: &str =
+    "rsia.management.development_probe_compose_enable.v1";
+pub const DEVELOPMENT_PROBE_COMPOSE_DISABLE_SCHEMA: &str =
+    "rsia.management.development_probe_compose_disable.v1";
+
+/// `development.probe_compose.enable` (plan §6.7.5 Q-46, HS01).
+/// Carries the E07 verified record reference, plan digest, projection_consumed
+/// runner contract digest, implementation version, parameter caps, and the
+/// controller's pre-enablement ledger entry id. Core validates syntax/format
+/// and store-level `projection_consumed` registration only — never reads
+/// derived index or ledger files at runtime.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct DevelopmentProbeComposeEnableRequest {
+    pub schema_version: String,
+    pub request_key: String,
+    pub e07_record_id: String,
+    pub plan_sha256: String,
+    pub runner_contract_digest: String,
+    pub implementation_version: String,
+    pub max_candidates_per_step: u32,
+    pub repeat_count: u32,
+    pub budget_cap_micros: u64,
+    pub ledger_entry: String,
+}
+
+/// `development.probe_compose.disable` (plan §6.7.5 Q-46, HS01).
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct DevelopmentProbeComposeDisableRequest {
+    pub schema_version: String,
+    pub request_key: String,
+    pub reason: String,
+    #[serde(default)]
+    pub ledger_entry: Option<String>,
+    #[serde(default)]
+    pub withdrawn_record_id: Option<String>,
+}
+
+fn validate_probe_compose_token(value: &str, name: &str, max_bytes: usize) -> Result<()> {
+    let trimmed = value.trim();
+    if trimmed.is_empty() || trimmed.len() > max_bytes || trimmed.contains('\0') {
+        return Err(Error::Invalid(format!(
+            "{name} must be non-empty and <= {max_bytes} bytes"
+        )));
+    }
+    Ok(())
+}
+
+fn validate_sha256_hex(value: &str, name: &str) -> Result<()> {
+    if value.len() != 64
+        || !value
+            .bytes()
+            .all(|byte| byte.is_ascii_digit() || (b'a'..=b'f').contains(&byte))
+    {
+        return Err(Error::Invalid(format!("{name} must be a lowercase sha256")));
+    }
+    Ok(())
+}
+
 /// `seed.install`: the first managed copy of one registered builtin catalog
 /// entry. The wire carries only the request key, the transient input-blob
 /// digest and the three material blob digests; a path, root, publisher, role,
@@ -568,6 +632,8 @@ enum ParsedRequest {
     SeedResetStage(Box<SeedResetStageManagementRequest>),
     SourceRevoke(Box<SourceRevokeManagementRequest>),
     CleanupContinue(Box<CleanupContinueManagementRequest>),
+    DevelopmentProbeComposeEnable(Box<DevelopmentProbeComposeEnableRequest>),
+    DevelopmentProbeComposeDisable(Box<DevelopmentProbeComposeDisableRequest>),
 }
 
 impl<'de> Deserialize<'de> for ParsedRequest {
@@ -613,6 +679,8 @@ impl<'de> Deserialize<'de> for ParsedRequest {
             SeedResetStage(Box<SeedResetStageManagementRequest>),
             SourceRevoke(Box<SourceRevokeManagementRequest>),
             CleanupContinue(Box<CleanupContinueManagementRequest>),
+            DevelopmentProbeComposeEnable(Box<DevelopmentProbeComposeEnableRequest>),
+            DevelopmentProbeComposeDisable(Box<DevelopmentProbeComposeDisableRequest>),
         }
         Ok(
             match serde_json::from_value::<Other>(value).map_err(serde::de::Error::custom)? {
@@ -644,6 +712,12 @@ impl<'de> Deserialize<'de> for ParsedRequest {
                 Other::SeedResetStage(value) => Self::SeedResetStage(value),
                 Other::SourceRevoke(value) => Self::SourceRevoke(value),
                 Other::CleanupContinue(value) => Self::CleanupContinue(value),
+                Other::DevelopmentProbeComposeEnable(value) => {
+                    Self::DevelopmentProbeComposeEnable(value)
+                }
+                Other::DevelopmentProbeComposeDisable(value) => {
+                    Self::DevelopmentProbeComposeDisable(value)
+                }
             },
         )
     }
@@ -1500,6 +1574,8 @@ impl ParsedRequest {
             Self::SeedResetStage(request) => &request.request_key,
             Self::SourceRevoke(request) => &request.request_key,
             Self::CleanupContinue(request) => &request.request_key,
+            Self::DevelopmentProbeComposeEnable(request) => &request.request_key,
+            Self::DevelopmentProbeComposeDisable(request) => &request.request_key,
         }
     }
 }
@@ -1573,6 +1649,18 @@ async fn persist_management(
                 "seed reset stage source closure is unavailable".into(),
             ));
         }
+    }
+    // §6.7.5 Q-46: invalid probe_compose.enable must fail closed BEFORE
+    // creating any job record or consuming ManagementJobRecord capacity (zero
+    // writes). Core checks only the store-registered projection_consumed runner
+    // control and never reads derived index or ledger files.
+    if let ParsedRequest::DevelopmentProbeComposeEnable(enable) = &request {
+        crate::development::projection::verify_registered_projection_runner_control(
+            &mut session,
+            ctx,
+            &enable.runner_contract_digest,
+        )
+        .await?;
     }
     session
         .admit_capacity(&[(evo_core::capacity::CapacityItem::ManagementJobRecord, 1)])
@@ -1758,6 +1846,9 @@ impl JobOutcome {
             // A revocation commits the watermark, tombstone and cleanup rows
             // (or replays them); a cleanup page commits its frontier progress.
             Some(ManagementResultV2::Revocation(_)) => true,
+            // Probe-compose enable/disable facts commit the persisted
+            // terminal management job state and audit record in one transaction.
+            Some(ManagementResultV2::ProbeCompose(_)) => true,
             Some(ManagementResultV2::Original(
                 ManagementResult::EvaluationStatus { .. }
                 | ManagementResult::EvaluationStatusReadV2 { .. },
@@ -2531,6 +2622,12 @@ async fn execute_request(
         }
         ParsedRequest::CleanupContinue(request) => {
             return run_cleanup_continue(ctx, store, claimed.clone(), *request, control).await;
+        }
+        ParsedRequest::DevelopmentProbeComposeEnable(request) => {
+            return run_probe_compose_enable(ctx, store, claimed.clone(), *request, control).await;
+        }
+        ParsedRequest::DevelopmentProbeComposeDisable(request) => {
+            return run_probe_compose_disable(ctx, store, claimed.clone(), *request, control).await;
         }
         ParsedRequest::Blocked(_) => {
             control.admit_step()?;
@@ -4195,6 +4292,91 @@ async fn run_consolidation_trigger(
     commit_management_outcome(session, claimed, finished).await
 }
 
+async fn run_probe_compose_enable(
+    ctx: &Context,
+    store: &Store,
+    claimed: ManagementJobV2,
+    request: DevelopmentProbeComposeEnableRequest,
+    control: &WorkerControl,
+) -> Result<ObservedWorkerExit> {
+    ctx.require(&[Role::Admin])?;
+    let mut session = store.session().await?;
+    let finished = async {
+        let mut current = begin_management_step(ctx, &mut session, &claimed, control).await?;
+        // Re-verify live projection_consumed control in the commit transaction
+        // so revocation between submit and worker execution fails closed.
+        crate::development::projection::verify_registered_projection_runner_control(
+            &mut session,
+            ctx,
+            &request.runner_contract_digest,
+        )
+        .await?;
+        let outcome = JobOutcome {
+            state: ManagementJobState::Succeeded,
+            step: "probe_compose_enabled".into(),
+            result: Some(ManagementResultV2::ProbeCompose(
+                ManagementProbeComposeResultV2::ProbeComposeEnabled {
+                    e07_record_id: request.e07_record_id,
+                    plan_sha256: request.plan_sha256,
+                    runner_contract_digest: request.runner_contract_digest,
+                    implementation_version: request.implementation_version,
+                    max_candidates_per_step: request.max_candidates_per_step,
+                    repeat_count: request.repeat_count,
+                    budget_cap_micros: request.budget_cap_micros,
+                    ledger_entry: request.ledger_entry,
+                },
+            )),
+            error_code: None,
+        };
+        apply_completed_outcome(&mut current, &outcome)?;
+        session
+            .put(ctx, "job", &current.id, ctx.actor(), &current)
+            .await?;
+        session
+            .audit(ctx, "management.job.finish", &current.id)
+            .await?;
+        Ok::<JobOutcome, Error>(outcome)
+    }
+    .await;
+    commit_management_outcome(session, claimed, finished).await
+}
+
+async fn run_probe_compose_disable(
+    ctx: &Context,
+    store: &Store,
+    claimed: ManagementJobV2,
+    request: DevelopmentProbeComposeDisableRequest,
+    control: &WorkerControl,
+) -> Result<ObservedWorkerExit> {
+    ctx.require(&[Role::Admin])?;
+    let mut session = store.session().await?;
+    let finished = async {
+        let mut current = begin_management_step(ctx, &mut session, &claimed, control).await?;
+        let outcome = JobOutcome {
+            state: ManagementJobState::Succeeded,
+            step: "probe_compose_disabled".into(),
+            result: Some(ManagementResultV2::ProbeCompose(
+                ManagementProbeComposeResultV2::ProbeComposeDisabled {
+                    reason: request.reason,
+                    ledger_entry: request.ledger_entry,
+                    withdrawn_record_id: request.withdrawn_record_id,
+                },
+            )),
+            error_code: None,
+        };
+        apply_completed_outcome(&mut current, &outcome)?;
+        session
+            .put(ctx, "job", &current.id, ctx.actor(), &current)
+            .await?;
+        session
+            .audit(ctx, "management.job.finish", &current.id)
+            .await?;
+        Ok::<JobOutcome, Error>(outcome)
+    }
+    .await;
+    commit_management_outcome(session, claimed, finished).await
+}
+
 async fn run_source_revoke(
     ctx: &Context,
     store: &Store,
@@ -4754,6 +4936,48 @@ fn validate_request_authority(ctx: &Context, request: &ParsedRequest) -> Result<
                 return Err(Error::Invalid(
                     "cleanup edge page limit must be 1..=1000".into(),
                 ));
+            }
+        }
+        ParsedRequest::DevelopmentProbeComposeEnable(request) => {
+            ctx.require(&[Role::Admin])?;
+            validate_probe_compose_token(&request.e07_record_id, "e07_record_id", 256)?;
+            if !request.e07_record_id.starts_with("E07.") {
+                return Err(Error::Invalid(
+                    "e07_record_id must reference an E07 verification record".into(),
+                ));
+            }
+            validate_sha256_hex(&request.plan_sha256, "plan_sha256")?;
+            validate_sha256_hex(&request.runner_contract_digest, "runner_contract_digest")?;
+            validate_probe_compose_token(
+                &request.implementation_version,
+                "implementation_version",
+                128,
+            )?;
+            validate_probe_compose_token(&request.ledger_entry, "ledger_entry", 256)?;
+            if request.max_candidates_per_step == 0
+                || request.max_candidates_per_step > evo_core::optimization::MAX_SUGGESTIONS as u32
+            {
+                return Err(Error::Invalid(
+                    "max_candidates_per_step must be within 1..=8".into(),
+                ));
+            }
+            if request.repeat_count == 0 || request.repeat_count > 16 {
+                return Err(Error::Invalid("repeat_count must be within 1..=16".into()));
+            }
+            if request.budget_cap_micros == 0 {
+                return Err(Error::Invalid(
+                    "budget_cap_micros must be greater than zero".into(),
+                ));
+            }
+        }
+        ParsedRequest::DevelopmentProbeComposeDisable(request) => {
+            ctx.require(&[Role::Admin])?;
+            validate_probe_compose_token(&request.reason, "reason", 512)?;
+            if let Some(ledger_entry) = &request.ledger_entry {
+                validate_probe_compose_token(ledger_entry, "ledger_entry", 256)?;
+            }
+            if let Some(withdrawn_record_id) = &request.withdrawn_record_id {
+                validate_probe_compose_token(withdrawn_record_id, "withdrawn_record_id", 256)?;
             }
         }
         ParsedRequest::SeedInstall(request) => {
@@ -6078,7 +6302,10 @@ async fn consumer_progress(
     }
     if matches!(
         record.identity().operation,
-        "monitoring.drift.record" | "consolidation.trigger"
+        "monitoring.drift.record"
+            | "consolidation.trigger"
+            | "development.probe_compose.enable"
+            | "development.probe_compose.disable"
     ) {
         // The drift handler writes the drift record, the scope invalidation,
         // its two environment edges, the audit record and the terminal job
@@ -6772,9 +6999,10 @@ async fn consumer_progress(
             Ok(ConsumerProgress::NotCommitted)
         }
         // Unreachable: the revocation short-circuit above owns these two.
-        ParsedRequest::SourceRevoke(_) | ParsedRequest::CleanupContinue(_) => {
-            Ok(ConsumerProgress::NotCommitted)
-        }
+        ParsedRequest::SourceRevoke(_)
+        | ParsedRequest::CleanupContinue(_)
+        | ParsedRequest::DevelopmentProbeComposeEnable(_)
+        | ParsedRequest::DevelopmentProbeComposeDisable(_) => Ok(ConsumerProgress::NotCommitted),
         ParsedRequest::ExportComplete(request) => {
             // A published tree whose SQL completion did not commit is an
             // exact-effect question, never an empty-failure guess: only the
@@ -7653,7 +7881,11 @@ async fn cancel_job_atomic(
             || (matches!(
                 saved.operation.as_str(),
                 "source.revoke" | "cleanup.continue"
-            ) && matches!(saved.result, Some(ManagementResultV2::Revocation(_)))))
+            ) && matches!(saved.result, Some(ManagementResultV2::Revocation(_))))
+            || (matches!(
+                saved.operation.as_str(),
+                "development.probe_compose.enable" | "development.probe_compose.disable"
+            ) && matches!(saved.result, Some(ManagementResultV2::ProbeCompose(_)))))
     {
         let mut job = saved.clone();
         now()?;
@@ -7768,6 +8000,7 @@ fn stored_result_has_side_effect(result: Option<&ManagementResultV2>) -> bool {
         Some(ManagementResultV2::Monitoring(_)) => true,
         Some(ManagementResultV2::Seed(_)) => true,
         Some(ManagementResultV2::Revocation(_)) => true,
+        Some(ManagementResultV2::ProbeCompose(_)) => true,
         Some(ManagementResultV2::Original(
             ManagementResult::EvaluationStatus { .. }
             | ManagementResult::EvaluationStatusReadV2 { .. },
@@ -8039,6 +8272,30 @@ fn parse_request(operation: &str, payload: Value) -> Result<ParsedRequest> {
                 ));
             }
         },
+        "development.probe_compose.enable" => match payload["schema_version"].as_str() {
+            Some(DEVELOPMENT_PROBE_COMPOSE_ENABLE_SCHEMA) => {
+                ParsedRequest::DevelopmentProbeComposeEnable(Box::new(
+                    serde_json::from_value(payload).map_err(|_| invalid())?,
+                ))
+            }
+            _ => {
+                return Err(Error::Invalid(
+                    "unsupported management payload schema".into(),
+                ));
+            }
+        },
+        "development.probe_compose.disable" => match payload["schema_version"].as_str() {
+            Some(DEVELOPMENT_PROBE_COMPOSE_DISABLE_SCHEMA) => {
+                ParsedRequest::DevelopmentProbeComposeDisable(Box::new(
+                    serde_json::from_value(payload).map_err(|_| invalid())?,
+                ))
+            }
+            _ => {
+                return Err(Error::Invalid(
+                    "unsupported management payload schema".into(),
+                ));
+            }
+        },
         "meta.start" => {
             ParsedRequest::Blocked(serde_json::from_value(payload).map_err(|_| invalid())?)
         }
@@ -8083,6 +8340,8 @@ fn parse_request(operation: &str, payload: Value) -> Result<ParsedRequest> {
         ParsedRequest::SeedResetStage(request) => &request.schema_version,
         ParsedRequest::SourceRevoke(request) => &request.schema_version,
         ParsedRequest::CleanupContinue(request) => &request.schema_version,
+        ParsedRequest::DevelopmentProbeComposeEnable(request) => &request.schema_version,
+        ParsedRequest::DevelopmentProbeComposeDisable(request) => &request.schema_version,
     };
     if actual != &expected {
         return Err(Error::Invalid(
@@ -8252,7 +8511,9 @@ async fn private_dependencies(
         ParsedRequest::AssetAbort(_)
         | ParsedRequest::ExportAbort(_)
         | ParsedRequest::SourceRevoke(_)
-        | ParsedRequest::CleanupContinue(_) => {}
+        | ParsedRequest::CleanupContinue(_)
+        | ParsedRequest::DevelopmentProbeComposeEnable(_)
+        | ParsedRequest::DevelopmentProbeComposeDisable(_) => {}
         ParsedRequest::AssetHandoff(request) => {
             dependencies.push(("artifact".into(), request.staged_asset_id.clone()));
             dependencies.push(("artifact".into(), request.candidate_id.clone()));
@@ -8668,6 +8929,17 @@ pub enum ManagementCommittedEffect {
         processed_nodes: u64,
         pending_nodes: u64,
     },
+    ProbeComposeEnabled {
+        e07_record_id: String,
+        runner_contract_digest: String,
+        implementation_version: String,
+        ledger_entry: String,
+    },
+    ProbeComposeDisabled {
+        reason: String,
+        ledger_entry: Option<String>,
+        withdrawn_record_id: Option<String>,
+    },
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -8964,6 +9236,31 @@ fn committed_effects(result: Option<&ManagementResultV2>) -> Vec<ManagementCommi
             cleanup_job_id: cleanup_job_id.clone(),
             processed_nodes: *processed_nodes,
             pending_nodes: *pending_nodes,
+        }],
+        Some(ManagementResultV2::ProbeCompose(
+            ManagementProbeComposeResultV2::ProbeComposeEnabled {
+                e07_record_id,
+                runner_contract_digest,
+                implementation_version,
+                ledger_entry,
+                ..
+            },
+        )) => vec![ManagementCommittedEffect::ProbeComposeEnabled {
+            e07_record_id: e07_record_id.clone(),
+            runner_contract_digest: runner_contract_digest.clone(),
+            implementation_version: implementation_version.clone(),
+            ledger_entry: ledger_entry.clone(),
+        }],
+        Some(ManagementResultV2::ProbeCompose(
+            ManagementProbeComposeResultV2::ProbeComposeDisabled {
+                reason,
+                ledger_entry,
+                withdrawn_record_id,
+            },
+        )) => vec![ManagementCommittedEffect::ProbeComposeDisabled {
+            reason: reason.clone(),
+            ledger_entry: ledger_entry.clone(),
+            withdrawn_record_id: withdrawn_record_id.clone(),
         }],
         Some(ManagementResultV2::Original(
             ManagementResult::EvaluationStatus { .. }

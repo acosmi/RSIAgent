@@ -899,6 +899,7 @@ fn history(entry_id: &str, sequence: u64) -> OptimizationHistoryEntry {
         deterministic_error: true,
         data_use: DataUse::Development,
         summary: format!("development summary of {entry_id}"),
+        probe_observations: vec![],
     }
 }
 

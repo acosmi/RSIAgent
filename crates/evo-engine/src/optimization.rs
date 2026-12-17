@@ -1013,6 +1013,95 @@ pub(crate) async fn verified_development_observation_in_session(
     )
 }
 
+/// V121.a / §6.7.4 Skill-content development evidence gate shared by `C_skillopt`,
+/// `C_probe_compose`, and E07 consumers. Loads and verifies the complete
+/// development observation chain and explicitly rejects any `IdentityOnly` or
+/// undeclared (`None`) runner when referenced as Skill content evidence
+/// (preserving the base identity/receipt/ledger/failure-closure proof on
+/// `verified_development_observation_in_session`).
+pub async fn verify_skill_content_development_evidence_in_session(
+    ctx: &Context,
+    session: &mut Session,
+    request_fact_id: &str,
+    observed_fact_id: &str,
+) -> Result<VerifiedDevelopmentProjectionView> {
+    let view =
+        verified_development_projection_in_session(ctx, session, request_fact_id, observed_fact_id)
+            .await?;
+    if view.observation.candidate_consumption
+        != Some(crate::development::CandidateConsumption::ProjectionConsumed)
+    {
+        return Err(Error::Forbidden);
+    }
+    if view.projection_inputs.len() != view.observation.outcomes.len() {
+        return Err(Error::Conflict(
+            "projection_consumed evidence is missing per-task actual request projections".into(),
+        ));
+    }
+    Ok(view)
+}
+
+/// Store-level wrapper for [`verify_skill_content_development_evidence_in_session`]
+/// (V121.a/b).
+pub async fn verify_skill_content_development_evidence(
+    ctx: &Context,
+    store: &Store,
+    request_fact_id: &str,
+    observed_fact_id: &str,
+) -> Result<VerifiedDevelopmentProjectionView> {
+    let mut session = store.session().await?;
+    let view = verify_skill_content_development_evidence_in_session(
+        ctx,
+        &mut session,
+        request_fact_id,
+        observed_fact_id,
+    )
+    .await?;
+    session.commit().await?;
+    Ok(view)
+}
+
+/// Store-level wrapper for [`verify_skill_content_development_evidence_in_session`]
+/// that also binds a `DevelopmentSelection` against the verified `DevelopmentRunRequest`
+/// and `DevelopmentRunReport` (V121.a/b, V122.d).
+pub async fn verify_development_selection_for_skill_content(
+    ctx: &Context,
+    store: &Store,
+    request_fact_id: &str,
+    observed_fact_id: &str,
+    selection: &DevelopmentSelection,
+) -> Result<VerifiedDevelopmentProjectionView> {
+    let mut session = store.session().await?;
+    let view = verify_skill_content_development_evidence_in_session(
+        ctx,
+        &mut session,
+        request_fact_id,
+        observed_fact_id,
+    )
+    .await?;
+    let request_fact = load_stage_fact(&mut session, ctx, request_fact_id).await?;
+    let observed_fact = load_stage_fact(&mut session, ctx, observed_fact_id).await?;
+    let request: DevelopmentRunRequest = serde_json::from_value(request_fact.payload)
+        .map_err(|_| Error::Invalid("development request fact payload is invalid".into()))?;
+    let report: DevelopmentRunReport = serde_json::from_value(observed_fact.payload)
+        .map_err(|_| Error::Invalid("development report fact payload is invalid".into()))?;
+    let recomputed = select_development(&request, &report)?;
+    if recomputed.request_id != selection.request_id
+        || recomputed.manifest_digest != selection.manifest_digest
+        || recomputed.parent_bundle_digest != selection.parent_bundle_digest
+        || recomputed.candidate_bundle_digest != selection.candidate_bundle_digest
+        || recomputed.decision != selection.decision
+        || recomputed.parent_total_micros != selection.parent_total_micros
+        || recomputed.candidate_total_micros != selection.candidate_total_micros
+    {
+        return Err(Error::Conflict(
+            "development selection differs from verified projection_consumed report".into(),
+        ));
+    }
+    session.commit().await?;
+    Ok(view)
+}
+
 async fn verified_development_projection_in_session(
     ctx: &Context,
     session: &mut Session,

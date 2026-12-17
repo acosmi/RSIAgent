@@ -107,6 +107,97 @@ pub fn config_projection_grader_digest() -> Result<String> {
     fingerprint(&(CONFIG_GRADER_VERSION, oracle_digest()))
 }
 
+/// Verifies against the caller's namespace store alone (zero filesystem,
+/// derived-index, or ledger reads) that `runner_contract_digest` names a live,
+/// unrevoked development control registered in `ctx.namespace()` whose runner
+/// declares `candidate_consumption == "projection_consumed"` (plan §6.7.5 Q-46,
+/// V122.a). Explicitly rejects unregistered digests, `identity_only` controls,
+/// and revoked/redacted controls or sources.
+pub(crate) async fn verify_registered_projection_runner_control(
+    session: &mut Session,
+    ctx: &Context,
+    runner_contract_digest: &str,
+) -> Result<String> {
+    digest(runner_contract_digest, "runner_contract_digest")?;
+    let envelopes = session
+        .artifacts_by_schema(ctx, "rsia.typed_artifact_envelope.v1")
+        .await?;
+    let mut saw_revoked = false;
+    let mut saw_identity_only = false;
+    for (artifact_id, envelope) in envelopes {
+        if envelope["record_kind"].as_str() != Some(CONTROL_KIND) {
+            continue;
+        }
+        let payload = &envelope["payload"];
+        match payload["schema_version"].as_str() {
+            Some(CONFIG_PROJECTION_CONTROL_SCHEMA) => {
+                let Ok(record) =
+                    serde_json::from_value::<ConfigProjectionControlV1>(payload.clone())
+                else {
+                    continue;
+                };
+                if record.namespace != ctx.namespace()
+                    || record.runner_digest != runner_contract_digest
+                {
+                    continue;
+                }
+                let Ok(control) = ConfigControl::decode(record) else {
+                    continue;
+                };
+                if storage_id(CONTROL_KIND, &control.record.id)? != artifact_id {
+                    continue;
+                }
+                let closure = session
+                    .upstream_closure(ctx, &[("artifact", artifact_id.as_str())], 256)
+                    .await?;
+                if closure
+                    .iter()
+                    .any(|node| node.tombstone.is_some() || node.redacted)
+                {
+                    saw_revoked = true;
+                    continue;
+                }
+                let live = if control.record.source_ids.is_empty() {
+                    Ok(())
+                } else {
+                    let watermark = session
+                        .watermark(ctx)
+                        .await?
+                        .and_then(|(seq, _)| u64::try_from(seq).ok())
+                        .unwrap_or(0);
+                    require_live_sources(session, ctx, &control.record.source_ids, watermark).await
+                };
+                match live {
+                    Ok(()) => return Ok(control.record.id),
+                    Err(Error::Forbidden) => {
+                        saw_revoked = true;
+                    }
+                    Err(_) => {}
+                }
+            }
+            Some(super::DEVELOPMENT_CONTROL_SCHEMA)
+                if payload["runner_digest"].as_str() == Some(runner_contract_digest) =>
+            {
+                saw_identity_only = true;
+            }
+            _ => {}
+        }
+    }
+    if saw_revoked {
+        return Err(Error::Forbidden);
+    }
+    if saw_identity_only {
+        return Err(Error::Invalid(
+            "probe_compose requires a projection_consumed runner contract, not identity_only"
+                .into(),
+        ));
+    }
+    Err(Error::Invalid(
+        "probe_compose runner_contract_digest is not a registered projection_consumed control"
+            .into(),
+    ))
+}
+
 /// A registered Development selector and its answer, frozen before candidate execution.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]

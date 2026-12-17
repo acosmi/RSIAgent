@@ -908,6 +908,7 @@ impl PersistentCoordinator {
             return Err(Error::Forbidden);
         }
         identifier(&entry.entry_id)?;
+        entry.validate_extensions()?;
         let mut session = self.store.session().await?;
         let mut world: ExplorationWorldV1 =
             need_record(&mut session, &self.context, WORLD_RECORD_KIND, world_id).await?;
@@ -929,6 +930,49 @@ impl PersistentCoordinator {
         {
             return Err(Error::Conflict("history entry already exists".into()));
         }
+        // HS03/HS04: when probe observations or experience entries name
+        // evidence_refs, verify every referenced source is live, unrevoked, and
+        // Development-scoped, and persist dependency edges into the revocation
+        // cleanup closure (plan §5.8, §6.7.3, §11.3.1).
+        let ext_refs = entry.extension_evidence_refs();
+        let mut ext_edges: Vec<(&'static str, String)> = Vec::new();
+        if !ext_refs.is_empty() {
+            let mut seen = BTreeSet::new();
+            let mut run_ids = Vec::new();
+            for reference in &ext_refs {
+                if !seen.insert(reference.id.clone()) {
+                    continue;
+                }
+                if session
+                    .object_row(&self.context, "run", &reference.id)
+                    .await?
+                    .is_some()
+                {
+                    run_ids.push(reference.id.clone());
+                    ext_edges.push(("run", reference.id.clone()));
+                } else if session
+                    .object_row(&self.context, "artifact", &reference.id)
+                    .await?
+                    .is_some()
+                {
+                    if !artifact_is_live(&mut session, &self.context, &reference.id).await? {
+                        return Err(Error::Forbidden);
+                    }
+                    ext_edges.push(("artifact", reference.id.clone()));
+                } else {
+                    return Err(Error::NotFound);
+                }
+            }
+            if !run_ids.is_empty() {
+                validate_stored_sources(
+                    &mut session,
+                    &self.context,
+                    &run_ids,
+                    world.source_watermark,
+                )
+                .await?;
+            }
+        }
         session
             .admit_capacity(&[(evo_core::capacity::CapacityItem::OptimizationHistory, 1)])
             .await?;
@@ -942,8 +986,6 @@ impl PersistentCoordinator {
             &entry,
         )
         .await?;
-        // The entry names no source run: it belongs to the world it is listed
-        // in (`history_ids`) and is only ever read through that world.
         put_world_edge(
             &mut session,
             &self.context,
@@ -952,6 +994,14 @@ impl PersistentCoordinator {
             world_id,
         )
         .await?;
+        if !ext_edges.is_empty() {
+            let history_storage_id = storage_id(HISTORY_RECORD_KIND, &entry.entry_id)?;
+            for (kind, id) in ext_edges {
+                session
+                    .put_edge(&self.context, "artifact", &history_storage_id, kind, &id)
+                    .await?;
+            }
+        }
         put_record(
             &mut session,
             &self.context,

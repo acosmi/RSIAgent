@@ -2385,13 +2385,10 @@ async fn authenticated_management_submit_preserves_three_exact_fixed_codes() {
         ("restore", "management_operation_plane_mismatch"),
         ("consolidation.run", "management_operation_not_wired"),
         (
-            "development.probe_compose.enable",
+            "development.control.register",
             "management_operation_not_wired",
         ),
-        (
-            "development.probe_compose.disable",
-            "management_operation_not_wired",
-        ),
+        ("repair_template.register", "management_operation_not_wired"),
     ] {
         let response = post(
             &client,
@@ -2406,6 +2403,22 @@ async fn authenticated_management_submit_preserves_three_exact_fixed_codes() {
             response.json::<Value>().await.unwrap(),
             json!({"error":{"code":code}})
         );
+    }
+    // Wired development.probe_compose.{enable,disable} reject empty/malformed
+    // payloads at the strict DTO boundary with 400 and zero database writes.
+    for name in [
+        "development.probe_compose.enable",
+        "development.probe_compose.disable",
+    ] {
+        let response = post(
+            &client,
+            &base,
+            &format!("/v1/manage/{name}"),
+            Some(ADMIN_TOKEN),
+            json!({}),
+        )
+        .await;
+        assert_eq!(response.status(), StatusCode::BAD_REQUEST, "{name}");
     }
     assert_eq!(management_sql_snapshot(&path), before);
     server.abort();
