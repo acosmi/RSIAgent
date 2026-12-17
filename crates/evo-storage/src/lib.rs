@@ -36,6 +36,49 @@ use std::os::unix::fs::MetadataExt as _;
 #[cfg(unix)]
 use std::os::unix::fs::{DirBuilderExt as _, OpenOptionsExt as _};
 
+/// Frozen Phase-1 SQL migration SHA-256 digests computed directly from the
+/// compile-time embedded migration bytes (01 §2.1.1, §3.4).
+///
+/// Exact 7 files (`0001`, `0002`, `0004`, `0005`, `0006`, `0007`, `0008`);
+/// `0003` is a historical gap and never synthesized; Phase-2 `0009` is absent
+/// in Stage A-0a. Zero runtime filesystem I/O.
+pub fn schema_digests() -> std::collections::BTreeMap<String, String> {
+    const FROZEN_MIGRATIONS: [(&str, &[u8]); 7] = [
+        (
+            "0001_runtime.sql",
+            include_bytes!("../migrations/0001_runtime.sql"),
+        ),
+        (
+            "0002_revoke_graph.sql",
+            include_bytes!("../migrations/0002_revoke_graph.sql"),
+        ),
+        (
+            "0004_replay_worlds.sql",
+            include_bytes!("../migrations/0004_replay_worlds.sql"),
+        ),
+        (
+            "0005_root_budget.sql",
+            include_bytes!("../migrations/0005_root_budget.sql"),
+        ),
+        (
+            "0006_revoke_cleanup.sql",
+            include_bytes!("../migrations/0006_revoke_cleanup.sql"),
+        ),
+        (
+            "0007_formal_parent_kind.sql",
+            include_bytes!("../migrations/0007_formal_parent_kind.sql"),
+        ),
+        (
+            "0008_root_stage_plan.sql",
+            include_bytes!("../migrations/0008_root_stage_plan.sql"),
+        ),
+    ];
+    FROZEN_MIGRATIONS
+        .into_iter()
+        .map(|(name, bytes)| (name.to_string(), hash(bytes)))
+        .collect()
+}
+
 pub enum LocalPermissionTarget<'a> {
     Database(&'a std::path::Path),
     IndependentAnchor(&'a std::path::Path),
@@ -3262,6 +3305,40 @@ impl Store {
             .fetch_one(&self.pool)
             .await
             .map_err(internal)
+    }
+
+    /// Zero-side-effect read-only check of whether `development.probe_compose`
+    /// is currently enabled in `namespace`, ordered by monotonic persisted
+    /// `audit.seq` of `"management.job.finish"`. Executes directly against the
+    /// pool with a read-only SELECT (never acquires `BEGIN IMMEDIATE` or writes
+    /// any object/audit row).
+    pub async fn probe_compose_enabled_readonly(&self, namespace: &str) -> Result<bool> {
+        identifier(namespace)?;
+        let operation: Option<String> = sqlx::query_scalar(
+            "SELECT json_extract(o.body, '$.operation')
+             FROM audit a
+             JOIN objects o
+               ON o.namespace = a.namespace
+              AND o.kind = 'job'
+              AND o.id = json_extract(a.payload, '$.entity')
+             WHERE a.namespace = ?1
+               AND json_valid(a.payload)
+               AND json_extract(a.payload, '$.operation') = 'management.job.finish'
+               AND json_valid(o.body)
+               AND json_extract(o.body, '$.schema_version') = 'rsia.management_job.v2'
+               AND json_extract(o.body, '$.operation') IN (
+                   'development.probe_compose.enable',
+                   'development.probe_compose.disable'
+               )
+               AND json_extract(o.body, '$.state') = 'succeeded'
+             ORDER BY a.seq DESC
+             LIMIT 1",
+        )
+        .bind(namespace)
+        .fetch_optional(&self.pool)
+        .await
+        .map_err(internal)?;
+        Ok(operation.as_deref() == Some("development.probe_compose.enable"))
     }
     /// Authorize one backup under this Store's fixed `backups` directory.
     /// No filesystem or clock is observed before the Admin gate.
@@ -7588,6 +7665,28 @@ mod current_host_raw_tests {
             decode_object_row_body::<HostRecordWire>(&unknown, 1),
             Err(Error::Internal)
         ));
+    }
+
+    #[test]
+    fn schema_digests_match_exact_seven_frozen_migrations_on_disk() {
+        let digests = schema_digests();
+        let migrations_dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("migrations");
+        let mut on_disk = std::collections::BTreeMap::new();
+        for entry in std::fs::read_dir(&migrations_dir).unwrap() {
+            let entry = entry.unwrap();
+            let name = entry.file_name().into_string().unwrap();
+            if name.ends_with(".sql") {
+                let bytes = std::fs::read(entry.path()).unwrap();
+                on_disk.insert(name, hash(&bytes));
+            }
+        }
+        assert_eq!(digests.len(), 7);
+        assert!(
+            digests
+                .keys()
+                .all(|k| !k.starts_with("0003") && !k.starts_with("0009"))
+        );
+        assert_eq!(digests, on_disk);
     }
 }
 
