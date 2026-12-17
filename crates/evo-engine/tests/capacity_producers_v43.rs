@@ -546,6 +546,7 @@ fn history(sequence: u64) -> OptimizationHistoryEntry {
         deterministic_error: true,
         data_use: DataUse::Development,
         summary: "software history".into(),
+        probe_observations: vec![],
     }
 }
 

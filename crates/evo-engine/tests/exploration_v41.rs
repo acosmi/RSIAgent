@@ -1268,6 +1268,7 @@ fn history(sequence: u64, development_only: bool) -> OptimizationHistoryEntry {
             DataUse::AcceptanceEpoch
         },
         summary: format!("development result {sequence}"),
+        probe_observations: vec![],
     }
 }
 

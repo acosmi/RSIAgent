@@ -399,6 +399,75 @@ pub struct EditSuggestion {
     pub edit: SkillTextEdit,
 }
 
+/// Closed per-edit hypothesis annotation from probe execution observation
+/// (plan §2.9 HS03, §6.7.5.c Q-27/Q-45). Hypotheses only: never written into
+/// `DevelopmentRunReport` or `DevelopmentSelection` scores, and `NoObservedEffect`
+/// edits are never auto-deleted.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum EditProbeVerdict {
+    Helped,
+    Hurt,
+    NoObservedEffect,
+    Confounded,
+}
+
+/// Uncertainty marker carried on `EditProbeObservationV1` for HS04 provenance
+/// and uncertainty binding inside `OptimizationHistoryEntry` without adding
+/// `cue`/`lesson` fields (plan §2.9 HS04, §5.8 Q-45).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum ExperienceUncertainty {
+    Low,
+    Medium,
+    High,
+    Unverified,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct EditProbeObservationV1 {
+    pub suggestion_id: String,
+    pub verdict: EditProbeVerdict,
+    pub evidence_refs: Vec<EvidenceRef>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub uncertainty: Option<ExperienceUncertainty>,
+    pub note: String,
+}
+
+impl EditProbeObservationV1 {
+    pub fn validate(&self) -> Result<()> {
+        identifier(&self.suggestion_id)?;
+        text(&self.note, "probe observation note", 512)?;
+        if self.evidence_refs.is_empty() || self.evidence_refs.len() > 32 {
+            return Err(Error::Invalid(
+                "probe observation must carry 1..=32 evidence_refs".into(),
+            ));
+        }
+        if self.verdict == EditProbeVerdict::Confounded
+            && self.uncertainty == Some(ExperienceUncertainty::Low)
+        {
+            return Err(Error::Invalid(
+                "confounded probe observation cannot claim low uncertainty".into(),
+            ));
+        }
+        validate_evidence_refs(&self.evidence_refs)
+    }
+
+    /// Stricter validation applied when persisting `probe_observations` on an
+    /// `OptimizationHistoryEntry` (HS04: requires explicit uncertainty binding
+    /// alongside provenance `evidence_refs`).
+    pub fn validate_for_history(&self) -> Result<()> {
+        self.validate()?;
+        if self.uncertainty.is_none() {
+            return Err(Error::Invalid(
+                "history probe observation must declare explicit uncertainty".into(),
+            ));
+        }
+        Ok(())
+    }
+}
+
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct MergeRecord {
@@ -407,12 +476,26 @@ pub struct MergeRecord {
     pub read_dependencies: Vec<EvidenceRef>,
     pub evidence: EvidenceClosure,
     pub edits: Vec<SkillTextEdit>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub probe_observations: Vec<EditProbeObservationV1>,
 }
 
 pub fn merge_suggestions(
     batches: &[ReflectionBatch],
     suggestions: &[EditSuggestion],
     selected_ids: &[String],
+) -> Result<MergeRecord> {
+    merge_suggestions_with_observations(batches, suggestions, selected_ids, Vec::new())
+}
+
+/// Merge suggestions while optionally attaching validated per-edit probe
+/// observations (plan §6.7.5.c, HS03). `NoObservedEffect` observations never
+/// delete or strip edits from `selected_ids`.
+pub fn merge_suggestions_with_observations(
+    batches: &[ReflectionBatch],
+    suggestions: &[EditSuggestion],
+    selected_ids: &[String],
+    probe_observations: Vec<EditProbeObservationV1>,
 ) -> Result<MergeRecord> {
     validate_suggestion_pool(batches, suggestions)?;
     let by_id: BTreeMap<&str, &EditSuggestion> = suggestions
@@ -426,6 +509,32 @@ pub fn merge_suggestions(
         support.extend(suggestion.support.iter().cloned());
         counterexamples.extend(suggestion.counterexamples.iter().cloned());
         dependencies.extend(suggestion.dependencies.iter().cloned());
+    }
+    let allowed: BTreeSet<EvidenceRef> = batches
+        .iter()
+        .flat_map(|batch| batch.source_closure.iter().cloned())
+        .collect();
+    let mut observed_ids = BTreeSet::new();
+    for obs in &probe_observations {
+        obs.validate()?;
+        if !by_id.contains_key(obs.suggestion_id.as_str()) {
+            return Err(Error::Invalid(
+                "probe observation references unknown suggestion_id".into(),
+            ));
+        }
+        if !observed_ids.insert(obs.suggestion_id.as_str()) {
+            return Err(Error::Conflict(
+                "duplicate probe observation for suggestion_id".into(),
+            ));
+        }
+        if !obs
+            .evidence_refs
+            .iter()
+            .all(|reference| allowed.contains(reference))
+        {
+            return Err(Error::Forbidden);
+        }
+        dependencies.extend(obs.evidence_refs.iter().cloned());
     }
     let selected: BTreeSet<&str> = selected_ids.iter().map(String::as_str).collect();
     if selected.len() != selected_ids.len() || !selected.iter().all(|id| by_id.contains_key(id)) {
@@ -450,6 +559,7 @@ pub fn merge_suggestions(
             dependencies: dependencies.into_iter().collect(),
         },
         edits,
+        probe_observations,
     })
 }
 
@@ -697,7 +807,9 @@ impl ModelRequest {
     }
 }
 
-fn validate_evidence_refs<'a>(refs: impl IntoIterator<Item = &'a EvidenceRef>) -> Result<()> {
+pub(crate) fn validate_evidence_refs<'a>(
+    refs: impl IntoIterator<Item = &'a EvidenceRef>,
+) -> Result<()> {
     let mut identities = BTreeMap::new();
     for reference in refs {
         identifier(&reference.id)?;

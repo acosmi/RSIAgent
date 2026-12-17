@@ -696,6 +696,7 @@ async fn seed_current_edit(
             dependencies: source_refs,
         },
         edits,
+        probe_observations: vec![],
     };
     let mut batch = template.clone();
     batch.evidence = merged.evidence.clone();

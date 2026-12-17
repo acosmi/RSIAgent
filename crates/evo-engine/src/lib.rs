@@ -27,6 +27,7 @@ pub mod monitoring;
 pub mod optimization;
 pub mod packages;
 pub mod practice;
+pub mod probe_compose;
 pub mod release_store;
 pub mod releases;
 pub mod replay;

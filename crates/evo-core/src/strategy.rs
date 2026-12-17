@@ -1,5 +1,8 @@
 //! Generation vs exploration. Not a third publishable asset.
 use crate::evaluation::DataUse;
+use crate::optimization::EditProbeObservationV1;
+pub use crate::optimization::ExperienceUncertainty;
+use crate::skill_edit::EvidenceRef;
 use crate::{Error, Result, Validate, fingerprint, identifier, text};
 use serde::{Deserialize, Serialize};
 
@@ -1138,6 +1141,51 @@ pub struct OptimizationHistoryEntry {
     pub deterministic_error: bool,
     pub data_use: DataUse,
     pub summary: String,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub probe_observations: Vec<EditProbeObservationV1>,
+}
+
+impl OptimizationHistoryEntry {
+    /// Validates optional HS03/HS04 `probe_observations` (with explicit
+    /// provenance and uncertainty binding, zero `cue`/`lesson` fields per
+    /// plan §5.8 Q-45) and enforces `DataUse::Development` whenever populated.
+    pub fn validate_extensions(&self) -> Result<()> {
+        if !self.probe_observations.is_empty() && self.data_use != DataUse::Development {
+            return Err(Error::Forbidden);
+        }
+        if self.probe_observations.len() > 16 {
+            return Err(Error::Invalid(
+                "history entry cannot carry more than 16 probe_observations".into(),
+            ));
+        }
+        for obs in &self.probe_observations {
+            obs.validate_for_history()?;
+        }
+        Ok(())
+    }
+
+    /// All evidence references named by optional HS03/HS04 `probe_observations`,
+    /// in deterministic order.
+    pub fn extension_evidence_refs(&self) -> Vec<EvidenceRef> {
+        let mut refs = Vec::new();
+        for obs in &self.probe_observations {
+            refs.extend(obs.evidence_refs.iter().cloned());
+        }
+        refs
+    }
+
+    /// UTF-8 byte footprint charged against `HISTORY_MAX_UTF8_BYTES` (16 KiB).
+    /// Returns exactly `self.summary.len()` when `probe_observations` is empty,
+    /// preserving historical byte budgets verbatim.
+    pub fn utf8_budget_bytes(&self) -> Result<usize> {
+        let mut size = self.summary.len();
+        if !self.probe_observations.is_empty() {
+            let encoded =
+                serde_json::to_string(&self.probe_observations).map_err(|_| Error::Internal)?;
+            size = size.saturating_add(encoded.len());
+        }
+        Ok(size)
+    }
 }
 
 #[derive(Debug, Clone)]
@@ -1179,7 +1227,8 @@ pub fn select_optimization_history(
         ] {
             validate_digest(value, name)?;
         }
-        let size = entry.summary.len();
+        entry.validate_extensions()?;
+        let size = entry.utf8_budget_bytes()?;
         if size > HISTORY_MAX_UTF8_BYTES || bytes.saturating_add(size) > HISTORY_MAX_UTF8_BYTES {
             continue;
         }
