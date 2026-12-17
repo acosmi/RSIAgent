@@ -2480,6 +2480,7 @@ async fn artifact_is_live(session: &mut Session, ctx: &Context, id: &str) -> Res
 /// 2. Matching live, unrevoked `RepairTemplateV1` covering `failure_kind`.
 /// 3. Matching live, unrevoked `ResetReceiptV1` bound to `(world.id, node_id, episode_id)`
 ///    whose `post_environment_digest == world.environment_digest`.
+///
 /// Missing/revoked/drifted template or receipt fails closed (`false`, treated as not reset).
 async fn evaluate_repair_readiness(
     session: &mut Session,

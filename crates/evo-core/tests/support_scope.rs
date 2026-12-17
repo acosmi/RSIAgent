@@ -142,91 +142,91 @@ const EXPECTED_WITHDRAWN: &[(&str, u64, &str, &str, &str)] = &[
         165,
         "§11.3.1/§11.6",
         "AG-119",
-        "pending_recheck",
+        "superseded",
     ),
     (
         "E04.ag105_broker_bound_recovery_close_v42",
         165,
         "§11.3.1/§11.6",
         "AG-119",
-        "pending_recheck",
+        "superseded",
     ),
     (
         "E08.ag046_write_side_revocation",
         165,
         "§11.3.1",
         "AG-119",
-        "pending_recheck",
+        "superseded",
     ),
     (
         "E08.ag059_manifest_prewrite_gate",
         165,
         "§11.3.1",
         "AG-119",
-        "pending_recheck",
+        "superseded",
     ),
     (
         "E04.ag054_typed_predispatch",
         169,
         "§7.3.1",
         "AG-132",
-        "pending_recheck",
+        "superseded",
     ),
     (
         "E06.controller_acceptance",
         165,
         "§5.5.2",
         "AG-169",
-        "pending_recheck",
+        "superseded",
     ),
     (
         "E13.controller_acceptance",
         165,
         "§5.5.2",
         "AG-169",
-        "pending_recheck",
+        "superseded",
     ),
     (
         "E16.4.real_store_rejection_controller_acceptance",
         165,
         "§5.5.2",
         "AG-169",
-        "pending_recheck",
+        "superseded",
     ),
     (
         "E09.ag042_recovery_counting",
         165,
         "§7.2.3",
         "AG-171",
-        "pending_recheck",
+        "superseded",
     ),
     (
         "E13.ag028_consolidation_trigger",
         165,
         "§6.1.2",
         "AG-139",
-        "pending_recheck",
+        "superseded",
     ),
     (
         "E16.1.durable_import_controller_acceptance",
         165,
         "§11.2.1",
         "AG-148",
-        "pending_recheck",
+        "superseded",
     ),
     (
         "E02.ag062_required_improver_baselines",
         165,
         "§5.1.2",
         "AG-135b",
-        "pending_recheck",
+        "superseded",
     ),
     (
         "E09.ag033_run_next_trusted_gate",
         200,
         "§6.7.4",
         "AG-187",
-        "pending_recheck",
+        "superseded",
     ),
     (
         "E16.6.ag131_v43_project_license_metadata",
@@ -240,21 +240,21 @@ const EXPECTED_WITHDRAWN: &[(&str, u64, &str, &str, &str)] = &[
         200,
         "§3.4",
         "AG-192",
-        "pending_recheck",
+        "superseded",
     ),
     (
         "E05.ag080_local_scoped_acceptance",
         200,
         "§3.4",
         "AG-192",
-        "pending_recheck",
+        "superseded",
     ),
     (
         "E05.ag101_streaming_verdicts_v42",
         200,
         "§3.4",
         "AG-192",
-        "pending_recheck",
+        "superseded",
     ),
     (
         "E16.1.ag166a_import_format_and_coverage",
@@ -285,7 +285,7 @@ const EXPECTED_WITHDRAWN: &[(&str, u64, &str, &str, &str)] = &[
         "superseded",
     ),
 ];
-/// Reviewed relation pairs (kind, new record id, old record id): 7 supersedes and 25 completes.
+/// Reviewed relation pairs (kind, new record id, old record id): 27 supersedes and 25 completes.
 const EXPECTED_RELATIONS: &[(&str, &str, &str)] = &[
     (
         "supersedes",
@@ -341,6 +341,86 @@ const EXPECTED_RELATIONS: &[(&str, &str, &str)] = &[
         "supersedes",
         "E16.3.ag214_seed_install_compat_v47",
         "E16.3.ag166c_seed_install_compat",
+    ),
+    (
+        "supersedes",
+        "E04.ag119_broker_close_before_refuse_v47",
+        "E04.ag097_broker_close_before_refuse",
+    ),
+    (
+        "supersedes",
+        "E04.ag119_broker_bound_recovery_close_v47",
+        "E04.ag105_broker_bound_recovery_close_v42",
+    ),
+    (
+        "supersedes",
+        "E08.ag119_write_side_revocation_and_manifest_gate_v47",
+        "E08.ag046_write_side_revocation",
+    ),
+    (
+        "supersedes",
+        "E08.ag119_write_side_revocation_and_manifest_gate_v47",
+        "E08.ag059_manifest_prewrite_gate",
+    ),
+    (
+        "supersedes",
+        "E04.ag132_typed_predispatch_clock_floor_v47",
+        "E04.ag054_typed_predispatch",
+    ),
+    (
+        "supersedes",
+        "E06.ag169_local_fail_closed_boundary_v47",
+        "E06.controller_acceptance",
+    ),
+    (
+        "supersedes",
+        "E13.ag169_monitoring_current_boundary_v47",
+        "E13.controller_acceptance",
+    ),
+    (
+        "supersedes",
+        "E16.4.ag169_local_store_rejection_boundary_v47",
+        "E16.4.real_store_rejection_controller_acceptance",
+    ),
+    (
+        "supersedes",
+        "E09.ag171_recovery_counting_v47",
+        "E09.ag042_recovery_counting",
+    ),
+    (
+        "supersedes",
+        "E13.ag139_consolidation_trigger_v47",
+        "E13.ag028_consolidation_trigger",
+    ),
+    (
+        "supersedes",
+        "E16.1.ag148_durable_import_v47",
+        "E16.1.durable_import_controller_acceptance",
+    ),
+    (
+        "supersedes",
+        "E02.ag135b_required_improver_baselines_v47",
+        "E02.ag062_required_improver_baselines",
+    ),
+    (
+        "supersedes",
+        "E09.ag187_run_next_trusted_gate_v47",
+        "E09.ag033_run_next_trusted_gate",
+    ),
+    (
+        "supersedes",
+        "E05.ag192_streaming_verdicts_v47",
+        "E05.ag052_versioned_batch_verdicts",
+    ),
+    (
+        "supersedes",
+        "E05.ag192_streaming_verdicts_v47",
+        "E05.ag101_streaming_verdicts_v42",
+    ),
+    (
+        "supersedes",
+        "E05.ag192_evaluator_plan_binding_v47",
+        "E05.ag080_local_scoped_acceptance",
     ),
     (
         "completes",
@@ -1363,6 +1443,46 @@ const V46_ADDED_DIGESTS: &[(&str, &str)] = &[(
     "acdbc62b7222d11f047c10063e904e9ce0a75979d6d7285e228ebe770d61bd6d",
 )];
 
+/// Reviewed v4.7 records pinned after PR #271 merge backfill (`FIELD_SEMANTICS["record_pins"]`).
+const V47_ADDED_DIGESTS: &[(&str, &str)] = &[
+    (
+        "E16.1.ag212_import_format_and_coverage_v47",
+        "498e67efb48358cb9009647cf5ba05a75766c8abb147514dfc6853784474b194",
+    ),
+    (
+        "E16.1.ag212_native_trace_coverage_v3_v47",
+        "68b6bb9af0542b5889530a14f79af2d7c5e332498ed2bc383f88906f0f26acce",
+    ),
+    (
+        "E16.1.ag212_import_management_coverage_v3_v47",
+        "9e85b8e287d9bc572fb542bda8a2475ea94f2d04f925ddd2b0c92f86a6023c74",
+    ),
+    (
+        "E16.1.ag212_import_job_recovery_coverage_v3_v47",
+        "04280da3d64a68e0b8231edf73265ade02a891b0c4940eca0f088a8126528d92",
+    ),
+    (
+        "E16.1.ag212_import_result_v3_capacity_v47",
+        "569debf668baae63692ae3ea7ebced95d9fa0b329a924199b5144e471469f500",
+    ),
+    (
+        "E16.3.ag213_seed_reset_watermark_v47",
+        "65722363a95dbbf82ff379f462111cf5efe7456506bdeaf450624765ca8ebf39",
+    ),
+    (
+        "E16.3.ag214_seed_install_management_v47",
+        "2d87344db1d7473fae2d28dee6bfa2ba9ef825b51839f337a20f6627c145675a",
+    ),
+    (
+        "E16.3.ag214_seed_install_recovery_v47",
+        "f5212d77956bf1623145fe7c71a0c43999f24e18afa014299123db0741e35d6e",
+    ),
+    (
+        "E16.3.ag214_seed_install_compat_v47",
+        "92bb3ca4f41becebfe667f0e250707e176389ef7e944d917b78e7c9b73d75b1b",
+    ),
+];
+
 // A newly pinned Q-63 backfill must not be mistaken for a pre-v4.7 record.
 fn registered_before_v47(id: &str) -> bool {
     id != "E16.1.ag166a_import_format_and_coverage"
@@ -1937,6 +2057,7 @@ impl ReviewedPins {
             records: V45_RECORD_DIGESTS
                 .iter()
                 .chain(V46_ADDED_DIGESTS)
+                .chain(V47_ADDED_DIGESTS)
                 .map(|(id, digest)| (id.to_string(), digest.to_string()))
                 .collect(),
             public_records: serde_json::from_str(PUBLIC_RECORD_PINS)
@@ -2546,7 +2667,8 @@ fn expected_merge_for_pr(pr: u64) -> Result<Option<&'static str>, String> {
         265 => Some("23addf6006104a9d84b5aeb3bcaafdc322d9d35d"),
         269 => Some("4014e6658a3e21e4cea452138a5cd81466fb58b1"),
         270 => Some("dd66a96c5a88c3554f64775c2e2863249f50fed6"),
-        271 => None,
+        271 => Some("4f4dc6a2bd6a202e527b51bd5de3d629cca41b4b"),
+        272 => None,
         _ => return Err(format!("no reviewed merge status for PR {pr}")),
     })
 }
@@ -6609,7 +6731,7 @@ fn withdrawn_tuples_relation_pairs_and_historical_records_are_pinned() {
             .iter()
             .filter(|(kind, _, _)| kind == "supersedes")
             .count(),
-        11
+        27
     );
     assert_eq!(
         pins.relations
@@ -6618,11 +6740,19 @@ fn withdrawn_tuples_relation_pairs_and_historical_records_are_pinned() {
             .count(),
         25
     );
+    assert_eq!(
+        pins.withdrawn
+            .values()
+            .filter(|(_, _, _, status)| status == "pending_recheck")
+            .count(),
+        0,
+        "Stage A-0a PR-2 clears all pending_recheck withdrawn entries"
+    );
     // AG-200 pins every current record: the 93 retained historical records and the 45 records added
     // by AG-182 (12 backfills and the 33 PR #200 records carrying the backfilled merge 02a135aa);
     // AG-210 adds the 82 records folded in from the index requests of 42 pull requests (#201-#251).
     assert_eq!(V45_RECORD_DIGESTS.len(), 220);
-    assert_eq!(pins.records.len(), 221);
+    assert_eq!(pins.records.len(), 230);
     let expected: BTreeSet<&str> = pins
         .records
         .keys()
@@ -6675,7 +6805,9 @@ fn withdrawn_tuples_relation_pairs_and_historical_records_are_pinned() {
         let error = validate_manifest(&value, &root).expect_err("a rewritten withdrawn tuple");
         assert!(
             error.contains("E05.ag052_versioned_batch_verdicts withdrawn entry")
-                && error.contains("differs from the reviewed tuple (200, \"§3.4\", \"AG-192\", \"pending_recheck\")"),
+                && error.contains(
+                    "differs from the reviewed tuple (200, \"§3.4\", \"AG-192\", \"superseded\")"
+                ),
             "{field}: {error}"
         );
     }
@@ -6851,9 +6983,22 @@ fn withdrawn_records_are_the_reviewed_list_and_never_revive() {
 }
 
 /// A synthetic re-verification of the withdrawn E05.ag101 record (same task, own identity, bound
-/// to the current plan); callers re-pin it with `repinned`.
+/// to the current plan) with E05.ag052 and E04.ag054 kept synthetically in `pending_recheck`;
+/// callers re-pin it with `repinned`.
 fn with_synthetic_supersession(baseline: &Value) -> (Value, usize) {
     let mut value = baseline.clone();
+    value["e_scopes"]["E05"]["verified_subscopes"]
+        .as_array_mut()
+        .unwrap()
+        .retain(|r| r["id"] != "E05.ag192_streaming_verdicts_v47");
+    value["e_scopes"]["E04"]["verified_subscopes"]
+        .as_array_mut()
+        .unwrap()
+        .retain(|r| r["id"] != "E04.ag132_typed_predispatch_clock_floor_v47");
+    withdrawn_entry_mut(&mut value, "E05.ag052_versioned_batch_verdicts")["status"] =
+        Value::String("pending_recheck".into());
+    withdrawn_entry_mut(&mut value, "E04.ag054_typed_predispatch")["status"] =
+        Value::String("pending_recheck".into());
     withdrawn_entry_mut(&mut value, "E05.ag101_streaming_verdicts_v42")["status"] =
         Value::String("superseded".into());
     let (task, index) = record_position(&value, "E05.ag182_rerun_controller_acceptance");
@@ -6880,7 +7025,8 @@ fn supersedes_and_completes_point_at_the_right_records() {
     let (healthy, index) = with_synthetic_supersession(&baseline);
     let error = validate_manifest(&healthy, &root).expect_err("an unreviewed supersession");
     assert!(
-        error.contains("E05.ag101_streaming_verdicts_v42 withdrawn entry"),
+        error.contains("E05.ag052_versioned_batch_verdicts withdrawn entry")
+            || error.contains("E04.ag054_typed_predispatch withdrawn entry"),
         "{error}"
     );
     let pins = repinned(&healthy);

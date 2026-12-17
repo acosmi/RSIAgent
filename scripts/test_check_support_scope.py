@@ -1446,15 +1446,16 @@ class V45RebindTests(unittest.TestCase):
         records = {r["id"]: r for scope in manifest["e_scopes"].values() for r in scope["verified_subscopes"]}
         pairs = {(kind, r["id"], old) for r in records.values() for kind in ("supersedes", "completes") for old in r.get(kind, [])}
         self.assertEqual(pairs, css.EXPECTED_RELATIONS)
-        self.assertEqual(sorted(kind for kind, _, _ in css.EXPECTED_RELATIONS).count("supersedes"), 11)
+        self.assertEqual(sorted(kind for kind, _, _ in css.EXPECTED_RELATIONS).count("supersedes"), 27)
         self.assertEqual(sorted(kind for kind, _, _ in css.EXPECTED_RELATIONS).count("completes"), 25)
+        self.assertEqual(sum(1 for entry in manifest["withdrawn_records"] if entry["status"] == "pending_recheck"), 0)
         # AG-200 pins every current record: the 93 retained historical records and the 45 records added by AG-182 (12 backfills
         # and the 33 PR #200 records, which carry the backfilled merge 02a135aa); AG-210 adds the 82 records folded in from the
         # index requests of 42 pull requests (#201-#251).
         self.assertEqual(len(css.V45_RECORD_DIGESTS), 220)
         retained = set(css.EXPECTED_RECORD_DIGESTS) - set(css.EXPECTED_WITHDRAWN)
         self.assertEqual(len(css.V46_REGISTERED_IDS), 220)
-        self.assertEqual(len(css.EXPECTED_RECORD_DIGESTS), 221)
+        self.assertEqual(len(css.EXPECTED_RECORD_DIGESTS), 230)
         self.assertNotIn("E16.1.ag166a_import_format_and_coverage", css.V46_REGISTERED_IDS)
         self.assertIn("E10.ag211_replay_terminal_semantics", retained)
         self.assertTrue(retained.issubset(records))
@@ -1471,7 +1472,7 @@ class V45RebindTests(unittest.TestCase):
                 manifest = _valid_manifest_dict()
                 self._withdrawn(manifest, "E05.ag052_versioned_batch_verdicts")[field] = value
                 self.assertIn("E05.ag052_versioned_batch_verdicts: withdrawn entry (withdrawn_in_pr, clause, owner_task, status)", self._errors(manifest)[0])
-                self.assertIn("differs from the reviewed tuple (200, '§3.4', 'AG-192', 'pending_recheck')", self._errors(manifest)[0])
+                self.assertIn("differs from the reviewed tuple (200, '§3.4', 'AG-192', 'superseded')", self._errors(manifest)[0])
         # Review h3: dropping a supersedes and reverting its withdrawn entry to pending_recheck is a rewritten tuple.
         manifest = _valid_manifest_dict()
         del self._record(manifest, "E10.ag182_replay_v3_controller_acceptance")["supersedes"]
@@ -1541,8 +1542,16 @@ class V45RebindTests(unittest.TestCase):
         self.assertIn("duplicate id", self._errors(manifest)[0])
 
     def _with_reverification(self) -> tuple[dict, dict]:
-        """A synthetic re-verification of the withdrawn E05.ag101 (status superseded); callers re-pin it with _repinned."""
+        """A synthetic re-verification of the withdrawn E05.ag101 (status superseded) with E05.ag052/E04.ag054 kept synthetically pending_recheck; callers re-pin it with _repinned."""
         manifest = _valid_manifest_dict()
+        manifest["e_scopes"]["E05"]["verified_subscopes"] = [
+            r for r in manifest["e_scopes"]["E05"]["verified_subscopes"] if r["id"] != "E05.ag192_streaming_verdicts_v47"
+        ]
+        manifest["e_scopes"]["E04"]["verified_subscopes"] = [
+            r for r in manifest["e_scopes"]["E04"]["verified_subscopes"] if r["id"] != "E04.ag132_typed_predispatch_clock_floor_v47"
+        ]
+        self._withdrawn(manifest, "E05.ag052_versioned_batch_verdicts")["status"] = "pending_recheck"
+        self._withdrawn(manifest, "E04.ag054_typed_predispatch")["status"] = "pending_recheck"
         self._withdrawn(manifest, "E05.ag101_streaming_verdicts_v42")["status"] = "superseded"
         record = _fresh_record(manifest["e_scopes"]["E05"]["verified_subscopes"][0], "E05", "fixture_reverification", "e05-reverification")
         record["supersedes"] = ["E05.ag101_streaming_verdicts_v42"]
@@ -1551,8 +1560,8 @@ class V45RebindTests(unittest.TestCase):
 
     def test_supersedes_points_at_a_superseded_withdrawn_record_of_the_same_task(self):
         manifest, _ = self._with_reverification()
-        # Unreviewed, the synthetic supersession changes a pinned withdrawn tuple; re-pinned it is structurally valid.
-        self.assertIn("E05.ag101_streaming_verdicts_v42: withdrawn entry (withdrawn_in_pr, clause, owner_task, status)", self._errors(manifest)[0])
+        # Unreviewed, the synthetic supersession changes pinned withdrawn tuples; re-pinned it is structurally valid.
+        self.assertIn("withdrawn entry (withdrawn_in_pr, clause, owner_task, status)", self._errors(manifest)[0])
         with _repinned(manifest):
             self._valid(manifest)
         cases = [
@@ -2371,7 +2380,7 @@ class IndexOwnershipAndMergeFactsTests(unittest.TestCase):
 
     def test_runtime_reads_the_single_reviewed_rust_table(self):
         facts = css.reviewed_merge_facts(REAL_ROOT)
-        self.assertEqual(len(facts), 180)
+        self.assertEqual(len(facts), 181)
         # The AG-182 rebind PR, unmerged when its records were registered; AG-200 backfilled its merge.
         self.assertEqual(facts[200], "02a135aa918fce5dd2ea0c1c8eafc287318f10d2")
         # AG-223 must backfill PR #263 before first pinning the AG-211 record.
@@ -2379,7 +2388,8 @@ class IndexOwnershipAndMergeFactsTests(unittest.TestCase):
         self.assertEqual(facts[265], "23addf6006104a9d84b5aeb3bcaafdc322d9d35d")
         self.assertEqual(facts[269], "4014e6658a3e21e4cea452138a5cd81466fb58b1")
         self.assertEqual(facts[270], "dd66a96c5a88c3554f64775c2e2863249f50fed6")
-        self.assertEqual({number for number, merged in facts.items() if merged is None}, {271})
+        self.assertEqual(facts[271], "4f4dc6a2bd6a202e527b51bd5de3d629cca41b4b")
+        self.assertEqual({number for number, merged in facts.items() if merged is None}, {272})
         records = [record for scope in _valid_manifest_dict()["e_scopes"].values() for record in scope["verified_subscopes"]]
         for record in records:
             self.assertEqual(record["merged_sha"], facts[int(record["pr"].rsplit("/", 1)[1])])
