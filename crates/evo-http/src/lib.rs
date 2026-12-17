@@ -6,8 +6,8 @@
 use axum::{
     Json, Router,
     body::Bytes,
-    extract::{Path, State},
-    http::{HeaderMap, StatusCode},
+    extract::{ConnectInfo, FromRef, Path, State},
+    http::{Extensions, HeaderMap, StatusCode},
     response::{IntoResponse, Response},
     routing::{get, post},
 };
@@ -26,12 +26,19 @@ use serde_json::{Map, Number, Value, json};
 use std::{
     collections::{BTreeMap, BTreeSet},
     fmt,
-    sync::Arc,
+    net::{IpAddr, SocketAddr},
+    sync::{
+        Arc,
+        atomic::{AtomicBool, Ordering},
+    },
 };
 use tower_http::limit::RequestBodyLimitLayer;
 
 pub const DEFAULT_BIND: &str = "127.0.0.1:7788";
 pub const MAX_HTTP_BODY_BYTES: usize = 64 * 1024;
+pub const GUARANTEE_TIER: &str = "default_local_single_tenant";
+pub const HOST_CLAIMS: &str = "none (reference_host_structural_only)";
+const IDENTITY_HEADERS: [&str; 3] = ["x-role", "x-namespace", "x-actor"];
 /// The routes and their complete source use these same production paths.
 pub const TOOL_ROUTE_PATHS: [&str; 4] = [
     "/v1/tools/prepare",
@@ -132,14 +139,7 @@ impl AuthRegistry {
                 "authentication_not_configured",
             ));
         }
-        for forbidden in ["x-role", "x-namespace", "x-actor"] {
-            if headers.contains_key(forbidden) {
-                return Err(HttpError::new(
-                    StatusCode::FORBIDDEN,
-                    "identity_headers_forbidden",
-                ));
-            }
-        }
+        reject_identity_headers(headers)?;
         let raw = headers
             .get("authorization")
             .and_then(|value| value.to_str().ok())
@@ -164,12 +164,72 @@ pub struct HttpState {
     pub management: evo_engine::dispatch::ManagementDispatcher,
 }
 
+/// Process-lifetime shutdown signal exposed to `GET /healthz` so loopback
+/// probes observe `503 {"error":{"code":"shutting_down"}}` during graceful
+/// drain without changing `HttpState`'s public fields (01 §3.4).
+#[derive(Debug, Clone, Default)]
+pub struct HealthControl {
+    shutting_down: Arc<AtomicBool>,
+}
+
+impl HealthControl {
+    pub fn new() -> Self {
+        Self::default()
+    }
+
+    pub fn start_shutdown(&self) {
+        self.shutting_down.store(true, Ordering::SeqCst);
+    }
+
+    pub fn is_shutting_down(&self) -> bool {
+        self.shutting_down.load(Ordering::SeqCst)
+    }
+}
+
+/// Authenticated `GET /v1/health` response payload (01 §1.2, §1.3, §3.4).
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(deny_unknown_fields)]
+pub struct HealthResponseV1 {
+    pub version: String,
+    pub git_sha: String,
+    pub schema_digests: BTreeMap<String, String>,
+    pub guarantee_tier: String,
+    pub capability_level: evo_core::contract::CapabilityLevel,
+    pub host_claims: String,
+    pub bank_epoch_id: Option<String>,
+    pub enabled_capabilities: Vec<String>,
+}
+
+#[derive(Clone)]
+struct AppState {
+    http: HttpState,
+    health: HealthControl,
+}
+
+impl FromRef<AppState> for HttpState {
+    fn from_ref(state: &AppState) -> Self {
+        state.http.clone()
+    }
+}
+
+impl FromRef<AppState> for HealthControl {
+    fn from_ref(state: &AppState) -> Self {
+        state.health.clone()
+    }
+}
+
 pub fn router(state: HttpState) -> Router {
+    router_with_health(state, HealthControl::default())
+}
+
+pub fn router_with_health(state: HttpState, health: HealthControl) -> Router {
     // The typed routes and this state's configuration are fixed once the
     // server is built, so their complete sources are compared once here.
     let typed_routes_match = typed_route_tool_source()
         .is_ok_and(|source| source == state.prepare_config.system_snapshot.tool_source);
     Router::new()
+        .route("/healthz", get(healthz))
+        .route("/v1/health", get(v1_health))
         .route(
             TOOL_ROUTE_PATHS[0],
             post(
@@ -195,7 +255,119 @@ pub fn router(state: HttpState) -> Router {
         .route("/v1/manage/jobs/{job_id}", get(management_status))
         .route("/v1/manage/jobs/{job_id}/cancel", post(management_cancel))
         .layer(RequestBodyLimitLayer::new(MAX_HTTP_BODY_BYTES))
-        .with_state(state)
+        .with_state(AppState {
+            http: state,
+            health,
+        })
+}
+
+fn reject_identity_headers(headers: &HeaderMap) -> std::result::Result<(), HttpError> {
+    for forbidden in IDENTITY_HEADERS {
+        if headers.contains_key(forbidden) {
+            return Err(HttpError::new(
+                StatusCode::FORBIDDEN,
+                "identity_headers_forbidden",
+            ));
+        }
+    }
+    Ok(())
+}
+
+fn is_loopback_peer(peer: Option<ConnectInfo<SocketAddr>>) -> bool {
+    let Some(ConnectInfo(addr)) = peer else {
+        return false;
+    };
+    match addr.ip() {
+        IpAddr::V4(v4) => v4.is_loopback(),
+        IpAddr::V6(v6) => {
+            v6.is_loopback() || v6.to_ipv4_mapped().is_some_and(|v4| v4.is_loopback())
+        }
+    }
+}
+
+fn require_empty_body(headers: &HeaderMap, body: &Bytes) -> std::result::Result<(), HttpError> {
+    if !body.is_empty() {
+        return Err(HttpError::new(
+            StatusCode::PAYLOAD_TOO_LARGE,
+            "payload_too_large",
+        ));
+    }
+    if let Some(raw_len) = headers.get("content-length") {
+        let parsed = raw_len
+            .to_str()
+            .ok()
+            .and_then(|s| s.trim().parse::<u64>().ok());
+        if parsed != Some(0) {
+            return Err(HttpError::new(
+                StatusCode::PAYLOAD_TOO_LARGE,
+                "payload_too_large",
+            ));
+        }
+    }
+    Ok(())
+}
+
+/// Unauthenticated loopback-only zero-side-effect health probe (01 §3.4).
+/// Fails closed with `403 forbidden` whenever `ConnectInfo<SocketAddr>` is
+/// missing or non-loopback; never trusts proxy forwarding or `Host` headers.
+async fn healthz(
+    State(health): State<HealthControl>,
+    extensions: Extensions,
+    headers: HeaderMap,
+    body: Bytes,
+) -> std::result::Result<Json<Value>, HttpError> {
+    let peer = extensions.get::<ConnectInfo<SocketAddr>>().copied();
+    if !is_loopback_peer(peer) {
+        return Err(HttpError::new(StatusCode::FORBIDDEN, "forbidden"));
+    }
+    reject_identity_headers(&headers)?;
+    require_empty_body(&headers, &body)?;
+    if health.is_shutting_down() {
+        return Err(HttpError::new(
+            StatusCode::SERVICE_UNAVAILABLE,
+            "shutting_down",
+        ));
+    }
+    Ok(Json(json!({"status": "ok"})))
+}
+
+/// Authenticated zero-side-effect metadata health endpoint (01 §1.2, §1.3, §3.4).
+async fn v1_health(
+    State(state): State<HttpState>,
+    headers: HeaderMap,
+    body: Bytes,
+) -> std::result::Result<Json<HealthResponseV1>, HttpError> {
+    let caller = state.auth.authenticate(&headers)?;
+    caller.require(&[Role::Agent, Role::Host, Role::Admin, Role::Evaluator])?;
+    require_empty_body(&headers, &body)?;
+
+    let mut capabilities = BTreeSet::from([
+        "host_surface_v3".to_string(),
+        "management_dispatch".to_string(),
+        "v1_tools".to_string(),
+    ]);
+    if state.prepare_config.evolution_enabled {
+        capabilities.insert("evolution".to_string());
+    }
+    if state
+        .service
+        .store()
+        .probe_compose_enabled_readonly(caller.namespace())
+        .await?
+    {
+        capabilities.insert("probe_compose".to_string());
+    }
+
+    Ok(Json(HealthResponseV1 {
+        version: env!("CARGO_PKG_VERSION").to_string(),
+        git_sha: env!("RSIA_BUILD_GIT_SHA").to_string(),
+        schema_digests: evo_storage::schema_digests(),
+        guarantee_tier: GUARANTEE_TIER.to_string(),
+        capability_level: state.prepare_config.capability_level,
+        host_claims: HOST_CLAIMS.to_string(),
+        bank_epoch_id: None,
+        enabled_capabilities: capabilities.into_iter().collect(),
+    }))
 }
 
 async fn prepare(

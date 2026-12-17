@@ -6,6 +6,15 @@ plan_version：`v4.7`；plan_sha256：`6e0ef9e3a769fb2881611fa59393a31c33c3fb5c6
 用户于 2026-09-19 明确确认 v4.1 替代 v4，并授权将本台账上传远程；方案正文、内部合同、归档及 QA 原始材料只保留本地。2026-10-01 第四轮由 Codex 主控持续推进；实施子代理统一使用 gpt-6.1-sol，逐卡记录思考档位。每个任务独立 PR；主控全量复跑及至少两个反例通过后，以固定 head 按依赖顺序合并并核对合并树。历史轮次的合并操作者按各节原始记录保留。2026-10-11 起第五轮由 Claude Fable 5.1 主控，子代理按任务规模使用 Claude Sonnet 5.5 / Opus 5.5；2026-10-12 起第六阶段由 Claude Opus 5.5 主控，实施与侦察子代理一律 Claude Opus 5.5（effort high），验收通过的 PR 由主控按用户授权以固定 head admin 合并；第四轮二次验收结论见下一节。Actions派发、付费运行和部署/发布未授权。
 
 
+## 2026-12-17 Stage A-0a PR-5：标准健康端点 `GET /healthz` 与 `GET /v1/health`
+
+- 按 `01_RSIAgent一期封板与二期演进实施定稿_纯引擎版_v3.0终稿.md §§1.2, 1.3, 3.4` 及裁决书落地零副作用标准健康端点，保持 `HttpState` 公开字段、`router(state)` 签名、`TOOL_ROUTE_PATHS`（4 V1 工具）、`MAX_HTTP_BODY_BYTES`（64 KiB）与 `POST /v1/manage/release.rollback -> 400 management_operation_plane_mismatch` 100% 零回归：
+  1. **冻结迁移摘要与纯只读状态查询（`crates/evo-storage/src/lib.rs`）**：新增编译期嵌入计算且零运行期磁盘 I/O 的 `schema_digests()`（精确 7 键 `0001, 0002, 0004, 0005, 0006, 0007, 0008`，无 `0003`、无二期 `0009`，附磁盘逐字节单测核验）；新增直接走只读连接池、不申请 `BEGIN IMMEDIATE` 写锁的 `Store::probe_compose_enabled_readonly(namespace)`。
+  2. **纯离线 `git_sha` 解析（`crates/evo-http/build.rs`）**：仅读 `RSIA_GIT_SHA` 环境变量或本地 `.git/HEAD`（兼容 worktree 与 `packed-refs`），无网络、无 `.git` 时诚实回落 `"unknown"`。
+  3. **`GET /healthz`（无鉴权、严格回环失败关闭、`0` 字节体限与关停状态）**：提取 `ConnectInfo<SocketAddr>` 扩展，缺失或非回环一律返回 `403 {"error":{"code":"forbidden"}}`（兼容双栈 IPv4-mapped 回环，绝不采信 `X-Forwarded-For`/`X-Real-IP`/`Host`）；拒绝 `x-role`/`x-namespace`/`x-actor`（`403 identity_headers_forbidden`）及非空体/非零 `Content-Length`（`413 payload_too_large`）；`HealthControl::start_shutdown()` 置位后返 `503 {"error":{"code":"shutting_down"}}`；正常返回 `200 {"status":"ok"}`（即使 `AuthRegistry` 未配置亦保持回环探活）。
+  4. **`GET /v1/health`（鉴权零副作用 8 字段契约）**：强制校验 `AuthRegistry::authenticate` + 角色白名单 `Agent | Host | Admin | Evaluator`（`Worker` 返 `403 forbidden`、未配置鉴权返 `503 authentication_not_configured`）+ 空体校验，零写库/零写审计/零预算调用，精确输出 `version`、`git_sha`、`schema_digests`、`guarantee_tier: "default_local_single_tenant"`、`capability_level`、`host_claims: "none (reference_host_structural_only)"`、`bank_epoch_id: null`（一期诚实标空，不伪造二期纪元）与有序 `enabled_capabilities`（动态只读反映命名空间 `probe_compose` 启停态，严禁列出未接线或阻断能力）。
+  5. **优雅关停与真实回环接入（`apps/rsia/src/main.rs`）**：`Command::Serve` 改为 `router_with_health(...).into_make_service_with_connect_info::<SocketAddr>()`，捕获 `SIGINT` / Unix `SIGTERM` 立即置位 `HealthControl::start_shutdown()` 并排空连接。
+
 ## 2026-12-17 Stage A-0a PR-4：`Harness²`（`HS01–HS04 / HS08`）与 `V121–V123` 自动化闭环
 
 - 按 `RSIAgent-v4.7定稿-工程实施方案-2026-12-13.md §§2.9, 3.1.1, 3.6, 5.8 (Q-45), 6.1.2, 6.7.4, 6.7.5 (Q-46), 13.5 (V121–V123)` 与 `01_RSIAgent一期封板与二期演进实施定稿_纯引擎版_v3.0终稿.md §2.1.4` 引擎内生闭环全部一期采纳项，严守不改 `0001..0008` 迁移、不改一期冻结 HTTP/工具契约、`HS05/HS06` 维持一期排除：

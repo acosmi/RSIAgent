@@ -323,15 +323,21 @@ async fn async_main() -> Result<()> {
                     .await
                     .with_context(|| format!("failed to bind {bind}"))?;
                 eprintln!("rsia http listening on {}", listener.local_addr()?);
+                let health = evo_http::HealthControl::new();
                 axum::serve(
                     listener,
-                    evo_http::router(HttpState {
-                        service,
-                        prepare_config,
-                        auth,
-                        management,
-                    }),
+                    evo_http::router_with_health(
+                        HttpState {
+                            service,
+                            prepare_config,
+                            auth,
+                            management,
+                        },
+                        health.clone(),
+                    )
+                    .into_make_service_with_connect_info::<SocketAddr>(),
                 )
+                .with_graceful_shutdown(shutdown_signal(health))
                 .await?;
                 Ok(())
             }
@@ -429,6 +435,29 @@ async fn async_main() -> Result<()> {
         }
     }
     Ok(())
+}
+
+async fn shutdown_signal(health: evo_http::HealthControl) {
+    let ctrl_c = async {
+        let _ = tokio::signal::ctrl_c().await;
+    };
+    #[cfg(unix)]
+    let terminate = async {
+        if let Ok(mut signal) =
+            tokio::signal::unix::signal(tokio::signal::unix::SignalKind::terminate())
+        {
+            signal.recv().await;
+        } else {
+            std::future::pending::<()>().await;
+        }
+    };
+    #[cfg(not(unix))]
+    let terminate = std::future::pending::<()>();
+    tokio::select! {
+        _ = ctrl_c => {}
+        _ = terminate => {}
+    }
+    health.start_shutdown();
 }
 
 /// E16.5 startup recovery gate, then the data-directory lock.
