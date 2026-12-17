@@ -1481,6 +1481,90 @@ const V47_ADDED_DIGESTS: &[(&str, &str)] = &[
         "E16.3.ag214_seed_install_compat_v47",
         "92bb3ca4f41becebfe667f0e250707e176389ef7e944d917b78e7c9b73d75b1b",
     ),
+    (
+        "E02.ag135b_required_improver_baselines_v47",
+        "ab275bed10e7d34f27324d0dcd2588b4a189d85bc6f5a48a07ce8c51197d540f",
+    ),
+    (
+        "E04.ag119_broker_close_before_refuse_v47",
+        "bf76b4ee8726e51785385fe5087bc905720d2d1ffc0ffeef89ebcc763015ae37",
+    ),
+    (
+        "E04.ag119_broker_bound_recovery_close_v47",
+        "5871175535aaedbb51f2b92b3deec8146168fba3f8757d94619c3d5f7ab52237",
+    ),
+    (
+        "E04.ag132_typed_predispatch_clock_floor_v47",
+        "2b05f1c48acdb4a7b553fbdbaad893080c37539aa66664127b93cfdeac77ab44",
+    ),
+    (
+        "E05.ag192_streaming_verdicts_v47",
+        "dcf7a7b4a461b080049f2c9bf61f14895b514dedcee8c86d7a80ce396ec06823",
+    ),
+    (
+        "E05.ag192_evaluator_plan_binding_v47",
+        "efcb32ce63cb42ef990f820f007a289a8fb0c46ff680f8fd604a3fbda884be0f",
+    ),
+    (
+        "E06.ag169_local_fail_closed_boundary_v47",
+        "721c8990957cae7bfa376f396c4ae108c5a62ead868672feef040e0bc855594a",
+    ),
+    (
+        "E08.ag119_write_side_revocation_and_manifest_gate_v47",
+        "e08d426368aef2952cf790e2139b6d9521bae165ffe84873e37b3dde278beee0",
+    ),
+    (
+        "E09.ag171_recovery_counting_v47",
+        "72e4e443ba6b7aef27127a7b9126eeea4b23d359e634fce9ea0e8fa214106f87",
+    ),
+    (
+        "E09.ag187_run_next_trusted_gate_v47",
+        "ffdab187a758c0af02cd545f3a369f2fa7db99b7267b22b7f60acfe33b37064d",
+    ),
+    (
+        "E13.ag169_monitoring_current_boundary_v47",
+        "1fc1a41e836704b7a67b9cfa5d01d5270263d680704c0812d8e1104f712b939b",
+    ),
+    (
+        "E13.ag139_consolidation_trigger_v47",
+        "568fbac36d94f6202742dc9f5745916972f0426d0fffe7e50677b3b45384943b",
+    ),
+    (
+        "E16.1.ag148_durable_import_v47",
+        "2558630615951b28e3e99524b49831f1d881d237694bb75a0d024615c359e674",
+    ),
+    (
+        "E16.4.ag169_local_store_rejection_boundary_v47",
+        "d0536587fcdbad785500cd376078edce58485f519ee8d5b49d6f3561b28b74ed",
+    ),
+    (
+        "E16.5.stage_a0a_pr3_capacity_5_items_v47",
+        "0fa1680f3329e1380a73267199b9602aceaaa75df24d3ea1371ee0a65bbce0a1",
+    ),
+    (
+        "E03.stage_a0a_pr4_v121_config_projection_v47",
+        "ac91b873c656badf98b72dc0a82a06e75ff9ce79bb649776fdc0f07db0f1cc39",
+    ),
+    (
+        "E07.stage_a0a_pr4_v121_v122_probe_compose_v47",
+        "3b1af59f2ecb32cafdcbeae55f042264134453f398ba63a942edb61b0cd5f880",
+    ),
+    (
+        "E09.stage_a0a_pr4_hs02_hs03_hs04_exploration_v47",
+        "0a220870aea54d5ee29b09e3a344d291dbaa279f22f86c2697969bb75279eca4",
+    ),
+    (
+        "E13.stage_a0a_pr4_v121e_consolidation_content_v47",
+        "e9d2d0b10867c89725902766862685d07dae444dc23b642bab7b234ba28d002b",
+    ),
+    (
+        "E16.6.stage_a0a_pr4_v123_rust_harness2_v47",
+        "f5a7baf2464abe9775fc9cebb30937444c8ddd521d3ad9cc457ac2289b0d6b0a",
+    ),
+    (
+        "E07.stage_a0a_pr5_health_endpoints_v47",
+        "92b86218739d6642e90c67c1df3671e7e3cbd483e4b2e0fc5a00a63968df6488",
+    ),
 ];
 
 // A newly pinned Q-63 backfill must not be mistaken for a pre-v4.7 record.
@@ -2668,7 +2752,10 @@ fn expected_merge_for_pr(pr: u64) -> Result<Option<&'static str>, String> {
         269 => Some("4014e6658a3e21e4cea452138a5cd81466fb58b1"),
         270 => Some("dd66a96c5a88c3554f64775c2e2863249f50fed6"),
         271 => Some("4f4dc6a2bd6a202e527b51bd5de3d629cca41b4b"),
-        272 => None,
+        272 => Some("d8849117c9c22f92bf7e3230600a176e55584046"),
+        273 => Some("b88367b6a6e4c7fe8ab3feb05f27c0b7835c8207"),
+        274 => Some("dd5907f2d824e132c4348ec388bf47a87b69050a"),
+        275 => Some("1d3e466051f8524b0cf8fcaebed6dd1c74d27a70"),
         _ => return Err(format!("no reviewed merge status for PR {pr}")),
     })
 }
@@ -6752,7 +6839,7 @@ fn withdrawn_tuples_relation_pairs_and_historical_records_are_pinned() {
     // by AG-182 (12 backfills and the 33 PR #200 records carrying the backfilled merge 02a135aa);
     // AG-210 adds the 82 records folded in from the index requests of 42 pull requests (#201-#251).
     assert_eq!(V45_RECORD_DIGESTS.len(), 220);
-    assert_eq!(pins.records.len(), 230);
+    assert_eq!(pins.records.len(), 251);
     let expected: BTreeSet<&str> = pins
         .records
         .keys()

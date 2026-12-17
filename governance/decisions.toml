@@ -1,0 +1,126 @@
+schema_version = "rsia.governance_decisions.v1"
+
+[release]
+release_target = "rsia-v1.0-kernel"
+stage = "A-0a"
+plan_version = "v4.7"
+plan_sha256 = "6e0ef9e3a769fb2881611fa59393a31c33c3fb5c6ed304fc896c1035f9ce71df"
+guarantee_tier = "default_local_single_tenant"
+host_claims = "none (reference_host_structural_only)"
+review_independence = "ci_isolated_single_author"
+
+[[decisions]]
+clause_id = "E06.external_real_host_acceptance"
+status = "blocked_or_waived"
+rationale = "Local fail-closed host adapter boundary is verified in v4.7 (E06.ag169_local_fail_closed_boundary_v47, hosts_v41 7/7 passed), while live external host certification (Codex / Claude Code) is deferred to Stage A-0b per 01 §1.2 and §2.1.2 Bucket 3. Stage A-0a declares host_claims='none (reference_host_structural_only)'."
+owner = "stage-a0a-controller"
+date = "2026-12-16"
+rfc_ref = "01-v3.0 §1.2, §2.1.2 Bucket 3; Arbiter Ruling #2"
+evidence_refs = ["E06.ag169_local_fail_closed_boundary_v47"]
+
+[[decisions]]
+clause_id = "E16.4.external_real_host_store_rejection"
+status = "blocked_or_waived"
+rationale = "Local store rejection boundary is verified in v4.7 (E16.4.ag169_local_store_rejection_boundary_v47, release_store 14/14 passed); external real-host store acceptance remains blocked without certified external host credentials per 01 §2.1.2 Bucket 3."
+owner = "stage-a0a-controller"
+date = "2026-12-16"
+rfc_ref = "01-v3.0 §2.1.2 Bucket 3; Arbiter Ruling #2"
+evidence_refs = ["E16.4.ag169_local_store_rejection_boundary_v47"]
+
+[[decisions]]
+clause_id = "host.claude_code_external_adapter"
+status = "blocked_or_waived"
+rationale = "No live Claude Code host binary/credentials or Stage A-0b certification exist in Stage A-0a. External host capability claims remain strictly closed under host_claims='none (reference_host_structural_only)'."
+owner = "stage-a0a-controller"
+date = "2026-12-17"
+rfc_ref = "01-v3.0 §1.2, §2.2.3, §5.3"
+evidence_refs = []
+
+[[decisions]]
+clause_id = "E14.external_paid_meta_experiment"
+status = "blocked_or_waived"
+rationale = "Paid external model API credentials and Gate 0 budget authorization are absent in Stage A-0a. Local pure-engine structural invariants remain verified; external model meta-experiment effect remains not_claimed / blocked."
+owner = "stage-a0a-controller"
+date = "2026-12-17"
+rfc_ref = "01-v3.0 §4.0, §5.3; RSIAgent-v4.7 §12 E14"
+evidence_refs = []
+
+[[decisions]]
+clause_id = "E15.external_paid_recursive_evaluation"
+status = "blocked_or_waived"
+rationale = "E15 recursive multi-generation evaluation requires live paid model budget and Stage A-0a/Gate 0 progression. Remains explicitly blocked with effect_status='not_claimed'."
+owner = "stage-a0a-controller"
+date = "2026-12-17"
+rfc_ref = "01-v3.0 §4.0, §5.3; RSIAgent-v4.7 §12 E15"
+evidence_refs = []
+
+[[decisions]]
+clause_id = "§7.2.3/V086.a.ag171_production_recover_writer"
+status = "blocked_or_waived"
+rationale = "Per Arbiter Path A ruling, RSIAgent enforces the full §7.2.3/V106 read-only triple repair gate in evo-engine/src/exploration.rs (provenance/episode_id recomputation, active RepairTemplateV1, environment-bound active ResetReceiptV1), while strictly refusing to fabricate fake production writers: settlement_for never mints RepairableFailure and repair_template.register stays 400 management_operation_not_wired."
+owner = "stage-a0a-controller"
+date = "2026-12-16"
+rfc_ref = "RSIAgent-v4.7 §7.2.3, V086.a, V106; Arbiter Ruling #1 (Path A)"
+evidence_refs = ["E09.ag171_recovery_counting_v47"]
+
+[[decisions]]
+clause_id = "§18.4.ag171_test_fixture_tightening"
+status = "verified_local"
+rationale = "Tightened exploration_trust_v42.rs, exploration_legal_actions_v42.rs, and exploration_postpaid_v42.rs under §18.4: each test first asserts that bare rewrite_node RepairableFailure rows are rejected fail-closed by the §7.2.3 triple repair gate, then preserves all original downstream assertions via test-only controlled fixture crates/evo-engine/tests/support/repair_fixture_v47.rs."
+owner = "stage-a0a-controller"
+date = "2026-12-16"
+rfc_ref = "RSIAgent-v4.7 §18.4; Arbiter Ruling #1 (Path A)"
+evidence_refs = ["E09.ag171_recovery_counting_v47", "E09.ag187_run_next_trusted_gate_v47"]
+
+[[decisions]]
+clause_id = "§3.3.2.staging_binding_per_claim"
+status = "verified_local"
+rationale = "Closed StagingBindingPerClaim (CapacityScope::Claim, limit 1/claim) with ownership-scoped Session::capacity_staging_bindings_for_claim(ctx, claim_id) wired into reserve_staging_identity (delta=0 on idempotent same-candidate replay and release_previous replacement, delta=1 admitted prior to mutation/audit)."
+owner = "stage-a0a-controller"
+date = "2026-12-16"
+rfc_ref = "RSIAgent-v4.7 §3.3.2; 01-v3.0 §2.1.3"
+evidence_refs = ["E16.5.stage_a0a_pr3_capacity_5_items_v47"]
+
+[[decisions]]
+clause_id = "§3.3.2.unwired_capacity_items_4"
+status = "verified_local"
+sub_label = "verified_local (no_wired_producer)"
+rationale = "Closed row_class instance accounting for RepairTemplate, DirectionHint, ImproverRelease and node-scoped Session::capacity_reset_receipts_for_node for ResetReceiptPerNode with unit/integration guards asserting zero wired production writers (repair_template.register and direction_hint.register remain 400 management_operation_not_wired) and Error::Capacity on synthetic cap saturation."
+owner = "stage-a0a-controller"
+date = "2026-12-16"
+rfc_ref = "RSIAgent-v4.7 §3.3.2; 01-v3.0 §2.1.3"
+evidence_refs = ["E16.5.stage_a0a_pr3_capacity_5_items_v47"]
+
+[[decisions]]
+clause_id = "§2.9/§6.7.5.harness2_adopted_local_closure"
+status = "verified_local"
+rationale = "Closed engine-native HS01 (development.probe_compose.{enable,disable} default OFF, zero derived-index/ledger coupling), HS02 (bounded sibling diversity without hardcoded INV/DOM exclusive write zones), HS03 (per-edit hypothesis annotations without auto-deleting NoObservedEffect), HS04 (provenance/uncertainty binding strictly on OptimizationHistoryEntry.probe_observations with zero cue/lesson fields per v4.5 Q-45), HS07 (AG-212/#269 parameter truncation), HS08 (4-stage root budget mapping with zero CandidateGeneration booking and complete failure denominator), plus automated V121, V122.a-g, and dual-track Python+Rust V123.a/b/c suites with full negative fault injection. External real-host/model execution and independent second acceptance remain unverified."
+owner = "stage-a0a-controller"
+date = "2026-12-17"
+rfc_ref = "RSIAgent-v4.7 §§2.9, 5.8 (Q-45), 6.7.4, 6.7.5 (Q-46), 13.5 (V121-V123); 01-v3.0 §2.1.4; Arbiter Rulings #3 & #4"
+evidence_refs = [
+  "E03.stage_a0a_pr4_v121_config_projection_v47",
+  "E07.stage_a0a_pr4_v121_v122_probe_compose_v47",
+  "E09.stage_a0a_pr4_hs02_hs03_hs04_exploration_v47",
+  "E13.stage_a0a_pr4_v121e_consolidation_content_v47",
+  "E16.1.ag212_import_format_and_coverage_v47",
+  "E16.6.stage_a0a_pr4_v123_rust_harness2_v47",
+]
+
+[[decisions]]
+clause_id = "§2.9.hs05_hs06_registered_only_excluded"
+status = "blocked_or_waived"
+rationale = "HS05 (anonymous selection pool / deliverable view) and HS06 (scoring material leak scanner) remain registered_only / explicitly_out_of_scope in v4.7 per Q-44 and 01 §2.1.4."
+owner = "stage-a0a-controller"
+date = "2026-12-17"
+rfc_ref = "RSIAgent-v4.7 §2.9, Q-44; 01-v3.0 §2.1.4"
+evidence_refs = []
+
+[[decisions]]
+clause_id = "01§3.4.health_endpoints_a0a_boundary"
+status = "verified_local"
+rationale = "GET /healthz enforces strict ConnectInfo<SocketAddr> loopback fail-closed (missing ConnectInfo or non-loopback returns 403 forbidden without trusting X-Forwarded-For/Host headers), rejects identity headers (403) and non-empty bodies (413), and returns 503 shutting_down on SIGINT/SIGTERM graceful drain. GET /v1/health enforces Agent|Host|Admin|Evaluator auth with zero DB writes, emits the exact 7 frozen 0001..0008 migration digests, guarantee_tier='default_local_single_tenant', host_claims='none (reference_host_structural_only)', and honest bank_epoch_id=null without introducing Phase-2 0009."
+owner = "stage-a0a-controller"
+date = "2026-12-17"
+rfc_ref = "01-v3.0 §§1.2, 1.3, 3.4; Arbiter Ruling #5"
+evidence_refs = ["E07.stage_a0a_pr5_health_endpoints_v47"]

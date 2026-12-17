@@ -48,6 +48,8 @@ fn current_management_job(record: evo_storage::VersionedManagementJob) -> Manage
     }
 }
 
+#[path = "support/repair_fixture_v47.rs"]
+mod repair_fixture_v47;
 #[path = "support/trusted_compiler_inputs.rs"]
 mod trusted_compiler_inputs;
 use async_trait::async_trait;
@@ -2175,9 +2177,11 @@ async fn a_recover_target_that_is_gone_ends_in_a_terminal_uncertain_node() {
     env.register(&single_root_world("world-1")).await.unwrap();
     let widen = env.step("world-1", 1, "recover-1").await;
     let failed = widen.node_id.clone().unwrap();
-    let mut node = raw_record(&env.store, NODE_KIND, &failed).await;
-    node["payload"]["node"]["node_seq"] = json!(2);
-    node["payload"]["node"]["status"] = json!({
+    // §7.2.3 / §18.4: a bare rewrite into repairable_failure without provenance,
+    // RepairTemplateV1, and ResetReceiptV1 must fail closed and refuse Recover.
+    let mut bare = raw_record(&env.store, NODE_KIND, &failed).await;
+    bare["payload"]["node"]["node_seq"] = json!(2);
+    bare["payload"]["node"]["status"] = json!({
         "status": "repairable_failure",
         "episode_id": "episode-1",
         "failure_kind": "compile",
@@ -2185,6 +2189,28 @@ async fn a_recover_target_that_is_gone_ends_in_a_terminal_uncertain_node() {
         "environment_reset": true,
         "dispatched_repairs": 0,
     });
+    put_raw_record(&env.store, NODE_KIND, &failed, &bare).await;
+    let bare_decision = env.coordinator.decide_next("world-1").await.unwrap();
+    assert!(matches!(
+        bare_decision.action,
+        BatchActionV1::Stop { ref reason } if reason == "no_legal_action_with_authorized_cost"
+    ));
+
+    // Now seed the controlled §7.2.3 repair prerequisites (template, provenance, reset receipt)
+    // while keeping node_seq=2 numbered past world.node_ids so the Recover target vanishes on run_next.
+    repair_fixture_v47::seed_controlled_repair_fixture(
+        &env.store,
+        &admin(),
+        repair_fixture_v47::ControlledRepairOptions::ready(
+            "world-1",
+            &failed,
+            "compile",
+            "postpaid-recover-target-gone",
+        ),
+    )
+    .await;
+    let mut node = raw_record(&env.store, NODE_KIND, &failed).await;
+    node["payload"]["node"]["node_seq"] = json!(2);
     put_raw_record(&env.store, NODE_KIND, &failed, &node).await;
     let decision = env.coordinator.decide_next("world-1").await.unwrap();
     assert_eq!(dispatched_seq(&decision.action), 1_000_005);
