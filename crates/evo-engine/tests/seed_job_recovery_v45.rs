@@ -9,6 +9,9 @@
 //! finalize, cancellation before the first write is zero-effect, and a source
 //! or watermark change blocks every later install attempt (a same-key cached
 //! replay serves the original immutable job; it is not a new attempt).
+#[path = "support/seed_install_material.rs"]
+mod seed_install_material;
+
 use evo_core::{Context, Error, Role, fingerprint, hash, now};
 use evo_engine::dispatch::{
     ManagementDispatcher, ManagementJobState, ManagementJobStatusV1, ManagementJobV2,
@@ -48,7 +51,6 @@ struct Fixture {
     admin: Context,
     sources: Vec<E16SourceRef>,
     i0_digest: String,
-    environment_digest: String,
     compiler_version: String,
 }
 
@@ -82,17 +84,16 @@ impl Fixture {
                 digest: fingerprint(&body).unwrap(),
             }],
             i0_digest,
-            environment_digest: hash(b"environment"),
             compiler_version: "builtin-i0-v2".into(),
         }
     }
 
     fn input_bytes(&self) -> Vec<u8> {
         serde_json::to_vec(&json!({
-            "schema_version": "rsia.management.seed_install_input.v1",
+            "schema_version": "rsia.management.seed_install_input.v2",
             "catalog_asset_id": "improver-i0",
             "source_refs": self.sources,
-            "environment_digest": self.environment_digest,
+            "environment": seed_install_material::environment(),
             "compiler_version": self.compiler_version,
         }))
         .unwrap()

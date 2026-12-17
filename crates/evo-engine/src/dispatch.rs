@@ -4354,7 +4354,9 @@ async fn run_seed_install(
     ctx.require(&[Role::Admin])?;
     // The transient controlled input is read and decoded before the job
     // transaction. It only selects one registered builtin catalog entry and
-    // carries the real source closure plus the environment/compiler labels.
+    // carries the source closure, environment material and compiler label.
+    // Historical v1 blobs remain readable but cannot authorize a new write,
+    // including when a queued install is resumed after an upgrade.
     let input = store
         .verified_blob_input(
             ctx,
@@ -4362,7 +4364,7 @@ async fn run_seed_install(
             crate::seeds::SEED_INSTALL_INPUT_MAX_BYTES,
         )
         .await?;
-    let install_input = crate::seeds::decode_seed_install_input(&input.bytes)?;
+    let install_input = crate::seeds::decode_seed_install_input_v2(&input.bytes)?;
     // Publisher, asset id, kind, version, path, content digest and license are
     // derived from the compiled-in audited catalog; the wire cannot self-award
     // any of them.
@@ -4375,8 +4377,17 @@ async fn run_seed_install(
     let mut session = store.registered_blob_write_session().await?;
     let finished = async {
         let mut current = begin_management_step(ctx, &mut session, &claimed, control).await?;
-        // The transient input blob is re-read under the held blob lock: the
-        // selector and source closure decoded above cannot have been swapped.
+        // Require the original input edge of this actor's accepted job, then
+        // re-read under the held blob lock: the environment cannot be supplied
+        // independently of the exact selector, compiler and source bytes.
+        if !session
+            .dependency_edges(ctx, "artifact", &current.private_input_ref)
+            .await?
+            .iter()
+            .any(|(kind, id)| kind == "blob" && id == &request.install_input_blob_digest)
+        {
+            return Err(Error::NotFound);
+        }
         let input_now = session
             .reverify_blob_input(
                 ctx,
@@ -4387,6 +4398,7 @@ async fn run_seed_install(
         if input_now != input.bytes {
             return Err(Error::Conflict("seed install input changed".into()));
         }
+        let environment_digest = install_input.environment.digest()?;
         // The three referenced material blobs come from the server-derived
         // namespace paths (`blobs/<hash(namespace)>/<digest>`); each must be
         // exactly one registered I0 content. The kernel then re-checks the
@@ -4420,7 +4432,7 @@ async fn run_seed_install(
                 content_digest: entry.content_sha256.clone(),
                 bytes: upstream_bytes,
             }),
-            environment_digest: install_input.environment_digest.clone(),
+            environment_digest,
             source_refs: install_input.source_refs.clone(),
             compiler_version: install_input.compiler_version.clone(),
             confirmed_bytes: None,

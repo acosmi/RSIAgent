@@ -69,17 +69,20 @@ impl Fixture {
                 digest: fingerprint(&body).unwrap(),
             }],
             i0_digest,
-            environment_digest: hash(b"environment"),
+            environment_digest: {
+                let (snapshot, caps) = seed_install_material::material();
+                snapshot.environment_digest(&caps).unwrap()
+            },
             compiler_version: "builtin-i0-v2".into(),
         }
     }
 
     fn input_bytes(&self, catalog_asset_id: &str) -> Vec<u8> {
         serde_json::to_vec(&json!({
-            "schema_version": "rsia.management.seed_install_input.v1",
+            "schema_version": "rsia.management.seed_install_input.v2",
             "catalog_asset_id": catalog_asset_id,
             "source_refs": self.sources,
-            "environment_digest": self.environment_digest,
+            "environment": seed_install_material::environment(),
             "compiler_version": self.compiler_version,
         }))
         .unwrap()
@@ -771,3 +774,8 @@ async fn seed_install_replays_same_key_and_conflicts_on_changed_material() {
     assert_eq!(after_body, install_body, "the install record is immutable");
     fixture.store.close().await;
 }
+
+#[path = "support/seed_install_environment_v46.rs"]
+mod seed_install_environment_v46;
+#[path = "support/seed_install_material.rs"]
+mod seed_install_material;
