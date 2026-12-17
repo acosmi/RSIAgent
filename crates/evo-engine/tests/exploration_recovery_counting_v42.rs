@@ -56,6 +56,8 @@ fn current_management_job(record: evo_storage::VersionedManagementJob) -> Manage
     }
 }
 
+#[path = "support/repair_fixture_v47.rs"]
+mod repair_fixture_v47;
 #[path = "support/trusted_compiler_inputs.rs"]
 mod trusted_compiler_inputs;
 use async_trait::async_trait;
@@ -1566,9 +1568,45 @@ fn repairable_status(
     })
 }
 
-/// Rewrites the stored node `node_seq` of `world` into a repairable failure of `kind`
-/// (a failed node of the world is the only way to have one: no step produces it yet).
+/// Seeds a controlled §7.2.3 repairable failure fixture for `node_seq` of `world`
+/// (with coordinator provenance, registered RepairTemplateV1, and ResetReceiptV1 when
+/// `environment_reset` is true) and returns the derived `episode_id`.
 async fn make_repairable(
+    env: &Env,
+    world: &str,
+    node_seq: u32,
+    kind: &str,
+    locator_label: &str,
+    environment_reset: bool,
+) -> String {
+    let repairable_kind = matches!(kind, "compile" | "implementation" | "type" | "output_shape");
+    if !repairable_kind {
+        rewrite_node(&env.store, &node_id(world, node_seq), |node| {
+            node["node"]["status"] = repairable_status(locator_label, kind, environment_reset, 0);
+        })
+        .await;
+        return locator_label.to_owned();
+    }
+    repair_fixture_v47::seed_controlled_repair_fixture(
+        &env.store,
+        &worker(),
+        repair_fixture_v47::ControlledRepairOptions {
+            world_id: world,
+            node_id: &node_id(world, node_seq),
+            failure_kind: kind,
+            locator_label,
+            environment_reset_flag: environment_reset,
+            dispatched_repairs: 0,
+            write_provenance: true,
+            write_template: true,
+            write_receipt: environment_reset,
+        },
+    )
+    .await
+}
+
+/// Raw storage rewrite without §7.2.3 provenance/template/receipt (negative fixture).
+async fn make_bare_repairable(
     env: &Env,
     world: &str,
     node_seq: u32,
@@ -2124,7 +2162,7 @@ fn replayed_repairable(episode: &str) -> ReplayTransitionOutcome {
         status: ObservedStatus::RepairableFailure {
             episode_id: episode.into(),
             failure_kind: FailureKind::Compile,
-            repair_template_digest: d("repair-template"),
+            repair_template_digest: repair_fixture_v47::fixture_repair_template_digest(),
             environment_reset: true,
             dispatched_repairs: 0,
         },
@@ -2394,7 +2432,7 @@ async fn assert_repair_settled(repair: Repair) {
             env.open_failed_roots(&id, 1).await;
         }
     }
-    make_repairable(&env, &id, 1, "compile", EPISODE, true).await;
+    let ep = make_repairable(&env, &id, 1, "compile", EPISODE, true).await;
     let gone = repair == Repair::TargetGone;
     let failed_seq = if gone { 2 } else { 1 };
     if gone {
@@ -2471,7 +2509,7 @@ async fn assert_repair_settled(repair: Repair) {
     assert_eq!(fact["evidence"], repair.evidence(), "{id}");
     assert_eq!(
         fact["selected_action"]["kind"],
-        json!({"action": "recover", "failed_node_seq": failed_seq, "episode_id": EPISODE}),
+        json!({"action": "recover", "failed_node_seq": failed_seq, "episode_id": ep}),
         "{id}"
     );
     if gone {
@@ -2530,22 +2568,15 @@ async fn a_repair_that_ends_in_a_hard_failure_is_counted_as_the_replay_counts_it
     let registered = world(id, &[1], HALF);
     let job = env.start("start-replay-hard", &registered).await;
     env.open_failed_roots(id, 1).await;
-    make_repairable(&env, id, 1, "compile", EPISODE, true).await;
+    let ep = make_repairable(&env, id, 1, "compile", EPISODE, true).await;
     env.step(id, Repair::HardFailure.model(), &env.runner())
         .await
         .unwrap();
 
     let replayed = replayed_prefix(
         &[
-            Replayed::root(1, "ctx-1", replayed_repairable(EPISODE)),
-            Replayed::recover(
-                1,
-                EPISODE,
-                1,
-                ("ctx-1", "ctx-2"),
-                2,
-                replayed_hard_failure(),
-            ),
+            Replayed::root(1, "ctx-1", replayed_repairable(&ep)),
+            Replayed::recover(1, &ep, 1, ("ctx-1", "ctx-2"), 2, replayed_hard_failure()),
         ],
         1,
     );
@@ -2577,6 +2608,8 @@ async fn historical_two_repairs_are_counted_but_replay_rejects_the_second() {
                 .unwrap(),
         );
     }
+    let ep1 = make_repairable(&env, id, 1, "compile", EPISODE, true).await;
+    let ep2 = make_repairable(&env, id, 2, "compile", "episode-2", true).await;
     let original = Stored::load(&env, id, &steps).await;
     let mut history = original.clone();
     // The first node is a repairable failure of the first episode; the second, written as
@@ -2584,13 +2617,10 @@ async fn historical_two_repairs_are_counted_but_replay_rejects_the_second() {
     // the repair of that, is the node the third root produced: the valid improvement of
     // the world's own parent the replay also records (only the counts below depend on
     // it, and the failed nodes name no candidate, so its parent is the same).
-    history.nodes[0]["payload"]["node"]["status"] = repairable_status(EPISODE, "compile", true, 0);
-    history.nodes[1]["payload"]["node"]["status"] =
-        repairable_status("episode-2", "compile", true, 0);
     place_under(&mut history.nodes[1], 1, 1, 2);
     place_under(&mut history.nodes[2], 2, 1, 3);
-    rewrite_as_recover(&mut history.facts[1], 1, EPISODE, 1, 2);
-    rewrite_as_recover(&mut history.facts[2], 2, "episode-2", 1, 3);
+    rewrite_as_recover(&mut history.facts[1], 1, &ep1, 1, 2);
+    rewrite_as_recover(&mut history.facts[2], 2, &ep2, 1, 3);
     history.world["payload"]["remaining_recovery_dispatches"] = json!(0);
     history.world["payload"]["current_branch_seq"] = json!(1);
     history.world["payload"]["waits"] = json!([]);
@@ -2598,23 +2628,9 @@ async fn historical_two_repairs_are_counted_but_replay_rejects_the_second() {
 
     let report = replayed_report(
         &[
-            Replayed::root(1, "ctx-1", replayed_repairable(EPISODE)),
-            Replayed::recover(
-                1,
-                EPISODE,
-                1,
-                ("ctx-1", "ctx-2"),
-                2,
-                replayed_repairable("episode-2"),
-            ),
-            Replayed::recover(
-                2,
-                "episode-2",
-                1,
-                ("ctx-2", "ctx-3"),
-                3,
-                replayed_valid(FULL),
-            ),
+            Replayed::root(1, "ctx-1", replayed_repairable(&ep1)),
+            Replayed::recover(1, &ep1, 1, ("ctx-1", "ctx-2"), 2, replayed_repairable(&ep2)),
+            Replayed::recover(2, &ep2, 1, ("ctx-2", "ctx-3"), 3, replayed_valid(FULL)),
         ],
         2,
     );
@@ -2713,12 +2729,27 @@ async fn rewriting_the_stored_counters_of_a_node_neither_gives_a_repair_back_nor
     let registered = world(id, &[1], HALF);
     let job = env.start("start-counters-open", &registered).await;
     env.open_failed_roots(id, 1).await;
+    let ep_open = repair_fixture_v47::seed_controlled_repair_fixture(
+        &env.store,
+        &worker(),
+        repair_fixture_v47::ControlledRepairOptions {
+            world_id: id,
+            node_id: &node_id(id, 1),
+            failure_kind: "compile",
+            locator_label: EPISODE,
+            environment_reset_flag: true,
+            dispatched_repairs: 1,
+            write_provenance: true,
+            write_template: true,
+            write_receipt: true,
+        },
+    )
+    .await;
     rewrite_node(&env.store, &node_id(id, 1), |node| {
-        node["node"]["status"] = repairable_status(EPISODE, "compile", true, 1);
         node["node"]["repair_failures_dispatched"] = json!(1);
     })
     .await;
-    assert_offered(&env, id, &[recover(1, 1, 1, EPISODE)]).await;
+    assert_offered(&env, id, &[recover(1, 1, 1, &ep_open)]).await;
     let step = env
         .step(id, Repair::HardFailure.model(), &env.runner())
         .await
@@ -2780,14 +2811,10 @@ async fn an_episode_is_repaired_once_whichever_of_its_failures_is_repaired() {
     let registered = world(id, &[1, 2], HALF);
     let job = env.start("start-episode-once", &registered).await;
     env.open_failed_roots(id, 2).await;
-    make_repairable(&env, id, 1, "compile", EPISODE, true).await;
-    make_repairable(&env, id, 2, "type", EPISODE, true).await;
-    assert_offered(
-        &env,
-        id,
-        &[recover(1, 1, 1, EPISODE), recover(2, 2, 1, EPISODE)],
-    )
-    .await;
+    let ep1 = make_repairable(&env, id, 1, "compile", EPISODE, true).await;
+    let ep2 = make_repairable(&env, id, 2, "type", EPISODE, true).await;
+    assert_eq!(ep1, ep2);
+    assert_offered(&env, id, &[recover(1, 1, 1, &ep1), recover(2, 2, 1, &ep2)]).await;
     let step = env
         .step(id, Repair::HardFailure.model(), &env.runner())
         .await
@@ -2803,12 +2830,12 @@ async fn an_episode_is_repaired_once_whichever_of_its_failures_is_repaired() {
     let registered = world(id, &[1, 2], HALF);
     let job = env.start("start-episode-apart", &registered).await;
     env.open_failed_roots(id, 2).await;
-    make_repairable(&env, id, 1, "compile", EPISODE, true).await;
-    make_repairable(&env, id, 2, "compile", "episode-2", true).await;
+    let _ep1 = make_repairable(&env, id, 1, "compile", EPISODE, true).await;
+    let ep2 = make_repairable(&env, id, 2, "compile", "episode-2", true).await;
     env.step(id, Repair::HardFailure.model(), &env.runner())
         .await
         .unwrap();
-    assert_offered(&env, id, &[recover(2, 2, 1, "episode-2")]).await;
+    assert_offered(&env, id, &[recover(2, 2, 1, &ep2)]).await;
     assert_world_reads(&env, id, &job).await;
 }
 
@@ -2855,8 +2882,8 @@ async fn a_failure_of_a_kind_that_cannot_be_repaired_is_offered_no_recover_and_s
         let id = format!("world-kind-{kind}");
         env.register(world(&id, &[1], HALF)).await;
         env.open_failed_roots(&id, 1).await;
-        make_repairable(&env, &id, 1, kind, EPISODE, true).await;
-        assert_offered(&env, &id, &[recover(1, 1, 1, EPISODE)]).await;
+        let ep = make_repairable(&env, &id, 1, kind, EPISODE, true).await;
+        assert_offered(&env, &id, &[recover(1, 1, 1, &ep)]).await;
     }
 
     // Such a failure does not stop the rest of the world: the other root is still
@@ -2888,7 +2915,7 @@ async fn a_claimed_recover_stays_legal_and_resumes_without_paying_again() {
     env.config_step(id, &config, &NoChangeModel, &env.config_runner(&config))
         .await
         .unwrap();
-    make_repairable(&env, id, 1, "compile", EPISODE, true).await;
+    let ep = make_repairable(&env, id, 1, "compile", EPISODE, true).await;
     let before = env.coordinator.decide_next(id).await.unwrap();
     assert_eq!(dispatched_seqs(&before.action), vec![1_000_003]);
 
@@ -2923,7 +2950,7 @@ async fn a_claimed_recover_stays_legal_and_resumes_without_paying_again() {
     assert_eq!(dispatched_seqs(&during.action), vec![1_000_003]);
     assert_eq!(during.legal_actions_digest, before.legal_actions_digest);
     assert_eq!(during.prefix_digest, before.prefix_digest);
-    assert_offered(&env, id, &[recover(1, 1, 1, EPISODE)]).await;
+    assert_offered(&env, id, &[recover(1, 1, 1, &ep)]).await;
     assert_still_registered(&env, &registered, &job, id).await;
 
     // A new `run_next` of the same request finishes the claimed dispatch: the saved
@@ -3280,16 +3307,21 @@ async fn an_episode_that_spans_two_nodes_has_the_same_full_online_and_replay_pre
     registered.root_opportunities[1].estimated_cost_upper_micros = COST + 1;
     let job = env.start("start-episode-spans", &registered).await;
     let mut dispatched = Vec::new();
+    let mut ep1 = String::new();
+    let mut ep2 = String::new();
     for round in 0..3 {
         let step = env.step(id, &NoChangeModel, &env.runner()).await.unwrap();
         dispatched.extend(dispatched_seqs(&step.decision.action));
         match round {
             // The first root fails a repairable episode ...
-            0 => make_repairable(&env, id, 1, "compile", EPISODE, true).await,
+            0 => ep1 = make_repairable(&env, id, 1, "compile", EPISODE, true).await,
             // ... its repair fails again in a repairable way, under the same episode ...
-            1 => make_repairable(&env, id, 2, "compile", EPISODE, true).await,
+            1 => {
+                let child_ep = make_repairable(&env, id, 2, "compile", EPISODE, true).await;
+                assert_eq!(child_ep, ep1);
+            }
             // ... and the second root fails another episode.
-            _ => make_repairable(&env, id, 3, "compile", "episode-2", true).await,
+            _ => ep2 = make_repairable(&env, id, 3, "compile", "episode-2", true).await,
         }
     }
     assert_eq!(
@@ -3300,24 +3332,10 @@ async fn an_episode_that_spans_two_nodes_has_the_same_full_online_and_replay_pre
 
     let report = replayed_report(
         &[
-            Replayed::root(1, "ctx-1", replayed_repairable("episode-1")),
-            Replayed::recover(
-                1,
-                "episode-1",
-                1,
-                ("ctx-1", "ctx-2"),
-                2,
-                replayed_repairable("episode-1"),
-            ),
-            Replayed::root(2, "ctx-3", replayed_repairable("episode-2")),
-            Replayed::recover(
-                3,
-                "episode-2",
-                2,
-                ("ctx-3", "ctx-4"),
-                2,
-                replayed_repairable("episode-2"),
-            ),
+            Replayed::root(1, "ctx-1", replayed_repairable(&ep1)),
+            Replayed::recover(1, &ep1, 1, ("ctx-1", "ctx-2"), 2, replayed_repairable(&ep1)),
+            Replayed::root(2, "ctx-3", replayed_repairable(&ep2)),
+            Replayed::recover(3, &ep2, 2, ("ctx-3", "ctx-4"), 2, replayed_repairable(&ep2)),
         ],
         1,
     );
@@ -3349,7 +3367,145 @@ async fn an_episode_that_spans_two_nodes_has_the_same_full_online_and_replay_pre
     );
     // The shared count closes episode-1: the repair of episode-1 is not offered a second repair,
     // while episode-2 still has its own.
-    assert_offered(&env, id, &[recover(3, 2, 1, "episode-2")]).await;
+    assert_offered(&env, id, &[recover(3, 2, 1, &ep2)]).await;
     assert_world_reads(&env, id, &job).await;
     assert_still_registered(&env, &registered, &job, id).await;
+}
+
+#[tokio::test]
+async fn bare_storage_rewrite_without_provenance_template_or_reset_receipt_offers_no_recover() {
+    // §7.2.3 / V106.b/c: directly rewriting a stored node to repairable_failure with
+    // environment_reset=true (no coordinator provenance, no registered RepairTemplate,
+    // no persisted ResetReceipt) must fail closed and offer zero Recover actions.
+    let env = Env::new().await;
+    let id = "world-bare-rewrite-refused";
+    let registered = world(id, &[1], HALF);
+    let _job = env.start("start-bare-rewrite-refused", &registered).await;
+    env.open_failed_roots(id, 1).await;
+    make_bare_repairable(&env, id, 1, "compile", EPISODE, true).await;
+    assert_offered(&env, id, &[]).await;
+    let stopped = env.step(id, &NoChangeModel, &env.runner()).await.unwrap();
+    assert_eq!(stopped.dispatch_id, None);
+    assert_eq!(stopped.outcome, STOP_REASON);
+}
+
+#[tokio::test]
+async fn v106_tampered_episode_provenance_revocation_and_env_drift_block_recover() {
+    // 1. Tampering episode_id against coordinator provenance fails with Conflict (V106.b).
+    {
+        let env = Env::new().await;
+        let id = "world-v106-tampered-episode";
+        env.register(world(id, &[1], HALF)).await;
+        env.open_failed_roots(id, 1).await;
+        let _ep = make_repairable(&env, id, 1, "compile", EPISODE, true).await;
+        rewrite_node(&env.store, &node_id(id, 1), |node| {
+            node["node"]["status"]["episode_id"] = json!("forged-episode-id");
+        })
+        .await;
+        let err = env.coordinator.decide_next(id).await.unwrap_err();
+        assert!(
+            matches!(err, Error::Conflict(ref m) if m.contains("episode_id")),
+            "expected Conflict on tampered episode_id, got {err:?}"
+        );
+    }
+
+    // 2. Non-repairable terminal_class paired with provenance fails with Conflict (V106.b).
+    {
+        let env = Env::new().await;
+        let id = "world-v106-bad-class";
+        env.register(world(id, &[1], HALF)).await;
+        let steps = env.open_failed_roots(id, 1).await;
+        let _ep = make_repairable(&env, id, 1, "compile", EPISODE, true).await;
+        rewrite_node(&env.store, &node_id(id, 1), |node| {
+            node["terminal_class"] = json!({"class": "no_edit_suggestions"});
+            node["repair_provenance"]["terminal_class_code"] = json!("no_edit_suggestions");
+        })
+        .await;
+        let dispatch_id = steps[0].dispatch_id.as_deref().unwrap();
+        let mut fact = raw_record(&env.store, DISPATCH, dispatch_id).await;
+        fact["payload"]["terminal_class"] = json!({"class": "no_edit_suggestions"});
+        fact["payload"]["repair_provenance"]["terminal_class_code"] = json!("no_edit_suggestions");
+        put_raw_record(&env.store, DISPATCH, dispatch_id, &fact).await;
+        let err = env.coordinator.decide_next(id).await.unwrap_err();
+        assert!(
+            matches!(err, Error::Conflict(ref m) if m.contains("terminal class")),
+            "expected Conflict on non-repairable terminal_class, got {err:?}"
+        );
+    }
+
+    // 3. Missing ResetReceipt (even when JSON claims environment_reset=true) offers no Recover (V106.c).
+    {
+        let env = Env::new().await;
+        let id = "world-v106-no-receipt";
+        env.register(world(id, &[1], HALF)).await;
+        env.open_failed_roots(id, 1).await;
+        let _ep = repair_fixture_v47::seed_controlled_repair_fixture(
+            &env.store,
+            &worker(),
+            repair_fixture_v47::ControlledRepairOptions {
+                world_id: id,
+                node_id: &node_id(id, 1),
+                failure_kind: "compile",
+                locator_label: EPISODE,
+                environment_reset_flag: true,
+                dispatched_repairs: 0,
+                write_provenance: true,
+                write_template: true,
+                write_receipt: false,
+            },
+        )
+        .await;
+        assert_offered(&env, id, &[]).await;
+    }
+
+    // 4. Tombstoning/revoking the RepairTemplate or ResetReceipt revokes Recover immediately (V106.b/c).
+    for target in ["template", "receipt"] {
+        let env = Env::new().await;
+        let id = format!("world-v106-revoked-{target}");
+        env.register(world(&id, &[1], HALF)).await;
+        env.open_failed_roots(&id, 1).await;
+        let ep = make_repairable(&env, &id, 1, "compile", EPISODE, true).await;
+        assert_offered(&env, &id, &[recover(1, 1, 1, &ep)]).await;
+        let revoke_id = if target == "template" {
+            repair_fixture_v47::FIXTURE_TEMPLATE_ID.to_owned()
+        } else {
+            repair_fixture_v47::reset_receipt_id(&node_id(&id, 1))
+        };
+        let mut session = env.store.session().await.unwrap();
+        session
+            .put(
+                &admin(),
+                "tombstone",
+                &revoke_id,
+                "admin",
+                &json!({"revoked": true}),
+            )
+            .await
+            .unwrap();
+        session.commit().await.unwrap();
+        assert_offered(&env, &id, &[]).await;
+    }
+
+    // 5. ResetReceipt bound to a different post_environment_digest fails closed (V106.c).
+    {
+        let env = Env::new().await;
+        let id = "world-v106-env-drift";
+        env.register(world(id, &[1], HALF)).await;
+        env.open_failed_roots(id, 1).await;
+        let ep = make_repairable(&env, id, 1, "compile", EPISODE, true).await;
+        assert_offered(&env, id, &[recover(1, 1, 1, &ep)]).await;
+        let receipt_id = repair_fixture_v47::reset_receipt_id(&node_id(id, 1));
+        let mut session = env.store.session().await.unwrap();
+        let mut receipt: Value = session
+            .need(&worker(), "artifact", &receipt_id)
+            .await
+            .unwrap();
+        receipt["post_environment_digest"] = json!(d("drifted-environment"));
+        session
+            .put(&worker(), "artifact", &receipt_id, "worker", &receipt)
+            .await
+            .unwrap();
+        session.commit().await.unwrap();
+        assert_offered(&env, id, &[]).await;
+    }
 }

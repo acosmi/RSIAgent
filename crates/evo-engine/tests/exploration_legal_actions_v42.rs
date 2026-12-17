@@ -28,6 +28,8 @@
 //! gain and wait. These histories do not claim current persistent 8/12-node runs.
 //! Real Store paths independently retain unique dispatch, Stop, legal digest,
 //! ancestry, spending, paid failure and claimed-step recovery assertions.
+#[path = "support/repair_fixture_v47.rs"]
+mod repair_fixture_v47;
 #[path = "support/trusted_compiler_inputs.rs"]
 mod trusted_compiler_inputs;
 use async_trait::async_trait;
@@ -2392,35 +2394,93 @@ async fn the_legal_actions_of_a_world_without_old_nodes_are_what_they_were() {
 
 #[tokio::test]
 async fn the_legal_action_conditions_of_recover_are_unchanged() {
-    let env = Env::new().await;
     // A failed root rewritten into a repairable failure: Recover is offered while the
-    // environment was reset and the episode has repairs left, and only then. The repairs
+    // §7.2.3 prerequisites (provenance, registered RepairTemplate, ResetReceipt) hold,
+    // the environment was reset, and the episode has repairs left, and only then. The repairs
     // an episode has used are the Recover dispatches that were completed (AG-042: the
     // counter stored on the node is no longer what holds them), so a spent one is
     // dispatched for real.
     let cases = [
-        ("open", true, false, true),
-        ("not-reset", false, false, false),
-        ("spent", true, true, false),
+        ("open", true, true, true, true, false, true),
+        ("not-reset", false, true, true, false, false, false),
+        ("spent", true, true, true, true, true, false),
+        (
+            "bare-rewrite-refused",
+            true,
+            false,
+            false,
+            false,
+            false,
+            false,
+        ),
+        (
+            "missing-receipt-refused",
+            true,
+            true,
+            true,
+            false,
+            false,
+            false,
+        ),
+        (
+            "missing-template-refused",
+            true,
+            true,
+            false,
+            true,
+            false,
+            false,
+        ),
     ];
-    for (case, environment_reset, spent, offered) in cases {
+    for (
+        case,
+        environment_reset,
+        write_provenance,
+        write_template,
+        write_receipt,
+        spent,
+        offered,
+    ) in cases
+    {
+        let env = Env::new().await;
         let id = format!("world-recover-{case}");
         env.register(world(&id, &[1], HALF)).await;
         let first = env
             .step(&id, Child::HardFailure.model(), &env.runner())
             .await
             .unwrap();
-        rewrite_node(&env.store, first.node_id.as_deref().unwrap(), |node| {
-            node["node"]["status"] = json!({
-                "status": "repairable_failure",
-                "episode_id": "episode-1",
-                "failure_kind": "compile",
-                "repair_template_digest": d("repair-template"),
-                "environment_reset": environment_reset,
-                "dispatched_repairs": 0,
-            });
-        })
-        .await;
+        let failed_id = first.node_id.as_deref().unwrap();
+        let episode_id = if write_provenance {
+            repair_fixture_v47::seed_controlled_repair_fixture(
+                &env.store,
+                &worker(),
+                repair_fixture_v47::ControlledRepairOptions {
+                    world_id: &id,
+                    node_id: failed_id,
+                    failure_kind: "compile",
+                    locator_label: "episode-1",
+                    environment_reset_flag: environment_reset,
+                    dispatched_repairs: 0,
+                    write_provenance: true,
+                    write_template,
+                    write_receipt,
+                },
+            )
+            .await
+        } else {
+            rewrite_node(&env.store, failed_id, |node| {
+                node["node"]["status"] = json!({
+                    "status": "repairable_failure",
+                    "episode_id": "episode-1",
+                    "failure_kind": "compile",
+                    "repair_template_digest": d("repair-template"),
+                    "environment_reset": environment_reset,
+                    "dispatched_repairs": 0,
+                });
+            })
+            .await;
+            "episode-1".to_owned()
+        };
         if spent {
             // The failed root has no candidate, so the repair is requested against the
             // world's own skill; it ends in a failure that has no successor.
@@ -2436,7 +2496,7 @@ async fn the_legal_action_conditions_of_recover_are_unchanged() {
                 .unwrap();
         }
         let expected = if offered {
-            vec![recover(1, 1, 1, "episode-1")]
+            vec![recover(1, 1, 1, &episode_id)]
         } else {
             vec![]
         };

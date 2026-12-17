@@ -4351,6 +4351,7 @@ async fn cleanup_node_content(
         // written in the transaction that writes the record) are what carry a
         // revoked run to it.
         ("artifact", "rsia.exploration_artifact_envelope.v1", "meta_trial_v1") => true,
+        ("artifact", "rsia.repair_template.v1" | "rsia.exploration_reset_receipt.v1", _) => true,
         ("candidate" | "artifact", "rsia.release_candidate.v1", _) => true,
         ("artifact", "rsia.release_candidate.v2", _) => true,
         ("artifact", "rsia.run_application.v1", _)
@@ -4696,6 +4697,7 @@ fn minimal_metadata(value: &serde_json::Value) -> serde_json::Value {
         "estimated_cost_upper_micros",
         "claim_id",
         "proposal_id",
+        "failed_node_id",
     ] {
         if let Some(item) = object.get(key) {
             output.insert(key.into(), item.clone());

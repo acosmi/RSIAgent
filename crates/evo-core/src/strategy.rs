@@ -305,6 +305,171 @@ pub enum FailureKind {
     Unknown,
 }
 
+impl FailureKind {
+    pub const fn is_repairable(self) -> bool {
+        matches!(
+            self,
+            Self::Compile | Self::Implementation | Self::Type | Self::OutputShape
+        )
+    }
+}
+
+pub const REPAIR_TEMPLATE_SCHEMA: &str = "rsia.repair_template.v1";
+pub const RESET_RECEIPT_SCHEMA: &str = "rsia.exploration_reset_receipt.v1";
+pub const REPAIR_TEMPLATE_ACTION_KIND: &str = "recompile_with_diagnostic";
+pub const RESET_RECEIPT_KIND_REBUILD: &str = "rebuild_isolated_workspace_from_frozen_parent";
+pub const REPAIRABLE_PROVENANCE_SCHEMA: &str = "rsia.repairable_failure_provenance.v1";
+
+/// Read-only data contract for a registered repair template (plan §7.2.3).
+/// No production writer is wired in v1.0; consumers validate stored records fail-closed.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct RepairTemplateV1 {
+    pub schema_version: String,
+    pub id: String,
+    pub action_kind: String,
+    pub applicable_failure_kinds: Vec<FailureKind>,
+    pub instructions: String,
+}
+
+impl RepairTemplateV1 {
+    pub fn validate(&self) -> Result<()> {
+        if self.schema_version != REPAIR_TEMPLATE_SCHEMA {
+            return Err(Error::Invalid("unsupported repair template schema".into()));
+        }
+        identifier(&self.id)?;
+        if self.action_kind != REPAIR_TEMPLATE_ACTION_KIND {
+            return Err(Error::Invalid(
+                "unsupported repair template action_kind".into(),
+            ));
+        }
+        if self.applicable_failure_kinds.is_empty() {
+            return Err(Error::Invalid(
+                "repair template must name at least one repairable failure kind".into(),
+            ));
+        }
+        let mut seen = std::collections::BTreeSet::new();
+        for kind in &self.applicable_failure_kinds {
+            if !kind.is_repairable() {
+                return Err(Error::Invalid(
+                    "repair template cannot target a non-repairable failure kind".into(),
+                ));
+            }
+            if !seen.insert(*kind as u8) {
+                return Err(Error::Invalid(
+                    "duplicate failure kind in repair template".into(),
+                ));
+            }
+        }
+        if self.instructions.trim().is_empty() || self.instructions.len() > 4096 {
+            return Err(Error::Invalid(
+                "repair template instructions must be 1..=4096 bytes".into(),
+            ));
+        }
+        Ok(())
+    }
+
+    pub fn digest(&self) -> Result<String> {
+        self.validate()?;
+        fingerprint(self)
+    }
+
+    pub fn applies_to(&self, kind: FailureKind) -> bool {
+        self.applicable_failure_kinds.contains(&kind)
+    }
+}
+
+/// Read-only data contract for an environment reset receipt (plan §7.2.3, V106.c).
+/// No production writer is wired in v1.0; missing or drifted receipts mean not reset.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ResetReceiptV1 {
+    pub schema_version: String,
+    pub id: String,
+    pub world_id: String,
+    pub failed_node_id: String,
+    pub episode_id: String,
+    pub reset_kind: String,
+    pub pre_environment_digest: String,
+    pub post_environment_digest: String,
+}
+
+impl ResetReceiptV1 {
+    pub fn validate(&self) -> Result<()> {
+        if self.schema_version != RESET_RECEIPT_SCHEMA {
+            return Err(Error::Invalid("unsupported reset receipt schema".into()));
+        }
+        identifier(&self.id)?;
+        identifier(&self.world_id)?;
+        identifier(&self.failed_node_id)?;
+        identifier(&self.episode_id)?;
+        if self.reset_kind != RESET_RECEIPT_KIND_REBUILD {
+            return Err(Error::Invalid("unsupported reset receipt kind".into()));
+        }
+        validate_digest(&self.pre_environment_digest, "pre_environment_digest")?;
+        validate_digest(&self.post_environment_digest, "post_environment_digest")?;
+        Ok(())
+    }
+}
+
+/// Coordinator-minted provenance binding a repairable failure to its settled terminal
+/// class and failure locator digest (plan §7.2.3 L1136, V106.b).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct RepairableFailureProvenanceV1 {
+    pub schema_version: String,
+    pub terminal_class_code: String,
+    pub failure_locator_digest: String,
+}
+
+impl RepairableFailureProvenanceV1 {
+    pub fn validate(&self) -> Result<()> {
+        if self.schema_version != REPAIRABLE_PROVENANCE_SCHEMA {
+            return Err(Error::Invalid(
+                "unsupported repairable failure provenance schema".into(),
+            ));
+        }
+        if self.terminal_class_code.trim().is_empty()
+            || self.terminal_class_code.len() > 64
+            || !self
+                .terminal_class_code
+                .bytes()
+                .all(|b| b.is_ascii_lowercase() || b == b'_')
+        {
+            return Err(Error::Invalid(
+                "invalid repairable failure terminal_class_code".into(),
+            ));
+        }
+        validate_digest(&self.failure_locator_digest, "failure_locator_digest")?;
+        Ok(())
+    }
+}
+
+/// Deterministic coordinator-derived episode identifier for a repairable failure
+/// (plan §7.2.3 L1136). Shared across nodes in the same world and context that hit
+/// the same terminal class and failure locator digest.
+pub fn derive_repair_episode_id(
+    world_id: &str,
+    context_signature: &str,
+    terminal_class_code: &str,
+    failure_locator_digest: &str,
+) -> Result<String> {
+    identifier(world_id)?;
+    validate_digest(context_signature, "context_signature")?;
+    if terminal_class_code.trim().is_empty() {
+        return Err(Error::Invalid("empty terminal_class_code".into()));
+    }
+    validate_digest(failure_locator_digest, "failure_locator_digest")?;
+    let digest = fingerprint(&serde_json::json!({
+        "domain": "rsia.repair_episode_id.v1",
+        "world_id": world_id,
+        "context_signature": context_signature,
+        "terminal_class_code": terminal_class_code,
+        "failure_locator_digest": failure_locator_digest,
+    }))?;
+    Ok(format!("ep-{}", &digest[..24]))
+}
+
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case", tag = "status", deny_unknown_fields)]
 pub enum ObservedStatus {

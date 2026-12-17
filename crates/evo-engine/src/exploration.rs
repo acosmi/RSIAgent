@@ -18,8 +18,10 @@ use evo_core::strategy::{
     ActionKindV1, BatchActionV1, BudgetViewV1, ElasticPolicyV1, ExplorationCapsV1,
     ExplorationPolicy, FailureKind, HistoryQuery, LegalActionV1, LegalActionsV1, MAX_NODES,
     MAX_REPAIR, ObservedStatus, OpportunityWait, OptimizationHistoryEntry, PrefixNodeV2,
-    PrefixView, PrefixViewV2, RetryDecision, SimulationContext, decide_elastic,
-    deterministic_retry_decision, legal_candidates, select_optimization_history,
+    PrefixView, PrefixViewV2, REPAIR_TEMPLATE_SCHEMA, RESET_RECEIPT_SCHEMA, RepairTemplateV1,
+    RepairableFailureProvenanceV1, ResetReceiptV1, RetryDecision, SimulationContext,
+    decide_elastic, derive_repair_episode_id, deterministic_retry_decision, legal_candidates,
+    select_optimization_history,
 };
 use evo_core::{Context, Error, Result, Role, Validate, fingerprint, identifier};
 use evo_storage::{Session, Store};
@@ -410,6 +412,12 @@ pub struct PersistentSearchNode {
     /// the field, which every node written before the classes is, has none.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub terminal_class: Option<StepTerminalClass>,
+    /// Coordinator-minted provenance for a repairable failure (plan §7.2.3 L1136, V106.b).
+    /// Backward compatible with historical nodes (`None`); production settlement never mints
+    /// repairable failures in v1.0, and bare storage rewrites without matching provenance
+    /// never receive `Recover`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub repair_provenance: Option<RepairableFailureProvenanceV1>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -453,6 +461,11 @@ pub struct ExplorationDispatchFact {
     /// unchanged: a v2 fact without the field has none).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub terminal_class: Option<StepTerminalClass>,
+    /// Coordinator-minted provenance for a repairable failure produced by this dispatch
+    /// (plan §7.2.3 L1136, V106.b). Backward compatible (`None` on legacy facts and on
+    /// every v1.0 production settlement).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub repair_provenance: Option<RepairableFailureProvenanceV1>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -734,16 +747,16 @@ impl PersistentCoordinator {
     }
 
     pub async fn decide_next(&self, world_id: &str) -> Result<CoordinatorDecision> {
-        let (world, nodes, facts) = self.load_world_nodes(world_id).await?;
-        pure_decision(&world, &nodes, &facts)
+        let (world, nodes, facts, repair_readiness) = self.load_world_nodes(world_id).await?;
+        pure_decision_with_readiness(&world, &nodes, &facts, &repair_readiness)
     }
 
     /// Same pure decision as [`Self::decide_next`], returned together with the
     /// world's context signature and state so a read side can compare it with
     /// a previously stored result. Nothing is written.
     pub async fn decision_view(&self, world_id: &str) -> Result<WorldDecisionView> {
-        let (world, nodes, facts) = self.load_world_nodes(world_id).await?;
-        let decision = pure_decision(&world, &nodes, &facts)?;
+        let (world, nodes, facts, repair_readiness) = self.load_world_nodes(world_id).await?;
+        let decision = pure_decision_with_readiness(&world, &nodes, &facts, &repair_readiness)?;
         Ok(WorldDecisionView {
             context_signature: world.context_signature,
             state: world.state,
@@ -1161,11 +1174,25 @@ impl PersistentCoordinator {
         let facts_before = self
             .load_facts_in_session(&mut session, &world, &nodes_before)
             .await?;
-        let legal_before = derive_legal_actions(&world, &nodes_before, &facts_before)?;
+        let readiness_before = evaluate_repair_readiness(
+            &mut session,
+            &self.context,
+            &world,
+            &nodes_before,
+            &facts_before,
+        )
+        .await?;
+        let legal_before = derive_legal_actions_with_readiness(
+            &world,
+            &nodes_before,
+            &facts_before,
+            &readiness_before,
+        )?;
         let state = LoadedWorld {
             world,
             nodes: nodes_before,
             facts: facts_before,
+            repair_readiness: readiness_before,
             legal: legal_before,
         };
         let stored_dispatch = get_dispatch_fact(&mut session, &self.context, &dispatch_id).await?;
@@ -1275,6 +1302,7 @@ impl PersistentCoordinator {
                     outcome_reason: None,
                     evidence: ExplorationEvidenceV1::NotObserved,
                     terminal_class: None,
+                    repair_provenance: None,
                 };
                 world.dispatch_ids.push(dispatch_id.clone());
                 put_record(
@@ -1347,9 +1375,15 @@ impl PersistentCoordinator {
         let facts = self
             .load_facts_in_session(&mut session, &world, &nodes)
             .await?;
-        let legal = derive_legal_actions(&world, &nodes, &facts)?;
-        let prefix_moved = fingerprint(&prefix_projection(&world, &nodes, &facts)?)?
-            != decision.prefix_digest
+        let repair_readiness =
+            evaluate_repair_readiness(&mut session, &self.context, &world, &nodes, &facts).await?;
+        let legal = derive_legal_actions_with_readiness(&world, &nodes, &facts, &repair_readiness)?;
+        let prefix_moved = fingerprint(&prefix_projection_with_readiness(
+            &world,
+            &nodes,
+            &facts,
+            &repair_readiness,
+        )?)? != decision.prefix_digest
             || fingerprint(&legal)? != decision.legal_actions_digest;
         // A step that was decided on another prefix cannot be recorded as observed on
         // this one, but it was paid for: the dispatch is a used opportunity.
@@ -1383,6 +1417,7 @@ impl PersistentCoordinator {
                     world,
                     nodes,
                     facts,
+                    repair_readiness,
                     legal,
                 },
                 &dispatch_id,
@@ -1440,6 +1475,7 @@ impl PersistentCoordinator {
             mut world,
             nodes: existing_nodes,
             facts,
+            repair_readiness,
             legal,
         } = state;
         let action = dispatch.selected_action.clone();
@@ -1462,7 +1498,12 @@ impl PersistentCoordinator {
         // cap, is no opportunity: it neither waits nor stays among the waits. The replay
         // moves its waits over the same filter.
         let opportunity_seqs: Vec<u32> = {
-            let prefix = prefix_projection(&world, &existing_nodes, &facts)?;
+            let prefix = prefix_projection_with_readiness(
+                &world,
+                &existing_nodes,
+                &facts,
+                &repair_readiness,
+            )?;
             let budget = BudgetViewV1 {
                 remaining_nodes: world
                     .caps
@@ -1561,6 +1602,7 @@ impl PersistentCoordinator {
             intermediate_only: true,
             evidence: settlement.evidence,
             terminal_class: Some(settlement.class),
+            repair_provenance: None,
         };
         world.remaining_root_micros = world.remaining_root_micros.saturating_sub(cost);
         world.node_ids.push(node_id.clone());
@@ -1692,6 +1734,7 @@ impl PersistentCoordinator {
         ExplorationWorldV1,
         Vec<PersistentSearchNode>,
         Vec<ExplorationDispatchFact>,
+        Vec<bool>,
     )> {
         let mut session = self.store.session().await?;
         let world: ExplorationWorldV1 =
@@ -1702,6 +1745,8 @@ impl PersistentCoordinator {
         let facts = self
             .load_facts_in_session(&mut session, &world, &nodes)
             .await?;
+        let repair_readiness =
+            evaluate_repair_readiness(&mut session, &self.context, &world, &nodes, &facts).await?;
         for (id, node) in world.node_ids.iter().zip(&nodes) {
             if node.evidence == ExplorationEvidenceV1::Trusted
                 && matches!(node.node.status, ObservedStatus::Valid { .. })
@@ -1712,7 +1757,7 @@ impl PersistentCoordinator {
             }
         }
         session.commit().await?;
-        Ok((world, nodes, facts))
+        Ok((world, nodes, facts, repair_readiness))
     }
 
     async fn load_nodes_in_session(
@@ -1895,6 +1940,7 @@ struct LoadedWorld {
     world: ExplorationWorldV1,
     nodes: Vec<PersistentSearchNode>,
     facts: Vec<ExplorationDispatchFact>,
+    repair_readiness: Vec<bool>,
     legal: LegalActionsV1,
 }
 
@@ -2412,12 +2458,180 @@ fn ensure_new_world_shape(world: &ExplorationWorldV1) -> Result<()> {
     Ok(())
 }
 
+fn is_repairable_terminal_class(class: StepTerminalClass) -> bool {
+    matches!(
+        class,
+        StepTerminalClass::EditCompileFailed | StepTerminalClass::BundleCompileFailed
+    )
+}
+
+async fn artifact_is_live(session: &mut Session, ctx: &Context, id: &str) -> Result<bool> {
+    let closure = session
+        .upstream_closure(ctx, &[("artifact", id)], 256)
+        .await?;
+    Ok(!closure
+        .iter()
+        .any(|node| node.tombstone.is_some() || node.redacted))
+}
+
+/// Read-only §7.2.3 / V106.b/c triple gate over stored nodes:
+/// 1. Coordinator provenance & derived `episode_id` anti-tamper (mismatch returns `Conflict`;
+///    bare storage rewrites without provenance are never eligible for `Recover`).
+/// 2. Matching live, unrevoked `RepairTemplateV1` covering `failure_kind`.
+/// 3. Matching live, unrevoked `ResetReceiptV1` bound to `(world.id, node_id, episode_id)`
+///    whose `post_environment_digest == world.environment_digest`.
+/// Missing/revoked/drifted template or receipt fails closed (`false`, treated as not reset).
+async fn evaluate_repair_readiness(
+    session: &mut Session,
+    ctx: &Context,
+    world: &ExplorationWorldV1,
+    nodes: &[PersistentSearchNode],
+    facts: &[ExplorationDispatchFact],
+) -> Result<Vec<bool>> {
+    if !holds_repairable_failure(nodes) {
+        return Ok(vec![false; nodes.len()]);
+    }
+    let mut live_templates: Vec<(String, RepairTemplateV1)> = Vec::new();
+    for (id, value) in session
+        .artifacts_by_schema(ctx, REPAIR_TEMPLATE_SCHEMA)
+        .await?
+    {
+        if !artifact_is_live(session, ctx, &id).await? {
+            continue;
+        }
+        if let Ok(template) = serde_json::from_value::<RepairTemplateV1>(value)
+            && let Ok(digest) = template.digest()
+        {
+            live_templates.push((digest, template));
+        }
+    }
+    let mut live_receipts: Vec<ResetReceiptV1> = Vec::new();
+    for (id, value) in session
+        .artifacts_by_schema(ctx, RESET_RECEIPT_SCHEMA)
+        .await?
+    {
+        if !artifact_is_live(session, ctx, &id).await? {
+            continue;
+        }
+        if let Ok(receipt) = serde_json::from_value::<ResetReceiptV1>(value)
+            && receipt.validate().is_ok()
+        {
+            live_receipts.push(receipt);
+        }
+    }
+    let mut readiness = vec![false; nodes.len()];
+    for (index, node) in nodes.iter().enumerate() {
+        let ObservedStatus::RepairableFailure {
+            episode_id,
+            failure_kind,
+            repair_template_digest,
+            environment_reset,
+            ..
+        } = &node.node.status
+        else {
+            continue;
+        };
+        if !is_repairable_kind(*failure_kind) {
+            continue;
+        }
+        let Some(node_id) = world.node_ids.get(index) else {
+            continue;
+        };
+        let producing_fact = facts
+            .iter()
+            .find(|fact| fact.node_id.as_deref() == Some(node_id.as_str()));
+        // Gate 1: coordinator provenance & derived episode_id anti-tamper (§7.2.3 L1136, V106.b).
+        match (
+            node.repair_provenance.as_ref(),
+            producing_fact.and_then(|fact| fact.repair_provenance.as_ref()),
+        ) {
+            (None, None) => {
+                // Bare storage rewrite or legacy node without provenance: never offers Recover.
+                continue;
+            }
+            (None, Some(_)) | (Some(_), None) => {
+                return Err(Error::Conflict(
+                    "repairable failure provenance mismatch between node and dispatch fact".into(),
+                ));
+            }
+            (Some(node_prov), Some(fact_prov)) => {
+                node_prov.validate().map_err(|_| {
+                    Error::Conflict("invalid repairable failure provenance on node".into())
+                })?;
+                let Some(fact) = producing_fact else {
+                    return Err(Error::Conflict(
+                        "repairable failure lacks producing dispatch fact".into(),
+                    ));
+                };
+                if node_prov != fact_prov
+                    || fact.state != ExplorationDispatchState::Observed
+                    || node.terminal_class.is_none()
+                    || node.terminal_class != fact.terminal_class
+                {
+                    return Err(Error::Conflict(
+                        "repairable failure provenance does not match producing dispatch fact"
+                            .into(),
+                    ));
+                }
+                let class = node.terminal_class.unwrap();
+                if !is_repairable_terminal_class(class)
+                    || class.code() != node_prov.terminal_class_code
+                {
+                    return Err(Error::Conflict(
+                        "terminal class cannot mint a repairable failure".into(),
+                    ));
+                }
+                let expected_episode = derive_repair_episode_id(
+                    &world.id,
+                    &world.context_signature,
+                    &node_prov.terminal_class_code,
+                    &node_prov.failure_locator_digest,
+                )?;
+                if episode_id != &expected_episode {
+                    return Err(Error::Conflict(
+                        "repairable failure episode_id differs from coordinator provenance".into(),
+                    ));
+                }
+            }
+        }
+        if !*environment_reset {
+            continue;
+        }
+        // Gate 2: registered, live RepairTemplateV1 matching digest and failure_kind.
+        let template_ok = live_templates.iter().any(|(digest, template)| {
+            digest == repair_template_digest && template.applies_to(*failure_kind)
+        });
+        if !template_ok {
+            continue;
+        }
+        // Gate 3: persisted, live ResetReceiptV1 bound to world, node, episode and current env.
+        let receipt_ok = live_receipts.iter().any(|receipt| {
+            receipt.world_id == world.id
+                && receipt.failed_node_id == *node_id
+                && receipt.episode_id == *episode_id
+                && receipt.post_environment_digest == world.environment_digest
+        });
+        readiness[index] = receipt_ok;
+    }
+    Ok(readiness)
+}
+
 /// Pure decision over a read-only prefix (plan §7.1): no store access, no
 /// clock, no randomness beyond the world's frozen simulation seed.
 fn pure_decision(
     world: &ExplorationWorldV1,
     nodes: &[PersistentSearchNode],
     facts: &[ExplorationDispatchFact],
+) -> Result<CoordinatorDecision> {
+    let readiness = vec![true; nodes.len()];
+    pure_decision_with_readiness(world, nodes, facts, &readiness)
+}
+
+fn pure_decision_with_readiness(
+    world: &ExplorationWorldV1,
+    nodes: &[PersistentSearchNode],
+    facts: &[ExplorationDispatchFact],
+    repair_readiness: &[bool],
 ) -> Result<CoordinatorDecision> {
     // The decision records the digests of the very policy and caps it passes
     // to `decide_elastic` (E14): a dispatched decision is then evidence of the
@@ -2438,8 +2652,8 @@ fn pure_decision(
             },
         });
     }
-    let prefix = prefix_projection(world, nodes, facts)?;
-    let legal = derive_legal_actions(world, nodes, facts)?;
+    let prefix = prefix_projection_with_readiness(world, nodes, facts, repair_readiness)?;
+    let legal = derive_legal_actions_with_readiness(world, nodes, facts, repair_readiness)?;
     let budget = BudgetViewV1 {
         remaining_nodes: world.caps.max_nodes.saturating_sub(nodes.len() as u8),
         remaining_recovery_dispatches: world.remaining_recovery_dispatches,
@@ -2459,12 +2673,23 @@ fn pure_decision(
 /// The projection of the stored nodes a decision is taken on: what evo-core's
 /// `PrefixViewV2` holds, with the recovery state of every node derived
 /// (`derive_recovery`), never read from the counters the nodes are stored with.
+#[cfg(test)]
 fn prefix_projection(
     world: &ExplorationWorldV1,
     nodes: &[PersistentSearchNode],
     facts: &[ExplorationDispatchFact],
 ) -> Result<PrefixViewV2> {
-    let recovery = derive_recovery(world, nodes, facts);
+    let readiness = vec![true; nodes.len()];
+    prefix_projection_with_readiness(world, nodes, facts, &readiness)
+}
+
+fn prefix_projection_with_readiness(
+    world: &ExplorationWorldV1,
+    nodes: &[PersistentSearchNode],
+    facts: &[ExplorationDispatchFact],
+    repair_readiness: &[bool],
+) -> Result<PrefixViewV2> {
+    let recovery = derive_recovery_with_readiness(world, nodes, facts, repair_readiness);
     let projected: Vec<_> = nodes
         .iter()
         .zip(recovery.nodes)
@@ -2582,6 +2807,16 @@ fn derive_recovery(
     nodes: &[PersistentSearchNode],
     facts: &[ExplorationDispatchFact],
 ) -> RecoveryView {
+    let readiness = vec![true; nodes.len()];
+    derive_recovery_with_readiness(world, nodes, facts, &readiness)
+}
+
+fn derive_recovery_with_readiness(
+    world: &ExplorationWorldV1,
+    nodes: &[PersistentSearchNode],
+    facts: &[ExplorationDispatchFact],
+    repair_readiness: &[bool],
+) -> RecoveryView {
     let mut repairs_by_episode: BTreeMap<&str, u32> = BTreeMap::new();
     let mut repair_nodes: BTreeSet<&str> = BTreeSet::new();
     let mut counted = BTreeSet::new();
@@ -2637,7 +2872,8 @@ fn derive_recovery(
                     episode_id: episode_id.clone(),
                     failure_kind: *failure_kind,
                     repair_template_digest: repair_template_digest.clone(),
-                    environment_reset: *environment_reset,
+                    environment_reset: *environment_reset
+                        && repair_readiness.get(index).copied().unwrap_or(false),
                     dispatched_repairs: repairs_by_episode
                         .get(episode_id.as_str())
                         .map_or(0, |repairs| u8::try_from(*repairs).unwrap_or(u8::MAX)),
@@ -2754,6 +2990,16 @@ fn derive_legal_actions(
     nodes: &[PersistentSearchNode],
     facts: &[ExplorationDispatchFact],
 ) -> Result<LegalActionsV1> {
+    let readiness = vec![true; nodes.len()];
+    derive_legal_actions_with_readiness(world, nodes, facts, &readiness)
+}
+
+fn derive_legal_actions_with_readiness(
+    world: &ExplorationWorldV1,
+    nodes: &[PersistentSearchNode],
+    facts: &[ExplorationDispatchFact],
+    repair_readiness: &[bool],
+) -> Result<LegalActionsV1> {
     let existing_branches: BTreeSet<_> = nodes.iter().map(|node| node.node.branch_seq).collect();
     // A `Valid` node is only ever the search parent of its Deepen: a Recover starts
     // from a repairable failure.
@@ -2761,7 +3007,7 @@ fn derive_legal_actions(
         .iter()
         .filter_map(|node| node.node.search_parent_seq)
         .collect();
-    let recovery = derive_recovery(world, nodes, facts);
+    let recovery = derive_recovery_with_readiness(world, nodes, facts, repair_readiness);
     let mut actions = Vec::new();
     for root in &world.root_opportunities {
         if !existing_branches.contains(&root.branch_seq) {
@@ -3890,6 +4136,7 @@ mod tests {
             intermediate_only: true,
             evidence: ExplorationEvidenceV1::FixtureDeclared,
             terminal_class: Some(StepTerminalClass::FixtureEvidenceNotAccepted),
+            repair_provenance: None,
         }
     }
 
@@ -3932,6 +4179,7 @@ mod tests {
             outcome_reason: Some("fixture_evidence_not_accepted".into()),
             evidence: ExplorationEvidenceV1::FixtureDeclared,
             terminal_class: Some(StepTerminalClass::FixtureEvidenceNotAccepted),
+            repair_provenance: None,
         }
     }
 
@@ -5403,6 +5651,7 @@ mod tests {
                     world,
                     nodes: vec![failed.clone()],
                     facts: vec![claimed.clone()],
+                    repair_readiness: vec![true],
                     legal: LegalActionsV1 {
                         schema_version: "rsia.legal_actions.v1".into(),
                         actions: vec![],
