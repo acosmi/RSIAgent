@@ -473,3 +473,346 @@ async fn cycle_projection_and_embedded_failure_identity_are_counted_once() {
     assert_eq!(used(&store, I::DevelopmentCycle).await, 1);
     assert_eq!(used(&store, I::FailureRecord).await, 3);
 }
+
+#[tokio::test]
+async fn unwired_instance_capacity_items_are_counted_and_refused_at_limit() {
+    let (_dir, store) = database().await;
+    let a = admin("a");
+    let b = admin("b");
+
+    // Seed RepairTemplate with source edge so lawful cleanup releases its slot.
+    put(&store, &a, "run", "rt-source", &authority("rt-source")).await;
+    let rt_body = json!({
+        "schema_version": "rsia.repair_template.v1",
+        "id": "rt-0",
+        "failure_kind": "compile",
+        "action_kind": "bounded_local_repair",
+        "digest": hash(b"rt-0"),
+    });
+    {
+        let mut session = store.session().await.unwrap();
+        session
+            .put(&a, "artifact", "rt-0", a.actor(), &rt_body)
+            .await
+            .unwrap();
+        session
+            .put_edge(&a, "artifact", "rt-0", "run", "rt-source")
+            .await
+            .unwrap();
+        session.commit().await.unwrap();
+    }
+    assert_eq!(used(&store, I::RepairTemplate).await, 1);
+    cleanup(&store, &a, "rt-source").await;
+    assert_eq!(used(&store, I::RepairTemplate).await, 0);
+
+    // Fill RepairTemplate, DirectionHint, and ImproverRelease across namespaces up to limit (100).
+    {
+        let mut session = store.session().await.unwrap();
+        for idx in 0..100u64 {
+            let ctx = if idx % 2 == 0 { &a } else { &b };
+            let rt_id = format!("rt-fill-{idx}");
+            session
+                .put(
+                    ctx,
+                    "artifact",
+                    &rt_id,
+                    ctx.actor(),
+                    &json!({
+                        "schema_version": "rsia.repair_template.v1",
+                        "id": rt_id,
+                        "failure_kind": "compile",
+                        "action_kind": "bounded_local_repair",
+                    }),
+                )
+                .await
+                .unwrap();
+            let dh_id = format!("dh-fill-{idx}");
+            session
+                .put(
+                    ctx,
+                    "artifact",
+                    &dh_id,
+                    ctx.actor(),
+                    &json!({
+                        "schema_version": "rsia.direction_hint.v1",
+                        "id": dh_id,
+                    }),
+                )
+                .await
+                .unwrap();
+            let ir_id = format!("ir-fill-{idx}");
+            let ir_kind = if idx % 2 == 0 { "release" } else { "artifact" };
+            session
+                .put(
+                    ctx,
+                    ir_kind,
+                    &ir_id,
+                    ctx.actor(),
+                    &json!({
+                        "schema_version": "rsia.improver_release.v1",
+                        "id": ir_id,
+                    }),
+                )
+                .await
+                .unwrap();
+        }
+        // Wrong schemas / kinds must not inflate counts.
+        session
+            .put(
+                &a,
+                "artifact",
+                "wrong-rt",
+                a.actor(),
+                &json!({"schema_version": "rsia.repair_template.v99", "id": "wrong-rt"}),
+            )
+            .await
+            .unwrap();
+        session
+            .put(
+                &a,
+                "feedback",
+                "wrong-dh-kind",
+                a.actor(),
+                &json!({"schema_version": "rsia.direction_hint.v1", "id": "wrong-dh-kind"}),
+            )
+            .await
+            .unwrap();
+        session
+            .put(
+                &a,
+                "release",
+                "skill-release-not-improver",
+                a.actor(),
+                &json!({"schema_version": "rsia.persistent_release.v1", "id": "skill-release-not-improver"}),
+            )
+            .await
+            .unwrap();
+        session.commit().await.unwrap();
+    }
+
+    for item in [I::RepairTemplate, I::DirectionHint, I::ImproverRelease] {
+        assert_eq!(used(&store, item).await, 100, "{item}");
+        let mut session = store.session().await.unwrap();
+        // Zero-delta replay remains legal at a full bound.
+        session.admit_capacity(&[(item, 0)]).await.unwrap();
+        match session.admit_capacity(&[(item, 1)]).await {
+            Err(Error::Capacity(detail)) => {
+                assert_eq!(detail.item, item);
+                assert_eq!((detail.used, detail.limit, detail.delta), (100, 100, 1));
+            }
+            other => panic!("expected Error::Capacity for {item}, got {other:?}"),
+        }
+        session.commit().await.unwrap();
+    }
+}
+
+#[tokio::test]
+async fn reset_receipts_per_node_counts_live_redacted_and_envelope_rows() {
+    let (_dir, store) = database().await;
+    let a = admin("a");
+    let b = admin("b");
+
+    // Empty initially.
+    {
+        let mut session = store.session().await.unwrap();
+        assert_eq!(
+            session
+                .capacity_reset_receipts_for_node(&a, "node-1")
+                .await
+                .unwrap(),
+            0
+        );
+        session.commit().await.unwrap();
+    }
+
+    // Direct rsia.exploration_reset_receipt.v1 row for node-1 in namespace a.
+    put(
+        &store,
+        &a,
+        "artifact",
+        "rr-node-1",
+        &json!({
+            "schema_version": "rsia.exploration_reset_receipt.v1",
+            "id": "rr-node-1",
+            "world_id": "world-1",
+            "failed_node_id": "node-1",
+            "episode_id": "ep-1",
+            "post_environment_digest": hash(b"env"),
+        }),
+    )
+    .await;
+
+    // Redacted rsia.exploration_reset_receipt.v1 row for node-2 in namespace a (still spent).
+    put(
+        &store,
+        &a,
+        "artifact",
+        "rr-node-2",
+        &json!({
+            "id": "rr-node-2",
+            "schema_version": "rsia.redacted.v1",
+            "state": "source_revoked",
+            "original_kind": "artifact",
+            "original_schema": "rsia.exploration_reset_receipt.v1",
+            "original_digest": hash(b"orig-rr-2"),
+            "metadata": {
+                "failed_node_id": "node-2",
+            }
+        }),
+    )
+    .await;
+
+    // Envelope reset_receipt_v1 row for node-3 in namespace a.
+    put(
+        &store,
+        &a,
+        "artifact",
+        "rr-node-3",
+        &json!({
+            "id": "rr-node-3",
+            "schema_version": "rsia.exploration_artifact_envelope.v1",
+            "record_kind": "reset_receipt_v1",
+            "payload": {
+                "failed_node_id": "node-3",
+            }
+        }),
+    )
+    .await;
+
+    let mut session = store.session().await.unwrap();
+    for node_id in ["node-1", "node-2", "node-3"] {
+        let count = session
+            .capacity_reset_receipts_for_node(&a, node_id)
+            .await
+            .unwrap();
+        assert_eq!(count, 1, "{node_id}");
+        I::ResetReceiptPerNode.admit(count, 0).unwrap();
+        match I::ResetReceiptPerNode.admit(count, 1) {
+            Err(Error::Capacity(detail)) => {
+                assert_eq!(detail.item, I::ResetReceiptPerNode);
+                assert_eq!((detail.used, detail.limit, detail.delta), (1, 1, 1));
+            }
+            other => panic!("expected Error::Capacity for {node_id}, got {other:?}"),
+        }
+    }
+    // Namespace & node isolation.
+    assert_eq!(
+        session
+            .capacity_reset_receipts_for_node(&b, "node-1")
+            .await
+            .unwrap(),
+        0
+    );
+    assert_eq!(
+        session
+            .capacity_reset_receipts_for_node(&a, "node-other")
+            .await
+            .unwrap(),
+        0
+    );
+    session.commit().await.unwrap();
+}
+
+#[tokio::test]
+async fn staging_bindings_per_claim_counts_live_and_redacted_bindings_for_claim() {
+    let (_dir, store) = database().await;
+    let a = admin("a");
+    let b = admin("b");
+
+    // Claim 1: live proposal + live staging binding.
+    put(
+        &store,
+        &a,
+        "artifact",
+        "prop-1",
+        &json!({
+            "id": "prop-1",
+            "schema_version": "rsia.monitoring.consolidation_proposal.v2",
+            "claim_id": "claim-1",
+        }),
+    )
+    .await;
+    put(
+        &store,
+        &a,
+        "artifact",
+        "staging-prop-1",
+        &json!({
+            "id": "staging-prop-1",
+            "schema_version": "rsia.monitoring.consolidation_staging.v1",
+            "proposal_id": "prop-1",
+            "candidate_id": "cand-1",
+        }),
+    )
+    .await;
+
+    // Claim 2: redacted proposal + redacted staging binding remain spent for claim-2.
+    put(
+        &store,
+        &a,
+        "artifact",
+        "prop-2",
+        &json!({
+            "id": "prop-2",
+            "schema_version": "rsia.redacted.v1",
+            "state": "source_revoked",
+            "original_kind": "artifact",
+            "original_schema": "rsia.monitoring.consolidation_proposal.v2",
+            "original_digest": hash(b"prop-2"),
+            "metadata": {
+                "claim_id": "claim-2",
+            }
+        }),
+    )
+    .await;
+    put(
+        &store,
+        &a,
+        "artifact",
+        "staging-prop-2",
+        &json!({
+            "id": "staging-prop-2",
+            "schema_version": "rsia.redacted.v1",
+            "state": "source_revoked",
+            "original_kind": "artifact",
+            "original_schema": "rsia.monitoring.consolidation_staging.v1",
+            "original_digest": hash(b"staging-prop-2"),
+            "metadata": {
+                "proposal_id": "prop-2",
+            }
+        }),
+    )
+    .await;
+
+    let mut session = store.session().await.unwrap();
+    for claim_id in ["claim-1", "claim-2"] {
+        let count = session
+            .capacity_staging_bindings_for_claim(&a, claim_id)
+            .await
+            .unwrap();
+        assert_eq!(count, 1, "{claim_id}");
+        I::StagingBindingPerClaim.admit(count, 0).unwrap();
+        match I::StagingBindingPerClaim.admit(count, 1) {
+            Err(Error::Capacity(detail)) => {
+                assert_eq!(detail.item, I::StagingBindingPerClaim);
+                assert_eq!((detail.used, detail.limit, detail.delta), (1, 1, 1));
+            }
+            other => panic!("expected Error::Capacity for {claim_id}, got {other:?}"),
+        }
+    }
+    assert_eq!(
+        session
+            .capacity_staging_bindings_for_claim(&a, "claim-unused")
+            .await
+            .unwrap(),
+        0
+    );
+    assert_eq!(
+        session
+            .capacity_staging_bindings_for_claim(&b, "claim-1")
+            .await
+            .unwrap(),
+        0
+    );
+    session.commit().await.unwrap();
+}

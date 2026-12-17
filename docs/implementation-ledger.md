@@ -6,6 +6,14 @@ plan_version：`v4.7`；plan_sha256：`6e0ef9e3a769fb2881611fa59393a31c33c3fb5c6
 用户于 2026-09-19 明确确认 v4.1 替代 v4，并授权将本台账上传远程；方案正文、内部合同、归档及 QA 原始材料只保留本地。2026-10-01 第四轮由 Codex 主控持续推进；实施子代理统一使用 gpt-6.1-sol，逐卡记录思考档位。每个任务独立 PR；主控全量复跑及至少两个反例通过后，以固定 head 按依赖顺序合并并核对合并树。历史轮次的合并操作者按各节原始记录保留。2026-10-11 起第五轮由 Claude Fable 5.1 主控，子代理按任务规模使用 Claude Sonnet 5.5 / Opus 5.5；2026-10-12 起第六阶段由 Claude Opus 5.5 主控，实施与侦察子代理一律 Claude Opus 5.5（effort high），验收通过的 PR 由主控按用户授权以固定 head admin 合并；第四轮二次验收结论见下一节。Actions派发、付费运行和部署/发布未授权。
 
 
+## 2026-12-16 Stage A-0a PR-3：5 项未接线 `CapacityItem` 闭环
+
+- 按 `RSIAgent-v4.7定稿-工程实施方案-2026-12-13.md §3.3.2` 与 `01_RSIAgent一期封板与二期演进实施定稿_纯引擎版_v3.0终稿.md §2.2` 闭环全部 5 项未接线 `CapacityItem`（绝不编造伪生产者）：
+  1. **`StagingBindingPerClaim`（`Claim` 级，上限 1）**：在 `crates/evo-storage/src/capacity.rs` 新增所有权级 `Session::capacity_staging_bindings_for_claim(ctx, claim_id)`（统计该命名空间内归属 `claim_id` 对应 `consolidation_proposal.v1/.v2` 的现存及已脱敏 `consolidation_staging.v1` 绑定），并接入 `crates/evo-engine/src/monitoring.rs::reserve_staging_identity`（同候选幂等重放与 `release_previous` 替补均为 `delta = 0`，新增绑定 `delta = 1` 在任何删除/写入/审计前准入；满额返 `Error::Capacity` 且零写入）。
+  2. **`RepairTemplate` / `DirectionHint` / `ImproverRelease`（`Instance` 级，上限各 100）**：在 `crates/evo-core/src/improver.rs` 导出 `IMPROVER_RELEASE_SCHEMA = "rsia.improver_release.v1"`，在 `crates/evo-storage/src/capacity.rs::row_class` 补齐三类跨命名空间实例计数（`rsia.repair_template.v1`、`rsia.direction_hint.v1`、`rsia.improver_release.v1`，合法脱敏自动释放槽位）。
+  3. **`ResetReceiptPerNode`（`ExplorationNode` 级，上限 1）**：在 `crates/evo-storage/src/capacity.rs` 新增所有权级 `Session::capacity_reset_receipts_for_node(ctx, node_id)`（覆盖直写 `rsia.exploration_reset_receipt.v1`、脱敏保留 `metadata.failed_node_id` 及信封 `reset_receipt_v1`）。
+  4. **零伪生产者守卫**：新增 `crates/evo-storage/tests/capacity_instance_v43.rs`（11 passed）与 `crates/evo-engine/tests/capacity_producers_v43.rs` 守卫测试，显式断言 `repair_template.register` 与 `direction_hint.register` 维持 `management_operation_not_wired`（零写入），且合成满额时 4 项无生产者容量项准入均返回 `Error::Capacity`、`delta = 0` 放行；PR-6 机器台账中记为 `verified_local (no_wired_producer)`。
+
 ## 2026-12-16 Stage A-0a PR-2：清零剩余 16 条 pending_recheck 与 AG-171 路径 A 失败关闭加固（#272）
 
 - 按 `01_RSIAgent一期封板与二期演进实施定稿_纯引擎版_v3.0终稿.md §2.1` 及第一性原理裁决（路径 A），在 `v4.7` 基线（回填 PR #271 `merged_sha=4f4dc6a2bd6a202e527b51bd5de3d629cca41b4b` 并首次将 PR-1 新增 9 条记录钉入 `V47_ADDED_DIGESTS`）完成全部剩余 16 条 `pending_recheck` 清零（全库 `pending_recheck: 16 -> 0`，28 条撤出记录中 27 条为 `superseded`、1 条为 `replaced_by_binding`）。

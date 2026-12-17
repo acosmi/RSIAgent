@@ -16,6 +16,7 @@ use serde::de::{self, Deserializer, MapAccess, SeqAccess, Visitor};
 use serde::{Deserialize, Serialize};
 
 pub const IMPROVER_CONTENT_V2: &str = "rsia.improver_content.v2";
+pub const IMPROVER_RELEASE_SCHEMA: &str = "rsia.improver_release.v1";
 
 /// Upper bound on the serialized content. The open class is a few hundred
 /// bytes; the bound only keeps untrusted candidate bytes from being parsed at

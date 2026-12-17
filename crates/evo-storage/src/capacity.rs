@@ -262,6 +262,15 @@ fn row_class(item: CapacityItem) -> Option<String> {
             "'rsia.replay_economic_artifact_envelope.v1'",
             "replay_economic_experiment_v1",
         ),
+        RepairTemplate => artifact(&format!("'{}'", evo_core::strategy::REPAIR_TEMPLATE_SCHEMA)),
+        DirectionHint => artifact(&format!(
+            "'{}'",
+            evo_core::direction_hint::DIRECTION_HINT_SCHEMA
+        )),
+        ImproverRelease => format!(
+            "kind IN ('release','artifact') AND {SCHEMA}='{}'",
+            evo_core::improver::IMPROVER_RELEASE_SCHEMA
+        ),
         _ => return None,
     })
 }
@@ -751,6 +760,80 @@ impl Session {
           (json_extract(body,'$.schema_version') IN ('rsia.monitoring.consolidation_proposal.v1','rsia.monitoring.consolidation_proposal.v2') AND json_extract(body,'$.claim_id')=?) OR
           (json_extract(body,'$.schema_version')='rsia.redacted.v1' AND json_extract(body,'$.original_schema') IN ('rsia.monitoring.consolidation_proposal.v1','rsia.monitoring.consolidation_proposal.v2') AND json_extract(body,'$.metadata.claim_id')=?))")
           .bind(ctx.namespace()).bind(claim_id).bind(claim_id).fetch_one(&mut *self.tx).await.map_err(internal)?;
+        u64::try_from(used).map_err(|_| evo_core::Error::Internal)
+    }
+
+    /// Existing staging bindings remain spent for their original claim (§3.3.2:
+    /// at most one staging binding per claim).
+    pub async fn capacity_staging_bindings_for_claim(
+        &mut self,
+        ctx: &evo_core::Context,
+        claim_id: &str,
+    ) -> Result<u64> {
+        let used: i64 = sqlx::query_scalar(
+            "SELECT COUNT(*) FROM objects s
+             WHERE s.namespace=?1 AND s.kind='artifact' AND (
+               (json_extract(s.body,'$.schema_version')='rsia.monitoring.consolidation_staging.v1'
+                AND json_extract(s.body,'$.proposal_id') IN (
+                  SELECT p.id FROM objects p
+                  WHERE p.namespace=?1 AND p.kind='artifact' AND (
+                    (json_extract(p.body,'$.schema_version') IN ('rsia.monitoring.consolidation_proposal.v1','rsia.monitoring.consolidation_proposal.v2')
+                     AND json_extract(p.body,'$.claim_id')=?2) OR
+                    (json_extract(p.body,'$.schema_version')='rsia.redacted.v1'
+                     AND json_extract(p.body,'$.original_schema') IN ('rsia.monitoring.consolidation_proposal.v1','rsia.monitoring.consolidation_proposal.v2')
+                     AND json_extract(p.body,'$.metadata.claim_id')=?2)
+                  )
+                )) OR
+               (json_extract(s.body,'$.schema_version')='rsia.redacted.v1'
+                AND json_extract(s.body,'$.original_schema')='rsia.monitoring.consolidation_staging.v1'
+                AND json_extract(s.body,'$.metadata.proposal_id') IN (
+                  SELECT p.id FROM objects p
+                  WHERE p.namespace=?1 AND p.kind='artifact' AND (
+                    (json_extract(p.body,'$.schema_version') IN ('rsia.monitoring.consolidation_proposal.v1','rsia.monitoring.consolidation_proposal.v2')
+                     AND json_extract(p.body,'$.claim_id')=?2) OR
+                    (json_extract(p.body,'$.schema_version')='rsia.redacted.v1'
+                     AND json_extract(p.body,'$.original_schema') IN ('rsia.monitoring.consolidation_proposal.v1','rsia.monitoring.consolidation_proposal.v2')
+                     AND json_extract(p.body,'$.metadata.claim_id')=?2)
+                  )
+                ))
+             )",
+        )
+        .bind(ctx.namespace())
+        .bind(claim_id)
+        .fetch_one(&mut *self.tx)
+        .await
+        .map_err(internal)?;
+        u64::try_from(used).map_err(|_| evo_core::Error::Internal)
+    }
+
+    /// Environment reset receipts remain spent for their failed exploration node
+    /// (§3.3.2: at most one reset receipt per exploration node).
+    pub async fn capacity_reset_receipts_for_node(
+        &mut self,
+        ctx: &evo_core::Context,
+        node_id: &str,
+    ) -> Result<u64> {
+        let used: i64 = sqlx::query_scalar(
+            "SELECT COUNT(*) FROM objects WHERE namespace=?1 AND kind='artifact' AND (
+               (json_extract(body,'$.schema_version')='rsia.exploration_reset_receipt.v1'
+                AND json_extract(body,'$.failed_node_id')=?2) OR
+               (json_extract(body,'$.schema_version')='rsia.redacted.v1'
+                AND json_extract(body,'$.original_schema')='rsia.exploration_reset_receipt.v1'
+                AND json_extract(body,'$.metadata.failed_node_id')=?2) OR
+               (json_extract(body,'$.schema_version')='rsia.exploration_artifact_envelope.v1'
+                AND json_extract(body,'$.record_kind')='reset_receipt_v1'
+                AND json_extract(body,'$.payload.failed_node_id')=?2) OR
+               (json_extract(body,'$.schema_version')='rsia.redacted.v1'
+                AND json_extract(body,'$.original_schema')='rsia.exploration_artifact_envelope.v1'
+                AND json_extract(body,'$.metadata.record_kind')='reset_receipt_v1'
+                AND json_extract(body,'$.metadata.failed_node_id')=?2)
+             )",
+        )
+        .bind(ctx.namespace())
+        .bind(node_id)
+        .fetch_one(&mut *self.tx)
+        .await
+        .map_err(internal)?;
         u64::try_from(used).map_err(|_| evo_core::Error::Internal)
     }
 
