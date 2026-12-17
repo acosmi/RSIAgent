@@ -1455,7 +1455,7 @@ class V45RebindTests(unittest.TestCase):
         self.assertEqual(len(css.V45_RECORD_DIGESTS), 220)
         retained = set(css.EXPECTED_RECORD_DIGESTS) - set(css.EXPECTED_WITHDRAWN)
         self.assertEqual(len(css.V46_REGISTERED_IDS), 220)
-        self.assertEqual(len(css.EXPECTED_RECORD_DIGESTS), 230)
+        self.assertEqual(len(css.EXPECTED_RECORD_DIGESTS), 251)
         self.assertNotIn("E16.1.ag166a_import_format_and_coverage", css.V46_REGISTERED_IDS)
         self.assertIn("E10.ag211_replay_terminal_semantics", retained)
         self.assertTrue(retained.issubset(records))
@@ -1845,7 +1845,7 @@ class V45RebindTests(unittest.TestCase):
             (2, "e_tasks", ["E09"], "borrowing trace chain differs"), (6, "v_scenarios", ["V052"], "borrowing trace chain differs"),
             (4, "adoption", "adopted", "borrowing trace chain differs"),
             (4, "implementation_status", "planned", "registered-only borrowing is not implemented"),
-            (0, "verification_status", "verified", "incompatible verification"),
+            (0, "verification_status", "verified", "no Harness² borrowing has a verified scenario chain"),
             (0, "effect_status", "improved", "specification/effect axes differ"),
             (0, "remaining", "", "remaining: must be a non-empty string"),
             (0, "related_evidence_refs", ["E01.controller_acceptance"], "outside the mapped E scope"),
@@ -1878,14 +1878,35 @@ class V45RebindTests(unittest.TestCase):
         self.assertEqual((v121["status"], v121["verification_status"]), ("implemented_not_verified", "implemented_not_verified"))
         self.assertEqual(set(v121["related_evidence_refs"]), {
             "E03.ag189_config_projection_consumed_development_v45",
+            "E03.stage_a0a_pr4_v121_config_projection_v47",
+            "E07.stage_a0a_pr4_v121_v122_probe_compose_v47",
             "E09.ag189_exploration_current_projection_content_v45",
             "E13.ag187_identity_only_consolidation_content_gate_v45",
             "E13.ag189_consolidation_projection_content_v45",
+            "E13.stage_a0a_pr4_v121e_consolidation_content_v47",
         })
-        # These two snapshots follow current delivery status and are updated by their delivery changes.
-        for vid in ("V122", "V123"):
-            entry = next(entry for entry in manifest["traceability"]["v_scenarios"] if entry["id"] == vid)
-            self.assertEqual((entry["status"], entry["verification_status"], entry["related_evidence_refs"]), ("planned", "planned", []))
+        # Stage A-0a PR-4/PR-6 delivers local automated fixtures for V122 & V123 while keeping verification_status implemented_not_verified.
+        v122 = next(entry for entry in manifest["traceability"]["v_scenarios"] if entry["id"] == "V122")
+        self.assertEqual(
+            (v122["status"], v122["verification_status"], set(v122["related_evidence_refs"])),
+            (
+                "implemented_not_verified",
+                "implemented_not_verified",
+                {
+                    "E07.stage_a0a_pr4_v121_v122_probe_compose_v47",
+                    "E09.stage_a0a_pr4_hs02_hs03_hs04_exploration_v47",
+                },
+            ),
+        )
+        v123 = next(entry for entry in manifest["traceability"]["v_scenarios"] if entry["id"] == "V123")
+        self.assertEqual(
+            (v123["status"], v123["verification_status"], set(v123["related_evidence_refs"])),
+            (
+                "implemented_not_verified",
+                "implemented_not_verified",
+                {"E16.6.stage_a0a_pr4_v123_rust_harness2_v47"},
+            ),
+        )
 
     def test_stage8_gate_scripts_are_registered_runners_and_coverage_spans_v123(self):
         for runner in ("ctrl_verify_v43.sh", "ctrl_verify_v45.sh", "ctrl_verify_v46.sh", "ctrl_verify_v47.sh"):
@@ -2380,7 +2401,7 @@ class IndexOwnershipAndMergeFactsTests(unittest.TestCase):
 
     def test_runtime_reads_the_single_reviewed_rust_table(self):
         facts = css.reviewed_merge_facts(REAL_ROOT)
-        self.assertEqual(len(facts), 181)
+        self.assertEqual(len(facts), 184)
         # The AG-182 rebind PR, unmerged when its records were registered; AG-200 backfilled its merge.
         self.assertEqual(facts[200], "02a135aa918fce5dd2ea0c1c8eafc287318f10d2")
         # AG-223 must backfill PR #263 before first pinning the AG-211 record.
@@ -2389,7 +2410,11 @@ class IndexOwnershipAndMergeFactsTests(unittest.TestCase):
         self.assertEqual(facts[269], "4014e6658a3e21e4cea452138a5cd81466fb58b1")
         self.assertEqual(facts[270], "dd66a96c5a88c3554f64775c2e2863249f50fed6")
         self.assertEqual(facts[271], "4f4dc6a2bd6a202e527b51bd5de3d629cca41b4b")
-        self.assertEqual({number for number, merged in facts.items() if merged is None}, {272})
+        self.assertEqual(facts[272], "d8849117c9c22f92bf7e3230600a176e55584046")
+        self.assertEqual(facts[273], "b88367b6a6e4c7fe8ab3feb05f27c0b7835c8207")
+        self.assertEqual(facts[274], "dd5907f2d824e132c4348ec388bf47a87b69050a")
+        self.assertEqual(facts[275], "1d3e466051f8524b0cf8fcaebed6dd1c74d27a70")
+        self.assertEqual({number for number, merged in facts.items() if merged is None}, set())
         records = [record for scope in _valid_manifest_dict()["e_scopes"].values() for record in scope["verified_subscopes"]]
         for record in records:
             self.assertEqual(record["merged_sha"], facts[int(record["pr"].rsplit("/", 1)[1])])

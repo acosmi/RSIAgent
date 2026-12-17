@@ -1,0 +1,474 @@
+{
+  "schema_version": "rsia.generated_ledger.v1",
+  "machine_states": [
+    "unimplemented",
+    "implemented_unverified",
+    "verified_local",
+    "verified_real_host",
+    "blocked_or_waived"
+  ],
+  "release": {
+    "guarantee_tier": "default_local_single_tenant",
+    "host_claims": "none (reference_host_structural_only)",
+    "plan_sha256": "6e0ef9e3a769fb2881611fa59393a31c33c3fb5c6ed304fc896c1035f9ce71df",
+    "plan_version": "v4.7",
+    "release_target": "rsia-v1.0-kernel",
+    "review_independence": "ci_isolated_single_author",
+    "stage": "A-0a"
+  },
+  "inputs": {
+    "decisions_toml_sha256": "b8b9bdd560379c54317da72e84cd0aeed6e73d2c90d369cbfb3b33195106537f",
+    "support_scope_json_sha256": "179787029348e3706842e223e0a4282265b752185ad1b5f4922d9266f941a99c",
+    "license_sha256": "164d42969d38c372e7cd85fe0daf749b6e8409fbd28afd36d1d2b098c5e9debb",
+    "frozen_migrations": {
+      "0001_runtime.sql": "a2ccef4eba4411a4a5f83aa6b32525345edd7e0cd5e3aaff54b8bc8ef672e684",
+      "0002_revoke_graph.sql": "1695a07425e95a13338a349887c98ba3e4a90ed9cfff35a2f46f49c488c1e057",
+      "0004_replay_worlds.sql": "528d50b397f49021c65484b26c2d4e9f0cfdadf4074648af55c19af843f47fb9",
+      "0005_root_budget.sql": "c7bd918e6a2d123ce1548769f138b71d08140ef314736be7f1bee8e8bb385329",
+      "0006_revoke_cleanup.sql": "2cb41c47cc872cbd5438e0d351f022966a150de879818bd8ac7df5967d3e0610",
+      "0007_formal_parent_kind.sql": "edb992c10210f3a86fea9ca3f26f1ba90b552b94083f84a2b87dca011ddc6d51",
+      "0008_root_stage_plan.sql": "6c343799beefa45f504a01d399b656624986ce01a97c36507f45175c44c09422"
+    }
+  },
+  "stage_a0a_gates": {
+    "frozen_migration_count": 7,
+    "pending_recheck_count": 0,
+    "pending_recheck_ids": [],
+    "open_pr_record_count": 0,
+    "open_pr_record_ids": [],
+    "active_evidence_record_count": 247,
+    "withdrawn_record_count": 28,
+    "v123_machine_state": "verified_local"
+  },
+  "summaries": {
+    "decisions": {
+      "unimplemented": 0,
+      "implemented_unverified": 0,
+      "verified_local": 5,
+      "verified_real_host": 0,
+      "blocked_or_waived": 7
+    },
+    "e_tasks": {
+      "unimplemented": 1,
+      "implemented_unverified": 1,
+      "verified_local": 19,
+      "verified_real_host": 0,
+      "blocked_or_waived": 4
+    },
+    "hs_borrowings": {
+      "unimplemented": 0,
+      "implemented_unverified": 0,
+      "verified_local": 6,
+      "verified_real_host": 0,
+      "blocked_or_waived": 2
+    },
+    "v_scenarios": {
+      "unimplemented": 24,
+      "implemented_unverified": 0,
+      "verified_local": 99,
+      "verified_real_host": 0,
+      "blocked_or_waived": 0
+    }
+  },
+  "decisions": [
+    {
+      "clause_id": "01§3.4.health_endpoints_a0a_boundary",
+      "status": "verified_local",
+      "rationale": "GET /healthz enforces strict ConnectInfo<SocketAddr> loopback fail-closed (missing ConnectInfo or non-loopback returns 403 forbidden without trusting X-Forwarded-For/Host headers), rejects identity headers (403) and non-empty bodies (413), and returns 503 shutting_down on SIGINT/SIGTERM graceful drain. GET /v1/health enforces Agent|Host|Admin|Evaluator auth with zero DB writes, emits the exact 7 frozen 0001..0008 migration digests, guarantee_tier='default_local_single_tenant', host_claims='none (reference_host_structural_only)', and honest bank_epoch_id=null without introducing Phase-2 0009.",
+      "owner": "stage-a0a-controller",
+      "date": "2026-12-17",
+      "rfc_ref": "01-v3.0 §§1.2, 1.3, 3.4; Arbiter Ruling #5",
+      "evidence_refs": [
+        "E07.stage_a0a_pr5_health_endpoints_v47"
+      ]
+    },
+    {
+      "clause_id": "E06.external_real_host_acceptance",
+      "status": "blocked_or_waived",
+      "rationale": "Local fail-closed host adapter boundary is verified in v4.7 (E06.ag169_local_fail_closed_boundary_v47, hosts_v41 7/7 passed), while live external host certification (Codex / Claude Code) is deferred to Stage A-0b per 01 §1.2 and §2.1.2 Bucket 3. Stage A-0a declares host_claims='none (reference_host_structural_only)'.",
+      "owner": "stage-a0a-controller",
+      "date": "2026-12-16",
+      "rfc_ref": "01-v3.0 §1.2, §2.1.2 Bucket 3; Arbiter Ruling #2",
+      "evidence_refs": [
+        "E06.ag169_local_fail_closed_boundary_v47"
+      ]
+    },
+    {
+      "clause_id": "E14.external_paid_meta_experiment",
+      "status": "blocked_or_waived",
+      "rationale": "Paid external model API credentials and Gate 0 budget authorization are absent in Stage A-0a. Local pure-engine structural invariants remain verified; external model meta-experiment effect remains not_claimed / blocked.",
+      "owner": "stage-a0a-controller",
+      "date": "2026-12-17",
+      "rfc_ref": "01-v3.0 §4.0, §5.3; RSIAgent-v4.7 §12 E14",
+      "evidence_refs": []
+    },
+    {
+      "clause_id": "E15.external_paid_recursive_evaluation",
+      "status": "blocked_or_waived",
+      "rationale": "E15 recursive multi-generation evaluation requires live paid model budget and Stage A-0a/Gate 0 progression. Remains explicitly blocked with effect_status='not_claimed'.",
+      "owner": "stage-a0a-controller",
+      "date": "2026-12-17",
+      "rfc_ref": "01-v3.0 §4.0, §5.3; RSIAgent-v4.7 §12 E15",
+      "evidence_refs": []
+    },
+    {
+      "clause_id": "E16.4.external_real_host_store_rejection",
+      "status": "blocked_or_waived",
+      "rationale": "Local store rejection boundary is verified in v4.7 (E16.4.ag169_local_store_rejection_boundary_v47, release_store 14/14 passed); external real-host store acceptance remains blocked without certified external host credentials per 01 §2.1.2 Bucket 3.",
+      "owner": "stage-a0a-controller",
+      "date": "2026-12-16",
+      "rfc_ref": "01-v3.0 §2.1.2 Bucket 3; Arbiter Ruling #2",
+      "evidence_refs": [
+        "E16.4.ag169_local_store_rejection_boundary_v47"
+      ]
+    },
+    {
+      "clause_id": "host.claude_code_external_adapter",
+      "status": "blocked_or_waived",
+      "rationale": "No live Claude Code host binary/credentials or Stage A-0b certification exist in Stage A-0a. External host capability claims remain strictly closed under host_claims='none (reference_host_structural_only)'.",
+      "owner": "stage-a0a-controller",
+      "date": "2026-12-17",
+      "rfc_ref": "01-v3.0 §1.2, §2.2.3, §5.3",
+      "evidence_refs": []
+    },
+    {
+      "clause_id": "§18.4.ag171_test_fixture_tightening",
+      "status": "verified_local",
+      "rationale": "Tightened exploration_trust_v42.rs, exploration_legal_actions_v42.rs, and exploration_postpaid_v42.rs under §18.4: each test first asserts that bare rewrite_node RepairableFailure rows are rejected fail-closed by the §7.2.3 triple repair gate, then preserves all original downstream assertions via test-only controlled fixture crates/evo-engine/tests/support/repair_fixture_v47.rs.",
+      "owner": "stage-a0a-controller",
+      "date": "2026-12-16",
+      "rfc_ref": "RSIAgent-v4.7 §18.4; Arbiter Ruling #1 (Path A)",
+      "evidence_refs": [
+        "E09.ag171_recovery_counting_v47",
+        "E09.ag187_run_next_trusted_gate_v47"
+      ]
+    },
+    {
+      "clause_id": "§2.9.hs05_hs06_registered_only_excluded",
+      "status": "blocked_or_waived",
+      "rationale": "HS05 (anonymous selection pool / deliverable view) and HS06 (scoring material leak scanner) remain registered_only / explicitly_out_of_scope in v4.7 per Q-44 and 01 §2.1.4.",
+      "owner": "stage-a0a-controller",
+      "date": "2026-12-17",
+      "rfc_ref": "RSIAgent-v4.7 §2.9, Q-44; 01-v3.0 §2.1.4",
+      "evidence_refs": []
+    },
+    {
+      "clause_id": "§2.9/§6.7.5.harness2_adopted_local_closure",
+      "status": "verified_local",
+      "rationale": "Closed engine-native HS01 (development.probe_compose.{enable,disable} default OFF, zero derived-index/ledger coupling), HS02 (bounded sibling diversity without hardcoded INV/DOM exclusive write zones), HS03 (per-edit hypothesis annotations without auto-deleting NoObservedEffect), HS04 (provenance/uncertainty binding strictly on OptimizationHistoryEntry.probe_observations with zero cue/lesson fields per v4.5 Q-45), HS07 (AG-212/#269 parameter truncation), HS08 (4-stage root budget mapping with zero CandidateGeneration booking and complete failure denominator), plus automated V121, V122.a-g, and dual-track Python+Rust V123.a/b/c suites with full negative fault injection. External real-host/model execution and independent second acceptance remain unverified.",
+      "owner": "stage-a0a-controller",
+      "date": "2026-12-17",
+      "rfc_ref": "RSIAgent-v4.7 §§2.9, 5.8 (Q-45), 6.7.4, 6.7.5 (Q-46), 13.5 (V121-V123); 01-v3.0 §2.1.4; Arbiter Rulings #3 & #4",
+      "evidence_refs": [
+        "E03.stage_a0a_pr4_v121_config_projection_v47",
+        "E07.stage_a0a_pr4_v121_v122_probe_compose_v47",
+        "E09.stage_a0a_pr4_hs02_hs03_hs04_exploration_v47",
+        "E13.stage_a0a_pr4_v121e_consolidation_content_v47",
+        "E16.1.ag212_import_format_and_coverage_v47",
+        "E16.6.stage_a0a_pr4_v123_rust_harness2_v47"
+      ]
+    },
+    {
+      "clause_id": "§3.3.2.staging_binding_per_claim",
+      "status": "verified_local",
+      "rationale": "Closed StagingBindingPerClaim (CapacityScope::Claim, limit 1/claim) with ownership-scoped Session::capacity_staging_bindings_for_claim(ctx, claim_id) wired into reserve_staging_identity (delta=0 on idempotent same-candidate replay and release_previous replacement, delta=1 admitted prior to mutation/audit).",
+      "owner": "stage-a0a-controller",
+      "date": "2026-12-16",
+      "rfc_ref": "RSIAgent-v4.7 §3.3.2; 01-v3.0 §2.1.3",
+      "evidence_refs": [
+        "E16.5.stage_a0a_pr3_capacity_5_items_v47"
+      ]
+    },
+    {
+      "clause_id": "§3.3.2.unwired_capacity_items_4",
+      "status": "verified_local",
+      "rationale": "Closed row_class instance accounting for RepairTemplate, DirectionHint, ImproverRelease and node-scoped Session::capacity_reset_receipts_for_node for ResetReceiptPerNode with unit/integration guards asserting zero wired production writers (repair_template.register and direction_hint.register remain 400 management_operation_not_wired) and Error::Capacity on synthetic cap saturation.",
+      "owner": "stage-a0a-controller",
+      "date": "2026-12-16",
+      "rfc_ref": "RSIAgent-v4.7 §3.3.2; 01-v3.0 §2.1.3",
+      "evidence_refs": [
+        "E16.5.stage_a0a_pr3_capacity_5_items_v47"
+      ],
+      "sub_label": "verified_local (no_wired_producer)"
+    },
+    {
+      "clause_id": "§7.2.3/V086.a.ag171_production_recover_writer",
+      "status": "blocked_or_waived",
+      "rationale": "Per Arbiter Path A ruling, RSIAgent enforces the full §7.2.3/V106 read-only triple repair gate in evo-engine/src/exploration.rs (provenance/episode_id recomputation, active RepairTemplateV1, environment-bound active ResetReceiptV1), while strictly refusing to fabricate fake production writers: settlement_for never mints RepairableFailure and repair_template.register stays 400 management_operation_not_wired.",
+      "owner": "stage-a0a-controller",
+      "date": "2026-12-16",
+      "rfc_ref": "RSIAgent-v4.7 §7.2.3, V086.a, V106; Arbiter Ruling #1 (Path A)",
+      "evidence_refs": [
+        "E09.ag171_recovery_counting_v47"
+      ]
+    }
+  ],
+  "hs_borrowings": [
+    {
+      "id": "HS01",
+      "adoption": "adopted",
+      "state": "verified_local",
+      "support_scope_implementation_status": "implemented_not_verified",
+      "support_scope_verification_status": "implemented_not_verified",
+      "related_evidence_refs": [
+        "E07.stage_a0a_pr4_v121_v122_probe_compose_v47",
+        "E09.stage_a0a_pr4_hs02_hs03_hs04_exploration_v47"
+      ]
+    },
+    {
+      "id": "HS02",
+      "adoption": "adopted",
+      "state": "verified_local",
+      "support_scope_implementation_status": "implemented_not_verified",
+      "support_scope_verification_status": "implemented_not_verified",
+      "related_evidence_refs": [
+        "E09.stage_a0a_pr4_hs02_hs03_hs04_exploration_v47"
+      ]
+    },
+    {
+      "id": "HS03",
+      "adoption": "adopted",
+      "state": "verified_local",
+      "support_scope_implementation_status": "implemented_not_verified",
+      "support_scope_verification_status": "implemented_not_verified",
+      "related_evidence_refs": [
+        "E09.stage_a0a_pr4_hs02_hs03_hs04_exploration_v47",
+        "E13.stage_a0a_pr4_v121e_consolidation_content_v47"
+      ]
+    },
+    {
+      "id": "HS04",
+      "adoption": "adopted",
+      "state": "verified_local",
+      "support_scope_implementation_status": "implemented_not_verified",
+      "support_scope_verification_status": "implemented_not_verified",
+      "related_evidence_refs": [
+        "E03.stage_a0a_pr4_v121_config_projection_v47",
+        "E09.stage_a0a_pr4_hs02_hs03_hs04_exploration_v47"
+      ]
+    },
+    {
+      "id": "HS05",
+      "adoption": "registered_only",
+      "state": "blocked_or_waived",
+      "support_scope_implementation_status": "explicitly_out_of_scope",
+      "support_scope_verification_status": "explicitly_out_of_scope",
+      "related_evidence_refs": []
+    },
+    {
+      "id": "HS06",
+      "adoption": "registered_only",
+      "state": "blocked_or_waived",
+      "support_scope_implementation_status": "explicitly_out_of_scope",
+      "support_scope_verification_status": "explicitly_out_of_scope",
+      "related_evidence_refs": []
+    },
+    {
+      "id": "HS07",
+      "adoption": "adopted",
+      "state": "verified_local",
+      "support_scope_implementation_status": "implemented_not_verified",
+      "support_scope_verification_status": "implemented_not_verified",
+      "related_evidence_refs": [
+        "E16.1.ag212_import_format_and_coverage_v47",
+        "E16.1.ag212_import_result_v3_capacity_v47",
+        "E16.1.ag212_native_trace_coverage_v3_v47"
+      ]
+    },
+    {
+      "id": "HS08",
+      "adoption": "adopted",
+      "state": "verified_local",
+      "support_scope_implementation_status": "implemented_not_verified",
+      "support_scope_verification_status": "implemented_not_verified",
+      "related_evidence_refs": [
+        "E07.stage_a0a_pr4_v121_v122_probe_compose_v47"
+      ]
+    }
+  ],
+  "v121_v123": [
+    {
+      "id": "V121",
+      "state": "verified_local",
+      "support_scope_status": "implemented_not_verified",
+      "related_evidence_refs": [
+        "E03.ag189_config_projection_consumed_development_v45",
+        "E03.stage_a0a_pr4_v121_config_projection_v47",
+        "E07.stage_a0a_pr4_v121_v122_probe_compose_v47",
+        "E09.ag189_exploration_current_projection_content_v45",
+        "E13.ag187_identity_only_consolidation_content_gate_v45",
+        "E13.ag189_consolidation_projection_content_v45",
+        "E13.stage_a0a_pr4_v121e_consolidation_content_v47"
+      ]
+    },
+    {
+      "id": "V122",
+      "state": "verified_local",
+      "support_scope_status": "implemented_not_verified",
+      "related_evidence_refs": [
+        "E07.stage_a0a_pr4_v121_v122_probe_compose_v47",
+        "E09.stage_a0a_pr4_hs02_hs03_hs04_exploration_v47"
+      ]
+    },
+    {
+      "id": "V123",
+      "state": "verified_local",
+      "support_scope_status": "implemented_not_verified",
+      "related_evidence_refs": [
+        "E16.6.stage_a0a_pr4_v123_rust_harness2_v47"
+      ]
+    }
+  ],
+  "e_tasks": [
+    {
+      "id": "E00",
+      "state": "verified_local",
+      "support_scope_status": "implemented_not_verified",
+      "active_evidence_count": 3
+    },
+    {
+      "id": "E01",
+      "state": "blocked_or_waived",
+      "support_scope_status": "blocked",
+      "active_evidence_count": 8
+    },
+    {
+      "id": "E02",
+      "state": "verified_local",
+      "support_scope_status": "in_progress",
+      "active_evidence_count": 21
+    },
+    {
+      "id": "E03",
+      "state": "verified_local",
+      "support_scope_status": "in_progress",
+      "active_evidence_count": 7
+    },
+    {
+      "id": "E04",
+      "state": "verified_local",
+      "support_scope_status": "in_progress",
+      "active_evidence_count": 16
+    },
+    {
+      "id": "E05",
+      "state": "blocked_or_waived",
+      "support_scope_status": "blocked",
+      "active_evidence_count": 27
+    },
+    {
+      "id": "E06",
+      "state": "blocked_or_waived",
+      "support_scope_status": "blocked",
+      "active_evidence_count": 8
+    },
+    {
+      "id": "E07",
+      "state": "verified_local",
+      "support_scope_status": "in_progress",
+      "active_evidence_count": 10
+    },
+    {
+      "id": "E08",
+      "state": "verified_local",
+      "support_scope_status": "in_progress",
+      "active_evidence_count": 24
+    },
+    {
+      "id": "E09",
+      "state": "verified_local",
+      "support_scope_status": "in_progress",
+      "active_evidence_count": 15
+    },
+    {
+      "id": "E10",
+      "state": "verified_local",
+      "support_scope_status": "in_progress",
+      "active_evidence_count": 7
+    },
+    {
+      "id": "E11",
+      "state": "verified_local",
+      "support_scope_status": "in_progress",
+      "active_evidence_count": 5
+    },
+    {
+      "id": "E12",
+      "state": "verified_local",
+      "support_scope_status": "in_progress",
+      "active_evidence_count": 8
+    },
+    {
+      "id": "E13",
+      "state": "verified_local",
+      "support_scope_status": "in_progress",
+      "active_evidence_count": 13
+    },
+    {
+      "id": "E14",
+      "state": "verified_local",
+      "support_scope_status": "in_progress",
+      "active_evidence_count": 3
+    },
+    {
+      "id": "E15",
+      "state": "unimplemented",
+      "support_scope_status": "planned",
+      "active_evidence_count": 0
+    },
+    {
+      "id": "E16",
+      "state": "implemented_unverified",
+      "support_scope_status": "in_progress",
+      "active_evidence_count": 0
+    },
+    {
+      "id": "E16.1",
+      "state": "verified_local",
+      "support_scope_status": "in_progress",
+      "active_evidence_count": 16
+    },
+    {
+      "id": "E16.2",
+      "state": "verified_local",
+      "support_scope_status": "in_progress",
+      "active_evidence_count": 10
+    },
+    {
+      "id": "E16.3",
+      "state": "verified_local",
+      "support_scope_status": "in_progress",
+      "active_evidence_count": 10
+    },
+    {
+      "id": "E16.4",
+      "state": "blocked_or_waived",
+      "support_scope_status": "blocked",
+      "active_evidence_count": 5
+    },
+    {
+      "id": "E16.5",
+      "state": "verified_local",
+      "support_scope_status": "in_progress",
+      "active_evidence_count": 23
+    },
+    {
+      "id": "E16.6",
+      "state": "verified_local",
+      "support_scope_status": "in_progress",
+      "active_evidence_count": 6
+    },
+    {
+      "id": "E17",
+      "state": "verified_local",
+      "support_scope_status": "in_progress",
+      "active_evidence_count": 1
+    },
+    {
+      "id": "E18",
+      "state": "verified_local",
+      "support_scope_status": "in_progress",
+      "active_evidence_count": 1
+    }
+  ]
+}
