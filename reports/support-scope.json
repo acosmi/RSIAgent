@@ -1089,6 +1089,39 @@
           },
           "production_consumer": "wired",
           "note": "category=补全/completes现存AG136记录；旧#180静态单源信用与本新增行为分清。wired只指实际分类门接线，51未接仍拒绝；最高implemented_not_verified。; request category 补全 of E02.ag136_management_registry_single_source_v43; the completes relation is not registered because relation pairs are pinned in both checkers"
+        },
+        {
+          "id": "E02.ag135b_required_improver_baselines_v47",
+          "description": "AG-135b (§5.1.2) v4.7 复验：必需改进器基线摘要遵循可重算 64-hex 摘要通则，拒绝短标签、空白与任意字符串。",
+          "plan_version": "v4.7",
+          "plan_sha256": "6e0ef9e3a769fb2881611fa59393a31c33c3fb5c6ed304fc896c1035f9ce71df",
+          "plan_recheck": "not_affected",
+          "source_sha": "cdeca3b269a91dacfc8be25d798c4e59025fac1b",
+          "pr": "https://github.com/acosmi/RSIAgent/pull/272",
+          "merged_sha": null,
+          "pr_state": "open",
+          "test_entry": "crates/evo-core/tests/improver_required_baselines_v42.rs",
+          "command": "cargo test --locked --offline -p evo-core --test improver_required_baselines_v42",
+          "input_digest": "6d03d2c30497573f769cc35c0751718b9f740ab30b4e2a75366b2fe57572ff1a",
+          "exit_code": 0,
+          "log_path": "out/stage-a0a/pr2/evo-core_improver_required_baselines_v42.log",
+          "actual_result": "improver_required_baselines_v42 13 passed / 0 failed",
+          "scope": "核心类型层验证 §5.1.2 必需基线与摘要通则拒绝边界。",
+          "risk": "纯类型/契约测试，不证明端到端模型改进效果。",
+          "rollback": "必要时独立 revert PR #272，保留原始撤回记录与全部验收日志。",
+          "record_source": "out/stage-a0a/pr2/record-source-pr2.json",
+          "input_ref": "out/stage-a0a/pr2/input-pr2.json",
+          "execution": {
+            "runner": "other",
+            "command": "PATH=/opt/homebrew/opt/python@3.12/libexec/bin:/opt/homebrew/opt/rustup/bin:/opt/homebrew/bin:$PATH cargo test --locked --offline -p evo-core --test improver_required_baselines_v42",
+            "scope": "single_target",
+            "exit_code": 0,
+            "evidence": "out/stage-a0a/pr2/evo-core_improver_required_baselines_v42.log: improver_required_baselines_v42 13 passed / 0 failed"
+          },
+          "production_consumer": "wired",
+          "supersedes": [
+            "E02.ag062_required_improver_baselines"
+          ]
         }
       ],
       "remaining": [
@@ -1701,6 +1734,105 @@
           },
           "production_consumer": "wired",
           "note": "Rework of AG-146 (#241) per the W0 ruling (card AG-206); no V link (the AG-146 V094 link was judged overstated); open technical debt per ledger 2026-11-12T15:30Z: a Finalized call without output can be bound by any digest receipt; evidence gaps kept as gaps: the eleven gates ran once at the stacked head 0381d92, not separately at this PR head; registering window W0 is outside the request-check window enumeration; acceptance is the W0 second acceptance file, not a W*-r8-acceptance.md"
+        },
+        {
+          "id": "E04.ag119_broker_close_before_refuse_v47",
+          "description": "AG-119 (§11.3.1/§11.6) v4.7 复验：已结算缓存调用在统一精确来源撤销边界下拒绝前仅执行窄豁免关闭（一次、固定原因码、不放出内容、不改其他列）。",
+          "plan_version": "v4.7",
+          "plan_sha256": "6e0ef9e3a769fb2881611fa59393a31c33c3fb5c6ed304fc896c1035f9ce71df",
+          "plan_recheck": "not_affected",
+          "source_sha": "cdeca3b269a91dacfc8be25d798c4e59025fac1b",
+          "pr": "https://github.com/acosmi/RSIAgent/pull/272",
+          "merged_sha": null,
+          "pr_state": "open",
+          "test_entry": "crates/evo-engine/tests/broker_cache_revoke_v42.rs",
+          "command": "cargo test --locked --offline -p evo-engine --test broker_cache_revoke_v42",
+          "input_digest": "6d03d2c30497573f769cc35c0751718b9f740ab30b4e2a75366b2fe57572ff1a",
+          "exit_code": 0,
+          "log_path": "out/stage-a0a/pr2/evo-engine_broker_cache_revoke_v42.log",
+          "actual_result": "broker_cache_revoke_v42 24 passed / 0 failed",
+          "scope": "本地引擎/存储集成测试验证 §11.3.1/§11.6 缓存撤销关闭写集与零内容放出边界。",
+          "risk": "仅本地受控 broker 夹具，不声明外部模型提供商线上对账。",
+          "rollback": "必要时独立 revert PR #272，保留原始撤回记录与全部验收日志。",
+          "record_source": "out/stage-a0a/pr2/record-source-pr2.json",
+          "input_ref": "out/stage-a0a/pr2/input-pr2.json",
+          "execution": {
+            "runner": "other",
+            "command": "PATH=/opt/homebrew/opt/python@3.12/libexec/bin:/opt/homebrew/opt/rustup/bin:/opt/homebrew/bin:$PATH cargo test --locked --offline -p evo-engine --test broker_cache_revoke_v42",
+            "scope": "single_target",
+            "exit_code": 0,
+            "evidence": "out/stage-a0a/pr2/evo-engine_broker_cache_revoke_v42.log: broker_cache_revoke_v42 24 passed / 0 failed"
+          },
+          "production_consumer": "wired",
+          "supersedes": [
+            "E04.ag097_broker_close_before_refuse"
+          ]
+        },
+        {
+          "id": "E04.ag119_broker_bound_recovery_close_v47",
+          "description": "AG-119 (§11.3.1/§11.6) v4.7 复验：bound 已结算调用在来源撤销/脱敏重放拒绝前仅执行精确同身份关闭，零额外写入。",
+          "plan_version": "v4.7",
+          "plan_sha256": "6e0ef9e3a769fb2881611fa59393a31c33c3fb5c6ed304fc896c1035f9ce71df",
+          "plan_recheck": "not_affected",
+          "source_sha": "cdeca3b269a91dacfc8be25d798c4e59025fac1b",
+          "pr": "https://github.com/acosmi/RSIAgent/pull/272",
+          "merged_sha": null,
+          "pr_state": "open",
+          "test_entry": "crates/evo-engine/tests/broker_bound_recovery_close_v42.rs",
+          "command": "cargo test --locked --offline -p evo-engine --test broker_bound_recovery_close_v42",
+          "input_digest": "6d03d2c30497573f769cc35c0751718b9f740ab30b4e2a75366b2fe57572ff1a",
+          "exit_code": 0,
+          "log_path": "out/stage-a0a/pr2/evo-engine_broker_bound_recovery_close_v42.log",
+          "actual_result": "broker_bound_recovery_close_v42 9 passed / 0 failed",
+          "scope": "本地引擎/存储集成测试验证 bound 重放关闭与撤销边界。",
+          "risk": "仅本地受控测试，不替代真实外部模型服务调用。",
+          "rollback": "必要时独立 revert PR #272，保留原始撤回记录与全部验收日志。",
+          "record_source": "out/stage-a0a/pr2/record-source-pr2.json",
+          "input_ref": "out/stage-a0a/pr2/input-pr2.json",
+          "execution": {
+            "runner": "other",
+            "command": "PATH=/opt/homebrew/opt/python@3.12/libexec/bin:/opt/homebrew/opt/rustup/bin:/opt/homebrew/bin:$PATH cargo test --locked --offline -p evo-engine --test broker_bound_recovery_close_v42",
+            "scope": "single_target",
+            "exit_code": 0,
+            "evidence": "out/stage-a0a/pr2/evo-engine_broker_bound_recovery_close_v42.log: broker_bound_recovery_close_v42 9 passed / 0 failed"
+          },
+          "production_consumer": "wired",
+          "supersedes": [
+            "E04.ag105_broker_bound_recovery_close_v42"
+          ]
+        },
+        {
+          "id": "E04.ag132_typed_predispatch_clock_floor_v47",
+          "description": "AG-132 (§7.3.1) v4.7 复验：类型化派发前拒绝、安全预留释放与单调时钟/发生时间下界拒写边界（同期 development_receipts 23 passed）。",
+          "plan_version": "v4.7",
+          "plan_sha256": "6e0ef9e3a769fb2881611fa59393a31c33c3fb5c6ed304fc896c1035f9ce71df",
+          "plan_recheck": "not_affected",
+          "source_sha": "cdeca3b269a91dacfc8be25d798c4e59025fac1b",
+          "pr": "https://github.com/acosmi/RSIAgent/pull/272",
+          "merged_sha": null,
+          "pr_state": "open",
+          "test_entry": "crates/evo-engine/tests/broker.rs",
+          "command": "cargo test --locked --offline -p evo-engine --test broker",
+          "input_digest": "6d03d2c30497573f769cc35c0751718b9f740ab30b4e2a75366b2fe57572ff1a",
+          "exit_code": 0,
+          "log_path": "out/stage-a0a/pr2/evo-engine_broker.log",
+          "actual_result": "broker 23 passed / 0 failed (companion development_receipts 23 passed / 0 failed)",
+          "scope": "本地引擎/存储验证派发前拒绝、Reserved 释放与时钟下界不变式。",
+          "risk": "仅本地进程单写者时钟验证，不声明跨节点 NTP 漂移。",
+          "rollback": "必要时独立 revert PR #272，保留原始撤回记录与全部验收日志。",
+          "record_source": "out/stage-a0a/pr2/record-source-pr2.json",
+          "input_ref": "out/stage-a0a/pr2/input-pr2.json",
+          "execution": {
+            "runner": "other",
+            "command": "PATH=/opt/homebrew/opt/python@3.12/libexec/bin:/opt/homebrew/opt/rustup/bin:/opt/homebrew/bin:$PATH cargo test --locked --offline -p evo-engine --test broker",
+            "scope": "single_target",
+            "exit_code": 0,
+            "evidence": "out/stage-a0a/pr2/evo-engine_broker.log: broker 23 passed / 0 failed (companion development_receipts 23 passed / 0 failed)"
+          },
+          "production_consumer": "wired",
+          "supersedes": [
+            "E04.ag054_typed_predispatch"
+          ]
         }
       ],
       "remaining": [
@@ -2446,6 +2578,73 @@
           },
           "production_consumer": "wired",
           "note": "supersedes=[E05.ag080_local_scoped_acceptance]，只给本head的显式 legacy 兼容范围，旧记录继续撤出，implemented_not_verified；原样目标不计净新测试。; request category 补全 of E01.controller_acceptance; the completes relation is not registered because relation pairs are pinned in both checkers"
+        },
+        {
+          "id": "E05.ag192_streaming_verdicts_v47",
+          "description": "AG-192 (§3.4 Q-57) v4.7 复验：冻结固定样本回归阈值与 v1/v2 完整批统计判定（UCB<0 确认退化，阈值不可篡改，历史批只读兼容）。",
+          "plan_version": "v4.7",
+          "plan_sha256": "6e0ef9e3a769fb2881611fa59393a31c33c3fb5c6ed304fc896c1035f9ce71df",
+          "plan_recheck": "not_affected",
+          "source_sha": "cdeca3b269a91dacfc8be25d798c4e59025fac1b",
+          "pr": "https://github.com/acosmi/RSIAgent/pull/272",
+          "merged_sha": null,
+          "pr_state": "open",
+          "test_entry": "crates/evo-engine/tests/streaming_verdicts_v42.rs",
+          "command": "cargo test --locked --offline -p evo-engine --test streaming_verdicts_v42",
+          "input_digest": "6d03d2c30497573f769cc35c0751718b9f740ab30b4e2a75366b2fe57572ff1a",
+          "exit_code": 0,
+          "log_path": "out/stage-a0a/pr2/evo-engine_streaming_verdicts_v42.log",
+          "actual_result": "streaming_verdicts_v42 20 passed / 0 failed",
+          "scope": "本地评测引擎验证 §3.4 Q-57 完整批统计判定与版本化后处理边界。",
+          "risk": "不含真实外部留出集大模型评测收益；E05 保持 blocked。",
+          "rollback": "必要时独立 revert PR #272，保留原始撤回记录与全部验收日志。",
+          "record_source": "out/stage-a0a/pr2/record-source-pr2.json",
+          "input_ref": "out/stage-a0a/pr2/input-pr2.json",
+          "execution": {
+            "runner": "other",
+            "command": "PATH=/opt/homebrew/opt/python@3.12/libexec/bin:/opt/homebrew/opt/rustup/bin:/opt/homebrew/bin:$PATH cargo test --locked --offline -p evo-engine --test streaming_verdicts_v42",
+            "scope": "single_target",
+            "exit_code": 0,
+            "evidence": "out/stage-a0a/pr2/evo-engine_streaming_verdicts_v42.log: streaming_verdicts_v42 20 passed / 0 failed"
+          },
+          "production_consumer": "wired",
+          "supersedes": [
+            "E05.ag052_versioned_batch_verdicts",
+            "E05.ag101_streaming_verdicts_v42"
+          ]
+        },
+        {
+          "id": "E05.ag192_evaluator_plan_binding_v47",
+          "description": "AG-192 (§3.4 Q-57) v4.7 复验：QueryBook 与 Evaluator 冻结计划绑定、版本化阈值与失配前零写入拒绝。",
+          "plan_version": "v4.7",
+          "plan_sha256": "6e0ef9e3a769fb2881611fa59393a31c33c3fb5c6ed304fc896c1035f9ce71df",
+          "plan_recheck": "not_affected",
+          "source_sha": "cdeca3b269a91dacfc8be25d798c4e59025fac1b",
+          "pr": "https://github.com/acosmi/RSIAgent/pull/272",
+          "merged_sha": null,
+          "pr_state": "open",
+          "test_entry": "crates/evo-engine/tests/evaluator_plan_binding_v42.rs",
+          "command": "cargo test --locked --offline -p evo-engine --test evaluator_plan_binding_v42",
+          "input_digest": "6d03d2c30497573f769cc35c0751718b9f740ab30b4e2a75366b2fe57572ff1a",
+          "exit_code": 0,
+          "log_path": "out/stage-a0a/pr2/evo-engine_evaluator_plan_binding_v42.log",
+          "actual_result": "evaluator_plan_binding_v42 16 passed / 0 failed",
+          "scope": "本地评测绑定测试验证冻结计划与版本化阈值拒写边界。",
+          "risk": "不含真实模型评测结论；E05 保持 blocked。",
+          "rollback": "必要时独立 revert PR #272，保留原始撤回记录与全部验收日志。",
+          "record_source": "out/stage-a0a/pr2/record-source-pr2.json",
+          "input_ref": "out/stage-a0a/pr2/input-pr2.json",
+          "execution": {
+            "runner": "other",
+            "command": "PATH=/opt/homebrew/opt/python@3.12/libexec/bin:/opt/homebrew/opt/rustup/bin:/opt/homebrew/bin:$PATH cargo test --locked --offline -p evo-engine --test evaluator_plan_binding_v42",
+            "scope": "single_target",
+            "exit_code": 0,
+            "evidence": "out/stage-a0a/pr2/evo-engine_evaluator_plan_binding_v42.log: evaluator_plan_binding_v42 16 passed / 0 failed"
+          },
+          "production_consumer": "wired",
+          "supersedes": [
+            "E05.ag080_local_scoped_acceptance"
+          ]
         }
       ],
       "remaining": [
@@ -2693,6 +2892,39 @@
           },
           "production_consumer": "wired",
           "note": "E06/V016 为登记归属（formal content authority 的审计见证读取），不重开 whole E06/V016；W1 代 W0 接受“进程内前缀不重复哈希旧行”，尾行每次 O(1) 重算，中间行改写需下次全链/重开发现。"
+        },
+        {
+          "id": "E06.ag169_local_fail_closed_boundary_v47",
+          "description": "AG-169 (§5.5.2) v4.7 复验（桶 3 本地失败关闭边界）：ToolOnly 能力上限与非受信任/越级快照在 release_store 失败关闭拒绝，不授予发布或外部宿主宣称。",
+          "plan_version": "v4.7",
+          "plan_sha256": "6e0ef9e3a769fb2881611fa59393a31c33c3fb5c6ed304fc896c1035f9ce71df",
+          "plan_recheck": "not_affected",
+          "source_sha": "cdeca3b269a91dacfc8be25d798c4e59025fac1b",
+          "pr": "https://github.com/acosmi/RSIAgent/pull/272",
+          "merged_sha": null,
+          "pr_state": "open",
+          "test_entry": "crates/evo-engine/tests/release_store.rs",
+          "command": "cargo test --locked --offline -p evo-engine --test release_store",
+          "input_digest": "6d03d2c30497573f769cc35c0751718b9f740ab30b4e2a75366b2fe57572ff1a",
+          "exit_code": 0,
+          "log_path": "out/stage-a0a/pr2/evo-engine_release_store.log",
+          "actual_result": "release_store 14 passed / 0 failed",
+          "scope": "仅覆盖本地软件失败关闭与 ToolOnly 能力上限拒存边界；明确不宣称真实外部宿主（host_claims: none）或真实 Claude Code 集成（真实外部宿主切片在 governance/decisions.toml 记为 blocked_or_waived）。",
+          "risk": "外部真实宿主行为与应用回执未实测；E06 保持 blocked。",
+          "rollback": "必要时独立 revert PR #272，保留原始撤回记录与全部验收日志。",
+          "record_source": "out/stage-a0a/pr2/record-source-pr2.json",
+          "input_ref": "out/stage-a0a/pr2/input-pr2.json",
+          "execution": {
+            "runner": "other",
+            "command": "PATH=/opt/homebrew/opt/python@3.12/libexec/bin:/opt/homebrew/opt/rustup/bin:/opt/homebrew/bin:$PATH cargo test --locked --offline -p evo-engine --test release_store",
+            "scope": "single_target",
+            "exit_code": 0,
+            "evidence": "out/stage-a0a/pr2/evo-engine_release_store.log: release_store 14 passed / 0 failed"
+          },
+          "production_consumer": "wired",
+          "supersedes": [
+            "E06.controller_acceptance"
+          ]
         }
       ],
       "remaining": [
@@ -3586,6 +3818,40 @@
           },
           "production_consumer": "wired",
           "note": "engine 边测试 practice_request_closures_depend_on_the_control_sources 在 11 门 workspace 中覆盖；不改 budget_request_source_ids/恢复保护。"
+        },
+        {
+          "id": "E08.ag119_write_side_revocation_and_manifest_gate_v47",
+          "description": "AG-119 (§11.3.1) v4.7 复验：统一精确来源 kind 撤销门与清单预写联合门在首写前拒绝、零残留写入。",
+          "plan_version": "v4.7",
+          "plan_sha256": "6e0ef9e3a769fb2881611fa59393a31c33c3fb5c6ed304fc896c1035f9ce71df",
+          "plan_recheck": "not_affected",
+          "source_sha": "cdeca3b269a91dacfc8be25d798c4e59025fac1b",
+          "pr": "https://github.com/acosmi/RSIAgent/pull/272",
+          "merged_sha": null,
+          "pr_state": "open",
+          "test_entry": "crates/evo-engine/tests/write_side_revocation_gate_v42.rs",
+          "command": "cargo test --locked --offline -p evo-engine --test write_side_revocation_gate_v42",
+          "input_digest": "6d03d2c30497573f769cc35c0751718b9f740ab30b4e2a75366b2fe57572ff1a",
+          "exit_code": 0,
+          "log_path": "out/stage-a0a/pr2/evo-engine_write_side_revocation_gate_v42.log",
+          "actual_result": "write_side_revocation_gate_v42 24 passed / 0 failed",
+          "scope": "本地引擎/存储集成测试验证写侧撤销门与清单依赖预写门（精确 kind 与首写前零写入）。",
+          "risk": "仅本地 SQLite/blob 集成验证，不声明跨主机分布清理。",
+          "rollback": "必要时独立 revert PR #272，保留原始撤回记录与全部验收日志。",
+          "record_source": "out/stage-a0a/pr2/record-source-pr2.json",
+          "input_ref": "out/stage-a0a/pr2/input-pr2.json",
+          "execution": {
+            "runner": "other",
+            "command": "PATH=/opt/homebrew/opt/python@3.12/libexec/bin:/opt/homebrew/opt/rustup/bin:/opt/homebrew/bin:$PATH cargo test --locked --offline -p evo-engine --test write_side_revocation_gate_v42",
+            "scope": "single_target",
+            "exit_code": 0,
+            "evidence": "out/stage-a0a/pr2/evo-engine_write_side_revocation_gate_v42.log: write_side_revocation_gate_v42 24 passed / 0 failed"
+          },
+          "production_consumer": "wired",
+          "supersedes": [
+            "E08.ag046_write_side_revocation",
+            "E08.ag059_manifest_prewrite_gate"
+          ]
         }
       ],
       "remaining": [
@@ -3931,6 +4197,72 @@
           },
           "production_consumer": "wired",
           "note": "最高implemented_not_verified；主控准确同H全新T原十一门通过。本目标为实际workspace单目标逐字摘录，未另冒一次offline命令执行；实施者与审查者分离。CPP2仅QA原byte恢复、原断言保持，原失败与新重跑原流分别保。 本地消费接点：exploration当前内容判别、decision与final；本地软件证据范围。枚举wired仅指已接入上述库内/本地软件消费路径，不授真实Host/Active/模型、管理入口或部署信用；scope与not_claimed不变。; related to V121 but not linked: the Python pin test_v121_to_v123_v048_and_v081_follow_the_v45_responsibility keeps V121-V123 without refs until their v4.5 responsibility is delivered (W0 ruling 2026-11-12, pending user decision)"
+        },
+        {
+          "id": "E09.ag171_recovery_counting_v47",
+          "description": "AG-171 (§7.2.3 / V106.b/c 路径 A) v4.7 复验：在 PersistentCoordinator 落地只读三重门禁（协调器来源与派生 episode_id 防篡改、已登记未撤销 RepairTemplateV1、绑定当前环境且未撤销 ResetReceiptV1），裸存储改写 100% 拒发 Recover，完整复验恢复计数、MAX_REPAIR、Claimed 续跑与回放一致。",
+          "plan_version": "v4.7",
+          "plan_sha256": "6e0ef9e3a769fb2881611fa59393a31c33c3fb5c6ed304fc896c1035f9ce71df",
+          "plan_recheck": "not_affected",
+          "source_sha": "cdeca3b269a91dacfc8be25d798c4e59025fac1b",
+          "pr": "https://github.com/acosmi/RSIAgent/pull/272",
+          "merged_sha": null,
+          "pr_state": "open",
+          "test_entry": "crates/evo-engine/tests/exploration_recovery_counting_v42.rs",
+          "command": "cargo test --locked --offline -p evo-engine --test exploration_recovery_counting_v42",
+          "input_digest": "6d03d2c30497573f769cc35c0751718b9f740ab30b4e2a75366b2fe57572ff1a",
+          "exit_code": 0,
+          "log_path": "out/stage-a0a/pr2/evo-engine_exploration_recovery_counting_v42.log",
+          "actual_result": "exploration_recovery_counting_v42 17 passed / 0 failed",
+          "scope": "覆盖纯引擎恢复计数/重放一致 + 生产协调器 §7.2.3/V106.b/c 只读三重门禁失败关闭 + 受控测试夹具复验；明确不宣称存在已接线的 RepairTemplate/ResetReceipt 生产写入者（no_wired_producer）或生产端到端 Recover 铸造派发（在 governance/decisions.toml 记为 blocked_or_waived）。",
+          "risk": "生产写入入口 repair_template.register 仍为 400 management_operation_not_wired，settlement_for 永不铸造 RepairableFailure。",
+          "rollback": "必要时独立 revert PR #272，保留原始撤回记录与全部验收日志。",
+          "record_source": "out/stage-a0a/pr2/record-source-pr2.json",
+          "input_ref": "out/stage-a0a/pr2/input-pr2.json",
+          "execution": {
+            "runner": "other",
+            "command": "PATH=/opt/homebrew/opt/python@3.12/libexec/bin:/opt/homebrew/opt/rustup/bin:/opt/homebrew/bin:$PATH cargo test --locked --offline -p evo-engine --test exploration_recovery_counting_v42",
+            "scope": "single_target",
+            "exit_code": 0,
+            "evidence": "out/stage-a0a/pr2/evo-engine_exploration_recovery_counting_v42.log: exploration_recovery_counting_v42 17 passed / 0 failed"
+          },
+          "production_consumer": "wired",
+          "supersedes": [
+            "E09.ag042_recovery_counting"
+          ]
+        },
+        {
+          "id": "E09.ag187_run_next_trusted_gate_v47",
+          "description": "AG-187 (§6.7.4 Q-29) v4.7 复验：run_next 严格区分 projection_consumed 与 identity_only，纯函数执行器结果拒作 Skill 内容证据，同步通过 §7.2.3 裸改写拒发 Recover 与受控夹具配置投影消费复验。",
+          "plan_version": "v4.7",
+          "plan_sha256": "6e0ef9e3a769fb2881611fa59393a31c33c3fb5c6ed304fc896c1035f9ce71df",
+          "plan_recheck": "not_affected",
+          "source_sha": "cdeca3b269a91dacfc8be25d798c4e59025fac1b",
+          "pr": "https://github.com/acosmi/RSIAgent/pull/272",
+          "merged_sha": null,
+          "pr_state": "open",
+          "test_entry": "crates/evo-engine/tests/exploration_trust_v42.rs",
+          "command": "cargo test --locked --offline -p evo-engine --test exploration_trust_v42",
+          "input_digest": "6d03d2c30497573f769cc35c0751718b9f740ab30b4e2a75366b2fe57572ff1a",
+          "exit_code": 0,
+          "log_path": "out/stage-a0a/pr2/evo-engine_exploration_trust_v42.log",
+          "actual_result": "exploration_trust_v42 16 passed / 0 failed",
+          "scope": "本地引擎验证 E09 Trusted 门、candidate_consumption 隔离与配置投影消费。",
+          "risk": "不含真实外部宿主/大模型推理验证。",
+          "rollback": "必要时独立 revert PR #272，保留原始撤回记录与全部验收日志。",
+          "record_source": "out/stage-a0a/pr2/record-source-pr2.json",
+          "input_ref": "out/stage-a0a/pr2/input-pr2.json",
+          "execution": {
+            "runner": "other",
+            "command": "PATH=/opt/homebrew/opt/python@3.12/libexec/bin:/opt/homebrew/opt/rustup/bin:/opt/homebrew/bin:$PATH cargo test --locked --offline -p evo-engine --test exploration_trust_v42",
+            "scope": "single_target",
+            "exit_code": 0,
+            "evidence": "out/stage-a0a/pr2/evo-engine_exploration_trust_v42.log: exploration_trust_v42 16 passed / 0 failed"
+          },
+          "production_consumer": "wired",
+          "supersedes": [
+            "E09.ag033_run_next_trusted_gate"
+          ]
         }
       ],
       "remaining": [
@@ -4909,6 +5241,72 @@
           },
           "production_consumer": "wired",
           "note": "最高implemented_not_verified；主控准确同H全新T原十一门通过。本目标为实际workspace单目标逐字摘录，未另冒一次offline命令执行；实施者与审查者分离。CPP2仅QA原byte恢复、原断言保持，原失败与新重跑原流分别保。 本地消费接点：monitoring内容用途/Current来源门；ProgramFixture软件范围。枚举wired仅指已接入上述库内/本地软件消费路径，不授真实Host/Active/模型、管理入口或部署信用；scope与not_claimed不变。; related to V121 but not linked: the Python pin test_v121_to_v123_v048_and_v081_follow_the_v45_responsibility keeps V121-V123 without refs until their v4.5 responsibility is delivered (W0 ruling 2026-11-12, pending user decision)"
+        },
+        {
+          "id": "E13.ag169_monitoring_current_boundary_v47",
+          "description": "AG-169 (§5.5.2) v4.7 复验：monitoring 在 v2 HostSurface 与 Current 能力上限约束下的环境登记、漂移与失败关闭边界。",
+          "plan_version": "v4.7",
+          "plan_sha256": "6e0ef9e3a769fb2881611fa59393a31c33c3fb5c6ed304fc896c1035f9ce71df",
+          "plan_recheck": "not_affected",
+          "source_sha": "cdeca3b269a91dacfc8be25d798c4e59025fac1b",
+          "pr": "https://github.com/acosmi/RSIAgent/pull/272",
+          "merged_sha": null,
+          "pr_state": "open",
+          "test_entry": "crates/evo-engine/tests/monitoring.rs",
+          "command": "cargo test --locked --offline -p evo-engine --test monitoring",
+          "input_digest": "6d03d2c30497573f769cc35c0751718b9f740ab30b4e2a75366b2fe57572ff1a",
+          "exit_code": 0,
+          "log_path": "out/stage-a0a/pr2/evo-engine_monitoring.log",
+          "actual_result": "monitoring 7 passed / 0 failed",
+          "scope": "本地引擎监控集成测试验证 §5.5.2 能力上限与 Current 表面边界。",
+          "risk": "仅本地受控测试，不代表真实外部宿主运行时监测。",
+          "rollback": "必要时独立 revert PR #272，保留原始撤回记录与全部验收日志。",
+          "record_source": "out/stage-a0a/pr2/record-source-pr2.json",
+          "input_ref": "out/stage-a0a/pr2/input-pr2.json",
+          "execution": {
+            "runner": "other",
+            "command": "PATH=/opt/homebrew/opt/python@3.12/libexec/bin:/opt/homebrew/opt/rustup/bin:/opt/homebrew/bin:$PATH cargo test --locked --offline -p evo-engine --test monitoring",
+            "scope": "single_target",
+            "exit_code": 0,
+            "evidence": "out/stage-a0a/pr2/evo-engine_monitoring.log: monitoring 7 passed / 0 failed"
+          },
+          "production_consumer": "wired",
+          "supersedes": [
+            "E13.controller_acceptance"
+          ]
+        },
+        {
+          "id": "E13.ag139_consolidation_trigger_v47",
+          "description": "AG-139 (§6.1.2) v4.7 复验：巩固 generation 显式终结（no_contrast / generation_expired）与 consolidation.trigger 管理接线（同期 monitoring_management_v45 8 passed）。",
+          "plan_version": "v4.7",
+          "plan_sha256": "6e0ef9e3a769fb2881611fa59393a31c33c3fb5c6ed304fc896c1035f9ce71df",
+          "plan_recheck": "not_affected",
+          "source_sha": "cdeca3b269a91dacfc8be25d798c4e59025fac1b",
+          "pr": "https://github.com/acosmi/RSIAgent/pull/272",
+          "merged_sha": null,
+          "pr_state": "open",
+          "test_entry": "crates/evo-engine/tests/monitoring_trusted_cycle_v42.rs",
+          "command": "cargo test --locked --offline -p evo-engine --test monitoring_trusted_cycle_v42",
+          "input_digest": "6d03d2c30497573f769cc35c0751718b9f740ab30b4e2a75366b2fe57572ff1a",
+          "exit_code": 0,
+          "log_path": "out/stage-a0a/pr2/evo-engine_monitoring_trusted_cycle_v42.log",
+          "actual_result": "monitoring_trusted_cycle_v42 17 passed / 0 failed (companion monitoring_management_v45 8 passed / 0 failed)",
+          "scope": "本地引擎/存储验证巩固周期显式终结与受管触发契约，不静默跳过 generation。",
+          "risk": "仅本地受控测试，不声明外部模型巩固效果收益。",
+          "rollback": "必要时独立 revert PR #272，保留原始撤回记录与全部验收日志。",
+          "record_source": "out/stage-a0a/pr2/record-source-pr2.json",
+          "input_ref": "out/stage-a0a/pr2/input-pr2.json",
+          "execution": {
+            "runner": "other",
+            "command": "PATH=/opt/homebrew/opt/python@3.12/libexec/bin:/opt/homebrew/opt/rustup/bin:/opt/homebrew/bin:$PATH cargo test --locked --offline -p evo-engine --test monitoring_trusted_cycle_v42",
+            "scope": "single_target",
+            "exit_code": 0,
+            "evidence": "out/stage-a0a/pr2/evo-engine_monitoring_trusted_cycle_v42.log: monitoring_trusted_cycle_v42 17 passed / 0 failed (companion monitoring_management_v45 8 passed / 0 failed)"
+          },
+          "production_consumer": "wired",
+          "supersedes": [
+            "E13.ag028_consolidation_trigger"
+          ]
         }
       ],
       "remaining": [
@@ -5516,6 +5914,39 @@
             "evidence": "out/stage-a0a/pr1/evo-storage_import_result_version_capacity_v43.log: import_result_version_capacity_v43 3 passed / 0 failed"
           },
           "production_consumer": "wired"
+        },
+        {
+          "id": "E16.1.ag148_durable_import_v47",
+          "description": "AG-148 (§11.2.1) v4.7 复验：收紧后的原生 Trace 交换合同与三阅读器首门拒绝缺 exporter / event_seq / coverage / run_id 输入。",
+          "plan_version": "v4.7",
+          "plan_sha256": "6e0ef9e3a769fb2881611fa59393a31c33c3fb5c6ed304fc896c1035f9ce71df",
+          "plan_recheck": "not_affected",
+          "source_sha": "cdeca3b269a91dacfc8be25d798c4e59025fac1b",
+          "pr": "https://github.com/acosmi/RSIAgent/pull/272",
+          "merged_sha": null,
+          "pr_state": "open",
+          "test_entry": "crates/evo-engine/tests/import_v41.rs",
+          "command": "cargo test --locked --offline -p evo-engine --test import_v41",
+          "input_digest": "6d03d2c30497573f769cc35c0751718b9f740ab30b4e2a75366b2fe57572ff1a",
+          "exit_code": 0,
+          "log_path": "out/stage-a0a/pr2/evo-engine_import_v41.log",
+          "actual_result": "import_v41 41 passed / 0 failed",
+          "scope": "本地引擎导入集成测试验证 §11.2.1 交换合同与失败关闭边界。",
+          "risk": "仅本地受控夹具导入，不含真实外部宿主日志采集。",
+          "rollback": "必要时独立 revert PR #272，保留原始撤回记录与全部验收日志。",
+          "record_source": "out/stage-a0a/pr2/record-source-pr2.json",
+          "input_ref": "out/stage-a0a/pr2/input-pr2.json",
+          "execution": {
+            "runner": "other",
+            "command": "PATH=/opt/homebrew/opt/python@3.12/libexec/bin:/opt/homebrew/opt/rustup/bin:/opt/homebrew/bin:$PATH cargo test --locked --offline -p evo-engine --test import_v41",
+            "scope": "single_target",
+            "exit_code": 0,
+            "evidence": "out/stage-a0a/pr2/evo-engine_import_v41.log: import_v41 41 passed / 0 failed"
+          },
+          "production_consumer": "wired",
+          "supersedes": [
+            "E16.1.durable_import_controller_acceptance"
+          ]
         }
       ],
       "remaining": [
@@ -6070,8 +6501,8 @@
           "plan_recheck": "not_affected",
           "source_sha": "bdf754c5cfceab192d881f8a63a6a605bac60127",
           "pr": "https://github.com/acosmi/RSIAgent/pull/271",
-          "merged_sha": null,
-          "pr_state": "open",
+          "merged_sha": "4f4dc6a2bd6a202e527b51bd5de3d629cca41b4b",
+          "pr_state": "merged",
           "test_entry": "crates/evo-engine/tests/seed_management_v45.rs",
           "command": "cargo test --locked --offline -p evo-engine --test seed_management_v45",
           "input_digest": "e93efeb8aecc6a97f1748683f0eab23913f6e82c65ed87944b2961cb73180ef9",
@@ -6103,8 +6534,8 @@
           "plan_recheck": "not_affected",
           "source_sha": "bdf754c5cfceab192d881f8a63a6a605bac60127",
           "pr": "https://github.com/acosmi/RSIAgent/pull/271",
-          "merged_sha": null,
-          "pr_state": "open",
+          "merged_sha": "4f4dc6a2bd6a202e527b51bd5de3d629cca41b4b",
+          "pr_state": "merged",
           "test_entry": "crates/evo-engine/tests/seed_job_recovery_v45.rs",
           "command": "cargo test --locked --offline -p evo-engine --test seed_job_recovery_v45",
           "input_digest": "e93efeb8aecc6a97f1748683f0eab23913f6e82c65ed87944b2961cb73180ef9",
@@ -6136,8 +6567,8 @@
           "plan_recheck": "not_affected",
           "source_sha": "bdf754c5cfceab192d881f8a63a6a605bac60127",
           "pr": "https://github.com/acosmi/RSIAgent/pull/271",
-          "merged_sha": null,
-          "pr_state": "open",
+          "merged_sha": "4f4dc6a2bd6a202e527b51bd5de3d629cca41b4b",
+          "pr_state": "merged",
           "test_entry": "crates/evo-engine/tests/seeds_v41.rs",
           "command": "cargo test --locked --offline -p evo-engine --test seeds_v41",
           "input_digest": "e93efeb8aecc6a97f1748683f0eab23913f6e82c65ed87944b2961cb73180ef9",
@@ -6306,6 +6737,39 @@
           },
           "production_consumer": "wired",
           "note": "supersedes: [\"E16.4.real_store_rejection_controller_acceptance\"]（待W0终验写入索引，不复活旧记录）；单目标日志只用于本record；声明命令保8词，实际不用offline。仅implemented_not_verified与首次技术验收已通过并合并，索引请求待W0阶段末折入。 三D11为原十一门之后、本轮QA/run.sh在同一原r6内单独运行；single_target及目标日志/命令说明实际执行链。runner字面值仅按W2索引合同，不表示该单目标另属原11门。"
+        },
+        {
+          "id": "E16.4.ag169_local_store_rejection_boundary_v47",
+          "description": "AG-169 (§5.5.2) v4.7 复验（桶 3 本地拒存边界）：参考宿主结构夹具与 ToolOnly 零 supported 能力规则下拒存越权/伪宿主声明。",
+          "plan_version": "v4.7",
+          "plan_sha256": "6e0ef9e3a769fb2881611fa59393a31c33c3fb5c6ed304fc896c1035f9ce71df",
+          "plan_recheck": "not_affected",
+          "source_sha": "cdeca3b269a91dacfc8be25d798c4e59025fac1b",
+          "pr": "https://github.com/acosmi/RSIAgent/pull/272",
+          "merged_sha": null,
+          "pr_state": "open",
+          "test_entry": "crates/evo-engine/tests/hosts_v41.rs",
+          "command": "cargo test --locked --offline -p evo-engine --test hosts_v41",
+          "input_digest": "6d03d2c30497573f769cc35c0751718b9f740ab30b4e2a75366b2fe57572ff1a",
+          "exit_code": 0,
+          "log_path": "out/stage-a0a/pr2/evo-engine_hosts_v41.log",
+          "actual_result": "hosts_v41 7 passed / 0 failed",
+          "scope": "仅覆盖本地存储拒存与结构性参考宿主失败关闭边界；明确不宣称真实外部宿主（host_claims: none (reference_host_structural_only)），外部实测切片在 governance/decisions.toml 记为 blocked_or_waived。",
+          "risk": "未在真实外部宿主（如 Claude Code）实测；E16.4 保持 blocked。",
+          "rollback": "必要时独立 revert PR #272，保留原始撤回记录与全部验收日志。",
+          "record_source": "out/stage-a0a/pr2/record-source-pr2.json",
+          "input_ref": "out/stage-a0a/pr2/input-pr2.json",
+          "execution": {
+            "runner": "other",
+            "command": "PATH=/opt/homebrew/opt/python@3.12/libexec/bin:/opt/homebrew/opt/rustup/bin:/opt/homebrew/bin:$PATH cargo test --locked --offline -p evo-engine --test hosts_v41",
+            "scope": "single_target",
+            "exit_code": 0,
+            "evidence": "out/stage-a0a/pr2/evo-engine_hosts_v41.log: hosts_v41 7 passed / 0 failed"
+          },
+          "production_consumer": "wired",
+          "supersedes": [
+            "E16.4.real_store_rejection_controller_acceptance"
+          ]
         }
       ],
       "remaining": [
@@ -11809,91 +12273,91 @@
       "withdrawn_in_pr": "https://github.com/acosmi/RSIAgent/pull/165",
       "clause": "§11.3.1/§11.6",
       "owner_task": "AG-119",
-      "status": "pending_recheck"
+      "status": "superseded"
     },
     {
       "id": "E04.ag105_broker_bound_recovery_close_v42",
       "withdrawn_in_pr": "https://github.com/acosmi/RSIAgent/pull/165",
       "clause": "§11.3.1/§11.6",
       "owner_task": "AG-119",
-      "status": "pending_recheck"
+      "status": "superseded"
     },
     {
       "id": "E08.ag046_write_side_revocation",
       "withdrawn_in_pr": "https://github.com/acosmi/RSIAgent/pull/165",
       "clause": "§11.3.1",
       "owner_task": "AG-119",
-      "status": "pending_recheck"
+      "status": "superseded"
     },
     {
       "id": "E08.ag059_manifest_prewrite_gate",
       "withdrawn_in_pr": "https://github.com/acosmi/RSIAgent/pull/165",
       "clause": "§11.3.1",
       "owner_task": "AG-119",
-      "status": "pending_recheck"
+      "status": "superseded"
     },
     {
       "id": "E04.ag054_typed_predispatch",
       "withdrawn_in_pr": "https://github.com/acosmi/RSIAgent/pull/169",
       "clause": "§7.3.1",
       "owner_task": "AG-132",
-      "status": "pending_recheck"
+      "status": "superseded"
     },
     {
       "id": "E06.controller_acceptance",
       "withdrawn_in_pr": "https://github.com/acosmi/RSIAgent/pull/165",
       "clause": "§5.5.2",
       "owner_task": "AG-169",
-      "status": "pending_recheck"
+      "status": "superseded"
     },
     {
       "id": "E13.controller_acceptance",
       "withdrawn_in_pr": "https://github.com/acosmi/RSIAgent/pull/165",
       "clause": "§5.5.2",
       "owner_task": "AG-169",
-      "status": "pending_recheck"
+      "status": "superseded"
     },
     {
       "id": "E16.4.real_store_rejection_controller_acceptance",
       "withdrawn_in_pr": "https://github.com/acosmi/RSIAgent/pull/165",
       "clause": "§5.5.2",
       "owner_task": "AG-169",
-      "status": "pending_recheck"
+      "status": "superseded"
     },
     {
       "id": "E09.ag042_recovery_counting",
       "withdrawn_in_pr": "https://github.com/acosmi/RSIAgent/pull/165",
       "clause": "§7.2.3",
       "owner_task": "AG-171",
-      "status": "pending_recheck"
+      "status": "superseded"
     },
     {
       "id": "E13.ag028_consolidation_trigger",
       "withdrawn_in_pr": "https://github.com/acosmi/RSIAgent/pull/165",
       "clause": "§6.1.2",
       "owner_task": "AG-139",
-      "status": "pending_recheck"
+      "status": "superseded"
     },
     {
       "id": "E16.1.durable_import_controller_acceptance",
       "withdrawn_in_pr": "https://github.com/acosmi/RSIAgent/pull/165",
       "clause": "§11.2.1",
       "owner_task": "AG-148",
-      "status": "pending_recheck"
+      "status": "superseded"
     },
     {
       "id": "E02.ag062_required_improver_baselines",
       "withdrawn_in_pr": "https://github.com/acosmi/RSIAgent/pull/165",
       "clause": "§5.1.2",
       "owner_task": "AG-135b",
-      "status": "pending_recheck"
+      "status": "superseded"
     },
     {
       "id": "E09.ag033_run_next_trusted_gate",
       "withdrawn_in_pr": "https://github.com/acosmi/RSIAgent/pull/200",
       "clause": "§6.7.4",
       "owner_task": "AG-187",
-      "status": "pending_recheck"
+      "status": "superseded"
     },
     {
       "id": "E16.6.ag131_v43_project_license_metadata",
@@ -11907,21 +12371,21 @@
       "withdrawn_in_pr": "https://github.com/acosmi/RSIAgent/pull/200",
       "clause": "§3.4",
       "owner_task": "AG-192",
-      "status": "pending_recheck"
+      "status": "superseded"
     },
     {
       "id": "E05.ag080_local_scoped_acceptance",
       "withdrawn_in_pr": "https://github.com/acosmi/RSIAgent/pull/200",
       "clause": "§3.4",
       "owner_task": "AG-192",
-      "status": "pending_recheck"
+      "status": "superseded"
     },
     {
       "id": "E05.ag101_streaming_verdicts_v42",
       "withdrawn_in_pr": "https://github.com/acosmi/RSIAgent/pull/200",
       "clause": "§3.4",
       "owner_task": "AG-192",
-      "status": "pending_recheck"
+      "status": "superseded"
     },
     {
       "id": "E16.1.ag166a_import_format_and_coverage",

@@ -38,6 +38,8 @@
 //! proposals stored before AG-187, the repairable-failure origins and the
 //! recovery end to end (E09 PR-B), optimization history in the request (PR-C), and a
 //! gate that fails on storage (the error mapping is unit-tested in `exploration.rs`).
+#[path = "support/repair_fixture_v47.rs"]
+mod repair_fixture_v47;
 #[path = "support/trusted_compiler_inputs.rs"]
 mod trusted_compiler_inputs;
 use async_trait::async_trait;
@@ -1696,6 +1698,8 @@ async fn projection_consumed_node_is_current_content_and_can_deepen_and_finalize
     assert_eq!(failure["candidate_skill_digest"], Value::Null);
     assert_eq!(failure["candidate_bundle_digest"], Value::Null);
     assert_eq!(failure["evidence"], "not_observed");
+    // §7.2.3 / V106.b/c: a bare storage rewrite without coordinator provenance,
+    // registered RepairTemplateV1, or ResetReceiptV1 must fail closed and offer no Recover.
     rewrite_node(&env.store, &failed_id, |node| {
         node["node"]["status"] = json!({
             "status":"repairable_failure",
@@ -1706,6 +1710,27 @@ async fn projection_consumed_node_is_current_content_and_can_deepen_and_finalize
             "dispatched_repairs":0,
         });
     })
+    .await;
+    assert!(
+        matches!(
+            env.coordinator.decide_next(id).await.unwrap().action,
+            BatchActionV1::Stop { .. }
+        ),
+        "bare storage rewrite without §7.2.3 prerequisites must not offer Recover"
+    );
+
+    // Seed the controlled §7.2.3 read-only fixture (provenance + RepairTemplateV1 + ResetReceiptV1)
+    // and verify the downstream Recover path with the current config projection runner.
+    let _ep = repair_fixture_v47::seed_controlled_repair_fixture(
+        &env.store,
+        &worker(),
+        repair_fixture_v47::ControlledRepairOptions::ready(
+            id,
+            &failed_id,
+            "compile",
+            "historical-config-compile-failure",
+        ),
+    )
     .await;
     let frozen_failure = raw_record(&env.store, NODE, &failed_id).await;
     assert_eq!(

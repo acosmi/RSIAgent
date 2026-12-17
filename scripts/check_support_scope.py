@@ -221,27 +221,27 @@ EXPECTED_WITHDRAWN = {
     "E08.ag037_economic_replay_cleanup": (165, "§7.4.2–§7.4.3", "AG-182", "superseded"),
     "E09.ag074_local_scoped_acceptance": (165, "§7.4.2–§7.4.3", "AG-182", "superseded"),
     "E16.6.ag012_plan_v42_index_binding": (165, "§18.9", "AG-124", "replaced_by_binding"),
-    "E04.ag097_broker_close_before_refuse": (165, "§11.3.1/§11.6", "AG-119", "pending_recheck"),
-    "E04.ag105_broker_bound_recovery_close_v42": (165, "§11.3.1/§11.6", "AG-119", "pending_recheck"),
-    "E08.ag046_write_side_revocation": (165, "§11.3.1", "AG-119", "pending_recheck"),
-    "E08.ag059_manifest_prewrite_gate": (165, "§11.3.1", "AG-119", "pending_recheck"),
-    "E04.ag054_typed_predispatch": (169, "§7.3.1", "AG-132", "pending_recheck"),
-    "E06.controller_acceptance": (165, "§5.5.2", "AG-169", "pending_recheck"),
-    "E13.controller_acceptance": (165, "§5.5.2", "AG-169", "pending_recheck"),
-    "E16.4.real_store_rejection_controller_acceptance": (165, "§5.5.2", "AG-169", "pending_recheck"),
-    "E09.ag042_recovery_counting": (165, "§7.2.3", "AG-171", "pending_recheck"),
-    "E13.ag028_consolidation_trigger": (165, "§6.1.2", "AG-139", "pending_recheck"),
-    "E16.1.durable_import_controller_acceptance": (165, "§11.2.1", "AG-148", "pending_recheck"),
-    "E02.ag062_required_improver_baselines": (165, "§5.1.2", "AG-135b", "pending_recheck"),
+    "E04.ag097_broker_close_before_refuse": (165, "§11.3.1/§11.6", "AG-119", "superseded"),
+    "E04.ag105_broker_bound_recovery_close_v42": (165, "§11.3.1/§11.6", "AG-119", "superseded"),
+    "E08.ag046_write_side_revocation": (165, "§11.3.1", "AG-119", "superseded"),
+    "E08.ag059_manifest_prewrite_gate": (165, "§11.3.1", "AG-119", "superseded"),
+    "E04.ag054_typed_predispatch": (169, "§7.3.1", "AG-132", "superseded"),
+    "E06.controller_acceptance": (165, "§5.5.2", "AG-169", "superseded"),
+    "E13.controller_acceptance": (165, "§5.5.2", "AG-169", "superseded"),
+    "E16.4.real_store_rejection_controller_acceptance": (165, "§5.5.2", "AG-169", "superseded"),
+    "E09.ag042_recovery_counting": (165, "§7.2.3", "AG-171", "superseded"),
+    "E13.ag028_consolidation_trigger": (165, "§6.1.2", "AG-139", "superseded"),
+    "E16.1.durable_import_controller_acceptance": (165, "§11.2.1", "AG-148", "superseded"),
+    "E02.ag062_required_improver_baselines": (165, "§5.1.2", "AG-135b", "superseded"),
     # withdrawn by the v4.5 rebind (AG-182): v4.4 Q-29/Q-32 and v4.5 Q-57 changed the asserted behavior
-    "E09.ag033_run_next_trusted_gate": (200, "§6.7.4", "AG-187", "pending_recheck"),
+    "E09.ag033_run_next_trusted_gate": (200, "§6.7.4", "AG-187", "superseded"),
     "E16.6.ag131_v43_project_license_metadata": (200, "§2.8.1", "AG-182", "superseded"),
-    "E05.ag052_versioned_batch_verdicts": (200, "§3.4", "AG-192", "pending_recheck"),
-    "E05.ag080_local_scoped_acceptance": (200, "§3.4", "AG-192", "pending_recheck"),
-    "E05.ag101_streaming_verdicts_v42": (200, "§3.4", "AG-192", "pending_recheck"),
+    "E05.ag052_versioned_batch_verdicts": (200, "§3.4", "AG-192", "superseded"),
+    "E05.ag080_local_scoped_acceptance": (200, "§3.4", "AG-192", "superseded"),
+    "E05.ag101_streaming_verdicts_v42": (200, "§3.4", "AG-192", "superseded"),
 }
 EXPECTED_WITHDRAWN_IDS = frozenset(EXPECTED_WITHDRAWN)
-# Reviewed relation pairs (kind, new record id, old record id) of plan §18.10 / V080.d: 7 supersedes and 25 completes.
+# Reviewed relation pairs (kind, new record id, old record id) of plan §18.10 / V080.d: 27 supersedes and 25 completes.
 EXPECTED_RELATIONS = {
     ("supersedes", "E08.ag182_replay_v3_economic_cleanup", "E08.ag037_economic_replay_cleanup"),
     ("supersedes", "E09.ag182_replay_v3_legal_prefix", "E09.ag074_local_scoped_acceptance"),
@@ -254,6 +254,22 @@ EXPECTED_RELATIONS = {
     ("supersedes", "E16.3.ag214_seed_install_management_v47", "E16.3.ag166c_seed_install_management"),
     ("supersedes", "E16.3.ag214_seed_install_recovery_v47", "E16.3.ag166c_seed_install_recovery"),
     ("supersedes", "E16.3.ag214_seed_install_compat_v47", "E16.3.ag166c_seed_install_compat"),
+    ("supersedes", "E04.ag119_broker_close_before_refuse_v47", "E04.ag097_broker_close_before_refuse"),
+    ("supersedes", "E04.ag119_broker_bound_recovery_close_v47", "E04.ag105_broker_bound_recovery_close_v42"),
+    ("supersedes", "E08.ag119_write_side_revocation_and_manifest_gate_v47", "E08.ag046_write_side_revocation"),
+    ("supersedes", "E08.ag119_write_side_revocation_and_manifest_gate_v47", "E08.ag059_manifest_prewrite_gate"),
+    ("supersedes", "E04.ag132_typed_predispatch_clock_floor_v47", "E04.ag054_typed_predispatch"),
+    ("supersedes", "E06.ag169_local_fail_closed_boundary_v47", "E06.controller_acceptance"),
+    ("supersedes", "E13.ag169_monitoring_current_boundary_v47", "E13.controller_acceptance"),
+    ("supersedes", "E16.4.ag169_local_store_rejection_boundary_v47", "E16.4.real_store_rejection_controller_acceptance"),
+    ("supersedes", "E09.ag171_recovery_counting_v47", "E09.ag042_recovery_counting"),
+    ("supersedes", "E13.ag139_consolidation_trigger_v47", "E13.ag028_consolidation_trigger"),
+    ("supersedes", "E16.1.ag148_durable_import_v47", "E16.1.durable_import_controller_acceptance"),
+    ("supersedes", "E02.ag135b_required_improver_baselines_v47", "E02.ag062_required_improver_baselines"),
+    ("supersedes", "E09.ag187_run_next_trusted_gate_v47", "E09.ag033_run_next_trusted_gate"),
+    ("supersedes", "E05.ag192_streaming_verdicts_v47", "E05.ag052_versioned_batch_verdicts"),
+    ("supersedes", "E05.ag192_streaming_verdicts_v47", "E05.ag101_streaming_verdicts_v42"),
+    ("supersedes", "E05.ag192_evaluator_plan_binding_v47", "E05.ag080_local_scoped_acceptance"),
     ("completes", "E00.ag182_rerun_controller_acceptance", "E00.controller_acceptance"),
     ("completes", "E01.ag182_rerun_controller_acceptance", "E01.controller_acceptance"),
     ("completes", "E02.ag182_rerun_ag092_local_scoped_acceptance", "E02.ag092_local_scoped_acceptance"),
@@ -520,9 +536,21 @@ MISSING_WINDOW_KEYS = {"after", "before"}
 V46_ADDED_DIGESTS = {
     "E10.ag211_replay_terminal_semantics": "acdbc62b7222d11f047c10063e904e9ce0a75979d6d7285e228ebe770d61bd6d",
 }
+# Reviewed v4.7 records pinned after PR #271 merge backfill (FIELD_SEMANTICS["record_pins"]).
+V47_ADDED_DIGESTS = {
+    "E16.1.ag212_import_format_and_coverage_v47": "498e67efb48358cb9009647cf5ba05a75766c8abb147514dfc6853784474b194",
+    "E16.1.ag212_native_trace_coverage_v3_v47": "68b6bb9af0542b5889530a14f79af2d7c5e332498ed2bc383f88906f0f26acce",
+    "E16.1.ag212_import_management_coverage_v3_v47": "9e85b8e287d9bc572fb542bda8a2475ea94f2d04f925ddd2b0c92f86a6023c74",
+    "E16.1.ag212_import_job_recovery_coverage_v3_v47": "04280da3d64a68e0b8231edf73265ade02a891b0c4940eca0f088a8126528d92",
+    "E16.1.ag212_import_result_v3_capacity_v47": "569debf668baae63692ae3ea7ebced95d9fa0b329a924199b5144e471469f500",
+    "E16.3.ag213_seed_reset_watermark_v47": "65722363a95dbbf82ff379f462111cf5efe7456506bdeaf450624765ca8ebf39",
+    "E16.3.ag214_seed_install_management_v47": "2d87344db1d7473fae2d28dee6bfa2ba9ef825b51839f337a20f6627c145675a",
+    "E16.3.ag214_seed_install_recovery_v47": "f5212d77956bf1623145fe7c71a0c43999f24e18afa014299123db0741e35d6e",
+    "E16.3.ag214_seed_install_compat_v47": "92bb3ca4f41becebfe667f0e250707e176389ef7e944d917b78e7c9b73d75b1b",
+}
 # Freeze membership independently of new pins. A new Q-63 backfill remains new even when pinned.
 V46_REGISTERED_IDS = (frozenset(V45_RECORD_DIGESTS) - {"E16.1.ag166a_import_format_and_coverage"}) | frozenset(V46_ADDED_DIGESTS)
-EXPECTED_RECORD_DIGESTS = V45_RECORD_DIGESTS | V46_ADDED_DIGESTS
+EXPECTED_RECORD_DIGESTS = V45_RECORD_DIGESTS | V46_ADDED_DIGESTS | V47_ADDED_DIGESTS
 
 EXPECTED_MISSING_REGISTER_SHA256 = "b843e3f9692c5ba18ce9148278b3267584222461406fdccc17162ed84c115337"
 # Reviewed (record_id, field, path) entries of the register (42), pinned here and in the Rust test so that removing one entry

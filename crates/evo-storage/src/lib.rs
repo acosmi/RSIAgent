@@ -4777,6 +4777,36 @@ impl Session {
             .collect()
     }
 
+    /// Read live artifacts of a single exact `schema_version` in `ctx.namespace()`,
+    /// returning `(id, parsed_json)`. Redacted rows (`rsia.redacted.v1`) never match
+    /// another schema.
+    pub async fn artifacts_by_schema(
+        &mut self,
+        ctx: &Context,
+        schema: &str,
+    ) -> Result<Vec<(String, Value)>> {
+        let rows: Vec<(String, String)> = sqlx::query_as(
+            "SELECT id, body FROM objects
+             WHERE namespace=? AND kind='artifact'
+               AND json_valid(body)
+               AND json_extract(body,'$.schema_version')=?
+             ORDER BY rowid LIMIT 1001",
+        )
+        .bind(ctx.namespace())
+        .bind(schema)
+        .fetch_all(&mut *self.tx)
+        .await
+        .map_err(internal)?;
+        if rows.len() > 1000 {
+            return Err(Error::Conflict(
+                "schema artifact scan exceeds bounded limit".into(),
+            ));
+        }
+        rows.into_iter()
+            .map(|(id, body)| Ok((id, crate::lifecycle::parse_strict_json(&body)?)))
+            .collect()
+    }
+
     /// Read a bounded page without truncating the collection. Keep this Session
     /// open and use the last rowid as the next cursor until an empty page.
     /// Namespace and kind are always SQL predicates, including the first page.
