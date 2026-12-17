@@ -6,6 +6,15 @@ plan_version：`v4.7`；plan_sha256：`6e0ef9e3a769fb2881611fa59393a31c33c3fb5c6
 用户于 2026-09-19 明确确认 v4.1 替代 v4，并授权将本台账上传远程；方案正文、内部合同、归档及 QA 原始材料只保留本地。2026-10-01 第四轮由 Codex 主控持续推进；实施子代理统一使用 gpt-6.1-sol，逐卡记录思考档位。每个任务独立 PR；主控全量复跑及至少两个反例通过后，以固定 head 按依赖顺序合并并核对合并树。历史轮次的合并操作者按各节原始记录保留。2026-10-11 起第五轮由 Claude Fable 5.1 主控，子代理按任务规模使用 Claude Sonnet 5.5 / Opus 5.5；2026-10-12 起第六阶段由 Claude Opus 5.5 主控，实施与侦察子代理一律 Claude Opus 5.5（effort high），验收通过的 PR 由主控按用户授权以固定 head admin 合并；第四轮二次验收结论见下一节。Actions派发、付费运行和部署/发布未授权。
 
 
+## 2026-12-16 Stage A-0a PR-1：合入 AG-214 并重绑 AG-212 / AG-213 / AG-214（#271）
+
+- 在 `v4.7` 基线（`main` @ `dd66a96`，`plan_sha256: 6e0ef9e3a769fb2881611fa59393a31c33c3fb5c6ed304fc896c1035f9ce71df`）零冲突合入 `origin/dot/ag-214-install-env-record`（`bdf754c5cfceab192d881f8a63a6a605bac60127`），完整保留历史 `V45_RECORD_DIGESTS` / `V46_ADDED_DIGESTS` 存量记录与 `reports/evidence-missing.json`（42 处）零改写。
+- 实跑全部 12 个关联 Rust 集成测试目标（194 passed / 0 failed，日志存于 `out/stage-a0a/pr1/`），新增 9 条 `v4.7` 现役记录完成重绑：
+  - `AG-212`（`#269`, `merged_sha=4014e6658a3e21e4cea452138a5cd81466fb58b1`）：新增 `E16.1.ag212_import_format_and_coverage_v47`（`supersedes: ["E16.1.ag166a_import_format_and_coverage"]`）、`E16.1.ag212_native_trace_coverage_v3_v47`、`E16.1.ag212_import_management_coverage_v3_v47`、`E16.1.ag212_import_job_recovery_coverage_v3_v47`、`E16.1.ag212_import_result_v3_capacity_v47`；推进 `HS07` 为 `implemented_not_verified / implemented_not_verified` 并关联 `AG-212` 证据。
+  - `AG-213`（`#265`, `merged_sha=23addf6006104a9d84b5aeb3bcaafdc322d9d35d`）：新增 `E16.3.ag213_seed_reset_watermark_v47`（`seed_reset_watermark_v46` 15 passed / 0 failed）。
+  - `AG-214`（`#271`, `source_sha=bdf754c5cfceab192d881f8a63a6a605bac60127`, `pr_state=open`, 待 PR-2 回填合并 SHA）：新增 `E16.3.ag214_seed_install_{management,recovery,compat}_v47`，分别 `supersedes` 对应 3 条 `#270` 撤回记录。
+- 桶 1 共 4 条 `pending_recheck` 全部翻为 `superseded`（全库 `pending_recheck` 由 20 降至 16，剩余 16 条由 PR-2 清零）。不改变 `host_claims: "none (reference_host_structural_only)"` 或外部宿主/效果边界。
+
 ## 2026-12-16 AG-223 E16.6 v4.7 第一真源定稿与重绑（#270）
 
 - 依据 2026-12-13 批准的 AJ-001 定稿，候选正文（SHA-256 `6e0ef9e3a769fb2881611fa59393a31c33c3fb5c6ed304fc896c1035f9ce71df`）经独立审阅并按 §18.13 切换。v4.6 原件归档路径为 `archive/2026-12-13-pre-v4.7/`，原件 SHA-256 `e04393ff328ac58195cb95cd46e0c528b8cd6c830407568ca1b84e7d9422d9e1`。仅登记规范、派生索引与双端检查器，不增加公开管理入口，不改变重置、激活、发布和运行权限；正式正文、归档与原始验收材料仅存本地，不上传远程。

@@ -209,10 +209,10 @@ WITHDRAWN_KEYS = {"id", "withdrawn_in_pr", "clause", "owner_task", "status"}
 WITHDRAWN_STATUSES = {"pending_recheck", "superseded", "replaced_by_binding"}
 OWNER_TASK_RE = re.compile(r"^AG-[0-9]{3}[a-z]?$")
 EXPECTED_WITHDRAWN = {
-    "E16.3.ag166c_seed_install_management": (270, "§11.1.2 / V115.e / V120.d (AJ-001)", "AG-214", "pending_recheck"),
-    "E16.3.ag166c_seed_install_recovery": (270, "§11.1.2 / V102.e / V120.d (AJ-001)", "AG-214", "pending_recheck"),
-    "E16.3.ag166c_seed_install_compat": (270, "§11.1.2 / V115.e / V120.d (AJ-001)", "AG-214", "pending_recheck"),
-    "E16.1.ag166a_import_format_and_coverage": (263, "§6.3/V052 (Q-64)", "AG-212", "pending_recheck"),
+    "E16.3.ag166c_seed_install_management": (270, "§11.1.2 / V115.e / V120.d (AJ-001)", "AG-214", "superseded"),
+    "E16.3.ag166c_seed_install_recovery": (270, "§11.1.2 / V102.e / V120.d (AJ-001)", "AG-214", "superseded"),
+    "E16.3.ag166c_seed_install_compat": (270, "§11.1.2 / V115.e / V120.d (AJ-001)", "AG-214", "superseded"),
+    "E16.1.ag166a_import_format_and_coverage": (263, "§6.3/V052 (Q-64)", "AG-212", "superseded"),
     # withdrawn by PR #165 (AG-124, v4.3 recheck) and PR #169 (AG-128, E04.ag054 correction)
     "E10.controller_acceptance": (165, "§7.4.2–§7.4.3", "AG-182", "superseded"),
     "E10.replay_management_controller_acceptance": (165, "§7.4.2–§7.4.3", "AG-182", "superseded"),
@@ -250,6 +250,10 @@ EXPECTED_RELATIONS = {
     ("supersedes", "E10.ag182_replay_v3_fairness_waits_legal_set", "E10.ag103_replay_fairness_waits_legal_set_v42"),
     ("supersedes", "E10.ag182_replay_v3_management_controller_acceptance", "E10.replay_management_controller_acceptance"),
     ("supersedes", "E16.6.ag182_v45_project_license_metadata", "E16.6.ag131_v43_project_license_metadata"),
+    ("supersedes", "E16.1.ag212_import_format_and_coverage_v47", "E16.1.ag166a_import_format_and_coverage"),
+    ("supersedes", "E16.3.ag214_seed_install_management_v47", "E16.3.ag166c_seed_install_management"),
+    ("supersedes", "E16.3.ag214_seed_install_recovery_v47", "E16.3.ag166c_seed_install_recovery"),
+    ("supersedes", "E16.3.ag214_seed_install_compat_v47", "E16.3.ag166c_seed_install_compat"),
     ("completes", "E00.ag182_rerun_controller_acceptance", "E00.controller_acceptance"),
     ("completes", "E01.ag182_rerun_controller_acceptance", "E01.controller_acceptance"),
     ("completes", "E02.ag182_rerun_ag092_local_scoped_acceptance", "E02.ag092_local_scoped_acceptance"),
