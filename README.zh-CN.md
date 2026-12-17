@@ -10,14 +10,14 @@
 </p>
 
 <p align="center">
+  <a href="#发行路线图与分阶段门禁"><img src="https://img.shields.io/badge/%E9%87%8C%E7%A8%8B%E7%A2%91-Stage%20A--0a%20(rsia--v1.0--kernel)-149954?style=flat-square" alt="里程碑"></a>
   <a href="#核心架构双环认知与受控进化"><img src="https://img.shields.io/badge/%E6%9E%B6%E6%9E%84-%E5%8F%8C%E7%8E%AF%E8%AE%A4%E7%9F%A5%E4%B8%8E%E8%BF%9B%E5%8C%96-007ec6?style=flat-square" alt="核心架构"></a>
   <a href="#双层事实资产管线与版本演进链"><img src="https://img.shields.io/badge/%E6%95%B0%E6%8D%AE%E9%9D%A2-%E4%BA%8B%E5%AE%9E%E4%B8%8E%E8%B5%84%E4%BA%A7%E5%8F%8C%E5%B1%82%E7%AE%A1%E7%BA%BF-00897b?style=flat-square" alt="双层管线"></a>
-  <a href="#自主程度阶梯b0l5"><img src="https://img.shields.io/badge/%E8%87%AA%E4%B8%BB%E9%98%B6%E6%A2%AF-B0--L5-149954?style=flat-square" alt="B0-L5 自主阶梯"></a>
-  <a href="#研究基础与工程借鉴"><img src="https://img.shields.io/badge/%E7%A0%94%E7%A9%B6%E5%80%9F%E9%89%B4-Papers%20%26%20Systems-68448b?style=flat-square" alt="研究与工程借鉴"></a>
+  <a href="#自主程度阶梯b0l5"><img src="https://img.shields.io/badge/%E8%87%AA%E4%B8%BB%E9%98%B6%E6%A2%AF-B0--L5-2e7d32?style=flat-square" alt="B0-L5 自主阶梯"></a>
   <a href="#快速体验与接入流程"><img src="https://img.shields.io/badge/%E6%8E%A5%E5%85%A5-MCP%20%7C%20HTTP%20%7C%20CLI-f28c45?style=flat-square" alt="接入方式"></a>
-  <a href="docs/implementation-ledger.md"><img src="https://img.shields.io/badge/%E8%AF%81%E6%8D%AE%E5%8F%B0%E8%B4%A6-Ledger-e65100?style=flat-square" alt="实施台账"></a>
+  <a href="docs/generated-ledger.md"><img src="https://img.shields.io/badge/%E6%9C%BA%E5%99%A8%E5%8F%B0%E8%B4%A6-Generated%20Ledger-e65100?style=flat-square" alt="机器生成验证台账"></a>
   <a href="https://acosmi.com"><img src="https://img.shields.io/badge/%E5%AE%98%E7%BD%91-Acosmi-0052d9?style=flat-square" alt="Acosmi"></a>
-  <a href="LICENSE"><img src="https://img.shields.io/badge/%E8%AE%B8%E5%8F%AF-Non--Commercial%20Open-4c6ef5?style=flat-square" alt="License"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/%E8%AE%B8%E5%8F%AF-Source--Available%20(Non--Commercial)-4c6ef5?style=flat-square" alt="许可"></a>
 </p>
 
 <p align="center">
@@ -26,8 +26,9 @@
 
 **RSIAgent** 是基于 **Rust** 构建的独立受控递归自我改进运行时（Controlled Recursive Self-Improvement Runtime）。它将外部智能体的「在线业务执行」与「离线自我进化治理」彻底解耦：各类编码助手、通用智能体与可信宿主（如 Claude Code、Cursor、Codex、Antigravity、OpenCode 及自研业务 Agent）通过 **MCP、HTTP 与 CLI** 接入同一本地优先运行时与受控数据目录，在角色授权、预算边界与独立验收门禁下，实现**自主提出候选 → 预测后果 → 选择执行 → 从真实反馈中学习 → 跨代保留改进**的进化闭环。**你只需专注业务本身，无需为每个场景反复设计和打磨自我增强逻辑。**
 
-> **工程基线：** v4.3 第一真源工程实施方案（2026-10-12，SHA-256 `73dd00bf5ef6e9757d0c391c9a8be4ca92b6e06a750aacb542817f82cbd208a7`）。  
-> **当前状态：** 截至 2026-10-16，核心工程约完成 **80%**（维护者估算），即将进入全链路验证测试阶段；工程进度不等于验收通过或收益成立。公开证据见[实施台账](docs/implementation-ledger.md)与派生支持索引。
+> **工程基线：** v4.7 第一真源工程实施方案（2026-12-13，SHA-256 `6e0ef9e3a769fb2881611fa59393a31c33c3fb5c6ed304fc896c1035f9ce71df`；规范正文不推送至本公开远端）。  
+> **当前里程碑（2026-12-17）：** **Stage A-0a（`rsia-v1.0-kernel`）一期内核封板已完成**——7 份冻结 SQLite 迁移（`0001..0008`）、`pending_recheck = 0`、`open_pr_records = 0`、全仓 Rust/Python/MCP/CLI 测试全绿、`Harness²` 一期采纳机制（`HS01–HS04 / HS07 / HS08`）与 `V121–V123.a/b/c` 双轨自动化校验闭环、零副作用 `GET /healthz` 与鉴权 `GET /v1/health` 探活落地、确定性机器台账（[docs/generated-ledger.md](docs/generated-ledger.md) / [reports/generated-ledger.json](reports/generated-ledger.json)）接入 CI `ledger-drift-check`。  
+> **显式边界声明：** `guarantee_tier: default_local_single_tenant` · `host_claims: none (reference_host_structural_only)` · `review_independence: ci_isolated_single_author` · `effect: not_claimed`。**一期内核工程封板不等于外部真实宿主认证通过（Stage A-0b）、实测大模型收益成立（Gate 0 / E14–E15）或二期动态记忆上线（`v2.0-memory`）。**
 
 ---
 
@@ -37,16 +38,16 @@
 
 ```text
 外部智能体 / 多宿主客户端 (Claude Code / Cursor / Codex / Antigravity / Custom Agents)
-        │  MCP (stdio/remote) · HTTP · CLI
+        │  MCP (stdio/remote) · HTTP (/v1/*, /healthz, /v1/health) · CLI
         ▼
 ┌──────────────────────────────────────────────────────────────────────┐
-│ RSIAgent Runtime (Rust) — 一次部署 · 单一运行时 · 单写者受控数据面   │
+│ RSIAgent Runtime (Rust) — 一次部署 · 单一运行时 · 单写者 SQLite 数据面│
 │                                                                      │
 │  [System 1 · 在线快路径]  Prepare 快照装配 ──► 任务执行 ──► Feedback │
 │                           与 Application 四阶段回执（零进化阻塞）     │
 │                                    │                                 │
 │                                    ▼ 不可信证据入库（单写者事实层）   │
-│  [System 2 · 离线慢演进]  可学习失败归因 ──► 历史回放 / 离线仿真      │
+│  [System 2 · 离线慢演进]  可学习失败归因 ──► 回放 / 可选 Probe-Compose│
 │                           ──► 候选生成与反例消解 ──► 独立 Evaluator  │
 │                           ──► 人工审批 / 灰度 Canary / 原子 Active    │
 └──────────────────────────────────────────────────────────────────────┘
@@ -54,8 +55,8 @@
 
 | 维度 | System 1：在线任务执行环（快路径） | System 2：受控递归进化环（慢演进） |
 | --- | --- | --- |
-| **核心职责** | 依据当前任务目标与宿主能力，装配有界活跃技能快照并收集真实执行轨迹 | 从累积轨迹中识别可学习失败，离线生成、回放、筛选并验收新候选资产 |
-| **调用开销** | 默认零额外模型调用（`ToolOnly` 快照装配），不阻塞宿主业务关键路径 | 异步作业调度，严格受根预算（Budget）与租约（Lease）上限约束 |
+| **核心职责** | 依据当前任务目标与宿主能力，装配有界活跃技能快照并收集真实执行轨迹 | 从累积轨迹中识别可学习失败，离线生成、回放、可选探索合成（默认关闭）、筛选并验收新候选资产 |
+| **调用开销** | 默认零额外模型调用（`ToolOnly` 快照装配），不阻塞宿主业务关键路径 | 异步作业调度，严格受根预算（Budget）、完整失败分母与租约（Lease）上限约束 |
 | **操作对象** | 冻结的只读活跃快照（Active Snapshot）与追加写入的阶段事实 / 回执 | 版本化 **Skill**（任务方法）与 **Improver**（元改进策略 `evo.strategy.v1`） |
 | **安全边界** | 外部输入与轨迹一律视为**不可信数据**，绝不作为指令直接执行或自授权 | 独立 `Evaluator` 对照验收 + 审批 / 灰度 / 原子发布；候选永不自批自发 |
 
@@ -69,17 +70,17 @@
 
 | 层级 | 记录内容 | 准入策略 | 核心结构与治理要求 |
 | --- | --- | --- | --- |
-| **事实层（Stage Facts & Receipts）** | 本次任务实际发生了什么：目标、工具轨迹、成功/失败分类、四阶段生效回执 | **零门槛完整留存**（Append-only 不可篡改事实） | 区分 `Returned → Attached → Observed → VerifiedBenefit` 四阶段回执，如实记录成功与失败证据 |
+| **事实层（Stage Facts & Receipts）** | 本次任务实际发生了什么：目标、工具轨迹、成功/失败分类、参数截断覆盖计数（`HS07`）、四阶段生效回执 | **零门槛完整留存**（Append-only 不可篡改事实） | 区分 `Returned → Attached → Observed → VerifiedBenefit` 四阶段回执，如实记录成功与失败证据 |
 | **资产层（Evolvable Assets）** | 下次遇到同类任务或同类改进瓶颈时可复用的**技能（Skill）**与**元改进策略（Improver）** | **高门槛受控准入**（须经反例校验与独立对照验收） | **Skill**：窄范围文本技能（证据 + 适用边界 + 反例）<br>**Improver**：可演进策略 JSON（`evo.strategy.v1`，改进「如何提炼、过滤和生成经验」） |
 
-- **双向血缘追溯与级联撤销**：每一份派生候选（`Skill` / `Improver`）均强绑定上游事实与证据 ID；一旦上游证据被发现污染或撤销，系统沿血缘链自动执行级联撤销与清理修复，确保活跃资产库随时可审计、可回滚。
-- **全生命周期技能治理**：技能不再「只增不减」。运行时持续追踪技能在真实任务中的贡献度（Application 回执），按实测效用淘汰或归档低效资产，并严格限制单次 `Prepare` 快照的挂载上限。
+- **双向血缘追溯与级联撤销**：每一份派生候选（`Skill` / `Improver`）及优化历史观察记录（`HS04`）均强绑定上游事实与证据 ID；一旦上游证据被发现污染或撤销，系统沿血缘链自动执行级联撤销与清理修复，确保活跃资产库随时可审计、可回滚。
+- **全生命周期技能治理**：技能不再「只增不减」。运行时持续追踪技能在真实任务中的贡献度（Application 回执），强制按 Claim / 实例 / 节点作用域实施容量准入，按实测效用淘汰或归档低效资产，并严格限制单次 `Prepare` 快照的挂载上限。
 
 ### 2. 为什么需要版本演进链与反例保留（拒绝「总结即学习」）
 
 在长程编码与复杂工具调用中，单纯的模型总结必然丢失**曾尝试但被回退的失败方案**以及**不再处于当前 HEAD 的中间演进细节**。RSIAgent 在进化链路中强制保留完整演进脉络：
 
-- **有界原子编辑与版本演进链**：候选资产沿 `Proposed → Validated → AcceptancePassed → Approved → Canary → Active`（及 `Retired / Rejected / Revoked`）形成不可篡改的版本演进链，精确记录每次策略或技能修订的差分与原因，而非用新文本直接覆盖历史。
+- **有界原子编辑与版本演进链**：候选资产沿 `Proposed → Validated → AcceptancePassed → Approved → Canary → Active`（及 `Retired / Rejected / Revoked`）形成不可篡改的版本演进链，精确记录每次策略或技能修订的差分、逐编辑观察假设标注（`HS03`）与原因，而非用新文本直接覆盖历史。
 - **反例（Counterexample）一等公民**：任何新 Skill 除声明适用条件外，必须显式保留反例与失效边界，防止旧坑重踩。
 - **结构性递归 ≠ 有效性递归**：修改了改进机制（Structural Recursion）不代表变得更强；只有当新 `Improver` 在同等资源预算、固定保护锚点与独立留出任务（Held-out Tasks）上产生实测更优的后继资产且不退化历史已解任务时，才承认有效性递归（Effective Recursion）。
 
@@ -102,7 +103,7 @@
 
 ## 研究基础与工程借鉴
 
-项目依据《**RSIAgent v4.3 定稿：受控递归自我改进系统工程实施方案**》这一唯一规范真源，参考以下前沿研究与开源工程体系推进独立 Rust 实现：
+项目依据《**RSIAgent v4.7 定稿：受控递归自我改进系统工程实施方案**》这一唯一规范真源，参考以下前沿研究与公开工程体系推进独立 Clean-Room Rust 实现：
 
 - **[Dream-RSI: Recursive Self-Improvement through Evolving Worlds](https://arxiv.org/pdf/2609.14858v1)**（论文）  
   [arXiv:2609.14858 · v1](https://arxiv.org/pdf/2609.14858v1)：借鉴生成与探索解耦、历史探索回放、离线「做梦」仿真与策略筛选机制。  
@@ -112,8 +113,11 @@
   [arXiv:2609.11873 · v2](https://arxiv.org/pdf/2609.11873v2)：参考 RSI 自主性分级框架（B0–L5），重点吸收学习者状态条件化的经验获取（L3），以及改进机制的跨代继承与元改良（L5）。  
   参与机构：上海交通大学、Theseus Labs、清华大学、字节跳动、面壁智能、小红书、上海人工智能实验室、Humanlaya、Agent-Native Research Lab、Frontis.AI；作者包括 Zhiyuan Liu（刘知远）、Bowen Zhou（周伯文）、Guoliang Li（李国良）、Fan Wu（吴帆）等。
 
-- **[Memory Beyond Recall](https://arxiv.org/abs/2606.09483) & [Tencent-Hunyuan/Hy-Memory](https://github.com/Tencent-Hunyuan/Hy-Memory)**（论文与开源系统）  
-  [arXiv:2606.09483](https://arxiv.org/abs/2606.09483)（EMNLP 2026）及腾讯混元开源的 [Hy-Memory / MemHub](https://github.com/Tencent-Hunyuan/Hy-Memory)：借鉴其 System 1 / System 2 双系统认知演进分工、生产力与编码场景的「会话事实 ↔ 可复用经验」双层解耦与双向溯源、代码版本演进差分链（Diff Chain）设计，以及跨宿主单写者受控运行时的治理范式。
+- **[Memory Beyond Recall](https://arxiv.org/abs/2606.09483) & [Tencent-Hunyuan/Hy-Memory](https://github.com/Tencent-Hunyuan/Hy-Memory)**（论文与公开参考系统）  
+  [arXiv:2606.09483](https://arxiv.org/abs/2606.09483)（EMNLP 2026）及腾讯混元发布的 [Hy-Memory / MemHub](https://github.com/Tencent-Hunyuan/Hy-Memory)：借鉴其 System 1 / System 2 双系统认知演进分工、生产力与编码场景的「会话事实 ↔ 可复用经验」双层解耦与双向溯源、代码版本演进差分链（Diff Chain）设计，以及跨宿主单写者受控运行时的治理范式。
+
+- **[Harness²](https://arxiv.org/abs/2610.14224v1) & [google-research/harness2](https://github.com/google-research/harness2/tree/1cfe254e8d25b15f37048c3730134686abe60335)**（论文与公开参考系统，固定提交 `1cfe254e`，Apache-2.0）  
+  一期仅以纯 Rust 独立重写可核查工程机制：`HS01`（默认关闭的 `development.probe_compose` 探索合成）、`HS02`（同一步有界候选多样性）、`HS03`（逐编辑观察假设标注）、`HS04`（复用 `OptimizationHistory` 绑定来源与不确定性）、`HS07`（参数截断单独计数）与 `HS08`（4 阶段根预算与完整失败分母），由 `V121–V123` 自动化闭环校验；`HS05 / HS06` 一期排除。上游论文、README 数据与 demo 输出一律不作为本项目的效果证明或验收阈值。
 
 - **[RSI-Harness](https://github.com/CosmosMind-ai/RSI-Harness/tree/33c4f8dfac4359987f2e814e187de67c332498de)**（固定提交 `33c4f8df`）与 **[Microsoft SkillOpt](https://github.com/microsoft/SkillOpt/tree/79124b37e9a6371e13b753f8bcd7adb1e493ade1)**（固定提交 `79124b37`）  
   吸收版本化资产、历史经验提炼、轨迹归因分析与技能内容有界优化思路；不整体移植上游运行时，也不将上游实验结果视为本项目的效果证明。
@@ -125,7 +129,7 @@
 **结构确实闭环、收益有独立证据、产品可安全部署——三项门禁相互独立，不能互相替代。**
 
 1. **一次部署、单写者数据面、多宿主隔离复用**  
-   共享数据目录强制单写者（Single Writer）串行化事务写入，配合安全只读 SQLite 审阅通道，杜绝多客户端并发写坏状态；按命名空间（`namespace`）、执行者（`actor`）与五类角色（`Agent` / `Host` / `Evaluator` / `Admin` / `Worker`）实施严格权限隔离。
+   共享数据目录强制单写者（`.max_connections(1)` + `WAL` + `synchronous=FULL` + 锁文件）串行化事务写入，配合安全只读 SQLite 审阅通道，杜绝多客户端并发写坏状态；按命名空间（`namespace`）、执行者（`actor`）与五类角色（`Agent` / `Host` / `Evaluator` / `Admin` / `Worker`）实施严格权限隔离。
 2. **经验必须真正生效，而非停留在总结文本**  
    严格区分「已返回（Returned）→ 已挂载（Attached）→ 已观测使用（Observed）→ 已验证收益（VerifiedBenefit）」；结合正负向证据、反例保留和有界原子编辑，拒绝把模型自评或漂亮总结当成学习成果。
 3. **预测必须接受现实检验，允许提前拒绝、禁止提前批准**  
@@ -135,25 +139,41 @@
 
 ---
 
+## 发行路线图与分阶段门禁
+
+RSIAgent 在默认档（`default_local_single_tenant`）下按严格证据门禁分阶段推进（企业多租户档位明确划出当前 v1.0–v2.1 实施范围）：
+
+| 稳定标签 / 里程碑 | 阶段 | 当前状态 | 核心范围与硬退出门禁 |
+| --- | --- | --- | --- |
+| **`rsia-v1.0-kernel`** | **A-0a** | **一期内核封板完成（待远端 CI 复核签发）** | 一期受控进化内核、冻结迁移 `0001..0008`、`pending_recheck = 0`、5 项容量项闭环、`HS01–HS04 / HS07 / HS08`、`V121–V123.a/b/c`、`/healthz` & `/v1/health`、机器台账与 CI 防漂移门禁（显式声明 `host_claims: none`、`R1: ci_isolated_single_author`）。 |
+| **外部宿主认证** | **A-0b** | 下一步（2 周时限，不阻塞下游） | 真实外部宿主（如 Codex / Claude Code）实机联调与版本/二进制/能力面钉值认证（60 天陈旧告警 / 90 天硬过期）。 |
+| **前置价值证伪** | **Gate 0** | 下一步（二期启动前的硬性 Go/No-Go 闸门） | 真实模型同预算对照试验（`Mem-Min` vs `No-Mem-Matched`，硬上限 `$450`），预登记组序贯止损，达标才批准进入二期。 |
+| **`rsia-v2.0-memory`** | **A-1 / A-2** | 需先通过 Gate 0 | 默认档动态记忆底座（`0009`）、`PrepareV2`、独立运行时记忆槽、自然键作用域晋升、`rsia-checkpoint` 与万级种子确定性仿真（DST）。 |
+| **`rsia-v2.1-evolved`** | **A-3** | 需先通过 A-2 | 条件经验→候选技能留一剥离整包复测与形式授权面原子回滚合同（`POST /v1/formal/release.rollback`）。 |
+
+---
+
 ## 快速体验与接入流程
 
 ### 1. CLI 与服务入口（当前树实现）
 
 ```bash
 git clone https://github.com/acosmi/RSIAgent.git && cd RSIAgent
-cat docs/implementation-ledger.md
+cat docs/generated-ledger.md
 ```
 
 CLI 入口（`apps/rsia`）将模型工具面与管理审阅面严格分离（默认引导禁用外部模型传输并使用 `ToolOnly` 能力；未配置 HTTP 鉴权时敏感请求以 `503` 失败关闭）：
 
-- `rsia serve` — 启动鉴权 HTTP 与远程 MCP 服务（`--bind` 默认 `127.0.0.1:7788`，`--data` 默认 `rsia.sqlite3`，`--namespace` 默认 `default`）。
+- `rsia serve` — 启动鉴权 HTTP、远程 MCP 与标准健康探活服务（`--bind` 默认 `127.0.0.1:7788`，`--data` 默认 `rsia.sqlite3`，`--namespace` 默认 `default`）：
+  - `GET /healthz` — 零副作用无鉴权回环探活（严格校验回环 `ConnectInfo`，非回环/缺 peer 一律 `403`，忽略转发头；`SIGINT`/`SIGTERM` 优雅关停期间返回 `503 shutting_down`）。
+  - `GET /v1/health` — 经鉴权（`Agent | Host | Admin | Evaluator`）的纯只读状态端点，输出 `version`、`git_sha`、7 份冻结 `schema_digests`、`guarantee_tier`、`capability_level`、`host_claims`、`bank_epoch_id` 与 `enabled_capabilities`。
 - `rsia mcp` — 通过 stdio 暴露 4 个智能体运行时 MCP 工具，启动时固定 Agent 身份（`--actor` 默认 `stdio-agent`）。
 - `rsia manage <operation>` — 提交或查询经鉴权的管理与演进作业（需 `--auth-token` 或 `RSIA_MANAGEMENT_TOKEN`）。
 - `rsia review --kind <typed_candidate|stage_fact|formal_report> --id <id> [--detail metadata|exact]` — 通过只读安全通道审阅已存候选、阶段事实与正式报告。
 
 ### 2. 标准宿主闭环（7 步受控演进）
 
-1. **启动运行时**：以 HTTP 或 MCP 方式挂载 RSIAgent。  
+1. **启动运行时**：以 HTTP（`rsia serve`）或 MCP（`rsia mcp`）方式挂载 RSIAgent，并通过 `/healthz` 或 `/v1/health` 核验就绪状态。  
 2. **Prepare（快照装配）**：传入任务目标与宿主能力，获取当前版本锁定的活跃技能快照。  
 3. **执行业务任务**：宿主智能体在自身环境中完成编码、分析或工具调用。  
 4. **Feedback（反馈归类）**：上报执行结果与失败类别（推理、领域知识、工具调用等）。  
@@ -166,30 +186,40 @@ CLI 入口（`apps/rsia`）将模型工具面与管理审阅面严格分离（�
 ```text
 apps/rsia           CLI 与守护进程入口 (serve / mcp / manage / review)
 crates/evo-core     核心领域契约、角色权限、状态机与验收规则
-crates/evo-storage  单写者持久化、只读审阅、血缘追溯与预算账本
-crates/evo-engine   受控改进作业、回放评估与候选演进引擎
+crates/evo-storage  单写者持久化（冻结迁移 0001..0008）、只读审阅、血缘追溯与预算账本
+crates/evo-engine   受控改进作业、回放评估、探索合成（HS01-04/08）与候选演进引擎
 crates/evo-mcp      stdio / MCP 协议适配层（模型工具与管理能力隔离）
-crates/evo-http     鉴权 HTTP 服务与远程 MCP 传输层
-docs/               实施台账 (implementation-ledger.md)、依赖登记与运维文档
+crates/evo-http     鉴权 HTTP 服务、远程 MCP 传输层与 /healthz / /v1/health 探活端点
+governance/         精简人工裁决表（decisions.toml），作为机器台账确定性输入
+reports/            派生支持范围索引（support-scope.json）与机器台账（generated-ledger.json）
+scripts/            CI 校验与台账生成脚本（gen_ledger.py、check_harness2_v123.py、check_support_scope.py 等）
+docs/               机器生成验证台账（generated-ledger.md）、实施台账与依赖登记清单
 ```
 
 ---
 
 ## 验证路线与边界声明
 
-**G0–G5 分阶段门禁**与 **V001–V120 验收场景族**逐作用域推进：从配置优先级定位任务开始验证真实端到端闭环，再开展历史回放、课程学习与 L5 元改良对照实验，以及跨宿主兼容性、故障恢复和部署安全验证。
+**G0–G5 分阶段门禁**与 **V001–V123 验收场景族**逐作用域推进：从配置优先级定位任务开始验证真实端到端闭环，再扩展至历史回放、探索合成与来源/许可隔离合规（`V121–V123`）、课程学习、L5 元改良对照实验，以及跨宿主兼容性、故障恢复和部署安全验证。
 
-本项目并非上述论文或参考仓库的官方实现或完整复现。跨域通用性与循环进化是设计目标，实际支持范围和改进收益以独立验证结果为准。感谢相关研究者与开源社区贡献者。
+本项目并非上述论文或参考仓库的官方实现或完整复现。跨域通用性与循环进化是设计目标，实际支持范围和改进收益以独立验证结果为准。感谢相关研究者与社区贡献者。
 
-**截至 2026-10-16，以下均不声称：**
+**当前已落地（Stage A-0a / `rsia-v1.0-kernel` 一期内核封板）：**
 
-- E00–E18 整线完成，或 V099–V120 整族验收（相关场景族仍为 `planned`）
-- 独立二次验收（尚未执行）
-- 真实模型提供商、付费实验、真实外部宿主或真实沙箱已接通验证
-- 由非生产评价支撑的生产批准、灰度或 Active
-- 实测有效递归收益，或正式生产发行
+- 6 个 Rust workspace crate（`evo-core`、`evo-storage`、`evo-engine`、`evo-mcp`、`evo-http`、`rsia` CLI）全仓测试、格式化与 `clippy -D warnings` 全绿
+- 冻结一期 7 份 SQLite 迁移（`0001, 0002, 0004, 0005, 0006, 0007, 0008`；无 `0003`、未混入二期 `0009`）、单写者持久化、只读安全审阅通道、单一来源管理注册表、`§7.2.3` 只读三重修复门禁，以及全量 `CapacityItem` 容量闭环（零伪生产者）
+- 一期 `Harness²` 采纳机制（`HS01` 默认关闭 `development.probe_compose.{enable,disable}`、`HS02`、`HS03`、`HS04`、`HS07`、`HS08`）与 `V121`、`V122.a–g`、双轨 Python + Rust `V123.a/b/c` 自动化套件
+- 零副作用 `GET /healthz` 与纯只读鉴权 `GET /v1/health` 端点及优雅关停接线
+- 机器生成台账（`governance/decisions.toml` + `scripts/gen_ledger.py` → `docs/generated-ledger.md` & `reports/generated-ledger.json`）、`pending_recheck = 0`、`open_pr_records = 0`，并接入 CI `ledger-drift-check` / `V123` / 迁移校验和门禁
+- 固定工具链、锁死构建输入、非 Rust 交付登记、零 copyleft 传递依赖许可清单及项目许可机检守卫
 
-已登记增量状态最高为 `implemented_not_verified`；货币预算缺省为 `0`；开发评分器演化（E17）与自动代码修改（E18）仍为可选且默认关闭。
+**截至 2026-12-17，以下明确不宣称：**
+
+- 外部真实宿主认证通过（Codex / Claude Code；`E06` 与 `E16.4` 外部实测切片在 Stage A-0b 前保持 `blocked_or_waived`，`host_claims = "none (reference_host_structural_only)"`）
+- 独立二次人工验收（当前为 `review_independence = "ci_isolated_single_author"`）
+- 真实付费模型实验、实测有效递归收益或 Gate 0 / `E14` / `E15` 效果成立（`effect = not_claimed`，默认货币预算为 `0`）
+- 企业多租户保证（当前为 `guarantee_tier = "default_local_single_tenant"`）或二期动态记忆能力（`0009` / `PrepareV2` / `v2.0-memory`）
+- `repair_template.register` / `direction_hint.register` 的生产写入接线（维持 `400 management_operation_not_wired`）、`HS05 / HS06`（一期排除），或由非生产评价支撑的生产批准、灰度与 Active
 
 ---
 

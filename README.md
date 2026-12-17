@@ -10,14 +10,14 @@
 </p>
 
 <p align="center">
+  <a href="#release-roadmap--gated-progression"><img src="https://img.shields.io/badge/milestone-Stage%20A--0a%20(rsia--v1.0--kernel)-149954?style=flat-square" alt="Milestone"></a>
   <a href="#core-architecture-dual-loop-cognition--controlled-evolution"><img src="https://img.shields.io/badge/architecture-dual--loop%20RSI-007ec6?style=flat-square" alt="Architecture"></a>
   <a href="#two-layer-fact--asset-pipeline--version-evolution-chain"><img src="https://img.shields.io/badge/data_plane-fact%20%E2%86%94%20asset%20pipeline-00897b?style=flat-square" alt="Two-Layer Pipeline"></a>
-  <a href="#autonomy-ladder-b0l5"><img src="https://img.shields.io/badge/autonomy-B0--L5%20ladder-149954?style=flat-square" alt="Autonomy Ladder"></a>
-  <a href="#research-basis--engineering-references"><img src="https://img.shields.io/badge/research-papers%20%26%20systems-68448b?style=flat-square" alt="Research & References"></a>
+  <a href="#autonomy-ladder-b0l5"><img src="https://img.shields.io/badge/autonomy-B0--L5%20ladder-2e7d32?style=flat-square" alt="Autonomy Ladder"></a>
   <a href="#quick-start--integration-flow"><img src="https://img.shields.io/badge/integration-MCP%20%7C%20HTTP%20%7C%20CLI-f28c45?style=flat-square" alt="Integration"></a>
-  <a href="docs/implementation-ledger.md"><img src="https://img.shields.io/badge/evidence-implementation%20ledger-e65100?style=flat-square" alt="Implementation Ledger"></a>
+  <a href="docs/generated-ledger.md"><img src="https://img.shields.io/badge/ledger-machine--verified-e65100?style=flat-square" alt="Machine-Generated Ledger"></a>
   <a href="https://acosmi.com"><img src="https://img.shields.io/badge/website-Acosmi-0052d9?style=flat-square" alt="Website"></a>
-  <a href="LICENSE"><img src="https://img.shields.io/badge/license-Non--Commercial%20Open-4c6ef5?style=flat-square" alt="License"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-Source--Available%20(Non--Commercial)-4c6ef5?style=flat-square" alt="License"></a>
 </p>
 
 <p align="center">
@@ -26,8 +26,9 @@
 
 **RSIAgent** is an independent **Rust** controlled recursive self-improvement runtime. It decouples **online task execution** from **offline self-evolution governance**: coding assistants, general-purpose agents, and trusted hosts (such as Claude Code, Cursor, Codex, Antigravity, OpenCode, and custom business agents) connect over **MCP, HTTP, and CLI** into a unified, local-first single-writer runtime (`Prepare → Feedback → Proposal → Evaluation → Release → Application`). Under strict role boundaries, root budgets, and independent acceptance gates, experience turns into lasting, inheritable improvements to both **task skills (`Skill`)** and **the meta-improvement strategy itself (`Improver`)**. **Focus on your business logic — without rebuilding self-improvement infrastructure for every scenario.**
 
-> **Engineering Baseline:** Normative plan **v4.3** (2026-10-12, SHA-256 `73dd00bf5ef6e9757d0c391c9a8be4ca92b6e06a750aacb542817f82cbd208a7`). That plan body stays off this remote.  
-> **Current Status:** As of 2026-10-16, core engineering is roughly **80%** complete (maintainer estimate) and approaching end-to-end verification; engineering progress does not imply acceptance pass or measured benefit. Public evidence is tracked in the [implementation ledger](docs/implementation-ledger.md) and the derived support index. **Do not claim measured recursive gains, a production host, or a complete E00–E18 route.**
+> **Engineering Baseline:** Normative plan **v4.7** (2026-12-13, SHA-256 `6e0ef9e3a769fb2881611fa59393a31c33c3fb5c6ed304fc896c1035f9ce71df`). The full normative plan body stays off this remote.  
+> **Current Status (2026-12-17):** **Stage A-0a (`rsia-v1.0-kernel`) Phase-1 kernel closure is complete** — 7 frozen SQLite migrations (`0001..0008`), `pending_recheck = 0`, `open_pr_records = 0`, full workspace Rust/Python/MCP/CLI suites green, `Harness²` Phase-1 adoptions (`HS01–HS04 / HS07 / HS08`) and `V121–V123.a/b/c` automated checks closed, zero-side-effect `GET /healthz` and authenticated `GET /v1/health` wired, and CI-checked machine verification ledgers live in [docs/generated-ledger.md](docs/generated-ledger.md) and [reports/generated-ledger.json](reports/generated-ledger.json).  
+> **Explicit Boundaries:** `guarantee_tier: default_local_single_tenant` · `host_claims: none (reference_host_structural_only)` · `review_independence: ci_isolated_single_author` · `effect: not_claimed`. **Engineering kernel closure does not imply live external host certification (Stage A-0b), measured paid-model gains (Gate 0 / E14–E15), or Phase-2 dynamic memory (`v2.0-memory`).**
 
 ---
 
@@ -37,10 +38,10 @@ Today, “agent improvement” usually means ad-hoc reflection prompts or a skil
 
 ```text
 External Task Agents / Multi-Host Clients (Claude Code / Cursor / Codex / Antigravity / Custom Agents)
-        │  MCP (stdio/remote) · HTTP · CLI
+        │  MCP (stdio/remote) · HTTP (/v1/*, /healthz, /v1/health) · CLI
         ▼
 ┌──────────────────────────────────────────────────────────────────────┐
-│ RSIAgent Runtime (Rust) — One Runtime · Single-Writer Data Plane     │
+│ RSIAgent Runtime (Rust) — One Runtime · Single-Writer SQLite Plane   │
 │                                                                      │
 │  [System 1 · Online Fast Loop]  Prepare Snapshot ──► Task Execution  │
 │                                 ──► Feedback & 4-Stage Application   │
@@ -48,7 +49,7 @@ External Task Agents / Multi-Host Clients (Claude Code / Cursor / Codex / Antigr
 │                                           │                          │
 │                                           ▼ Untrusted evidence store │
 │  [System 2 · Offline Slow Loop] Learnable Failure Attribution        │
-│                                 ──► Replay / Offline Simulation      │
+│                                 ──► Replay / Probe-Compose (opt-in)  │
 │                                 ──► Proposal & Counterexamples       │
 │                                 ──► Independent Evaluator Acceptance │
 │                                 ──► Approval / Canary / Active       │
@@ -57,8 +58,8 @@ External Task Agents / Multi-Host Clients (Claude Code / Cursor / Codex / Antigr
 
 | Dimension | System 1: Online Task Execution Loop (Fast Path) | System 2: Controlled Recursive Evolution Loop (Slow Path) |
 | --- | --- | --- |
-| **Responsibility** | Assemble a bounded active skill snapshot for the task goal + host capabilities, and record verbatim execution traces | Identify learnable failures from accumulated traces; generate, replay, filter, and evaluate new candidates offline |
-| **Model Overhead** | Zero extra LLM calls by default (`ToolOnly` snapshot assembly); never blocks the host's critical path | Asynchronous job scheduling strictly bounded by root budgets (`Budget`) and recoverable leases |
+| **Responsibility** | Assemble a bounded active skill snapshot for the task goal + host capabilities, and record verbatim execution traces | Identify learnable failures from accumulated traces; generate, replay, probe-compose (default OFF), filter, and evaluate new candidates offline |
+| **Model Overhead** | Zero extra LLM calls by default (`ToolOnly` snapshot assembly); never blocks the host's critical path | Asynchronous job scheduling strictly bounded by root budgets (`Budget`), complete failure denominators, and recoverable leases |
 | **Target Objects** | Frozen read-only active snapshot + append-only stage facts and receipts | Versioned **Skill** (task method) and **Improver** (`evo.strategy.v1` meta-improvement strategy JSON) |
 | **Safety Boundary** | External inputs and traces are treated strictly as **untrusted data**, never executable instructions or self-authorization | Independent `Evaluator` acceptance + human approval / canary / atomic release; candidates never self-approve |
 
@@ -72,17 +73,17 @@ Drawing on long-horizon productivity and software-engineering memory design, RSI
 
 | Layer | What It Records | Admission Policy | Structure & Governance Contract |
 | --- | --- | --- | --- |
-| **Fact Layer (`StageFact` & Receipts)** | What the run actually did: goal, tool trace, success/failure class, and four-stage application receipts | **Zero-threshold verbatim retention** (append-only immutable records) | Tracks `Returned → Attached → Observed → VerifiedBenefit`; preserves both positive and negative outcomes |
+| **Fact Layer (`StageFact` & Receipts)** | What the run actually did: goal, tool trace, success/failure class, parameter-truncation coverage (`HS07`), and four-stage application receipts | **Zero-threshold verbatim retention** (append-only immutable records) | Tracks `Returned → Attached → Observed → VerifiedBenefit`; preserves both positive and negative outcomes |
 | **Asset Layer (`Skill` & `Improver`)** | Reusable approaches for future tasks (**Skill**) and meta-strategies for future refinement (**Improver**) | **High-threshold gated admission** (must pass counterexample checks & independent evaluation) | **Skill**: narrow text skill (evidence + applicability boundary + counterexample)<br>**Improver**: evolvable strategy JSON (`evo.strategy.v1`) governing how experience is refined, filtered, and accepted |
 
-- **Bidirectional Provenance & Cascading Revocation**: Every derived candidate (`Skill` or `Improver`) is cryptographically and relationally bound to its upstream stage facts and evidence IDs. If upstream evidence is tainted or revoked, the runtime cascades revocation and cleanup across derived assets so active state remains auditable and recoverable.
-- **Full-Lifecycle Skill Maintenance (Not “Add Only”)**: Skills are versioned candidates with a full lifecycle. RSIAgent tracks downstream contribution via `Application` receipts, caps active skills per `Prepare` snapshot, and prunes or retires low-utility assets based on measured usefulness rather than age.
+- **Bidirectional Provenance & Cascading Revocation**: Every derived candidate (`Skill` or `Improver`) and optimization history observation (`HS04`) is cryptographically and relationally bound to its upstream stage facts and evidence IDs. If upstream evidence is tainted or revoked, the runtime cascades revocation and cleanup across derived assets so active state remains auditable and recoverable.
+- **Full-Lifecycle Skill Maintenance (Not “Add Only”)**: Skills are versioned candidates with a full lifecycle. RSIAgent tracks downstream contribution via `Application` receipts, enforces per-claim and instance capacity ceilings, caps active skills per `Prepare` snapshot, and prunes or retires low-utility assets based on measured usefulness rather than age.
 
 ### 2. Why a Version-Evolution Chain & Counterexamples Matter (Summaries ≠ Learning)
 
 In long-horizon coding and complex tool use, plain text summaries inevitably drop **reverted attempts**, **negative trajectories**, and **intermediate revisions no longer present at `HEAD`**. RSIAgent enforces exact evolutionary lineage:
 
-- **Bounded Atomic Edits & State Evolution Chain**: Candidates progress through `Proposed → Validated → AcceptancePassed → Approved → Canary → Active` (plus `Retired / Rejected / Revoked`), preserving the exact diff and rationale of each revision rather than overwriting history in place.
+- **Bounded Atomic Edits & State Evolution Chain**: Candidates progress through `Proposed → Validated → AcceptancePassed → Approved → Canary → Active` (plus `Retired / Rejected / Revoked`), preserving the exact diff, per-edit hypothesis annotations (`HS03`), and rationale of each revision rather than overwriting history in place.
 - **First-Class Counterexamples**: Every skill proposal must state explicit applicability boundaries and counterexamples so future runs know both *when to apply* and *when not to apply* a method.
 - **Structural vs. Effective Recursion**: Modifying the improvement mechanism (**Structural Recursion**) is tracked separately from proving that the new `Improver` produces higher-utility successor skills under equal budget, held-out generalization tasks, and non-regression checks on previously solved work (**Effective Recursion**).
 
@@ -105,7 +106,7 @@ These levels score **who controls improvement decisions and evolutionary depth**
 
 ## Research Basis & Engineering References
 
-Grounded in the normative **RSIAgent v4.3 Engineering Implementation Plan**, this project advances an independent Rust implementation informed by the following research papers and open-source engineering systems:
+Grounded in the normative **RSIAgent v4.7 Engineering Implementation Plan**, this repository advances an independent clean-room Rust implementation informed by the following research papers and public engineering references:
 
 - **[Dream-RSI: Recursive Self-Improvement through Evolving Worlds](https://arxiv.org/pdf/2609.14858v1)** *(Paper)*  
   [arXiv:2609.14858 · v1](https://arxiv.org/pdf/2609.14858v1): Informs generation–exploration decoupling, historical exploration replay, offline “dreaming” simulation, and strategy filtering.  
@@ -115,8 +116,11 @@ Grounded in the normative **RSIAgent v4.3 Engineering Implementation Plan**, thi
   [arXiv:2609.11873 · v2](https://arxiv.org/pdf/2609.11873v2): Informs the B0–L5 RSI autonomy taxonomy, learner-state-conditioned experience acquisition (L3), and cross-generation inheritance & meta-refinement of the improvement procedure (L5).  
   Institutions: Shanghai Jiao Tong University, Theseus Labs, Tsinghua University, ByteDance, ModelBest, Xiaohongshu, Shanghai AI Lab, Humanlaya, Agent-Native Research Lab, Frontis.AI; authors include Zhiyuan Liu, Bowen Zhou, Guoliang Li, Fan Wu et al.
 
-- **[Memory Beyond Recall](https://arxiv.org/abs/2606.09483) & [Tencent-Hunyuan/Hy-Memory](https://github.com/Tencent-Hunyuan/Hy-Memory)** *(Paper & Open-Source System)*  
-  [arXiv:2606.09483](https://arxiv.org/abs/2606.09483) (EMNLP 2026) and Tencent Hunyuan's open-source [Hy-Memory / MemHub](https://github.com/Tencent-Hunyuan/Hy-Memory): Informs the System 1 / System 2 cognitive division, the two-layer `Session Fact ↔ Reusable Experience` pipeline with bidirectional provenance, the version-evolution diff-chain philosophy for coding trajectories, and the local-first single-writer cross-host runtime model.
+- **[Memory Beyond Recall](https://arxiv.org/abs/2606.09483) & [Tencent-Hunyuan/Hy-Memory](https://github.com/Tencent-Hunyuan/Hy-Memory)** *(Paper & Public Reference System)*  
+  [arXiv:2606.09483](https://arxiv.org/abs/2606.09483) (EMNLP 2026) and Tencent Hunyuan's [Hy-Memory / MemHub](https://github.com/Tencent-Hunyuan/Hy-Memory): Informs the System 1 / System 2 cognitive division, the two-layer `Session Fact ↔ Reusable Experience` pipeline with bidirectional provenance, the version-evolution diff-chain philosophy for coding trajectories, and the local-first single-writer cross-host runtime model.
+
+- **[Harness²](https://arxiv.org/abs/2610.14224v1) & [google-research/harness2](https://github.com/google-research/harness2/tree/1cfe254e8d25b15f37048c3730134686abe60335)** *(Paper & Public Reference System, pinned commit `1cfe254e`, Apache-2.0)*  
+  Informs Phase-1 clean-room mechanisms `HS01` (opt-in `development.probe_compose`), `HS02` (bounded sibling proposal diversity), `HS03` (per-edit hypothesis annotations), `HS04` (provenance/uncertainty bindings on `OptimizationHistory`), `HS07` (parameter-truncation accounting), and `HS08` (4-stage root-budget accounting with complete failure denominators), verified by `V121–V123` (`HS05` / `HS06` remain excluded in Phase-1). Upstream paper/README numbers and demo runs are strictly excluded from RSIAgent evidence and thresholds.
 
 - **[RSI-Harness](https://github.com/CosmosMind-ai/RSI-Harness/tree/33c4f8dfac4359987f2e814e187de67c332498de)** (pinned commit `33c4f8df`) & **[Microsoft SkillOpt](https://github.com/microsoft/SkillOpt/tree/79124b37e9a6371e13b753f8bcd7adb1e493ade1)** (pinned commit `79124b37`)  
   Inform versioned asset management, historical experience distillation, trajectory attribution, and bounded skill refinement; upstream runtimes are not transplanted wholesale, nor are upstream benchmark numbers claimed as proof of effect for this repository.
@@ -128,7 +132,7 @@ Grounded in the normative **RSIAgent v4.3 Engineering Implementation Plan**, thi
 **A closed structural loop, independent benefit evidence, and a safely deployable product are three independent gates — none substitutes for the others.**
 
 1. **One Runtime, Single-Writer Data Plane, Multi-Host Isolation**  
-   A shared data-directory single writer serializes persistent mutations, paired with a safe read-only SQLite reader for inspection. Access is isolated by `namespace`, `actor`, and five explicit roles (`Agent` / `Host` / `Evaluator` / `Admin` / `Worker`).
+   A shared data-directory single writer (`.max_connections(1)` + `WAL` + `synchronous=FULL` + lock file) serializes persistent mutations, paired with a safe read-only SQLite reader for inspection. Access is isolated by `namespace`, `actor`, and five explicit roles (`Agent` / `Host` / `Evaluator` / `Admin` / `Worker`).
 2. **Experience Must Prove Real Downstream Utility**  
    The runtime separates `Returned → Attached → Observed → VerifiedBenefit` receipts, combines positive and negative evidence with preserved counterexamples, and rejects model self-reports as proof of learning.
 3. **Predictions Must Face Held-Out Reality (Early Reject Allowed, Early Approve Forbidden)**  
@@ -138,25 +142,41 @@ Grounded in the normative **RSIAgent v4.3 Engineering Implementation Plan**, thi
 
 ---
 
+## Release Roadmap & Gated Progression
+
+RSIAgent follows strict, evidence-gated milestones under the `default_local_single_tenant` guarantee tier (enterprise multi-tenant features are outside the current v1.0–v2.1 scope):
+
+| Milestone / Tag | Stage | Status | Scope & Hard Gate |
+| --- | --- | --- | --- |
+| **`rsia-v1.0-kernel`** | **A-0a** | **Kernel Closed (Ready for CI Sign-Off & Tag)** | Phase-1 controlled evolution kernel, frozen migrations `0001..0008`, `pending_recheck = 0`, 5 capacity items closed, `HS01–HS04 / HS07 / HS08`, `V121–V123.a/b/c`, `/healthz` & `/v1/health`, machine-generated ledger + CI drift check (`host_claims: none`, `R1: ci_isolated_single_author`). |
+| **External Host Cert** | **A-0b** | Next (2-week track, non-blocking) | Live external host verification (e.g., Codex / Claude Code) with version/binary/capability pinning and drift expiry (`60d stale / 90d blocked`). |
+| **Value Falsification** | **Gate 0** | Next (Hard Go/No-Go before Phase-2) | Real-model matched-budget controlled test (`Mem-Min` vs `No-Mem-Matched`, `$450` hard cap) with pre-registered group-sequential stop-loss rules before starting Phase-2. |
+| **`rsia-v2.0-memory`** | **A-1 / A-2** | Gated by Gate 0 | Default-tier dynamic memory substrate (`0009`), `PrepareV2`, runtime memory slot, natural-key scope promotion, `rsia-checkpoint`, and 10k-seed deterministic simulation (DST). |
+| **`rsia-v2.1-evolved`** | **A-3** | Gated by A-2 | Conditional experience → candidate skill leave-one-out ablation re-evaluation and formal rollback SLA (`POST /v1/formal/release.rollback`). |
+
+---
+
 ## Quick Start & Integration Flow
 
 ### 1. CLI & Service Entry Points (Current Tree)
 
 ```bash
 git clone https://github.com/acosmi/RSIAgent.git && cd RSIAgent
-cat docs/implementation-ledger.md
+cat docs/generated-ledger.md
 ```
 
 The CLI entry (`apps/rsia`) strictly separates agent tool surfaces from authenticated management and review operations (default bootstrap disables external model transport and uses `ToolOnly` capabilities; without configured HTTP authentication, sensitive requests fail closed with `503`):
 
-- `rsia serve` — serves the authenticated HTTP API and remote MCP transport (`--bind` defaults to `127.0.0.1:7788`, `--data` to `rsia.sqlite3`, `--namespace` to `default`).
+- `rsia serve` — serves the authenticated HTTP API, remote MCP transport, and standard health probes (`--bind` defaults to `127.0.0.1:7788`, `--data` to `rsia.sqlite3`, `--namespace` to `default`):
+  - `GET /healthz` — zero-side-effect unauthenticated liveness check, strictly fail-closed to loopback peers (`403` otherwise; ignores forwarding headers; returns `503 shutting_down` during `SIGINT`/`SIGTERM` drain).
+  - `GET /v1/health` — authenticated (`Agent | Host | Admin | Evaluator`) zero-write status endpoint returning `version`, `git_sha`, the 7 frozen `schema_digests`, `guarantee_tier`, `capability_level`, `host_claims`, `bank_epoch_id`, and `enabled_capabilities`.
 - `rsia mcp` — runs the four agent MCP tools over stdio with a startup-fixed Agent identity (`--data` defaults to `rsia.sqlite3`, `--namespace` to `default`, `--actor` to `stdio-agent`).
 - `rsia manage <operation>` — submits or inspects authenticated management and evolution jobs (`--url` defaults to `http://127.0.0.1:7788`; requires `--auth-token` or `RSIA_MANAGEMENT_TOKEN`; supports `--request-file` and `--job-id`).
 - `rsia review --kind <typed_candidate|stage_fact|formal_report> --id <id> [--detail metadata|exact]` — inspects stored candidates, stage facts, and formal reports over the authenticated read-only review path.
 
 ### 2. Target 7-Step Host Loop
 
-1. **Start Runtime** — run RSIAgent over HTTP or stdio MCP.  
+1. **Start Runtime** — run RSIAgent over HTTP (`rsia serve`) or stdio MCP (`rsia mcp`), and verify readiness via `/healthz` or `/v1/health`.  
 2. **Prepare** — submit task goal + host capabilities → receive a version-locked active skill snapshot.  
 3. **Execute Task** — run the task inside your host agent without evolution-path blocking.  
 4. **Feedback** — report outcome and failure class (reasoning, domain knowledge, tool-use, etc.).  
@@ -169,33 +189,38 @@ The CLI entry (`apps/rsia`) strictly separates agent tool surfaces from authenti
 ```text
 apps/rsia           CLI & daemon entry (serve / mcp / manage / review)
 crates/evo-core     Pure domain contracts, role permissions, state machines & acceptance rules
-crates/evo-storage  Single-writer persistence, read-only inspection, lineage & budget ledger
-crates/evo-engine   Controlled improvement jobs, replay evaluation & candidate evolution
+crates/evo-storage  Single-writer persistence (frozen 0001..0008), read-only inspection, lineage & budget ledger
+crates/evo-engine   Controlled improvement jobs, replay evaluation, probe-compose (HS01-04/08) & candidate evolution
 crates/evo-mcp      MCP adapter (agent tools isolated from management surfaces)
-crates/evo-http     Authenticated HTTP service & remote MCP transport
-docs/               Implementation ledger, dependency register & operations notes
+crates/evo-http     Authenticated HTTP service, remote MCP transport & /healthz / /v1/health endpoints
+governance/         Human adjudication table (decisions.toml) driving deterministic ledger generation
+reports/            Derived support-scope index (support-scope.json) & machine ledger (generated-ledger.json)
+scripts/            Verification & CI drift checkers (gen_ledger.py, check_harness2_v123.py, check_support_scope.py, check_build_inputs.py)
+docs/               Machine-generated ledger (generated-ledger.md), implementation ledger & dependency registers
 ```
 
 ---
 
 ## Verification Route & Scope Boundaries
 
-**G0–G5 staged gates** and **V001–V120 verification scenario families** advance scope by scope: starting from end-to-end configuration-priority localization tasks, then expanding to historical replay, curriculum learning, L5 meta-improvement controlled experiments, cross-host compatibility, fault recovery, and deployment safety.
+**G0–G5 staged gates** and **V001–V123 verification scenario families** advance scope by scope: starting from end-to-end configuration-priority localization tasks, then expanding to historical replay, probe-compose & provenance compliance (`V121–V123`), curriculum learning, L5 meta-improvement controlled experiments, cross-host compatibility, fault recovery, and deployment safety.
 
-This repository is a **runtime and contract surface**, not a model-weight training codebase or an official reproduction of the cited papers or reference repositories. We thank the respective researchers and open-source contributors.
+This repository is a **runtime and contract surface**, not a model-weight training codebase or an official reproduction of the cited papers or reference repositories. We thank the respective researchers and community contributors.
 
-**Present in this tree (scoped, through PR #184):**
+**Present in this tree (Stage A-0a / `rsia-v1.0-kernel` kernel closure):**
 - Workspace crates `evo-core`, `evo-storage`, `evo-engine`, `evo-mcp`, `evo-http`, and the `rsia` CLI (`serve` / `mcp` / `manage` / `review`)
-- Domain contracts for roles, budgets, candidates, acceptance, and four-stage receipts
-- Implementation ledger plus derived support index (`plan_version` `v4.3`, route not complete, legacy equivalence unverified)
-- Shared data-directory single writer, safe read-only SQLite reader, single-source management registry, real `control.review` route, fail-closed seed classification, bad-clock persistence guard, pinned toolchain and locked build inputs, project license metadata and guards, redacted bound-request identity, and locked dependency license provenance
+- Frozen Phase-1 SQLite schema (`0001, 0002, 0004, 0005, 0006, 0007, 0008`; no `0003`, no Phase-2 `0009`), single-writer persistence, safe read-only SQLite inspection, single-source management registry, fail-closed clock & repair-provenance gates (`§7.2.3`), and closed capacity accounting across all `CapacityItem` scopes (zero fabricated producers)
+- Phase-1 `Harness²` mechanisms (`HS01` opt-in `development.probe_compose.{enable,disable}`, `HS02`, `HS03`, `HS04`, `HS07`, `HS08`) with automated `V121`, `V122.a–g`, and dual-track Python + Rust `V123.a/b/c` suites
+- Zero-side-effect `GET /healthz` and authenticated zero-write `GET /v1/health` with graceful shutdown drain
+- Deterministic machine-generated ledger (`governance/decisions.toml` + `scripts/gen_ledger.py` → `docs/generated-ledger.md` & `reports/generated-ledger.json`), `pending_recheck = 0`, `open_pr_records = 0`, and CI `ledger-drift-check` / `V123` / migration-checksum gates
+- Pinned toolchain, locked build inputs, non-Rust delivery register, locked dependency license provenance (zero copyleft), and reviewed project license guards
 
-**Not claimed (as of 2026-10-16):**
-- A complete E00–E18 route, or whole scenario families V099–V120 (those families remain `planned`)
-- Independent second acceptance
-- A live external model provider, paid experiments, a live external host, or a production sandbox
-- Production approval, canary, or `Active` backed by non-production evaluation
-- Measured effective recursion gains, or a formal production release (recorded increments are at `implemented_not_verified` or earlier; default monetary budget is `0`; E17 and E18 remain optional and disabled)
+**Explicitly Not Claimed (as of 2026-12-17):**
+- Live external host certification (Codex / Claude Code; `E06` and `E16.4` external slices remain `blocked_or_waived` until Stage A-0b; `host_claims = "none (reference_host_structural_only)"`)
+- Independent second human acceptance (`review_independence = "ci_isolated_single_author"`)
+- Live paid-model experiments, measured effective recursion gains, or Gate 0 / `E14` / `E15` empirical outcomes (`effect = not_claimed`; default monetary budget is `0`)
+- Enterprise multi-tenant guarantees (`guarantee_tier = "default_local_single_tenant"`) or Phase-2 dynamic memory features (`0009` / `PrepareV2` / `v2.0-memory`)
+- Wired production writers for `repair_template.register` / `direction_hint.register` (`400 management_operation_not_wired`), `HS05` / `HS06` (excluded in Phase-1), or production approval/canary/`Active` backed by non-production evaluation
 
 ---
 
