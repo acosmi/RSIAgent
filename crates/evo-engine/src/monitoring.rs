@@ -2208,6 +2208,7 @@ impl MonitoringCoordinator {
         reserve_staging_identity(
             &mut session,
             ctx,
+            &proposal.claim_id,
             &proposal.id,
             &proposal.candidate_bundle_digest,
             candidate_id,
@@ -4421,6 +4422,7 @@ fn parse_staging_binding(
 async fn reserve_staging_identity(
     session: &mut Session,
     ctx: &Context,
+    claim_id: &str,
     proposal_id: &str,
     bundle_digest: &str,
     candidate_id: &str,
@@ -4433,6 +4435,10 @@ async fn reserve_staging_identity(
     {
         let bound = parse_staging_binding(stored, proposal_id)?;
         if bound.candidate_id == candidate_id {
+            let used = session
+                .capacity_staging_bindings_for_claim(ctx, claim_id)
+                .await?;
+            evo_core::capacity::CapacityItem::StagingBindingPerClaim.admit(used, 0)?;
             return Ok(false);
         }
         match session
@@ -4467,6 +4473,11 @@ async fn reserve_staging_identity(
             "candidate id {candidate_id} already holds other content"
         )));
     }
+    let staging_used = session
+        .capacity_staging_bindings_for_claim(ctx, claim_id)
+        .await?;
+    evo_core::capacity::CapacityItem::StagingBindingPerClaim
+        .admit(staging_used, u64::from(!release_previous))?;
     session
         .admit_capacity(&[(
             evo_core::capacity::CapacityItem::Skill,

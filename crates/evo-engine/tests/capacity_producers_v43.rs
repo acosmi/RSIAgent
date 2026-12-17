@@ -3293,6 +3293,204 @@ mod monitoring {
         );
         assert_eq!(image(run.fixture._dir.path()), before);
     }
+
+    #[tokio::test]
+    async fn staging_binding_per_claim_admits_idempotent_replay_and_refuses_second_binding() {
+        use super::{capacity, image};
+        use evo_core::capacity::CapacityItem;
+
+        // 1. Live prior staging binding on the same claim blocks staging a fresh proposal for that claim.
+        let run = Run::claimed(true).await;
+        let record = run.run(true).await.unwrap();
+        assert_eq!(record.outcome, ConsolidationRunOutcome::Candidate);
+        let proposal = run.proposal().await;
+        {
+            let mut session = run.fixture.store.session().await.unwrap();
+            let other_proposal_id = "proposal-other-same-claim";
+            session
+                .put(
+                    &run.fixture.worker,
+                    "artifact",
+                    other_proposal_id,
+                    run.fixture.worker.actor(),
+                    &json!({
+                        "id": other_proposal_id,
+                        "schema_version": "rsia.monitoring.consolidation_proposal.v2",
+                        "claim_id": proposal.claim_id,
+                    }),
+                )
+                .await
+                .unwrap();
+            let other_binding_id = format!("consolidation-staging-{other_proposal_id}");
+            session
+                .put(
+                    &run.fixture.worker,
+                    "artifact",
+                    &other_binding_id,
+                    run.fixture.worker.actor(),
+                    &json!({
+                        "id": other_binding_id,
+                        "schema_version": CONSOLIDATION_STAGING_SCHEMA,
+                        "proposal_id": other_proposal_id,
+                        "candidate_id": "other-cand",
+                    }),
+                )
+                .await
+                .unwrap();
+            assert_eq!(
+                session
+                    .capacity_staging_bindings_for_claim(&run.fixture.worker, &proposal.claim_id)
+                    .await
+                    .unwrap(),
+                1
+            );
+            session.commit().await.unwrap();
+        }
+        let before = image(run.fixture._dir.path());
+        capacity(
+            run.stage(&run.fixture.worker, &proposal, "blocked-candidate")
+                .await
+                .unwrap_err(),
+            CapacityItem::StagingBindingPerClaim,
+            1,
+            1,
+        );
+        assert_eq!(image(run.fixture._dir.path()), before);
+
+        // 2. Redacted prior staging binding on the same claim remains spent and still blocks.
+        {
+            let mut session = run.fixture.store.session().await.unwrap();
+            let other_proposal_id = "proposal-other-same-claim";
+            let other_binding_id = format!("consolidation-staging-{other_proposal_id}");
+            session
+                .put(
+                    &run.fixture.worker,
+                    "artifact",
+                    &other_binding_id,
+                    run.fixture.worker.actor(),
+                    &json!({
+                        "id": other_binding_id,
+                        "schema_version": "rsia.redacted.v1",
+                        "state": "source_revoked",
+                        "original_kind": "artifact",
+                        "original_schema": CONSOLIDATION_STAGING_SCHEMA,
+                        "original_digest": super::digest("redacted-staging"),
+                        "metadata": {
+                            "proposal_id": other_proposal_id,
+                        }
+                    }),
+                )
+                .await
+                .unwrap();
+            session.commit().await.unwrap();
+        }
+        let before_redacted = image(run.fixture._dir.path());
+        capacity(
+            run.stage(&run.fixture.worker, &proposal, "blocked-by-redacted")
+                .await
+                .unwrap_err(),
+            CapacityItem::StagingBindingPerClaim,
+            1,
+            1,
+        );
+        assert_eq!(image(run.fixture._dir.path()), before_redacted);
+
+        // 3. Clean claim: first staging succeeds (count=1), idempotent replay passes (delta=0),
+        //    and replacing an unfulfillable reservation passes (delta=0).
+        let clean = Run::claimed(true).await;
+        let clean_record = clean.run(true).await.unwrap();
+        assert_eq!(clean_record.outcome, ConsolidationRunOutcome::Candidate);
+        let clean_proposal = clean.proposal().await;
+        let first = clean
+            .stage(&clean.fixture.worker, &clean_proposal, "clean-candidate-1")
+            .await
+            .unwrap();
+        assert_eq!(first.candidate.id, "clean-candidate-1");
+        {
+            let mut session = clean.fixture.store.session().await.unwrap();
+            assert_eq!(
+                session
+                    .capacity_staging_bindings_for_claim(
+                        &clean.fixture.worker,
+                        &clean_proposal.claim_id
+                    )
+                    .await
+                    .unwrap(),
+                1
+            );
+            session.commit().await.unwrap();
+        }
+        let before_replay = image(clean.fixture._dir.path());
+        let replayed = clean
+            .stage(&clean.fixture.worker, &clean_proposal, "clean-candidate-1")
+            .await
+            .unwrap();
+        assert_eq!(replayed.candidate.id, "clean-candidate-1");
+        assert_eq!(image(clean.fixture._dir.path()), before_replay);
+
+        // Unfulfillable reservation (reserved candidate holds other content) is replaced with delta=0.
+        let replace = Run::claimed(true).await;
+        let replace_record = replace.run(true).await.unwrap();
+        assert_eq!(replace_record.outcome, ConsolidationRunOutcome::Candidate);
+        let replace_proposal = replace.proposal().await;
+        {
+            let mut session = replace.fixture.store.session().await.unwrap();
+            let binding_id = format!("consolidation-staging-{}", replace_proposal.id);
+            session
+                .put(
+                    &replace.fixture.worker,
+                    "artifact",
+                    &binding_id,
+                    replace.fixture.worker.actor(),
+                    &json!({
+                        "id": binding_id,
+                        "schema_version": CONSOLIDATION_STAGING_SCHEMA,
+                        "proposal_id": replace_proposal.id,
+                        "candidate_id": "occupied-other-candidate",
+                    }),
+                )
+                .await
+                .unwrap();
+            session
+                .put(
+                    &replace.fixture.worker,
+                    "artifact",
+                    "occupied-other-candidate",
+                    replace.fixture.worker.actor(),
+                    &json!({
+                        "id": "occupied-other-candidate",
+                        "schema_version": "rsia.release_candidate.v2",
+                        "bundle_digest": super::digest("unrelated-bundle"),
+                    }),
+                )
+                .await
+                .unwrap();
+            session.commit().await.unwrap();
+        }
+        let replaced = replace
+            .stage(
+                &replace.fixture.worker,
+                &replace_proposal,
+                "replacement-candidate",
+            )
+            .await
+            .unwrap();
+        assert_eq!(replaced.candidate.id, "replacement-candidate");
+        {
+            let mut session = replace.fixture.store.session().await.unwrap();
+            assert_eq!(
+                session
+                    .capacity_staging_bindings_for_claim(
+                        &replace.fixture.worker,
+                        &replace_proposal.claim_id
+                    )
+                    .await
+                    .unwrap(),
+                1
+            );
+            session.commit().await.unwrap();
+        }
+    }
 }
 
 mod curriculum {
@@ -4185,4 +4383,121 @@ mod curriculum {
             }
         }
     }
+}
+
+#[tokio::test]
+async fn unwired_capacity_items_have_no_wired_producer_and_admit_fails_at_synthetic_full() {
+    use evo_engine::dispatch::ManagementDispatcher;
+
+    let (dir, store) = database().await;
+    let admin = context("unwired-guard", "admin", Role::Admin);
+    let dispatcher = ManagementDispatcher::new(store.clone(), vec![admin.clone()]).unwrap();
+
+    // Guard 1: repair_template.register and direction_hint.register remain unwired (zero fake producers).
+    let before = image(dir.path());
+    for op in ["repair_template.register", "direction_hint.register"] {
+        let error = dispatcher
+            .submit(&admin, op, json!({"request_key": format!("guard-{op}")}))
+            .await
+            .unwrap_err();
+        match error {
+            Error::Invalid(message) => {
+                assert_eq!(message, "management_operation_not_wired", "{op}")
+            }
+            other => panic!("expected management_operation_not_wired for {op}, got {other:?}"),
+        }
+    }
+    assert_eq!(image(dir.path()), before);
+
+    // Guard 2: synthetic full occupancy triggers Error::Capacity on all 4 unwired items while delta=0 passes.
+    {
+        let mut session = store.session().await.unwrap();
+        for idx in 0..100u64 {
+            session
+                .put(
+                    &admin,
+                    "artifact",
+                    &format!("rt-{idx}"),
+                    admin.actor(),
+                    &json!({
+                        "schema_version": evo_core::strategy::REPAIR_TEMPLATE_SCHEMA,
+                        "id": format!("rt-{idx}"),
+                    }),
+                )
+                .await
+                .unwrap();
+            session
+                .put(
+                    &admin,
+                    "artifact",
+                    &format!("dh-{idx}"),
+                    admin.actor(),
+                    &json!({
+                        "schema_version": evo_core::direction_hint::DIRECTION_HINT_SCHEMA,
+                        "id": format!("dh-{idx}"),
+                    }),
+                )
+                .await
+                .unwrap();
+            session
+                .put(
+                    &admin,
+                    "release",
+                    &format!("ir-{idx}"),
+                    admin.actor(),
+                    &json!({
+                        "schema_version": evo_core::improver::IMPROVER_RELEASE_SCHEMA,
+                        "id": format!("ir-{idx}"),
+                    }),
+                )
+                .await
+                .unwrap();
+        }
+        session
+            .put(
+                &admin,
+                "artifact",
+                "rr-node-full",
+                admin.actor(),
+                &json!({
+                    "schema_version": evo_core::strategy::RESET_RECEIPT_SCHEMA,
+                    "id": "rr-node-full",
+                    "failed_node_id": "node-full",
+                }),
+            )
+            .await
+            .unwrap();
+        session.commit().await.unwrap();
+    }
+
+    let mut session = store.session().await.unwrap();
+    for item in [
+        CapacityItem::RepairTemplate,
+        CapacityItem::DirectionHint,
+        CapacityItem::ImproverRelease,
+    ] {
+        assert_eq!(session.capacity_used(item).await.unwrap(), 100, "{item}");
+        session.admit_capacity(&[(item, 0)]).await.unwrap();
+        capacity(
+            session.admit_capacity(&[(item, 1)]).await.unwrap_err(),
+            item,
+            100,
+            1,
+        );
+    }
+    let rr_used = session
+        .capacity_reset_receipts_for_node(&admin, "node-full")
+        .await
+        .unwrap();
+    assert_eq!(rr_used, 1);
+    CapacityItem::ResetReceiptPerNode.admit(rr_used, 0).unwrap();
+    capacity(
+        CapacityItem::ResetReceiptPerNode
+            .admit(rr_used, 1)
+            .unwrap_err(),
+        CapacityItem::ResetReceiptPerNode,
+        1,
+        1,
+    );
+    session.commit().await.unwrap();
 }
