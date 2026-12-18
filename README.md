@@ -10,11 +10,11 @@
 </p>
 
 <p align="center">
-  <a href="#release-roadmap--gated-progression"><img src="https://img.shields.io/badge/milestone-Stage%20A--0a%20(rsia--v1.0--kernel)-149954?style=flat-square" alt="Milestone"></a>
+  <a href="#release-roadmap--gated-progression"><img src="https://img.shields.io/badge/release-rsia--v1.0--kernel-149954?style=flat-square" alt="Release"></a>
   <a href="#core-architecture-dual-loop-cognition--controlled-evolution"><img src="https://img.shields.io/badge/architecture-dual--loop%20RSI-007ec6?style=flat-square" alt="Architecture"></a>
   <a href="#two-layer-fact--asset-pipeline--version-evolution-chain"><img src="https://img.shields.io/badge/data_plane-fact%20%E2%86%94%20asset%20pipeline-00897b?style=flat-square" alt="Two-Layer Pipeline"></a>
   <a href="#autonomy-ladder-b0l5"><img src="https://img.shields.io/badge/autonomy-B0--L5%20ladder-2e7d32?style=flat-square" alt="Autonomy Ladder"></a>
-  <a href="#quick-start--integration-flow"><img src="https://img.shields.io/badge/integration-MCP%20%7C%20HTTP%20%7C%20CLI-f28c45?style=flat-square" alt="Integration"></a>
+  <a href="skills/install-rsiagent/SKILL.md"><img src="https://img.shields.io/badge/install-One--URL%20Agent%20Skill-f28c45?style=flat-square" alt="One-URL Agent Install Skill"></a>
   <a href="docs/generated-ledger.md"><img src="https://img.shields.io/badge/ledger-machine--verified-e65100?style=flat-square" alt="Machine-Generated Ledger"></a>
   <a href="https://acosmi.com"><img src="https://img.shields.io/badge/website-Acosmi-0052d9?style=flat-square" alt="Website"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-Source--Available%20(Non--Commercial)-4c6ef5?style=flat-square" alt="License"></a>
@@ -27,7 +27,7 @@
 **RSIAgent** is an independent **Rust** controlled recursive self-improvement runtime. It decouples **online task execution** from **offline self-evolution governance**: coding assistants, general-purpose agents, and trusted hosts (such as Claude Code, Cursor, Codex, Antigravity, OpenCode, and custom business agents) connect over **MCP, HTTP, and CLI** into a unified, local-first single-writer runtime (`Prepare → Feedback → Proposal → Evaluation → Release → Application`). Under strict role boundaries, root budgets, and independent acceptance gates, experience turns into lasting, inheritable improvements to both **task skills (`Skill`)** and **the meta-improvement strategy itself (`Improver`)**. **Focus on your business logic — without rebuilding self-improvement infrastructure for every scenario.**
 
 > **Engineering Baseline:** Normative plan **v4.7** (2026-12-13, SHA-256 `6e0ef9e3a769fb2881611fa59393a31c33c3fb5c6ed304fc896c1035f9ce71df`). The full normative plan body stays off this remote.  
-> **Current Status (2026-12-17):** **Stage A-0a (`rsia-v1.0-kernel`) Phase-1 kernel closure is complete** — 7 frozen SQLite migrations (`0001..0008`), `pending_recheck = 0`, `open_pr_records = 0`, full workspace Rust/Python/MCP/CLI suites green, `Harness²` Phase-1 adoptions (`HS01–HS04 / HS07 / HS08`) and `V121–V123.a/b/c` automated checks closed, zero-side-effect `GET /healthz` and authenticated `GET /v1/health` wired, and CI-checked machine verification ledgers live in [docs/generated-ledger.md](docs/generated-ledger.md) and [reports/generated-ledger.json](reports/generated-ledger.json).  
+> **Current Status (2026-12-18):** **Stage A-0a tag [`rsia-v1.0-kernel`](https://github.com/acosmi/RSIAgent/releases/tag/rsia-v1.0-kernel) (`97d4c050`) is released with 4/4 remote GitHub Actions CI workflows green** (`Rust CI`, `Dependency audit`, `Non-Rust delivery`, `Offline build kit`) — 7 frozen SQLite migrations (`0001..0008`), `pending_recheck = 0`, `open_pr_records = 0`, `Harness²` Phase-1 adoptions (`HS01–HS04 / HS07 / HS08`) and `V121–V123.a/b/c` automated checks closed, zero-side-effect `GET /healthz` and authenticated `GET /v1/health` wired, and CI-checked machine verification ledgers live in [docs/generated-ledger.md](docs/generated-ledger.md) and [reports/generated-ledger.json](reports/generated-ledger.json).  
 > **Explicit Boundaries:** `guarantee_tier: default_local_single_tenant` · `host_claims: none (reference_host_structural_only)` · `review_independence: ci_isolated_single_author` · `effect: not_claimed`. **Engineering kernel closure does not imply live external host certification (Stage A-0b), measured paid-model gains (Gate 0 / E14–E15), or Phase-2 dynamic memory (`v2.0-memory`).**
 
 ---
@@ -38,7 +38,7 @@ Today, “agent improvement” usually means ad-hoc reflection prompts or a skil
 
 ```text
 External Task Agents / Multi-Host Clients (Claude Code / Cursor / Codex / Antigravity / Custom Agents)
-        │  MCP (stdio/remote) · HTTP (/v1/*, /healthz, /v1/health) · CLI
+        │  stdio MCP · HTTP (/v1/*, /healthz, /v1/health) · CLI
         ▼
 ┌──────────────────────────────────────────────────────────────────────┐
 │ RSIAgent Runtime (Rust) — One Runtime · Single-Writer SQLite Plane   │
@@ -148,7 +148,7 @@ RSIAgent follows strict, evidence-gated milestones under the `default_local_sing
 
 | Milestone / Tag | Stage | Status | Scope & Hard Gate |
 | --- | --- | --- | --- |
-| **`rsia-v1.0-kernel`** | **A-0a** | **Kernel Closed (Ready for CI Sign-Off & Tag)** | Phase-1 controlled evolution kernel, frozen migrations `0001..0008`, `pending_recheck = 0`, 5 capacity items closed, `HS01–HS04 / HS07 / HS08`, `V121–V123.a/b/c`, `/healthz` & `/v1/health`, machine-generated ledger + CI drift check (`host_claims: none`, `R1: ci_isolated_single_author`). |
+| **`rsia-v1.0-kernel`** | **A-0a** | **Released (`97d4c050`, 4/4 Remote CI Green)** | Phase-1 controlled evolution kernel, frozen migrations `0001..0008`, `pending_recheck = 0`, 5 capacity items closed, `HS01–HS04 / HS07 / HS08`, `V121–V123.a/b/c`, `/healthz` & `/v1/health`, machine-generated ledger + CI drift & RustSec waiver gates (`host_claims: none`, `R1: ci_isolated_single_author`). |
 | **External Host Cert** | **A-0b** | Next (2-week track, non-blocking) | Live external host verification (e.g., Codex / Claude Code) with version/binary/capability pinning and drift expiry (`60d stale / 90d blocked`). |
 | **Value Falsification** | **Gate 0** | Next (Hard Go/No-Go before Phase-2) | Real-model matched-budget controlled test (`Mem-Min` vs `No-Mem-Matched`, `$450` hard cap) with pre-registered group-sequential stop-loss rules before starting Phase-2. |
 | **`rsia-v2.0-memory`** | **A-1 / A-2** | Gated by Gate 0 | Default-tier dynamic memory substrate (`0009`), `PrepareV2`, runtime memory slot, natural-key scope promotion, `rsia-checkpoint`, and 10k-seed deterministic simulation (DST). |
@@ -158,23 +158,34 @@ RSIAgent follows strict, evidence-gated milestones under the `default_local_sing
 
 ## Quick Start & Integration Flow
 
-### 1. CLI & Service Entry Points (Current Tree)
+### 1. One-URL Agent Install Skill (Full End-to-End Flow)
+
+Give your coding agent (Antigravity, Claude Code, Cursor, Codex, OpenCode) this single URL to walk through pinned toolchain setup, `--locked` build from tag `rsia-v1.0-kernel`, `0700` data-directory creation, stdio MCP or HTTP daemon setup, and verification:
+
+```text
+https://raw.githubusercontent.com/acosmi/RSIAgent/main/skills/install-rsiagent/SKILL.md
+```
+
+- Local repository copy: [skills/install-rsiagent/SKILL.md](skills/install-rsiagent/SKILL.md) (Linux / macOS).
+
+### 2. CLI & Service Entry Points (Current Tree)
 
 ```bash
 git clone https://github.com/acosmi/RSIAgent.git && cd RSIAgent
+git checkout --detach rsia-v1.0-kernel
 cat docs/generated-ledger.md
 ```
 
-The CLI entry (`apps/rsia`) strictly separates agent tool surfaces from authenticated management and review operations (default bootstrap disables external model transport and uses `ToolOnly` capabilities; without configured HTTP authentication, sensitive requests fail closed with `503`):
+The CLI entry (`apps/rsia`) strictly separates agent tool surfaces from authenticated management and review operations (default bootstrap disables external model transport and uses `ToolOnly` capabilities; without configured HTTP tokens, loopback `GET /healthz` still returns `200 {"status":"ok"}` while `/v1/health` and all `/v1/*` sensitive routes fail closed with `503 authentication_not_configured`). Because `rsia mcp` and `rsia serve` acquire an exclusive OS lock (`.rsia.lock`) on the `--data` directory, never run both against the same directory simultaneously:
 
-- `rsia serve` — serves the authenticated HTTP API, remote MCP transport, and standard health probes (`--bind` defaults to `127.0.0.1:7788`, `--data` to `rsia.sqlite3`, `--namespace` to `default`):
+- `rsia serve` — serves the authenticated local HTTP API (`/v1/tools/*`, `/v1/host/*`, `/v1/manage/*`) and standard health probes (`--bind` defaults to `127.0.0.1:7788`, `--namespace` to `default`; always pass a path inside a dedicated `0700` directory rather than a bare filename; reads up to 4 mutually distinct role-token env vars `RSIA_HTTP_TOKEN`, `RSIA_HOST_TOKEN`, `RSIA_ADMIN_TOKEN`, `RSIA_EVALUATOR_TOKEN`, each `16..=4096` bytes):
   - `GET /healthz` — zero-side-effect unauthenticated liveness check, strictly fail-closed to loopback peers (`403` otherwise; ignores forwarding headers; returns `503 shutting_down` during `SIGINT`/`SIGTERM` drain).
   - `GET /v1/health` — authenticated (`Agent | Host | Admin | Evaluator`) zero-write status endpoint returning `version`, `git_sha`, the 7 frozen `schema_digests`, `guarantee_tier`, `capability_level`, `host_claims`, `bank_epoch_id`, and `enabled_capabilities`.
-- `rsia mcp` — runs the four agent MCP tools over stdio with a startup-fixed Agent identity (`--data` defaults to `rsia.sqlite3`, `--namespace` to `default`, `--actor` to `stdio-agent`).
-- `rsia manage <operation>` — submits or inspects authenticated management and evolution jobs (`--url` defaults to `http://127.0.0.1:7788`; requires `--auth-token` or `RSIA_MANAGEMENT_TOKEN`; supports `--request-file` and `--job-id`).
-- `rsia review --kind <typed_candidate|stage_fact|formal_report> --id <id> [--detail metadata|exact]` — inspects stored candidates, stage facts, and formal reports over the authenticated read-only review path.
+- `rsia mcp` — runs the four agent MCP tools (`evo_prepare`, `evo_feedback`, `evo_propose`, `evo_inspect`) over **stdio** (`transport-io`) with a startup-fixed Agent identity (`--namespace` defaults to `default`, `--actor` to `stdio-agent`; takes no auth tokens).
+- `rsia manage <operation>` — submits or inspects authenticated management and evolution jobs (`--url` defaults to `http://127.0.0.1:7788`; reads `RSIA_MANAGEMENT_TOKEN` from the environment; supports `--request-file` and `--job-id`).
+- `rsia review --kind <typed_candidate|stage_fact|formal_report> --id <id> [--detail metadata|exact]` — inspects stored candidates, stage facts, and formal reports over the authenticated `Role::Admin` read-only review path (reads `RSIA_MANAGEMENT_TOKEN`, matching `RSIA_ADMIN_TOKEN`).
 
-### 2. Target 7-Step Host Loop
+### 3. Target 7-Step Host Loop
 
 1. **Start Runtime** — run RSIAgent over HTTP (`rsia serve`) or stdio MCP (`rsia mcp`), and verify readiness via `/healthz` or `/v1/health`.  
 2. **Prepare** — submit task goal + host capabilities → receive a version-locked active skill snapshot.  
@@ -184,18 +195,19 @@ The CLI entry (`apps/rsia`) strictly separates agent tool surfaces from authenti
 6. **Evaluate & Release** — independent `Evaluator` acceptance → `Approved` → `Canary` → `Active`.  
 7. **Application Receipts** — subsequent runs record `Returned → Attached → Observed → VerifiedBenefit`.
 
-### 3. Repository Layout
+### 4. Repository Layout
 
 ```text
 apps/rsia           CLI & daemon entry (serve / mcp / manage / review)
 crates/evo-core     Pure domain contracts, role permissions, state machines & acceptance rules
 crates/evo-storage  Single-writer persistence (frozen 0001..0008), read-only inspection, lineage & budget ledger
 crates/evo-engine   Controlled improvement jobs, replay evaluation, probe-compose (HS01-04/08) & candidate evolution
-crates/evo-mcp      MCP adapter (agent tools isolated from management surfaces)
-crates/evo-http     Authenticated HTTP service, remote MCP transport & /healthz / /v1/health endpoints
+crates/evo-mcp      stdio MCP adapter (agent tools isolated from management surfaces)
+crates/evo-http     Authenticated local HTTP service (/v1/*, /healthz, /v1/health)
+skills/             One-URL Agent installation & setup skill (skills/install-rsiagent/SKILL.md)
 governance/         Human adjudication table (decisions.toml) driving deterministic ledger generation
 reports/            Derived support-scope index (support-scope.json) & machine ledger (generated-ledger.json)
-scripts/            Verification & CI drift checkers (gen_ledger.py, check_harness2_v123.py, check_support_scope.py, check_build_inputs.py)
+scripts/            Verification & CI drift checkers (gen_ledger.py, check_harness2_v123.py, check_rustsec_gate.py, check_support_scope.py, check_build_inputs.py)
 docs/               Machine-generated ledger (generated-ledger.md), implementation ledger & dependency registers
 ```
 
@@ -215,7 +227,7 @@ This repository is a **runtime and contract surface**, not a model-weight traini
 - Deterministic machine-generated ledger (`governance/decisions.toml` + `scripts/gen_ledger.py` → `docs/generated-ledger.md` & `reports/generated-ledger.json`), `pending_recheck = 0`, `open_pr_records = 0`, and CI `ledger-drift-check` / `V123` / migration-checksum gates
 - Pinned toolchain, locked build inputs, non-Rust delivery register, locked dependency license provenance (zero copyleft), and reviewed project license guards
 
-**Explicitly Not Claimed (as of 2026-12-17):**
+**Explicitly Not Claimed (as of 2026-12-18):**
 - Live external host certification (Codex / Claude Code; `E06` and `E16.4` external slices remain `blocked_or_waived` until Stage A-0b; `host_claims = "none (reference_host_structural_only)"`)
 - Independent second human acceptance (`review_independence = "ci_isolated_single_author"`)
 - Live paid-model experiments, measured effective recursion gains, or Gate 0 / `E14` / `E15` empirical outcomes (`effect = not_claimed`; default monetary budget is `0`)

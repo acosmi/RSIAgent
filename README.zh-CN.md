@@ -10,11 +10,11 @@
 </p>
 
 <p align="center">
-  <a href="#发行路线图与分阶段门禁"><img src="https://img.shields.io/badge/%E9%87%8C%E7%A8%8B%E7%A2%91-Stage%20A--0a%20(rsia--v1.0--kernel)-149954?style=flat-square" alt="里程碑"></a>
+  <a href="#发行路线图与分阶段门禁"><img src="https://img.shields.io/badge/%E5%8F%91%E8%A1%8C-rsia--v1.0--kernel-149954?style=flat-square" alt="发行标签"></a>
   <a href="#核心架构双环认知与受控进化"><img src="https://img.shields.io/badge/%E6%9E%B6%E6%9E%84-%E5%8F%8C%E7%8E%AF%E8%AE%A4%E7%9F%A5%E4%B8%8E%E8%BF%9B%E5%8C%96-007ec6?style=flat-square" alt="核心架构"></a>
   <a href="#双层事实资产管线与版本演进链"><img src="https://img.shields.io/badge/%E6%95%B0%E6%8D%AE%E9%9D%A2-%E4%BA%8B%E5%AE%9E%E4%B8%8E%E8%B5%84%E4%BA%A7%E5%8F%8C%E5%B1%82%E7%AE%A1%E7%BA%BF-00897b?style=flat-square" alt="双层管线"></a>
   <a href="#自主程度阶梯b0l5"><img src="https://img.shields.io/badge/%E8%87%AA%E4%B8%BB%E9%98%B6%E6%A2%AF-B0--L5-2e7d32?style=flat-square" alt="B0-L5 自主阶梯"></a>
-  <a href="#快速体验与接入流程"><img src="https://img.shields.io/badge/%E6%8E%A5%E5%85%A5-MCP%20%7C%20HTTP%20%7C%20CLI-f28c45?style=flat-square" alt="接入方式"></a>
+  <a href="skills/install-rsiagent/SKILL.md"><img src="https://img.shields.io/badge/%E4%B8%80%E5%9D%80%E5%AE%89%E8%A3%85-Agent%20Skill-f28c45?style=flat-square" alt="单地址全流程安装技能"></a>
   <a href="docs/generated-ledger.md"><img src="https://img.shields.io/badge/%E6%9C%BA%E5%99%A8%E5%8F%B0%E8%B4%A6-Generated%20Ledger-e65100?style=flat-square" alt="机器生成验证台账"></a>
   <a href="https://acosmi.com"><img src="https://img.shields.io/badge/%E5%AE%98%E7%BD%91-Acosmi-0052d9?style=flat-square" alt="Acosmi"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/%E8%AE%B8%E5%8F%AF-Source--Available%20(Non--Commercial)-4c6ef5?style=flat-square" alt="许可"></a>
@@ -27,7 +27,7 @@
 **RSIAgent** 是基于 **Rust** 构建的独立受控递归自我改进运行时（Controlled Recursive Self-Improvement Runtime）。它将外部智能体的「在线业务执行」与「离线自我进化治理」彻底解耦：各类编码助手、通用智能体与可信宿主（如 Claude Code、Cursor、Codex、Antigravity、OpenCode 及自研业务 Agent）通过 **MCP、HTTP 与 CLI** 接入同一本地优先运行时与受控数据目录，在角色授权、预算边界与独立验收门禁下，实现**自主提出候选 → 预测后果 → 选择执行 → 从真实反馈中学习 → 跨代保留改进**的进化闭环。**你只需专注业务本身，无需为每个场景反复设计和打磨自我增强逻辑。**
 
 > **工程基线：** v4.7 第一真源工程实施方案（2026-12-13，SHA-256 `6e0ef9e3a769fb2881611fa59393a31c33c3fb5c6ed304fc896c1035f9ce71df`；规范正文不推送至本公开远端）。  
-> **当前里程碑（2026-12-17）：** **Stage A-0a（`rsia-v1.0-kernel`）一期内核封板已完成**——7 份冻结 SQLite 迁移（`0001..0008`）、`pending_recheck = 0`、`open_pr_records = 0`、全仓 Rust/Python/MCP/CLI 测试全绿、`Harness²` 一期采纳机制（`HS01–HS04 / HS07 / HS08`）与 `V121–V123.a/b/c` 双轨自动化校验闭环、零副作用 `GET /healthz` 与鉴权 `GET /v1/health` 探活落地、确定性机器台账（[docs/generated-ledger.md](docs/generated-ledger.md) / [reports/generated-ledger.json](reports/generated-ledger.json)）接入 CI `ledger-drift-check`。  
+> **当前里程碑（2026-12-18）：** **Stage A-0a 稳定标签 [`rsia-v1.0-kernel`](https://github.com/acosmi/RSIAgent/releases/tag/rsia-v1.0-kernel)（`97d4c050`）已正式签发，4 条远端 GitHub Actions CI 全绿通过**（`Rust CI`、`Dependency audit`、`Non-Rust delivery`、`Offline build kit`）——7 份冻结 SQLite 迁移（`0001..0008`）、`pending_recheck = 0`、`open_pr_records = 0`、`Harness²` 一期采纳机制（`HS01–HS04 / HS07 / HS08`）与 `V121–V123.a/b/c` 双轨自动化校验闭环、零副作用 `GET /healthz` 与鉴权 `GET /v1/health` 探活落地、确定性机器台账（[docs/generated-ledger.md](docs/generated-ledger.md) / [reports/generated-ledger.json](reports/generated-ledger.json)）接入 CI `ledger-drift-check`。  
 > **显式边界声明：** `guarantee_tier: default_local_single_tenant` · `host_claims: none (reference_host_structural_only)` · `review_independence: ci_isolated_single_author` · `effect: not_claimed`。**一期内核工程封板不等于外部真实宿主认证通过（Stage A-0b）、实测大模型收益成立（Gate 0 / E14–E15）或二期动态记忆上线（`v2.0-memory`）。**
 
 ---
@@ -38,7 +38,7 @@
 
 ```text
 外部智能体 / 多宿主客户端 (Claude Code / Cursor / Codex / Antigravity / Custom Agents)
-        │  MCP (stdio/remote) · HTTP (/v1/*, /healthz, /v1/health) · CLI
+        │  stdio MCP · HTTP (/v1/*, /healthz, /v1/health) · CLI
         ▼
 ┌──────────────────────────────────────────────────────────────────────┐
 │ RSIAgent Runtime (Rust) — 一次部署 · 单一运行时 · 单写者 SQLite 数据面│
@@ -145,7 +145,7 @@ RSIAgent 在默认档（`default_local_single_tenant`）下按严格证据门禁
 
 | 稳定标签 / 里程碑 | 阶段 | 当前状态 | 核心范围与硬退出门禁 |
 | --- | --- | --- | --- |
-| **`rsia-v1.0-kernel`** | **A-0a** | **一期内核封板完成（待远端 CI 复核签发）** | 一期受控进化内核、冻结迁移 `0001..0008`、`pending_recheck = 0`、5 项容量项闭环、`HS01–HS04 / HS07 / HS08`、`V121–V123.a/b/c`、`/healthz` & `/v1/health`、机器台账与 CI 防漂移门禁（显式声明 `host_claims: none`、`R1: ci_isolated_single_author`）。 |
+| **`rsia-v1.0-kernel`** | **A-0a** | **已签发（`97d4c050`，4/4 远端 CI 全绿）** | 一期受控进化内核、冻结迁移 `0001..0008`、`pending_recheck = 0`、5 项容量项闭环、`HS01–HS04 / HS07 / HS08`、`V121–V123.a/b/c`、`/healthz` & `/v1/health`、机器台账与 CI 防漂移/RustSec 门禁（显式声明 `host_claims: none`、`R1: ci_isolated_single_author`）。 |
 | **外部宿主认证** | **A-0b** | 下一步（2 周时限，不阻塞下游） | 真实外部宿主（如 Codex / Claude Code）实机联调与版本/二进制/能力面钉值认证（60 天陈旧告警 / 90 天硬过期）。 |
 | **前置价值证伪** | **Gate 0** | 下一步（二期启动前的硬性 Go/No-Go 闸门） | 真实模型同预算对照试验（`Mem-Min` vs `No-Mem-Matched`，硬上限 `$450`），预登记组序贯止损，达标才批准进入二期。 |
 | **`rsia-v2.0-memory`** | **A-1 / A-2** | 需先通过 Gate 0 | 默认档动态记忆底座（`0009`）、`PrepareV2`、独立运行时记忆槽、自然键作用域晋升、`rsia-checkpoint` 与万级种子确定性仿真（DST）。 |
@@ -155,23 +155,34 @@ RSIAgent 在默认档（`default_local_single_tenant`）下按严格证据门禁
 
 ## 快速体验与接入流程
 
-### 1. CLI 与服务入口（当前树实现）
+### 1. 一址全流程安装技能（推荐给 AI Agent 直接读取）
+
+把下面这**一个地址**直接发给你的智能体（Antigravity、Claude Code、Cursor、Codex、OpenCode 等），即可自动带你走完：环境预检 → 拉取 `rsia-v1.0-kernel` 标签并 `--locked` 编译安装 → 创建 `0700` 私有数据目录 → 接入 stdio MCP 或鉴权本地 HTTP 守护进程 → 握手/探活自检与安全卸载：
+
+```text
+https://raw.githubusercontent.com/acosmi/RSIAgent/main/skills/install-rsiagent/SKILL.md
+```
+
+- 仓库内正本路径：[skills/install-rsiagent/SKILL.md](skills/install-rsiagent/SKILL.md)（支持 Linux / macOS）。
+
+### 2. CLI 与服务入口（当前树实现）
 
 ```bash
 git clone https://github.com/acosmi/RSIAgent.git && cd RSIAgent
+git checkout --detach rsia-v1.0-kernel
 cat docs/generated-ledger.md
 ```
 
-CLI 入口（`apps/rsia`）将模型工具面与管理审阅面严格分离（默认引导禁用外部模型传输并使用 `ToolOnly` 能力；未配置 HTTP 鉴权时敏感请求以 `503` 失败关闭）：
+CLI 入口（`apps/rsia`）将模型工具面与管理审阅面严格分离（默认引导禁用外部模型传输并使用 `ToolOnly` 能力；未配置 HTTP 鉴权令牌时，本机回环 `GET /healthz` 仍返回 `200 {"status":"ok"}`，而 `/v1/health` 及全部 `/v1/*` 敏感路由以 `503 authentication_not_configured` 失败关闭）。由于 `rsia mcp` 与 `rsia serve` 均会对 `--data` 所在目录持有独占锁（`.rsia.lock`），**切勿对同一数据目录同时启动二者**：
 
-- `rsia serve` — 启动鉴权 HTTP、远程 MCP 与标准健康探活服务（`--bind` 默认 `127.0.0.1:7788`，`--data` 默认 `rsia.sqlite3`，`--namespace` 默认 `default`）：
+- `rsia serve` — 启动鉴权本地 HTTP API（`/v1/tools/*`、`/v1/host/*`、`/v1/manage/*`）与标准健康探活服务（`--bind` 默认 `127.0.0.1:7788`，`--namespace` 默认 `default`；请始终传入独立 `0700` 目录内的绝对路径而非裸文件名；通过环境变量读取最多 4 个互不相同的角色令牌 `RSIA_HTTP_TOKEN`、`RSIA_HOST_TOKEN`、`RSIA_ADMIN_TOKEN`、`RSIA_EVALUATOR_TOKEN`，每个 `16..=4096` 字节）：
   - `GET /healthz` — 零副作用无鉴权回环探活（严格校验回环 `ConnectInfo`，非回环/缺 peer 一律 `403`，忽略转发头；`SIGINT`/`SIGTERM` 优雅关停期间返回 `503 shutting_down`）。
   - `GET /v1/health` — 经鉴权（`Agent | Host | Admin | Evaluator`）的纯只读状态端点，输出 `version`、`git_sha`、7 份冻结 `schema_digests`、`guarantee_tier`、`capability_level`、`host_claims`、`bank_epoch_id` 与 `enabled_capabilities`。
-- `rsia mcp` — 通过 stdio 暴露 4 个智能体运行时 MCP 工具，启动时固定 Agent 身份（`--actor` 默认 `stdio-agent`）。
-- `rsia manage <operation>` — 提交或查询经鉴权的管理与演进作业（需 `--auth-token` 或 `RSIA_MANAGEMENT_TOKEN`）。
-- `rsia review --kind <typed_candidate|stage_fact|formal_report> --id <id> [--detail metadata|exact]` — 通过只读安全通道审阅已存候选、阶段事实与正式报告。
+- `rsia mcp` — 通过 **stdio**（`transport-io`）暴露 4 个智能体运行时 MCP 工具（`evo_prepare`、`evo_feedback`、`evo_propose`、`evo_inspect`），启动时固定 Agent 身份（`--actor` 默认 `stdio-agent`；不使用也不接受任何认证令牌）。
+- `rsia manage <operation>` — 提交或查询经鉴权的管理与演进作业（`--url` 默认 `http://127.0.0.1:7788`；仅从环境变量读取 `RSIA_MANAGEMENT_TOKEN`，支持 `--request-file` 与 `--job-id`）。
+- `rsia review --kind <typed_candidate|stage_fact|formal_report> --id <id> [--detail metadata|exact]` — 通过只读 `Role::Admin` 安全通道审阅已存候选、阶段事实与正式报告（从环境变量读取 `RSIA_MANAGEMENT_TOKEN`，须对应 `RSIA_ADMIN_TOKEN`）。
 
-### 2. 标准宿主闭环（7 步受控演进）
+### 3. 标准宿主闭环（7 步受控演进）
 
 1. **启动运行时**：以 HTTP（`rsia serve`）或 MCP（`rsia mcp`）方式挂载 RSIAgent，并通过 `/healthz` 或 `/v1/health` 核验就绪状态。  
 2. **Prepare（快照装配）**：传入任务目标与宿主能力，获取当前版本锁定的活跃技能快照。  
@@ -181,18 +192,19 @@ CLI 入口（`apps/rsia`）将模型工具面与管理审阅面严格分离（�
 6. **Evaluation & Release（验收与发布）**：独立 Evaluator 验收通过 → 审批（Approved）→ 灰度（Canary）→ 激活（Active）。  
 7. **Application（生效回执）**：后续任务回传 `Returned → Attached → Observed → VerifiedBenefit` 闭环证据。
 
-### 3. 仓库结构
+### 4. 仓库结构
 
 ```text
 apps/rsia           CLI 与守护进程入口 (serve / mcp / manage / review)
 crates/evo-core     核心领域契约、角色权限、状态机与验收规则
 crates/evo-storage  单写者持久化（冻结迁移 0001..0008）、只读审阅、血缘追溯与预算账本
 crates/evo-engine   受控改进作业、回放评估、探索合成（HS01-04/08）与候选演进引擎
-crates/evo-mcp      stdio / MCP 协议适配层（模型工具与管理能力隔离）
-crates/evo-http     鉴权 HTTP 服务、远程 MCP 传输层与 /healthz / /v1/health 探活端点
+crates/evo-mcp      stdio MCP 协议适配层（模型工具与管理能力隔离）
+crates/evo-http     鉴权本地 HTTP 服务（/v1/*、/healthz、/v1/health）
+skills/             单地址全流程 Agent 安装技能（skills/install-rsiagent/SKILL.md）
 governance/         精简人工裁决表（decisions.toml），作为机器台账确定性输入
 reports/            派生支持范围索引（support-scope.json）与机器台账（generated-ledger.json）
-scripts/            CI 校验与台账生成脚本（gen_ledger.py、check_harness2_v123.py、check_support_scope.py 等）
+scripts/            CI 校验与台账生成脚本（gen_ledger.py、check_harness2_v123.py、check_rustsec_gate.py、check_support_scope.py 等）
 docs/               机器生成验证台账（generated-ledger.md）、实施台账与依赖登记清单
 ```
 
@@ -213,7 +225,7 @@ docs/               机器生成验证台账（generated-ledger.md）、实施�
 - 机器生成台账（`governance/decisions.toml` + `scripts/gen_ledger.py` → `docs/generated-ledger.md` & `reports/generated-ledger.json`）、`pending_recheck = 0`、`open_pr_records = 0`，并接入 CI `ledger-drift-check` / `V123` / 迁移校验和门禁
 - 固定工具链、锁死构建输入、非 Rust 交付登记、零 copyleft 传递依赖许可清单及项目许可机检守卫
 
-**截至 2026-12-17，以下明确不宣称：**
+**截至 2026-12-18，以下明确不宣称：**
 
 - 外部真实宿主认证通过（Codex / Claude Code；`E06` 与 `E16.4` 外部实测切片在 Stage A-0b 前保持 `blocked_or_waived`，`host_claims = "none (reference_host_structural_only)"`）
 - 独立二次人工验收（当前为 `review_independence = "ci_isolated_single_author"`）
