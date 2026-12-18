@@ -2,7 +2,7 @@
 """Local, real-process MCP contract tests for an already-built rsia binary.
 
 Uses only the Python standard library and the disabled/reference-host startup
-configuration. Pins the observed rmcp 3.3.0 / 2025-06-18 handshake and existing
+configuration. Pins the observed rmcp 3.9.0 / 2025-06-18 handshake and existing
 v1 goldens; does not establish a protocol-version matrix, Claude compatibility,
 v2 business negotiation, in-flight cancellation, or model benefit. EOF here is
 connection shutdown, not a business cancellation request.
@@ -440,7 +440,7 @@ class McpStdioTests(unittest.TestCase):
 
     def test_handshake_four_v1_goldens(self) -> None:
         lock = tomllib.loads((ROOT / "Cargo.lock").read_text(encoding="utf-8"))
-        self.assertEqual([p["version"] for p in lock["package"] if p["name"] == "rmcp"], ["3.3.0"])
+        self.assertEqual([p["version"] for p in lock["package"] if p["name"] == "rmcp"], ["3.9.0"])
         host = self.host()
         print("MCP_OBSERVATION " + compact(INITIALIZE).decode(), flush=True)
         listing = host.result("tools/list", {})
