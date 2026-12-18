@@ -17,7 +17,7 @@
     "stage": "A-0a"
   },
   "inputs": {
-    "decisions_toml_sha256": "b8b9bdd560379c54317da72e84cd0aeed6e73d2c90d369cbfb3b33195106537f",
+    "decisions_toml_sha256": "83250da4404def6f8ecc1a435605727d24f43b0ce4cb1b6a6ad276ce27dfe884",
     "support_scope_json_sha256": "179787029348e3706842e223e0a4282265b752185ad1b5f4922d9266f941a99c",
     "license_sha256": "164d42969d38c372e7cd85fe0daf749b6e8409fbd28afd36d1d2b098c5e9debb",
     "frozen_migrations": {
@@ -44,9 +44,9 @@
     "decisions": {
       "unimplemented": 0,
       "implemented_unverified": 0,
-      "verified_local": 5,
+      "verified_local": 6,
       "verified_real_host": 0,
-      "blocked_or_waived": 7
+      "blocked_or_waived": 9
     },
     "e_tasks": {
       "unimplemented": 1,
@@ -129,6 +129,33 @@
       "owner": "stage-a0a-controller",
       "date": "2026-12-17",
       "rfc_ref": "01-v3.0 §1.2, §2.2.3, §5.3",
+      "evidence_refs": []
+    },
+    {
+      "clause_id": "§16.7/PR-A.serde_json_1_0_157_and_rmcp_3_9_0_security_upgrade",
+      "status": "verified_local",
+      "rationale": "Closed 6 reachable/adjacent RustSec advisories in PR-A (merge b775f1e, source 650fc8c): upgraded serde_json 1.0.151 -> 1.0.157 (RUSTSEC-2026-0649, 0650, 0659), trimmed unused rmcp transport-streamable-http-server feature, and upgraded rmcp =3.3.0 -> =3.9.0 (RUSTSEC-2026-0457, 0461, 0462) while preserving ToolSourceV1 backward compatibility for historical rmcp-3.3.0 snapshots, byte-identical fixtures/contracts/v1/tool_*.json goldens, zero clippy warnings, and 310/310 allowlisted dependency license provenance.",
+      "owner": "stage-a0a-controller",
+      "date": "2026-12-17",
+      "rfc_ref": "RSIAgent-v4.7 §16.7, V113; 01-v3.0 §§4.1, 5.1; Arbiter Ruling #6",
+      "evidence_refs": []
+    },
+    {
+      "clause_id": "§16.7/RUSTSEC-2023-0071.rsa_uncompiled_sqlx_mysql",
+      "status": "blocked_or_waived",
+      "rationale": "rsa 0.9.10 (RUSTSEC-2023-0071 Marvin Attack) enters Cargo.lock solely through sqlx =0.8.6 disabled optional dependency sqlx-mysql (Cargo.toml sets default-features = false with sqlite only). Zero bytes of rsa are compiled or linked in any workspace crate; sqlx 0.8.6 cannot drop the optional lock edge without a major sqlx upgrade. Explicitly bound in Dependency audit gate alongside unfiltered audit-report/rustsec.json.",
+      "owner": "stage-a0a-controller",
+      "date": "2026-12-17",
+      "rfc_ref": "RSIAgent-v4.7 §16.7; 01-v3.0 §5.3; Arbiter Ruling #6",
+      "evidence_refs": []
+    },
+    {
+      "clause_id": "§16.7/RUSTSEC-2026-0459.libsqlite3_sys_bundled_3_46_0",
+      "status": "blocked_or_waived",
+      "rationale": "sqlx =0.8.6 and rusqlite =0.32.1 unify onto libsqlite3-sys 0.30.1 bundling SQLite 3.46.0 (verified by frozen AG-150 readonly_dependency_api_v43), which falls below 3.54.0 for CVE-2026-119375 (RUSTSEC-2026-0459, local WAL page-size mismatch info disclosure). Upgrading to libsqlite3-sys >=0.39.0 requires a breaking major migration to sqlx 0.9 + rusqlite 0.41 affecting frozen 0001..0008 runtime invariants; mitigated in Stage A-0a default_local_single_tenant by single-UID 0700/0600 DataDirectoryLock ownership and prohibiting opening untrusted external .sqlite3/-wal files, and explicitly deferred to a dedicated post-A-0a storage migration PR. Raw unfiltered cargo audit output stays preserved in audit-report/rustsec.json.",
+      "owner": "stage-a0a-controller",
+      "date": "2026-12-17",
+      "rfc_ref": "RSIAgent-v4.7 §§11.7, 16.7, V113; 01-v3.0 §§1.1, 2.1.1, 5.3; Arbiter Ruling #6",
       "evidence_refs": []
     },
     {

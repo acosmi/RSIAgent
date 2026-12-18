@@ -257,8 +257,8 @@ REVIEWED_STEPS = {
         '483f544e1f470761204097a0457ca004c309516d2cb87fa72dd50616c19cd8bd',
         '7b3ca07bc6ae0987e6820f0fe074f40a2931c9e6a5500c2da4a9bd21e52d241a',
         'bdd1cf521c3530c50bac7df331b870bca81763b5b5e4e247f8589128ac60070e',
-        'c62d4a160a47679bb413e5daea6777bc7e3c6494df96b6cc041afb7d23780626',
         'c8a4ec17087dcb4588d39a0b583af55b84978a346c2ebe2ceedf60e91ef927af',
+        'e0672561585cdcd09e07ccc494048fc6f8c65451d16ba82e1276b5edf9d295e3',
         'e4f1441ca090df40f71496c7e802e18479dffb81a63bcf4e6997a92c3be828f2',
         'ec4df22d439ddaa8b5ec35ee753434bd5baa5a8a10df33865f8d507c93c63026',
         'f4ae743e7253e1f7c543345a54018c5362231578804a8cdec129acbbcadeb005',
@@ -316,7 +316,7 @@ REQUIRED_DEPENDENCY_STAGES = {
 
 # Only the previously unparsed workflow/job prefix is fixed. Existing step
 # parsing and pinned/quoted Cargo admission remain unchanged.
-WORKFLOW_HEADERS = {'ci.yml': 'ba3bfa9cb3c2c13d9507e5b1e9d2170d64ad96e0c88fe21e16b3690a0e95e545', 'dependency-audit.yml': '0b3c8b06b7164ed6f19faabab12a229fa1eff10132a111f3fe02d722a36703aa', 'offline-build-kit.yml': '8075cbbf94ad69d3af378c0630bec4e83c0bece8b3564043ec4e6445530e2b5a'}
+WORKFLOW_HEADERS = {'ci.yml': 'ba3bfa9cb3c2c13d9507e5b1e9d2170d64ad96e0c88fe21e16b3690a0e95e545', 'dependency-audit.yml': '646d8b5a12934b26744edfc07cc840b942abde35d38042f5217d74e110e39fc7', 'offline-build-kit.yml': '8075cbbf94ad69d3af378c0630bec4e83c0bece8b3564043ec4e6445530e2b5a'}
 
 def _workflow_errors(name: str, text: str) -> list[str]:
     if name == "non-rust-delivery.yml":
