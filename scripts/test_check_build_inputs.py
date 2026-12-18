@@ -360,7 +360,7 @@ class BuildInputsTest(unittest.TestCase):
         path.write_text(source)
 
     def test_dependency_audit_paths_cover_the_full_contract(self) -> None:
-        required = {"docs/dependency-register.json", "docs/dependency-license-inventory.json", "scripts/check_dependency_register.py", "scripts/test_check_dependency_register.py", "scripts/smoke_workspace.py", ".github/workflows/ci.yml", ".github/workflows/dependency-audit.yml", ".github/workflows/offline-build-kit.yml", "scripts/check_build_inputs.py", "scripts/test_check_build_inputs.py"}
+        required = {"governance/decisions.toml", "docs/dependency-register.json", "docs/dependency-license-inventory.json", "scripts/check_dependency_register.py", "scripts/test_check_dependency_register.py", "scripts/check_rustsec_gate.py", "scripts/test_check_rustsec_gate.py", "scripts/smoke_workspace.py", ".github/workflows/ci.yml", ".github/workflows/dependency-audit.yml", ".github/workflows/offline-build-kit.yml", "scripts/check_build_inputs.py", "scripts/test_check_build_inputs.py"}
         text = (self.root / ".github/workflows/dependency-audit.yml").read_text()
         path_sets = [set(ast.literal_eval(line.split(":", 1)[1].strip())) for line in text.splitlines() if line.strip().startswith("paths:")]
         self.assertEqual(len(path_sets), 2)
