@@ -49,23 +49,39 @@ df -h ~                                     # Ensure >= 3 GiB free for release b
 Install the exact pinned Rust toolchain (`1.98.1`, matching `rust-toolchain.toml`) if not already present:
 
 ```bash
+# Default (global):
 rustup toolchain install 1.98.1 --profile minimal --component rustfmt --component clippy
+
+# Mainland China mirror option (optional; keeps exact version 1.98.1):
+RUSTUP_DIST_SERVER="https://rsproxy.cn" \
+RUSTUP_UPDATE_ROOT="https://rsproxy.cn/rustup" \
+  rustup toolchain install 1.98.1 --profile minimal --component rustfmt --component clippy
 ```
 
 ---
 
 ## Step 2 — Clone Immutable Tag, Build `--locked`, and Install Binary
 
-Clone into a dedicated source directory (default `~/src/RSIAgent`; ask the user if they prefer another path), detach at immutable tag **`rsia-v1.0-kernel`**, compile `rsia`, and install to `~/.local/bin/rsia`:
+Clone into a dedicated source directory (default `~/src/RSIAgent`; ask the user if they prefer another path), detach at immutable tag **`rsia-v1.0-kernel`**, verify the exact commit SHA **`97d4c050f0537155b3e6c55b1736b23a7fc17a01`**, compile `rsia`, and install to `~/.local/bin/rsia`:
 
 ```bash
 install -d -m 0755 "$HOME/src"
-git clone https://github.com/acosmi/RSIAgent.git "$HOME/src/RSIAgent"
+# Set RSIA_REPO_URL to an approved mirror (e.g. your acosmi.com mirror) if GitHub is slow/unreachable:
+RSIA_REPO_URL="${RSIA_REPO_URL:-https://github.com/acosmi/RSIAgent.git}"
+git clone "$RSIA_REPO_URL" "$HOME/src/RSIAgent"
 cd "$HOME/src/RSIAgent"
 git checkout --detach rsia-v1.0-kernel
-git rev-parse HEAD   # Expected: 97d4c050f0537155b3e6c55b1736b23a7fc17a01
+test "$(git rev-parse HEAD)" = "97d4c050f0537155b3e6c55b1736b23a7fc17a01"
 
+# Default (global):
 cargo build --release --locked -p rsia
+
+# Mainland China Cargo sparse mirror option (optional; touches no global Cargo config and enforces Cargo.lock SHA-256):
+# cargo \
+#   --config 'source.crates-io.replace-with="rsproxy-sparse"' \
+#   --config 'source.rsproxy-sparse.registry="sparse+https://rsproxy.cn/index/"' \
+#   build --release --locked -p rsia
+
 install -d -m 0755 "$HOME/.local/bin"
 install -m 0755 target/release/rsia "$HOME/.local/bin/rsia"
 ```
