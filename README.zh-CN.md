@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="docs/assets/rsia-logo-banner.png" alt="RSIAgent" width="100%">
+  <img src="docs/assets/rsia-banner.jpg" alt="RSIAgent" width="100%">
 </p>
 
 <h1 align="center">RSIAgent</h1>
@@ -21,7 +21,16 @@
 </p>
 
 <p align="center">
-  <a href="README.md">English</a> | <b>中文</b>
+  <a href="README.md">English</a> ·
+  <b>简体中文</b> ·
+  <a href="README.zh-TW.md">繁體中文</a> ·
+  <a href="README.ja.md">日本語</a> ·
+  <a href="README.ko.md">한국어</a> ·
+  <a href="README.de.md">Deutsch</a> ·
+  <a href="README.fr.md">Français</a> ·
+  <a href="README.es.md">Español</a> ·
+  <a href="README.pt.md">Português</a> ·
+  <a href="README.ru.md">Русский</a>
 </p>
 
 **RSIAgent** 是基于 **Rust** 构建的独立受控递归自我改进运行时（Controlled Recursive Self-Improvement Runtime）。它将外部智能体的「在线业务执行」与「离线自我进化治理」彻底解耦：各类编码助手、通用智能体与可信宿主（如 Claude Code、Cursor、Codex、Antigravity、OpenCode 及自研业务 Agent）通过 **stdio MCP、本地 HTTP 与 CLI** 接入同一本地优先运行时与受控数据目录，在角色授权、预算边界与独立验收门禁下，实现**自主提出候选 → 预测后果 → 选择执行 → 从真实反馈中学习 → 跨代保留改进**的进化闭环。**你只需专注业务本身，无需为每个场景反复设计和打磨自我增强逻辑。**
