@@ -19,7 +19,7 @@ use rmcp::{
     },
     model::{
         CallToolRequestParams, CallToolResponse, CallToolResult, Implementation, ListToolsResult,
-        PaginatedRequestParams, ServerCapabilities, ServerInfo,
+        PaginatedRequestParams, ServerCapabilities, ServerConfig,
     },
     service::RequestContext,
     tool, tool_router,
@@ -153,8 +153,8 @@ impl McpHost {
 }
 
 impl ServerHandler for McpHost {
-    fn get_info(&self) -> ServerInfo {
-        ServerInfo::new(ServerCapabilities::builder().enable_tools().build())
+    fn get_info(&self) -> ServerConfig {
+        ServerConfig::new(ServerCapabilities::builder().enable_tools().build())
             .with_server_info(Implementation::new("rsia", "0.2.0"))
             .with_instructions(
                 "Four bounded RSIA model tools. Identity is fixed by trusted startup configuration.",
@@ -209,7 +209,7 @@ fn router_tool_source(router: &ToolRouter<McpHost>) -> CoreResult<ToolSourceV1> 
         schema_version: TOOL_SOURCE_SCHEMA.into(),
         domain: "mcp_protocol".into(),
         producer_id: "rmcp.ToolRouter.list_all".into(),
-        producer_version: "rmcp-3.3.0".into(),
+        producer_version: "rmcp-3.9.0".into(),
         definitions,
     };
     source.validate()?;

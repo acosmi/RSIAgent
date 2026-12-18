@@ -361,3 +361,23 @@ fn complete_prepare_operation_versions_identity_without_changing_old_vectors() {
         fingerprint(&old_baseline().baseline_strategy).unwrap()
     );
 }
+
+#[test]
+fn mcp_tool_source_accepts_historical_330_and_current_390_only() {
+    let mut legacy = source();
+    legacy.producer_version = "rmcp-3.3.0".into();
+    legacy.validate().unwrap();
+
+    let mut current = source();
+    current.producer_version = "rmcp-3.9.0".into();
+    current.validate().unwrap();
+
+    for rejected in ["rmcp-3.2.0", "rmcp-3.8.0", "rmcp-3.16.0", ""] {
+        let mut bad = source();
+        bad.producer_version = rejected.into();
+        assert!(
+            bad.validate().is_err(),
+            "unexpectedly accepted producer_version={rejected:?}"
+        );
+    }
+}

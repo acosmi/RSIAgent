@@ -320,7 +320,7 @@ impl ToolSourceV1 {
         match self.domain.as_str() {
             "mcp_protocol" => {
                 if self.producer_id != "rmcp.ToolRouter.list_all"
-                    || self.producer_version != "rmcp-3.3.0"
+                    || !matches!(self.producer_version.as_str(), "rmcp-3.3.0" | "rmcp-3.9.0")
                     || self.definitions.len() != MODEL_TOOLS.len()
                 {
                     return Err(Error::Conflict("MCP tool producer differs".into()));

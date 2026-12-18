@@ -262,7 +262,7 @@
     },
     {
       "alternative": "Implement the bounded MCP wire and transport adapters with the same contract tests.",
-      "checksum": "b88db56b8ae316560e9e868b6b978ea940f27cb883323fc90e07435e44158f5c",
+      "checksum": "d24a7e92f4bcaa36b97fa93c4fa7ca8f3e669eced949345b3462dba333c7f909",
       "consumers": [
         {
           "alias": "rmcp",
@@ -273,8 +273,7 @@
           "features": [
             "macros",
             "server",
-            "transport-io",
-            "transport-streamable-http-server"
+            "transport-io"
           ],
           "kind": "regular",
           "manifest": "apps/rsia/Cargo.toml",
@@ -284,10 +283,9 @@
             "features": [
               "server",
               "macros",
-              "transport-io",
-              "transport-streamable-http-server"
+              "transport-io"
             ],
-            "version": "=3.3.0"
+            "version": "=3.9.0"
           }
         },
         {
@@ -299,8 +297,7 @@
           "features": [
             "macros",
             "server",
-            "transport-io",
-            "transport-streamable-http-server"
+            "transport-io"
           ],
           "kind": "regular",
           "manifest": "crates/evo-http/Cargo.toml",
@@ -310,10 +307,9 @@
             "features": [
               "server",
               "macros",
-              "transport-io",
-              "transport-streamable-http-server"
+              "transport-io"
             ],
-            "version": "=3.3.0"
+            "version": "=3.9.0"
           }
         },
         {
@@ -329,8 +325,7 @@
             "client",
             "macros",
             "server",
-            "transport-io",
-            "transport-streamable-http-server"
+            "transport-io"
           ],
           "kind": "dev",
           "manifest": "crates/evo-mcp/Cargo.toml",
@@ -340,10 +335,9 @@
             "features": [
               "server",
               "macros",
-              "transport-io",
-              "transport-streamable-http-server"
+              "transport-io"
             ],
-            "version": "=3.3.0"
+            "version": "=3.9.0"
           }
         },
         {
@@ -355,8 +349,7 @@
           "features": [
             "macros",
             "server",
-            "transport-io",
-            "transport-streamable-http-server"
+            "transport-io"
           ],
           "kind": "regular",
           "manifest": "crates/evo-mcp/Cargo.toml",
@@ -366,10 +359,9 @@
             "features": [
               "server",
               "macros",
-              "transport-io",
-              "transport-streamable-http-server"
+              "transport-io"
             ],
-            "version": "=3.3.0"
+            "version": "=3.9.0"
           }
         }
       ],
@@ -377,7 +369,7 @@
       "name": "rmcp",
       "purpose": "MCP server transports and the dev client protocol controls.",
       "source": "registry+https://github.com/rust-lang/crates.io-index",
-      "version": "3.3.0"
+      "version": "3.9.0"
     },
     {
       "alternative": "SQLx has no public safe setter on its handle; direct FFI is forbidden; existing read-only-WAL permissions cover only a limited source subset.",
@@ -583,7 +575,7 @@
     },
     {
       "alternative": "Use an independently reviewed JSON codec behind the same typed interfaces.",
-      "checksum": "c841b55ecdae098c80dcae9cf767f6f8a0c2cdb3416bbef72181df4d0fe73f14",
+      "checksum": "debc07d7854b58dfc9e9b75c1ed833dbc8fa7e5a1458fc0c7e33d217567eb9cc",
       "consumers": [
         {
           "alias": "serde_json",
@@ -674,7 +666,7 @@
       "name": "serde_json",
       "purpose": "JSON values and wire serialization.",
       "source": "registry+https://github.com/rust-lang/crates.io-index",
-      "version": "1.0.151"
+      "version": "1.0.157"
     },
     {
       "alternative": "Use a separately reviewed SHA-256 provider without changing digest semantics.",
@@ -1227,9 +1219,9 @@
     }
   ],
   "inputs": {
-    "cargo_lock_sha256": "bb76d88a50b5ae0dab16d1c6b434131e8f6aa086c9d6bcf61dbc6143812da80f",
+    "cargo_lock_sha256": "471156a099a85f87b828a6bdd5dad4532c6be24ab05df576626d47561668195d",
     "manifests": {
-      "Cargo.toml": "b509c760a653938dcb00fed78a4ead63c43aa7b6bd1537f4e6dd0fb3e5c45f61",
+      "Cargo.toml": "2a39734dd196e436ad5685106a04f8fb9147983342cf4036c5ce067940399f60",
       "apps/rsia/Cargo.toml": "f7a01045b14b22b99d6f1b0d442013ff836392a159226613f8fa21674935bc46",
       "crates/evo-core/Cargo.toml": "1e53067bdd36e742e729d53b757c090df1ee30b599da58627dcfd1f471fad371",
       "crates/evo-engine/Cargo.toml": "f113680f8179d1b8089df666e6d6aa8b4034cab65575e340ee153b8c9afd7d73",
@@ -1455,7 +1447,7 @@
       "version": "0.2.0"
     }
   ],
-  "inventory_sha256": "9078da418d596cac94fb06cdc143266d9468612a76050b2d4a7f846b2ddb1904",
+  "inventory_sha256": "66d848df7ba1d9f70e1f356cff4f3243c0243a758639c517c259135a8fa0fb58",
   "legacy_license_exceptions": {
     "Apache-2.0/MIT": [
       {
