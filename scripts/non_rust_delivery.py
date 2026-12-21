@@ -50,6 +50,7 @@ PYTHON_PATHS = (
     'scripts/inventory_baseline_tests.py',
     'scripts/non_rust_delivery.py',
     'scripts/restore_backup.py',
+    'scripts/signflip_descriptive.py',
     'scripts/smoke.py',
     'scripts/smoke_cli.py',
     'scripts/smoke_workspace.py',
@@ -65,6 +66,7 @@ PYTHON_PATHS = (
     'scripts/test_mcp_stdio.py',
     'scripts/test_non_rust_delivery.py',
     'scripts/test_restore_backup.py',
+    'scripts/test_signflip_descriptive.py',
     'scripts/test_verify_v101_release.py',
     'scripts/verify_v101_release.py',
 )
