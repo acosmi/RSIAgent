@@ -68,7 +68,9 @@
         "scripts/test_gen_ledger.py",
         "scripts/test_mcp_stdio.py",
         "scripts/test_non_rust_delivery.py",
-        "scripts/test_restore_backup.py"
+        "scripts/test_restore_backup.py",
+        "scripts/test_verify_v101_release.py",
+        "scripts/verify_v101_release.py"
       ],
       "command_ids": [
         "python-discover",
