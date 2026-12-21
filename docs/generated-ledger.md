@@ -26,16 +26,16 @@
 | `open_pr_record_count` | `0` |
 | `active_evidence_record_count` | `247` |
 | `withdrawn_record_count` | `28` |
-| `V123` machine state | `verified_local` |
+| `V123` machine state | `partial_local` |
 
-## 3. Five-State Rollup Summary
+## 3. Six-State Rollup Summary
 
-| Axis | `unimplemented` | `implemented_unverified` | `verified_local` | `verified_real_host` | `blocked_or_waived` |
-| --- | ---: | ---: | ---: | ---: | ---: |
-| `decisions` | 0 | 0 | 6 | 0 | 9 |
-| `e_tasks` | 1 | 1 | 19 | 0 | 4 |
-| `hs_borrowings` | 0 | 0 | 6 | 0 | 2 |
-| `v_scenarios` | 24 | 0 | 99 | 0 | 0 |
+| Axis | `unimplemented` | `implemented_unverified` | `partial_local` | `verified_local` | `verified_real_host` | `blocked_or_waived` |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| `decisions` | 0 | 0 | 0 | 6 | 0 | 9 |
+| `e_tasks` | 1 | 1 | 19 | 0 | 0 | 4 |
+| `hs_borrowings` | 0 | 0 | 6 | 0 | 0 | 2 |
+| `v_scenarios` | 24 | 0 | 99 | 0 | 0 | 0 |
 
 ## 4. Frozen SQL Migrations (`crates/evo-storage/migrations/`)
 
@@ -73,44 +73,44 @@
 
 | ID | Machine State | Support-Scope Status | Evidence Refs |
 | --- | --- | --- | --- |
-| `HS01` | `verified_local` | `implemented_not_verified / implemented_not_verified` | `E07.stage_a0a_pr4_v121_v122_probe_compose_v47`, `E09.stage_a0a_pr4_hs02_hs03_hs04_exploration_v47` |
-| `HS02` | `verified_local` | `implemented_not_verified / implemented_not_verified` | `E09.stage_a0a_pr4_hs02_hs03_hs04_exploration_v47` |
-| `HS03` | `verified_local` | `implemented_not_verified / implemented_not_verified` | `E09.stage_a0a_pr4_hs02_hs03_hs04_exploration_v47`, `E13.stage_a0a_pr4_v121e_consolidation_content_v47` |
-| `HS04` | `verified_local` | `implemented_not_verified / implemented_not_verified` | `E03.stage_a0a_pr4_v121_config_projection_v47`, `E09.stage_a0a_pr4_hs02_hs03_hs04_exploration_v47` |
+| `HS01` | `partial_local` | `implemented_not_verified / implemented_not_verified` | `E07.stage_a0a_pr4_v121_v122_probe_compose_v47`, `E09.stage_a0a_pr4_hs02_hs03_hs04_exploration_v47` |
+| `HS02` | `partial_local` | `implemented_not_verified / implemented_not_verified` | `E09.stage_a0a_pr4_hs02_hs03_hs04_exploration_v47` |
+| `HS03` | `partial_local` | `implemented_not_verified / implemented_not_verified` | `E09.stage_a0a_pr4_hs02_hs03_hs04_exploration_v47`, `E13.stage_a0a_pr4_v121e_consolidation_content_v47` |
+| `HS04` | `partial_local` | `implemented_not_verified / implemented_not_verified` | `E03.stage_a0a_pr4_v121_config_projection_v47`, `E09.stage_a0a_pr4_hs02_hs03_hs04_exploration_v47` |
 | `HS05` | `blocked_or_waived` | `explicitly_out_of_scope / explicitly_out_of_scope` | *(none)* |
 | `HS06` | `blocked_or_waived` | `explicitly_out_of_scope / explicitly_out_of_scope` | *(none)* |
-| `HS07` | `verified_local` | `implemented_not_verified / implemented_not_verified` | `E16.1.ag212_import_format_and_coverage_v47`, `E16.1.ag212_import_result_v3_capacity_v47`, `E16.1.ag212_native_trace_coverage_v3_v47` |
-| `HS08` | `verified_local` | `implemented_not_verified / implemented_not_verified` | `E07.stage_a0a_pr4_v121_v122_probe_compose_v47` |
-| `V121` | `verified_local` | `implemented_not_verified` | `E03.ag189_config_projection_consumed_development_v45`, `E03.stage_a0a_pr4_v121_config_projection_v47`, `E07.stage_a0a_pr4_v121_v122_probe_compose_v47`, `E09.ag189_exploration_current_projection_content_v45`, `E13.ag187_identity_only_consolidation_content_gate_v45`, `E13.ag189_consolidation_projection_content_v45`, `E13.stage_a0a_pr4_v121e_consolidation_content_v47` |
-| `V122` | `verified_local` | `implemented_not_verified` | `E07.stage_a0a_pr4_v121_v122_probe_compose_v47`, `E09.stage_a0a_pr4_hs02_hs03_hs04_exploration_v47` |
-| `V123` | `verified_local` | `implemented_not_verified` | `E16.6.stage_a0a_pr4_v123_rust_harness2_v47` |
+| `HS07` | `partial_local` | `implemented_not_verified / implemented_not_verified` | `E16.1.ag212_import_format_and_coverage_v47`, `E16.1.ag212_import_result_v3_capacity_v47`, `E16.1.ag212_native_trace_coverage_v3_v47` |
+| `HS08` | `partial_local` | `implemented_not_verified / implemented_not_verified` | `E07.stage_a0a_pr4_v121_v122_probe_compose_v47` |
+| `V121` | `partial_local` | `implemented_not_verified` | `E03.ag189_config_projection_consumed_development_v45`, `E03.stage_a0a_pr4_v121_config_projection_v47`, `E07.stage_a0a_pr4_v121_v122_probe_compose_v47`, `E09.ag189_exploration_current_projection_content_v45`, `E13.ag187_identity_only_consolidation_content_gate_v45`, `E13.ag189_consolidation_projection_content_v45`, `E13.stage_a0a_pr4_v121e_consolidation_content_v47` |
+| `V122` | `partial_local` | `implemented_not_verified` | `E07.stage_a0a_pr4_v121_v122_probe_compose_v47`, `E09.stage_a0a_pr4_hs02_hs03_hs04_exploration_v47` |
+| `V123` | `partial_local` | `implemented_not_verified` | `E16.6.stage_a0a_pr4_v123_rust_harness2_v47` |
 
-## 7. E-Task Five-State Table (`E00–E18`)
+## 7. E-Task Six-State Table (`E00–E18`)
 
 | Task | Machine State | Support-Scope Status | Active Local Evidence |
 | --- | --- | --- | ---: |
-| `E00` | `verified_local` | `implemented_not_verified` | 3 |
+| `E00` | `partial_local` | `implemented_not_verified` | 3 |
 | `E01` | `blocked_or_waived` | `blocked` | 8 |
-| `E02` | `verified_local` | `in_progress` | 21 |
-| `E03` | `verified_local` | `in_progress` | 7 |
-| `E04` | `verified_local` | `in_progress` | 16 |
+| `E02` | `partial_local` | `in_progress` | 21 |
+| `E03` | `partial_local` | `in_progress` | 7 |
+| `E04` | `partial_local` | `in_progress` | 16 |
 | `E05` | `blocked_or_waived` | `blocked` | 27 |
 | `E06` | `blocked_or_waived` | `blocked` | 8 |
-| `E07` | `verified_local` | `in_progress` | 10 |
-| `E08` | `verified_local` | `in_progress` | 24 |
-| `E09` | `verified_local` | `in_progress` | 15 |
-| `E10` | `verified_local` | `in_progress` | 7 |
-| `E11` | `verified_local` | `in_progress` | 5 |
-| `E12` | `verified_local` | `in_progress` | 8 |
-| `E13` | `verified_local` | `in_progress` | 13 |
-| `E14` | `verified_local` | `in_progress` | 3 |
+| `E07` | `partial_local` | `in_progress` | 10 |
+| `E08` | `partial_local` | `in_progress` | 24 |
+| `E09` | `partial_local` | `in_progress` | 15 |
+| `E10` | `partial_local` | `in_progress` | 7 |
+| `E11` | `partial_local` | `in_progress` | 5 |
+| `E12` | `partial_local` | `in_progress` | 8 |
+| `E13` | `partial_local` | `in_progress` | 13 |
+| `E14` | `partial_local` | `in_progress` | 3 |
 | `E15` | `unimplemented` | `planned` | 0 |
 | `E16` | `implemented_unverified` | `in_progress` | 0 |
-| `E16.1` | `verified_local` | `in_progress` | 16 |
-| `E16.2` | `verified_local` | `in_progress` | 10 |
-| `E16.3` | `verified_local` | `in_progress` | 10 |
+| `E16.1` | `partial_local` | `in_progress` | 16 |
+| `E16.2` | `partial_local` | `in_progress` | 10 |
+| `E16.3` | `partial_local` | `in_progress` | 10 |
 | `E16.4` | `blocked_or_waived` | `blocked` | 5 |
-| `E16.5` | `verified_local` | `in_progress` | 23 |
-| `E16.6` | `verified_local` | `in_progress` | 6 |
-| `E17` | `verified_local` | `in_progress` | 1 |
-| `E18` | `verified_local` | `in_progress` | 1 |
+| `E16.5` | `partial_local` | `in_progress` | 23 |
+| `E16.6` | `partial_local` | `in_progress` | 6 |
+| `E17` | `partial_local` | `in_progress` | 1 |
+| `E18` | `partial_local` | `in_progress` | 1 |

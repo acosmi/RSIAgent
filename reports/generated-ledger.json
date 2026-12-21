@@ -3,6 +3,7 @@
   "machine_states": [
     "unimplemented",
     "implemented_unverified",
+    "partial_local",
     "verified_local",
     "verified_real_host",
     "blocked_or_waived"
@@ -38,12 +39,13 @@
     "open_pr_record_ids": [],
     "active_evidence_record_count": 247,
     "withdrawn_record_count": 28,
-    "v123_machine_state": "verified_local"
+    "v123_machine_state": "partial_local"
   },
   "summaries": {
     "decisions": {
       "unimplemented": 0,
       "implemented_unverified": 0,
+      "partial_local": 0,
       "verified_local": 6,
       "verified_real_host": 0,
       "blocked_or_waived": 9
@@ -51,21 +53,24 @@
     "e_tasks": {
       "unimplemented": 1,
       "implemented_unverified": 1,
-      "verified_local": 19,
+      "partial_local": 19,
+      "verified_local": 0,
       "verified_real_host": 0,
       "blocked_or_waived": 4
     },
     "hs_borrowings": {
       "unimplemented": 0,
       "implemented_unverified": 0,
-      "verified_local": 6,
+      "partial_local": 6,
+      "verified_local": 0,
       "verified_real_host": 0,
       "blocked_or_waived": 2
     },
     "v_scenarios": {
       "unimplemented": 24,
       "implemented_unverified": 0,
-      "verified_local": 99,
+      "partial_local": 99,
+      "verified_local": 0,
       "verified_real_host": 0,
       "blocked_or_waived": 0
     }
@@ -234,7 +239,7 @@
     {
       "id": "HS01",
       "adoption": "adopted",
-      "state": "verified_local",
+      "state": "partial_local",
       "support_scope_implementation_status": "implemented_not_verified",
       "support_scope_verification_status": "implemented_not_verified",
       "related_evidence_refs": [
@@ -245,7 +250,7 @@
     {
       "id": "HS02",
       "adoption": "adopted",
-      "state": "verified_local",
+      "state": "partial_local",
       "support_scope_implementation_status": "implemented_not_verified",
       "support_scope_verification_status": "implemented_not_verified",
       "related_evidence_refs": [
@@ -255,7 +260,7 @@
     {
       "id": "HS03",
       "adoption": "adopted",
-      "state": "verified_local",
+      "state": "partial_local",
       "support_scope_implementation_status": "implemented_not_verified",
       "support_scope_verification_status": "implemented_not_verified",
       "related_evidence_refs": [
@@ -266,7 +271,7 @@
     {
       "id": "HS04",
       "adoption": "adopted",
-      "state": "verified_local",
+      "state": "partial_local",
       "support_scope_implementation_status": "implemented_not_verified",
       "support_scope_verification_status": "implemented_not_verified",
       "related_evidence_refs": [
@@ -293,7 +298,7 @@
     {
       "id": "HS07",
       "adoption": "adopted",
-      "state": "verified_local",
+      "state": "partial_local",
       "support_scope_implementation_status": "implemented_not_verified",
       "support_scope_verification_status": "implemented_not_verified",
       "related_evidence_refs": [
@@ -305,7 +310,7 @@
     {
       "id": "HS08",
       "adoption": "adopted",
-      "state": "verified_local",
+      "state": "partial_local",
       "support_scope_implementation_status": "implemented_not_verified",
       "support_scope_verification_status": "implemented_not_verified",
       "related_evidence_refs": [
@@ -316,7 +321,7 @@
   "v121_v123": [
     {
       "id": "V121",
-      "state": "verified_local",
+      "state": "partial_local",
       "support_scope_status": "implemented_not_verified",
       "related_evidence_refs": [
         "E03.ag189_config_projection_consumed_development_v45",
@@ -330,7 +335,7 @@
     },
     {
       "id": "V122",
-      "state": "verified_local",
+      "state": "partial_local",
       "support_scope_status": "implemented_not_verified",
       "related_evidence_refs": [
         "E07.stage_a0a_pr4_v121_v122_probe_compose_v47",
@@ -339,7 +344,7 @@
     },
     {
       "id": "V123",
-      "state": "verified_local",
+      "state": "partial_local",
       "support_scope_status": "implemented_not_verified",
       "related_evidence_refs": [
         "E16.6.stage_a0a_pr4_v123_rust_harness2_v47"
@@ -349,7 +354,7 @@
   "e_tasks": [
     {
       "id": "E00",
-      "state": "verified_local",
+      "state": "partial_local",
       "support_scope_status": "implemented_not_verified",
       "active_evidence_count": 3
     },
@@ -361,19 +366,19 @@
     },
     {
       "id": "E02",
-      "state": "verified_local",
+      "state": "partial_local",
       "support_scope_status": "in_progress",
       "active_evidence_count": 21
     },
     {
       "id": "E03",
-      "state": "verified_local",
+      "state": "partial_local",
       "support_scope_status": "in_progress",
       "active_evidence_count": 7
     },
     {
       "id": "E04",
-      "state": "verified_local",
+      "state": "partial_local",
       "support_scope_status": "in_progress",
       "active_evidence_count": 16
     },
@@ -391,49 +396,49 @@
     },
     {
       "id": "E07",
-      "state": "verified_local",
+      "state": "partial_local",
       "support_scope_status": "in_progress",
       "active_evidence_count": 10
     },
     {
       "id": "E08",
-      "state": "verified_local",
+      "state": "partial_local",
       "support_scope_status": "in_progress",
       "active_evidence_count": 24
     },
     {
       "id": "E09",
-      "state": "verified_local",
+      "state": "partial_local",
       "support_scope_status": "in_progress",
       "active_evidence_count": 15
     },
     {
       "id": "E10",
-      "state": "verified_local",
+      "state": "partial_local",
       "support_scope_status": "in_progress",
       "active_evidence_count": 7
     },
     {
       "id": "E11",
-      "state": "verified_local",
+      "state": "partial_local",
       "support_scope_status": "in_progress",
       "active_evidence_count": 5
     },
     {
       "id": "E12",
-      "state": "verified_local",
+      "state": "partial_local",
       "support_scope_status": "in_progress",
       "active_evidence_count": 8
     },
     {
       "id": "E13",
-      "state": "verified_local",
+      "state": "partial_local",
       "support_scope_status": "in_progress",
       "active_evidence_count": 13
     },
     {
       "id": "E14",
-      "state": "verified_local",
+      "state": "partial_local",
       "support_scope_status": "in_progress",
       "active_evidence_count": 3
     },
@@ -451,19 +456,19 @@
     },
     {
       "id": "E16.1",
-      "state": "verified_local",
+      "state": "partial_local",
       "support_scope_status": "in_progress",
       "active_evidence_count": 16
     },
     {
       "id": "E16.2",
-      "state": "verified_local",
+      "state": "partial_local",
       "support_scope_status": "in_progress",
       "active_evidence_count": 10
     },
     {
       "id": "E16.3",
-      "state": "verified_local",
+      "state": "partial_local",
       "support_scope_status": "in_progress",
       "active_evidence_count": 10
     },
@@ -475,25 +480,25 @@
     },
     {
       "id": "E16.5",
-      "state": "verified_local",
+      "state": "partial_local",
       "support_scope_status": "in_progress",
       "active_evidence_count": 23
     },
     {
       "id": "E16.6",
-      "state": "verified_local",
+      "state": "partial_local",
       "support_scope_status": "in_progress",
       "active_evidence_count": 6
     },
     {
       "id": "E17",
-      "state": "verified_local",
+      "state": "partial_local",
       "support_scope_status": "in_progress",
       "active_evidence_count": 1
     },
     {
       "id": "E18",
-      "state": "verified_local",
+      "state": "partial_local",
       "support_scope_status": "in_progress",
       "active_evidence_count": 1
     }

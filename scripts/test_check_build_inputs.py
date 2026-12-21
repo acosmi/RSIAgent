@@ -341,13 +341,82 @@ class BuildInputsTest(unittest.TestCase):
         self.assertEqual(self.errors(), [])
         path = self.root / ".github/workflows/ci.yml"
         source = path.read_text()
-        for step_id in ["dependency_inputs", "dependency_primary"]:
+        for step_id in ["dependency_inputs", "dependency_primary", "readme_badge_check"]:
             with self.subTest(step_id=step_id):
                 old = "${{ steps." + step_id + ".outcome }}"
                 self.assertEqual(source.count(old), 1)
                 path.write_text(source.replace(old, "${{ steps.build_inputs.outcome }}", 1))
                 self.assertTrue(any("unsupported required Quality gate" in error for error in self.errors()))
         path.write_text(source)
+
+    def test_readme_badge_check_step_enforces_zero_machine_verified_occurrences(self) -> None:
+        self.assertEqual(self.errors(), [])
+        steps = _parse_workflow((self.root / ".github/workflows/ci.yml").read_text())[1]
+        step = next(s for s in steps if s.get("id") == "readme_badge_check")
+        self.assertEqual(step.get("continue-on-error"), "true")
+        script = str(step["run"])
+
+        def run_in(directory: Path) -> subprocess.CompletedProcess[str]:
+            (directory / "out").mkdir(exist_ok=True)
+            bin_dir = directory / ".bin"
+            bin_dir.mkdir(exist_ok=True)
+            py_shim = bin_dir / "python3"
+            py_shim.write_text(f"#!/bin/sh\nexec {sys.executable} \"$@\"\n", encoding="utf-8")
+            py_shim.chmod(0o700)
+            env = self.env.copy()
+            env["PATH"] = str(bin_dir) + ":" + env.get("PATH", "")
+            return subprocess.run(
+                ["/bin/bash", "-e", "-c", script],
+                cwd=directory,
+                env=env,
+                capture_output=True,
+                text=True,
+            )
+
+        # 1. Clean repository READMEs pass.
+        clean = self.root / "readme-clean"
+        (clean / "docs/sub").mkdir(parents=True)
+        (clean / "README.md").write_text("badge: ledger-machine--generated\n", encoding="utf-8")
+        (clean / "README.zh-CN.md").write_text("# 中文\n", encoding="utf-8")
+        (clean / "docs/sub/README.md").write_text("# Nested\n", encoding="utf-8")
+        res = run_in(clean)
+        self.assertEqual(res.returncode, 0, (clean / "out/readme-badge-check.txt").read_text(encoding="utf-8"))
+        self.assertIn("README_BADGE_CHECK_OK files=3 hits=0", (clean / "out/readme-badge-check.txt").read_text(encoding="utf-8"))
+
+        # 2. Forbidden tokens across root, localized, and nested README*.md fail closed.
+        for label, rel, content in (
+            ("double_dash", "README.md", "badge/ledger-machine--verified-e65100\n"),
+            ("single_dash", "README.md", "machine-verified ledger\n"),
+            ("case_variant", "README.ja.md", "Machine-Verified badge\n"),
+            ("nested_readme", "docs/sub/README.extra.md", "legacy machine--verified text\n"),
+        ):
+            with self.subTest(case=label):
+                bad = self.root / ("readme-bad-" + label)
+                (bad / "docs/sub").mkdir(parents=True)
+                (bad / "README.md").write_text("badge: ledger-machine--generated\n", encoding="utf-8")
+                (bad / rel).write_text(content, encoding="utf-8")
+                res = run_in(bad)
+                self.assertNotEqual(res.returncode, 0)
+                self.assertIn("FORBIDDEN_README_BADGE:", (bad / "out/readme-badge-check.txt").read_text(encoding="utf-8"))
+
+        # 3. Missing README.md fails closed.
+        empty = self.root / "readme-empty"
+        empty.mkdir()
+        res = run_in(empty)
+        self.assertNotEqual(res.returncode, 0)
+
+        # 4. Live workspace README*.md files pass the exact CI step script.
+        live = self.root / "readme-live"
+        live.mkdir()
+        for src in sorted(ROOT.rglob("README*.md")):
+            if any(part in {".git", "target", "out"} for part in src.parts):
+                continue
+            dst = live / src.relative_to(ROOT)
+            dst.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(src, dst)
+        res = run_in(live)
+        self.assertEqual(res.returncode, 0, (live / "out/readme-badge-check.txt").read_text(encoding="utf-8"))
+        self.assertIn("hits=0", (live / "out/readme-badge-check.txt").read_text(encoding="utf-8"))
 
     def test_unreviewed_python_commands_are_still_refused(self) -> None:
         self.assertEqual(self.errors(), [])
@@ -490,7 +559,7 @@ for _name, _case in R3_FIXED_INPUTS.items():
 
 
 # R4 single mutations reconstruct the four independently frozen healthy R3 inputs.
-R4_STRUCTURE_CASES = {'global_defaults_shell': ('jobs:\n', 'defaults:\n  run:\n    shell: bash --noprofile --norc {0}\njobs:\n', 'unsupported workflow/job execution default'), 'quoted_job_defaults_shell': ('    timeout-minutes: 300\n', '    timeout-minutes: 300\n    "defaults":\n      run:\n        shell: bash --noprofile --norc {0}\n', 'unsupported workflow/job execution default'), 'drop_quality_gate': ('      - name: Quality gate\n        if: always()\n        env:\n          BUILD_INPUTS: ${{ steps.build_inputs.outcome }}\n          DEPENDENCY_INPUTS: ${{ steps.dependency_inputs.outcome }}\n          DEPENDENCY_PRIMARY: ${{ steps.dependency_primary.outcome }}\n          LOCKED_INPUTS: ${{ steps.locked_inputs.outcome }}\n          FORMAT: ${{ steps.format.outcome }}\n          CHECK: ${{ steps.check.outcome }}\n          TESTS: ${{ steps.tests.outcome }}\n          CLIPPY: ${{ steps.clippy.outcome }}\n          SMOKE_WORKSPACE: ${{ steps.smoke_workspace.outcome }}\n          SMOKE: ${{ steps.smoke.outcome }}\n          MCP_STDIO: ${{ steps.mcp_stdio.outcome }}\n          PYTHON_TESTS: ${{ steps.python_tests.outcome }}\n          STATISTICS_REFERENCE: ${{ steps.statistics_reference.outcome }}\n          MIGRATION_CHECKSUMS: ${{ steps.migration_checksums.outcome }}\n          V123_CHECK: ${{ steps.v123_check.outcome }}\n          LEDGER_DRIFT_CHECK: ${{ steps.ledger_drift_check.outcome }}\n          INVENTORY: ${{ steps.inventory.outcome }}\n          ARCHIVE: ${{ steps.archive.outcome }}\n        run: |\n          set -e\n          test "$BUILD_INPUTS" = success\n          test "$DEPENDENCY_INPUTS" = success\n          test "$DEPENDENCY_PRIMARY" = success\n          test "$LOCKED_INPUTS" = success\n          test "$FORMAT" = success\n          test "$CHECK" = success\n          test "$TESTS" = success\n          test "$CLIPPY" = success\n          test "$SMOKE_WORKSPACE" = success\n          test "$SMOKE" = success\n          test "$MCP_STDIO" = success\n          test "$PYTHON_TESTS" = success\n          test "$STATISTICS_REFERENCE" = success\n          test "$MIGRATION_CHECKSUMS" = success\n          test "$V123_CHECK" = success\n          test "$LEDGER_DRIFT_CHECK" = success\n          test "$INVENTORY" = success\n          test "$ARCHIVE" = success\n', '', 'unsupported required Quality gate'), 'drop_workspace_smoke': ('      - name: Workspace smoke\n        id: smoke_workspace\n        continue-on-error: true\n        run: python3 scripts/smoke_workspace.py > out/smoke-workspace.txt 2>&1\n', '', 'unsupported required Workspace smoke'), 'drop_ledger_drift_check': ('      - name: Ledger drift check\n        id: ledger_drift_check\n        continue-on-error: true\n        run: |\n          python3 scripts/gen_ledger.py > out/ledger-drift.txt 2>&1\n          git diff --exit-code reports/generated-ledger.json docs/generated-ledger.md >> out/ledger-drift.txt 2>&1\n', '', 'unsupported required Ledger drift check')}
+R4_STRUCTURE_CASES = {'global_defaults_shell': ('jobs:\n', 'defaults:\n  run:\n    shell: bash --noprofile --norc {0}\njobs:\n', 'unsupported workflow/job execution default'), 'quoted_job_defaults_shell': ('    timeout-minutes: 300\n', '    timeout-minutes: 300\n    "defaults":\n      run:\n        shell: bash --noprofile --norc {0}\n', 'unsupported workflow/job execution default'), 'drop_quality_gate': ('      - name: Quality gate\n        if: always()\n        env:\n          BUILD_INPUTS: ${{ steps.build_inputs.outcome }}\n          DEPENDENCY_INPUTS: ${{ steps.dependency_inputs.outcome }}\n          DEPENDENCY_PRIMARY: ${{ steps.dependency_primary.outcome }}\n          LOCKED_INPUTS: ${{ steps.locked_inputs.outcome }}\n          FORMAT: ${{ steps.format.outcome }}\n          CHECK: ${{ steps.check.outcome }}\n          TESTS: ${{ steps.tests.outcome }}\n          CLIPPY: ${{ steps.clippy.outcome }}\n          SMOKE_WORKSPACE: ${{ steps.smoke_workspace.outcome }}\n          SMOKE: ${{ steps.smoke.outcome }}\n          MCP_STDIO: ${{ steps.mcp_stdio.outcome }}\n          PYTHON_TESTS: ${{ steps.python_tests.outcome }}\n          STATISTICS_REFERENCE: ${{ steps.statistics_reference.outcome }}\n          MIGRATION_CHECKSUMS: ${{ steps.migration_checksums.outcome }}\n          V123_CHECK: ${{ steps.v123_check.outcome }}\n          LEDGER_DRIFT_CHECK: ${{ steps.ledger_drift_check.outcome }}\n          README_BADGE_CHECK: ${{ steps.readme_badge_check.outcome }}\n          INVENTORY: ${{ steps.inventory.outcome }}\n          ARCHIVE: ${{ steps.archive.outcome }}\n        run: |\n          set -e\n          test "$BUILD_INPUTS" = success\n          test "$DEPENDENCY_INPUTS" = success\n          test "$DEPENDENCY_PRIMARY" = success\n          test "$LOCKED_INPUTS" = success\n          test "$FORMAT" = success\n          test "$CHECK" = success\n          test "$TESTS" = success\n          test "$CLIPPY" = success\n          test "$SMOKE_WORKSPACE" = success\n          test "$SMOKE" = success\n          test "$MCP_STDIO" = success\n          test "$PYTHON_TESTS" = success\n          test "$STATISTICS_REFERENCE" = success\n          test "$MIGRATION_CHECKSUMS" = success\n          test "$V123_CHECK" = success\n          test "$LEDGER_DRIFT_CHECK" = success\n          test "$README_BADGE_CHECK" = success\n          test "$INVENTORY" = success\n          test "$ARCHIVE" = success\n', '', 'unsupported required Quality gate'), 'drop_workspace_smoke': ('      - name: Workspace smoke\n        id: smoke_workspace\n        continue-on-error: true\n        run: python3 scripts/smoke_workspace.py > out/smoke-workspace.txt 2>&1\n', '', 'unsupported required Workspace smoke'), 'drop_ledger_drift_check': ('      - name: Ledger drift check\n        id: ledger_drift_check\n        continue-on-error: true\n        run: |\n          python3 scripts/gen_ledger.py > out/ledger-drift.txt 2>&1\n          git diff --exit-code reports/generated-ledger.json docs/generated-ledger.md >> out/ledger-drift.txt 2>&1\n', '', 'unsupported required Ledger drift check'), 'drop_readme_badge_check': ('      - name: README badge check\n        id: readme_badge_check\n        continue-on-error: true\n        run: |\n          python3 - > out/readme-badge-check.txt 2>&1 <<\'PY\'\n          import re\n          from pathlib import Path\n\n          pattern = re.compile(r"machine--?verified", re.IGNORECASE)\n          files = sorted(\n              p for p in Path(".").rglob("README*.md")\n              if p.is_file() and not any(part in {".git", "target", "out"} for part in p.parts)\n          )\n          if not files or Path("README.md") not in files:\n              raise SystemExit(f"README badge check failed: expected README.md in scanned files, got {len(files)}")\n          hits = []\n          for path in files:\n              for lineno, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):\n                  if pattern.search(line):\n                      hits.append(f"{path}:{lineno}: {line.strip()}")\n          if hits:\n              for hit in hits:\n                  print(f"FORBIDDEN_README_BADGE: {hit}")\n              raise SystemExit(f"Found {len(hits)} forbidden machine-verified/machine--verified match(es) across {len(files)} README*.md files")\n          print(f"README_BADGE_CHECK_OK files={len(files)} hits=0")\n          PY\n', '', 'unsupported required README badge check')}
 
 
 def _fixed_r4_case(case):
