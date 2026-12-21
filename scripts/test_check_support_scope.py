@@ -1544,12 +1544,8 @@ class V45RebindTests(unittest.TestCase):
     def _with_reverification(self) -> tuple[dict, dict]:
         """A synthetic re-verification of the withdrawn E05.ag101 (status superseded) with E05.ag052/E04.ag054 kept synthetically pending_recheck; callers re-pin it with _repinned."""
         manifest = _valid_manifest_dict()
-        manifest["e_scopes"]["E05"]["verified_subscopes"] = [
-            r for r in manifest["e_scopes"]["E05"]["verified_subscopes"] if r["id"] != "E05.ag192_streaming_verdicts_v47"
-        ]
-        manifest["e_scopes"]["E04"]["verified_subscopes"] = [
-            r for r in manifest["e_scopes"]["E04"]["verified_subscopes"] if r["id"] != "E04.ag132_typed_predispatch_clock_floor_v47"
-        ]
+        self._record(manifest, "E05.ag192_streaming_verdicts_v47").pop("supersedes", None)
+        self._record(manifest, "E04.ag132_typed_predispatch_clock_floor_v47").pop("supersedes", None)
         self._withdrawn(manifest, "E05.ag052_versioned_batch_verdicts")["status"] = "pending_recheck"
         self._withdrawn(manifest, "E04.ag054_typed_predispatch")["status"] = "pending_recheck"
         self._withdrawn(manifest, "E05.ag101_streaming_verdicts_v42")["status"] = "superseded"
@@ -1618,14 +1614,14 @@ class V45RebindTests(unittest.TestCase):
 
     def test_missing_evidence_outside_the_register_fails_when_the_store_is_checked(self):
         register = self._register()
-        self.assertEqual(len(register["entries"]), 42)
-        # Complete store: every unregistered path present, registered paths absent -> valid and all 42 reported.
+        self.assertEqual(len(register["entries"]), 132)
+        # Complete store: every unregistered path present, registered paths absent -> valid and all 132 reported.
         manifest = _valid_manifest_dict()
         store = self._complete_store(manifest, register)
         report = self._valid(manifest, evidence=store, store=True, repin=True)
         self.assertTrue(report.evidence_store_checked)
         self.assertEqual((report.evidence_judgment, report.evidence_unjudged), ("judged", 0))
-        self.assertEqual(len(report.evidence_missing), 42)
+        self.assertEqual(len(report.evidence_missing), 132)
         self.assertEqual(report.evidence_registered_not_checked, [])
         self.assertIn("E00.controller_acceptance log_path out/implementation-v4.1-20260919/controller-e00-directed-test.log", report.evidence_missing)
         # One unregistered path removed from the store -> failure naming it.
@@ -1640,9 +1636,9 @@ class V45RebindTests(unittest.TestCase):
         self.assertEqual((report.evidence_judgment, report.evidence_unjudged), ("not_performed_structure_only", unjudged))
         errors = self._errors(_valid_manifest_dict(), default_mode=True)
         self.assertEqual(errors, [f"evidence store not supplied: {unjudged} out/ evidence paths unjudged; pass --evidence-root <primary checkout> or --structure-only"])
-        self.assertTrue(any("local evidence store not supplied (--evidence-root)" in item and "42 registered path(s) are listed as registered, not checked" in item for item in report.needs_verification))
+        self.assertTrue(any("local evidence store not supplied (--evidence-root)" in item and "132 registered path(s) are listed as registered, not checked" in item for item in report.needs_verification))
         self.assertEqual(report.evidence_missing, [])
-        self.assertEqual(len(report.evidence_registered_not_checked), 42)
+        self.assertEqual(len(report.evidence_registered_not_checked), 132)
         self.assertIn("E00.controller_acceptance log_path out/implementation-v4.1-20260919/controller-e00-directed-test.log", report.evidence_registered_not_checked)
         self.assertEqual(report.to_dict()["evidence_registered_not_checked"], report.evidence_registered_not_checked)
         # A tracked (non out/) evidence path is always checked, and in the default mode before the fail-closed verdict. The record is
@@ -1691,7 +1687,7 @@ class V45RebindTests(unittest.TestCase):
         self.assertTrue(any("has reappeared with its registered identity" in item for item in report.needs_verification))
         self.assertNotIn(f"{known['record_id']} log_path {known['path']}", report.evidence_registered_not_checked)
         self.assertEqual(report.evidence_missing, [])
-        self.assertEqual(len(report.evidence_registered_not_checked), 41)
+        self.assertEqual(len(report.evidence_registered_not_checked), 131)
 
     def test_early_exit_reports_the_unjudged_paths_counted_so_far(self):
         """AG-200 rework R8-1 (review F-04): a reappearance raised inside the per-path loop leaves evidence_unjudged at the count
@@ -1716,7 +1712,7 @@ class V45RebindTests(unittest.TestCase):
         register = self._register()
         triples = {(entry["record_id"], entry["field"], entry["path"]) for entry in register["entries"]}
         self.assertEqual(triples, css.EXPECTED_MISSING_TRIPLES)
-        self.assertEqual(len(css.EXPECTED_MISSING_TRIPLES), 42)
+        self.assertEqual(len(css.EXPECTED_MISSING_TRIPLES), 132)
         # Probe c2: drop one entry and re-pin the register SHA-256.
         manifest = _valid_manifest_dict()
         dropped = copy.deepcopy(register)
@@ -1724,13 +1720,13 @@ class V45RebindTests(unittest.TestCase):
         raw = self._pin(manifest, dropped)
         self.assertIn("is not the reviewed register SHA-256 pinned in both checkers", self._errors(manifest, register=raw)[0])
         self.assertIn(f"missing-evidence register entries differ from the reviewed register: missing=[{(gone['record_id'], gone['field'], gone['path'])!r}] extra=[]", self._errors(manifest, register=raw, repin_register=True)[0])
-        # Probe c3: drop one entry and register another real path, keeping 42 entries and a re-pinned SHA-256.
+        # Probe c3: drop one entry and register another real path, keeping 132 entries and a re-pinned SHA-256.
         manifest = _valid_manifest_dict()
         swapped = copy.deepcopy(register)
         gone = swapped["entries"].pop(0)
         other = self._record(manifest, "E01.ag182_rerun_controller_acceptance")
         swapped["entries"].append({"path": other["log_path"], "record_id": other["id"], "field": "log_path", "expected_bytes": "unknown", "expected_sha256": "unknown", "unknown_reason": "probe c3", "missing_window": "unknown", "group": "probe_c3"})
-        self.assertEqual(len(swapped["entries"]), 42)
+        self.assertEqual(len(swapped["entries"]), 132)
         raw = self._pin(manifest, swapped)
         for store in (False, True):
             with self.subTest(store=store):
@@ -1758,6 +1754,12 @@ class V45RebindTests(unittest.TestCase):
             ("input digest", lambda r: next(e for e in r["entries"] if e["field"] == "input_ref" and e["expected_sha256"] != "unknown").__setitem__("expected_sha256", "0" * 64), "must equal the record's input_digest"),
             ("schema", lambda r: r.__setitem__("schema_version", "rsia.evidence_missing.v0"), "schema_version must be"),
             ("extra key", lambda r: r["entries"][0].__setitem__("restored", True), "unknown key(s) ['restored']"),
+            ("bad availability value", lambda r: next(e for e in r["entries"] if "availability" in e).__setitem__("availability", "other"), "availability must be 'author_local_only' or 'release_asset:<tag>'"),
+            ("empty release_asset tag", lambda r: next(e for e in r["entries"] if "availability" in e).__setitem__("availability", "release_asset:"), "availability must be 'author_local_only' or 'release_asset:<tag>'"),
+            ("non-ascii/slash release_asset tag", lambda r: next(e for e in r["entries"] if "availability" in e).__setitem__("availability", "release_asset:bad/tag"), "availability must be 'author_local_only' or 'release_asset:<tag>'"),
+            ("non-string availability", lambda r: next(e for e in r["entries"] if "availability" in e).__setitem__("availability", True), "availability must be 'author_local_only' or 'release_asset:<tag>'"),
+            ("availability with unknown sha256", lambda r: next(e for e in r["entries"] if "availability" in e and e["field"] == "log_path").update({"expected_sha256": "unknown", "unknown_reason": "not allowed"}), "availability requires known expected_bytes and expected_sha256"),
+            ("availability with unknown bytes", lambda r: next(e for e in r["entries"] if "availability" in e and e["field"] == "log_path").update({"expected_bytes": "unknown", "unknown_reason": "not allowed"}), "availability requires known expected_bytes and expected_sha256"),
         ]
         for label, mutate, expected in mutations:
             with self.subTest(case=label):
@@ -1783,7 +1785,7 @@ class V45RebindTests(unittest.TestCase):
         identity with a refreshed pointer fails; the register path is pinned as in the Rust checker."""
         raw = (REAL_ROOT / css.DEFAULT_KNOWN_MISSING).read_bytes()
         self.assertEqual(hashlib.sha256(raw).hexdigest(), css.EXPECTED_MISSING_REGISTER_SHA256)
-        self.assertEqual(css.EXPECTED_MISSING_REGISTER_SHA256, "b843e3f9692c5ba18ce9148278b3267584222461406fdccc17162ed84c115337")
+        self.assertEqual(css.EXPECTED_MISSING_REGISTER_SHA256, "00432ec92ab2c5cfd221b513a5073d1b7280d95bb8a969cfa2820a1184d9aa4f")
         self.assertEqual(_valid_manifest_dict()["evidence_missing_register"], {"path": css.DEFAULT_KNOWN_MISSING, "sha256": css.EXPECTED_MISSING_REGISTER_SHA256})
         register = self._register()
         expected = "is not the reviewed register SHA-256 pinned in both checkers"
@@ -1819,6 +1821,63 @@ class V45RebindTests(unittest.TestCase):
             code, payload = _run_cli(["--repo-root", str(repo.root), "--manifest", "reports/support-scope.json", "--known-missing", "reports/other.json", "--structure-only"])
         self.assertEqual(code, 1)
         self.assertIn("missing-evidence register 'reports/other.json' is not the reviewed register 'reports/evidence-missing.json'; its path is pinned in both checkers", payload["errors"][0])
+
+    def test_stage_a0a_author_local_only_and_availability_contracts(self):
+        manifest = _valid_manifest_dict()
+        register = self._register()
+        entries = register["entries"]
+        self.assertEqual(len(entries), 132)
+        self.assertTrue(all("availability" not in e for e in entries[:42]))
+        expected_stage_a0a = {
+            (rec["id"], field, rec[field])
+            for scope in manifest["e_scopes"].values()
+            for rec in scope["verified_subscopes"]
+            for field in css.EVIDENCE_PATH_FIELDS
+            if rec[field].startswith("out/stage-a0a/")
+        }
+        registered_stage_a0a = {
+            (e["record_id"], e["field"], e["path"])
+            for e in entries
+            if e["path"].startswith("out/stage-a0a/")
+        }
+        self.assertEqual(len(expected_stage_a0a), 90)
+        self.assertEqual(registered_stage_a0a, expected_stage_a0a)
+        for entry in entries[42:]:
+            self.assertTrue(entry["path"].startswith("out/stage-a0a/"))
+            self.assertEqual(entry["availability"], "author_local_only")
+            self.assertEqual(entry["group"], "stage_a0a_author_local_only")
+            self.assertEqual(entry["missing_window"], "unknown")
+            self.assertIsInstance(entry["expected_bytes"], int)
+            self.assertIsNotNone(css.HEX64.fullmatch(entry["expected_sha256"]))
+            self.assertNotIn("unknown_reason", entry)
+
+        # Valid release_asset:<tag> availability with known identity passes.
+        rel_reg = copy.deepcopy(register)
+        rel_target = next(e for e in rel_reg["entries"] if e.get("availability") == "author_local_only" and e["field"] == "log_path")
+        rel_target["availability"] = "release_asset:rsia-v1.0.1-kernel"
+        manifest_rel = _valid_manifest_dict()
+        raw_rel = self._pin(manifest_rel, rel_reg)
+        self._valid(manifest_rel, register=raw_rel, repin_register=True)
+
+        # Present author_local_only path matching registered bytes & SHA-256 passes with tailored note.
+        body = b"stage a0a local log bytes\n"
+        local_reg = copy.deepcopy(register)
+        local_target = next(e for e in local_reg["entries"] if e.get("availability") == "author_local_only" and e["field"] == "log_path")
+        local_target["expected_bytes"] = len(body)
+        local_target["expected_sha256"] = hashlib.sha256(body).hexdigest()
+        manifest_local = _valid_manifest_dict()
+        raw_local = self._pin(manifest_local, local_reg)
+        report = self._valid(manifest_local, repo_files={local_target["path"]: body}, register=raw_local, repin_register=True)
+        expected_note = (
+            f"{local_target['record_id']}: registered author_local_only log_path "
+            f"{local_target['path']!r} is present locally and matches its registered identity"
+        )
+        self.assertIn(expected_note, report.needs_verification)
+        self.assertFalse(any(local_target["path"] in item and "remove it from the register" in item for item in report.needs_verification))
+
+        # Present author_local_only path with mismatched bytes fails closed.
+        errors = self._errors(manifest_local, repo_files={local_target["path"]: b"corrupted\n"}, register=raw_local, repin_register=True)
+        self.assertIn("has reappeared with bytes or SHA-256 that differ from the register", errors[0])
 
     def test_harness2_borrowings_and_sources_follow_the_plan_tables(self):
         manifest = _valid_manifest_dict()
@@ -1980,7 +2039,7 @@ class FailClosedEvidenceJudgmentTests(unittest.TestCase):
     def test_default_mode_fails_closed_on_unjudged_out_paths(self):
         manifest = _valid_manifest_dict()
         unjudged = _out_path_count(manifest)
-        self.assertGreater(unjudged, 42)
+        self.assertGreater(unjudged, 132)
         expected = f"evidence store not supplied: {unjudged} out/ evidence paths unjudged; pass --evidence-root <primary checkout> or --structure-only"
         with tempfile.TemporaryDirectory() as tmp:
             repo = FixtureRepo(Path(tmp), manifest)
@@ -1989,7 +2048,7 @@ class FailClosedEvidenceJudgmentTests(unittest.TestCase):
         self.assertFalse(report.structure_valid)
         self.assertEqual(report.errors, [expected])
         self.assertEqual((report.evidence_judgment, report.evidence_unjudged, report.evidence_store_checked), ("not_performed", unjudged, False))
-        self.assertEqual(len(report.evidence_registered_not_checked), 42, "registered paths count as unjudged without the store")
+        self.assertEqual(len(report.evidence_registered_not_checked), 132, "registered paths count as unjudged without the store")
         self.assertEqual(code, 1)
         self.assertEqual(payload["errors"], [expected])
         self.assertEqual(set(payload), self.REPORT_KEYS)
@@ -2016,7 +2075,7 @@ class FailClosedEvidenceJudgmentTests(unittest.TestCase):
         self.assertEqual(payload["evidence_judgment"], "not_performed_structure_only")
         self.assertEqual(payload["evidence_unjudged"], _out_path_count(manifest))
         self.assertFalse(payload["evidence_store_checked"])
-        self.assertEqual(len(payload["evidence_registered_not_checked"]), 42)
+        self.assertEqual(len(payload["evidence_registered_not_checked"]), 132)
         self.assertEqual(payload["evidence_missing"], [])
         self.assertEqual(set(payload), self.REPORT_KEYS)
 
@@ -2046,7 +2105,7 @@ class FailClosedEvidenceJudgmentTests(unittest.TestCase):
         self.assertEqual(code, 0, payload["errors"])
         self.assertEqual(payload["errors"], [])
         self.assertEqual((payload["evidence_judgment"], payload["evidence_unjudged"], payload["evidence_store_checked"]), ("judged", 0, True))
-        self.assertEqual(len(payload["evidence_missing"]), 42)
+        self.assertEqual(len(payload["evidence_missing"]), 132)
         self.assertEqual(payload["evidence_registered_not_checked"], [])
         self.assertEqual(set(payload), self.REPORT_KEYS)
 

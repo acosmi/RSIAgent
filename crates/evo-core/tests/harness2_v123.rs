@@ -44,13 +44,24 @@ impl Drop for TempFixtureDir {
 
 fn copy_fixture_repo(dst: &Path) {
     let src = repo_root();
-    std::fs::create_dir_all(dst.join("reports")).unwrap();
+    std::fs::create_dir_all(dst.join("reports/longitudinal")).unwrap();
     std::fs::create_dir_all(dst.join("docs")).unwrap();
+    std::fs::create_dir_all(dst.join("governance")).unwrap();
     std::fs::copy(src.join("LICENSE"), dst.join("LICENSE")).unwrap();
     std::fs::copy(src.join("Cargo.toml"), dst.join("Cargo.toml")).unwrap();
     std::fs::copy(
         src.join("reports/support-scope.json"),
         dst.join("reports/support-scope.json"),
+    )
+    .unwrap();
+    std::fs::copy(
+        src.join("reports/longitudinal/README.md"),
+        dst.join("reports/longitudinal/README.md"),
+    )
+    .unwrap();
+    std::fs::copy(
+        src.join("governance/v123-globs.txt"),
+        dst.join("governance/v123-globs.txt"),
     )
     .unwrap();
     std::fs::copy(

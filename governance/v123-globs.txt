@@ -1,0 +1,12 @@
+eval/**/*.json
+eval/**/*.toml
+eval/**/*.yaml
+eval/**/*.yml
+eval/**/*.md
+reports/experiments/**/*.json
+reports/experiments/**/*.md
+reports/longitudinal/**/*.json
+reports/longitudinal/**/*.md
+reports/gate0/**/*.json
+reports/gate0/**/*.md
+reports/acceptance/**/*.json

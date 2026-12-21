@@ -1576,7 +1576,7 @@ fn registered_before_v47(id: &str) -> bool {
             .any(|(known, _)| *known == id)
 }
 
-/// Reviewed (record_id, field, path) entries of the missing-evidence register (42).
+/// Reviewed (record_id, field, path) entries of the missing-evidence register (132).
 const EXPECTED_MISSING_TRIPLES: &[(&str, &str, &str)] = &[
     (
         "E00.controller_acceptance",
@@ -1788,6 +1788,456 @@ const EXPECTED_MISSING_TRIPLES: &[(&str, &str, &str)] = &[
         "log_path",
         "out/audit-20260930/qa/takeover-20261002/AG086-existing-currentAA831-fixed908eb85-ROOT-fresh10-actual-Task-accepted-conditional-admin-merge-r1-20261011.json",
     ),
+    (
+        "E02.ag135b_required_improver_baselines_v47",
+        "log_path",
+        "out/stage-a0a/pr2/evo-core_improver_required_baselines_v42.log",
+    ),
+    (
+        "E02.ag135b_required_improver_baselines_v47",
+        "input_ref",
+        "out/stage-a0a/pr2/input-pr2.json",
+    ),
+    (
+        "E02.ag135b_required_improver_baselines_v47",
+        "record_source",
+        "out/stage-a0a/pr2/record-source-pr2.json",
+    ),
+    (
+        "E03.stage_a0a_pr4_v121_config_projection_v47",
+        "log_path",
+        "out/stage-a0a/pr4/config_precedence_development_v45.log",
+    ),
+    (
+        "E03.stage_a0a_pr4_v121_config_projection_v47",
+        "input_ref",
+        "out/stage-a0a/pr4/input-pr4.json",
+    ),
+    (
+        "E03.stage_a0a_pr4_v121_config_projection_v47",
+        "record_source",
+        "out/stage-a0a/pr4/record-source-pr4.json",
+    ),
+    (
+        "E04.ag119_broker_close_before_refuse_v47",
+        "log_path",
+        "out/stage-a0a/pr2/evo-engine_broker_cache_revoke_v42.log",
+    ),
+    (
+        "E04.ag119_broker_close_before_refuse_v47",
+        "input_ref",
+        "out/stage-a0a/pr2/input-pr2.json",
+    ),
+    (
+        "E04.ag119_broker_close_before_refuse_v47",
+        "record_source",
+        "out/stage-a0a/pr2/record-source-pr2.json",
+    ),
+    (
+        "E04.ag119_broker_bound_recovery_close_v47",
+        "log_path",
+        "out/stage-a0a/pr2/evo-engine_broker_bound_recovery_close_v42.log",
+    ),
+    (
+        "E04.ag119_broker_bound_recovery_close_v47",
+        "input_ref",
+        "out/stage-a0a/pr2/input-pr2.json",
+    ),
+    (
+        "E04.ag119_broker_bound_recovery_close_v47",
+        "record_source",
+        "out/stage-a0a/pr2/record-source-pr2.json",
+    ),
+    (
+        "E04.ag132_typed_predispatch_clock_floor_v47",
+        "log_path",
+        "out/stage-a0a/pr2/evo-engine_broker.log",
+    ),
+    (
+        "E04.ag132_typed_predispatch_clock_floor_v47",
+        "input_ref",
+        "out/stage-a0a/pr2/input-pr2.json",
+    ),
+    (
+        "E04.ag132_typed_predispatch_clock_floor_v47",
+        "record_source",
+        "out/stage-a0a/pr2/record-source-pr2.json",
+    ),
+    (
+        "E05.ag192_streaming_verdicts_v47",
+        "log_path",
+        "out/stage-a0a/pr2/evo-engine_streaming_verdicts_v42.log",
+    ),
+    (
+        "E05.ag192_streaming_verdicts_v47",
+        "input_ref",
+        "out/stage-a0a/pr2/input-pr2.json",
+    ),
+    (
+        "E05.ag192_streaming_verdicts_v47",
+        "record_source",
+        "out/stage-a0a/pr2/record-source-pr2.json",
+    ),
+    (
+        "E05.ag192_evaluator_plan_binding_v47",
+        "log_path",
+        "out/stage-a0a/pr2/evo-engine_evaluator_plan_binding_v42.log",
+    ),
+    (
+        "E05.ag192_evaluator_plan_binding_v47",
+        "input_ref",
+        "out/stage-a0a/pr2/input-pr2.json",
+    ),
+    (
+        "E05.ag192_evaluator_plan_binding_v47",
+        "record_source",
+        "out/stage-a0a/pr2/record-source-pr2.json",
+    ),
+    (
+        "E06.ag169_local_fail_closed_boundary_v47",
+        "log_path",
+        "out/stage-a0a/pr2/evo-engine_release_store.log",
+    ),
+    (
+        "E06.ag169_local_fail_closed_boundary_v47",
+        "input_ref",
+        "out/stage-a0a/pr2/input-pr2.json",
+    ),
+    (
+        "E06.ag169_local_fail_closed_boundary_v47",
+        "record_source",
+        "out/stage-a0a/pr2/record-source-pr2.json",
+    ),
+    (
+        "E07.stage_a0a_pr4_v121_v122_probe_compose_v47",
+        "log_path",
+        "out/stage-a0a/pr4/harness2_v121_v122.log",
+    ),
+    (
+        "E07.stage_a0a_pr4_v121_v122_probe_compose_v47",
+        "input_ref",
+        "out/stage-a0a/pr4/input-pr4.json",
+    ),
+    (
+        "E07.stage_a0a_pr4_v121_v122_probe_compose_v47",
+        "record_source",
+        "out/stage-a0a/pr4/record-source-pr4.json",
+    ),
+    (
+        "E07.stage_a0a_pr5_health_endpoints_v47",
+        "log_path",
+        "out/stage-a0a/pr5/evo_http_health_v1.log",
+    ),
+    (
+        "E07.stage_a0a_pr5_health_endpoints_v47",
+        "input_ref",
+        "out/stage-a0a/pr5/input-pr5.json",
+    ),
+    (
+        "E07.stage_a0a_pr5_health_endpoints_v47",
+        "record_source",
+        "out/stage-a0a/pr5/record-source-pr5.json",
+    ),
+    (
+        "E08.ag119_write_side_revocation_and_manifest_gate_v47",
+        "log_path",
+        "out/stage-a0a/pr2/evo-engine_write_side_revocation_gate_v42.log",
+    ),
+    (
+        "E08.ag119_write_side_revocation_and_manifest_gate_v47",
+        "input_ref",
+        "out/stage-a0a/pr2/input-pr2.json",
+    ),
+    (
+        "E08.ag119_write_side_revocation_and_manifest_gate_v47",
+        "record_source",
+        "out/stage-a0a/pr2/record-source-pr2.json",
+    ),
+    (
+        "E09.ag171_recovery_counting_v47",
+        "log_path",
+        "out/stage-a0a/pr2/evo-engine_exploration_recovery_counting_v42.log",
+    ),
+    (
+        "E09.ag171_recovery_counting_v47",
+        "input_ref",
+        "out/stage-a0a/pr2/input-pr2.json",
+    ),
+    (
+        "E09.ag171_recovery_counting_v47",
+        "record_source",
+        "out/stage-a0a/pr2/record-source-pr2.json",
+    ),
+    (
+        "E09.ag187_run_next_trusted_gate_v47",
+        "log_path",
+        "out/stage-a0a/pr2/evo-engine_exploration_trust_v42.log",
+    ),
+    (
+        "E09.ag187_run_next_trusted_gate_v47",
+        "input_ref",
+        "out/stage-a0a/pr2/input-pr2.json",
+    ),
+    (
+        "E09.ag187_run_next_trusted_gate_v47",
+        "record_source",
+        "out/stage-a0a/pr2/record-source-pr2.json",
+    ),
+    (
+        "E09.stage_a0a_pr4_hs02_hs03_hs04_exploration_v47",
+        "log_path",
+        "out/stage-a0a/pr4/exploration_cleanup_v42.log",
+    ),
+    (
+        "E09.stage_a0a_pr4_hs02_hs03_hs04_exploration_v47",
+        "input_ref",
+        "out/stage-a0a/pr4/input-pr4.json",
+    ),
+    (
+        "E09.stage_a0a_pr4_hs02_hs03_hs04_exploration_v47",
+        "record_source",
+        "out/stage-a0a/pr4/record-source-pr4.json",
+    ),
+    (
+        "E13.ag169_monitoring_current_boundary_v47",
+        "log_path",
+        "out/stage-a0a/pr2/evo-engine_monitoring.log",
+    ),
+    (
+        "E13.ag169_monitoring_current_boundary_v47",
+        "input_ref",
+        "out/stage-a0a/pr2/input-pr2.json",
+    ),
+    (
+        "E13.ag169_monitoring_current_boundary_v47",
+        "record_source",
+        "out/stage-a0a/pr2/record-source-pr2.json",
+    ),
+    (
+        "E13.ag139_consolidation_trigger_v47",
+        "log_path",
+        "out/stage-a0a/pr2/evo-engine_monitoring_trusted_cycle_v42.log",
+    ),
+    (
+        "E13.ag139_consolidation_trigger_v47",
+        "input_ref",
+        "out/stage-a0a/pr2/input-pr2.json",
+    ),
+    (
+        "E13.ag139_consolidation_trigger_v47",
+        "record_source",
+        "out/stage-a0a/pr2/record-source-pr2.json",
+    ),
+    (
+        "E13.stage_a0a_pr4_v121e_consolidation_content_v47",
+        "log_path",
+        "out/stage-a0a/pr4/monitoring_trusted_cycle_v42.log",
+    ),
+    (
+        "E13.stage_a0a_pr4_v121e_consolidation_content_v47",
+        "input_ref",
+        "out/stage-a0a/pr4/input-pr4.json",
+    ),
+    (
+        "E13.stage_a0a_pr4_v121e_consolidation_content_v47",
+        "record_source",
+        "out/stage-a0a/pr4/record-source-pr4.json",
+    ),
+    (
+        "E16.1.ag212_import_format_and_coverage_v47",
+        "log_path",
+        "out/stage-a0a/pr1/evo-engine_import_v41.log",
+    ),
+    (
+        "E16.1.ag212_import_format_and_coverage_v47",
+        "input_ref",
+        "out/stage-a0a/pr1/input-ag212.json",
+    ),
+    (
+        "E16.1.ag212_import_format_and_coverage_v47",
+        "record_source",
+        "out/stage-a0a/pr1/record-source-pr1.json",
+    ),
+    (
+        "E16.1.ag212_native_trace_coverage_v3_v47",
+        "log_path",
+        "out/stage-a0a/pr1/evo-engine_native_trace_reader_v43.log",
+    ),
+    (
+        "E16.1.ag212_native_trace_coverage_v3_v47",
+        "input_ref",
+        "out/stage-a0a/pr1/input-ag212.json",
+    ),
+    (
+        "E16.1.ag212_native_trace_coverage_v3_v47",
+        "record_source",
+        "out/stage-a0a/pr1/record-source-pr1.json",
+    ),
+    (
+        "E16.1.ag212_import_management_coverage_v3_v47",
+        "log_path",
+        "out/stage-a0a/pr1/evo-engine_import_management_v45.log",
+    ),
+    (
+        "E16.1.ag212_import_management_coverage_v3_v47",
+        "input_ref",
+        "out/stage-a0a/pr1/input-ag212.json",
+    ),
+    (
+        "E16.1.ag212_import_management_coverage_v3_v47",
+        "record_source",
+        "out/stage-a0a/pr1/record-source-pr1.json",
+    ),
+    (
+        "E16.1.ag212_import_job_recovery_coverage_v3_v47",
+        "log_path",
+        "out/stage-a0a/pr1/evo-engine_import_job_recovery_v45.log",
+    ),
+    (
+        "E16.1.ag212_import_job_recovery_coverage_v3_v47",
+        "input_ref",
+        "out/stage-a0a/pr1/input-ag212.json",
+    ),
+    (
+        "E16.1.ag212_import_job_recovery_coverage_v3_v47",
+        "record_source",
+        "out/stage-a0a/pr1/record-source-pr1.json",
+    ),
+    (
+        "E16.1.ag212_import_result_v3_capacity_v47",
+        "log_path",
+        "out/stage-a0a/pr1/evo-storage_import_result_version_capacity_v43.log",
+    ),
+    (
+        "E16.1.ag212_import_result_v3_capacity_v47",
+        "input_ref",
+        "out/stage-a0a/pr1/input-ag212.json",
+    ),
+    (
+        "E16.1.ag212_import_result_v3_capacity_v47",
+        "record_source",
+        "out/stage-a0a/pr1/record-source-pr1.json",
+    ),
+    (
+        "E16.1.ag148_durable_import_v47",
+        "log_path",
+        "out/stage-a0a/pr2/evo-engine_import_v41.log",
+    ),
+    (
+        "E16.1.ag148_durable_import_v47",
+        "input_ref",
+        "out/stage-a0a/pr2/input-pr2.json",
+    ),
+    (
+        "E16.1.ag148_durable_import_v47",
+        "record_source",
+        "out/stage-a0a/pr2/record-source-pr2.json",
+    ),
+    (
+        "E16.3.ag213_seed_reset_watermark_v47",
+        "log_path",
+        "out/stage-a0a/pr1/evo-engine_seed_reset_watermark_v46.log",
+    ),
+    (
+        "E16.3.ag213_seed_reset_watermark_v47",
+        "input_ref",
+        "out/stage-a0a/pr1/input-ag213.json",
+    ),
+    (
+        "E16.3.ag213_seed_reset_watermark_v47",
+        "record_source",
+        "out/stage-a0a/pr1/record-source-pr1.json",
+    ),
+    (
+        "E16.3.ag214_seed_install_management_v47",
+        "log_path",
+        "out/stage-a0a/pr1/evo-engine_seed_management_v45.log",
+    ),
+    (
+        "E16.3.ag214_seed_install_management_v47",
+        "input_ref",
+        "out/stage-a0a/pr1/input-ag214.json",
+    ),
+    (
+        "E16.3.ag214_seed_install_management_v47",
+        "record_source",
+        "out/stage-a0a/pr1/record-source-pr1.json",
+    ),
+    (
+        "E16.3.ag214_seed_install_recovery_v47",
+        "log_path",
+        "out/stage-a0a/pr1/evo-engine_seed_job_recovery_v45.log",
+    ),
+    (
+        "E16.3.ag214_seed_install_recovery_v47",
+        "input_ref",
+        "out/stage-a0a/pr1/input-ag214.json",
+    ),
+    (
+        "E16.3.ag214_seed_install_recovery_v47",
+        "record_source",
+        "out/stage-a0a/pr1/record-source-pr1.json",
+    ),
+    (
+        "E16.3.ag214_seed_install_compat_v47",
+        "log_path",
+        "out/stage-a0a/pr1/evo-engine_seeds_v41.log",
+    ),
+    (
+        "E16.3.ag214_seed_install_compat_v47",
+        "input_ref",
+        "out/stage-a0a/pr1/input-ag214.json",
+    ),
+    (
+        "E16.3.ag214_seed_install_compat_v47",
+        "record_source",
+        "out/stage-a0a/pr1/record-source-pr1.json",
+    ),
+    (
+        "E16.4.ag169_local_store_rejection_boundary_v47",
+        "log_path",
+        "out/stage-a0a/pr2/evo-engine_hosts_v41.log",
+    ),
+    (
+        "E16.4.ag169_local_store_rejection_boundary_v47",
+        "input_ref",
+        "out/stage-a0a/pr2/input-pr2.json",
+    ),
+    (
+        "E16.4.ag169_local_store_rejection_boundary_v47",
+        "record_source",
+        "out/stage-a0a/pr2/record-source-pr2.json",
+    ),
+    (
+        "E16.5.stage_a0a_pr3_capacity_5_items_v47",
+        "log_path",
+        "out/stage-a0a/pr3/evo-storage_capacity_instance_v43.log",
+    ),
+    (
+        "E16.5.stage_a0a_pr3_capacity_5_items_v47",
+        "input_ref",
+        "out/stage-a0a/pr3/input-pr3.json",
+    ),
+    (
+        "E16.5.stage_a0a_pr3_capacity_5_items_v47",
+        "record_source",
+        "out/stage-a0a/pr3/record-source-pr3.json",
+    ),
+    (
+        "E16.6.stage_a0a_pr4_v123_rust_harness2_v47",
+        "log_path",
+        "out/stage-a0a/pr4/harness2_v123_rust.log",
+    ),
+    (
+        "E16.6.stage_a0a_pr4_v123_rust_harness2_v47",
+        "input_ref",
+        "out/stage-a0a/pr4/input-pr4.json",
+    ),
+    (
+        "E16.6.stage_a0a_pr4_v123_rust_harness2_v47",
+        "record_source",
+        "out/stage-a0a/pr4/record-source-pr4.json",
+    ),
 ];
 const WITHDRAWN_KEYS: &[&str] = &["clause", "id", "owner_task", "status", "withdrawn_in_pr"];
 const WITHDRAWN_STATUSES: &[&str] = &["pending_recheck", "superseded", "replaced_by_binding"];
@@ -1797,7 +2247,7 @@ const MISSING_REGISTER_PATH: &str = "reports/evidence-missing.json";
 /// checker: the manifest pointer, this constant and the file must agree, so an edited entry (an
 /// expected identity included) cannot pass by refreshing the pointer alone. Kept on one line.
 #[rustfmt::skip]
-const EXPECTED_MISSING_REGISTER_SHA256: &str = "b843e3f9692c5ba18ce9148278b3267584222461406fdccc17162ed84c115337";
+const EXPECTED_MISSING_REGISTER_SHA256: &str = "00432ec92ab2c5cfd221b513a5073d1b7280d95bb8a969cfa2820a1184d9aa4f";
 /// The local evidence store (the absolute directory holding out/, normally the primary checkout)
 /// for the test of the real manifest; without it out/ evidence paths are not judged (AG-200).
 const EVIDENCE_ROOT_ENV: &str = "RSIA_SUPPORT_SCOPE_EVIDENCE_ROOT";
@@ -4565,7 +5015,7 @@ fn validate_missing_register(
                 "path",
                 "record_id",
             ],
-            &["unknown_reason"],
+            &["availability", "unknown_reason"],
             "missing-evidence entry",
         )?;
         let path = nonempty_string(&entry["path"], "missing-evidence path")?;
@@ -4615,6 +5065,29 @@ fn validate_missing_register(
             return Err(format!(
                 "{record_id} input_ref expected_sha256 must equal its input_digest"
             ));
+        }
+        if let Some(availability) = object.get("availability") {
+            let value = availability.as_str().ok_or_else(|| {
+                format!(
+                    "{record_id} {field} availability must be 'author_local_only' or 'release_asset:<tag>'"
+                )
+            })?;
+            let valid_release_asset = value.strip_prefix("release_asset:").is_some_and(|tag| {
+                !tag.is_empty()
+                    && tag
+                        .bytes()
+                        .all(|b| b.is_ascii_alphanumeric() || matches!(b, b'.' | b'_' | b'-'))
+            });
+            if value != "author_local_only" && !valid_release_asset {
+                return Err(format!(
+                    "{record_id} {field} availability must be 'author_local_only' or 'release_asset:<tag>', got {value:?}"
+                ));
+            }
+            if size.is_none() || digest.is_none() {
+                return Err(format!(
+                    "{record_id} {field} availability requires known expected_bytes and expected_sha256"
+                ));
+            }
         }
         let window = &entry["missing_window"];
         let window_ok = window == "unknown"
@@ -7074,14 +7547,16 @@ fn withdrawn_records_are_the_reviewed_list_and_never_revive() {
 /// callers re-pin it with `repinned`.
 fn with_synthetic_supersession(baseline: &Value) -> (Value, usize) {
     let mut value = baseline.clone();
-    value["e_scopes"]["E05"]["verified_subscopes"]
-        .as_array_mut()
-        .unwrap()
-        .retain(|r| r["id"] != "E05.ag192_streaming_verdicts_v47");
-    value["e_scopes"]["E04"]["verified_subscopes"]
-        .as_array_mut()
-        .unwrap()
-        .retain(|r| r["id"] != "E04.ag132_typed_predispatch_clock_floor_v47");
+    for id in [
+        "E05.ag192_streaming_verdicts_v47",
+        "E04.ag132_typed_predispatch_clock_floor_v47",
+    ] {
+        let (task, idx) = record_position(&value, id);
+        value["e_scopes"][&task]["verified_subscopes"][idx]
+            .as_object_mut()
+            .unwrap()
+            .remove("supersedes");
+    }
     withdrawn_entry_mut(&mut value, "E05.ag052_versioned_batch_verdicts")["status"] =
         Value::String("pending_recheck".into());
     withdrawn_entry_mut(&mut value, "E04.ag054_typed_predispatch")["status"] =
@@ -7432,7 +7907,32 @@ fn missing_evidence_register_is_pinned_and_decides_local_outcomes() {
     let original = register_bytes(&root);
     let register: Value = load_json_strict(std::str::from_utf8(&original).unwrap()).unwrap();
     let entries = register["entries"].as_array().unwrap();
-    assert_eq!(entries.len(), 42);
+    assert_eq!(entries.len(), 132);
+    assert!(
+        entries[..42]
+            .iter()
+            .all(|entry| entry.as_object().unwrap().get("availability").is_none()),
+        "historical 42 entries must stay unchanged without availability"
+    );
+    let stage_a0a_entries: Vec<&Value> = entries
+        .iter()
+        .filter(|entry| {
+            entry["path"]
+                .as_str()
+                .unwrap()
+                .starts_with("out/stage-a0a/")
+        })
+        .collect();
+    assert_eq!(stage_a0a_entries.len(), 90);
+    assert!(stage_a0a_entries.iter().all(|entry| {
+        entry["availability"] == "author_local_only"
+            && entry["group"] == "stage_a0a_author_local_only"
+            && entry["missing_window"] == "unknown"
+            && entry["expected_bytes"].as_u64().is_some()
+            && entry["expected_sha256"]
+                .as_str()
+                .is_some_and(|s| s.len() == 64 && s != "unknown")
+    }));
     let reviewed = ReviewedPins::reviewed();
     assert_eq!(evo_core::hash(&original), EXPECTED_MISSING_REGISTER_SHA256);
     assert_eq!(
@@ -7477,7 +7977,7 @@ fn missing_evidence_register_is_pinned_and_decides_local_outcomes() {
             && error.contains("extra=[]"),
         "{error}"
     );
-    // Probe c3: drop one entry and register another real path; the count stays 42.
+    // Probe c3: drop one entry and register another real path; the count stays 132.
     let mut swapped: Value = register.clone();
     swapped["entries"].as_array_mut().unwrap().remove(0);
     let (task, index) = record_position(&baseline, "E01.ag182_rerun_controller_acceptance");
@@ -7495,7 +7995,7 @@ fn missing_evidence_register_is_pinned_and_decides_local_outcomes() {
             "missing_window": "unknown",
             "group": "probe_c3",
         }));
-    assert_eq!(swapped["entries"].as_array().unwrap().len(), 42);
+    assert_eq!(swapped["entries"].as_array().unwrap().len(), 132);
     let swapped_bytes = serde_json::to_vec_pretty(&swapped).unwrap();
     let fixture = RegisterFixture::new(&swapped_bytes);
     let error = validate_missing_register(
@@ -7737,7 +8237,117 @@ fn missing_evidence_register_is_pinned_and_decides_local_outcomes() {
             "missing-evidence entry keys differ",
             Box::new(|r: &mut Value| r["entries"][0]["restored"] = serde_json::json!(true)),
         ),
+        (
+            "availability must be 'author_local_only' or 'release_asset:<tag>'",
+            Box::new(|r: &mut Value| {
+                for entry in r["entries"].as_array_mut().unwrap() {
+                    if entry.get("availability").is_some() {
+                        entry["availability"] = serde_json::json!("other");
+                        break;
+                    }
+                }
+            }),
+        ),
+        (
+            "availability must be 'author_local_only' or 'release_asset:<tag>'",
+            Box::new(|r: &mut Value| {
+                for entry in r["entries"].as_array_mut().unwrap() {
+                    if entry.get("availability").is_some() {
+                        entry["availability"] = serde_json::json!("release_asset:bad/tag");
+                        break;
+                    }
+                }
+            }),
+        ),
+        (
+            "availability must be 'author_local_only' or 'release_asset:<tag>'",
+            Box::new(|r: &mut Value| {
+                for entry in r["entries"].as_array_mut().unwrap() {
+                    if entry.get("availability").is_some() {
+                        entry["availability"] = serde_json::json!(true);
+                        break;
+                    }
+                }
+            }),
+        ),
+        (
+            "availability requires known expected_bytes and expected_sha256",
+            Box::new(|r: &mut Value| {
+                for entry in r["entries"].as_array_mut().unwrap() {
+                    if entry.get("availability").is_some() && entry["field"] == "log_path" {
+                        entry["expected_sha256"] = serde_json::json!("unknown");
+                        entry["unknown_reason"] =
+                            serde_json::json!("not allowed with availability");
+                        break;
+                    }
+                }
+            }),
+        ),
+        (
+            "availability requires known expected_bytes and expected_sha256",
+            Box::new(|r: &mut Value| {
+                for entry in r["entries"].as_array_mut().unwrap() {
+                    if entry.get("availability").is_some() && entry["field"] == "log_path" {
+                        entry["expected_bytes"] = serde_json::json!("unknown");
+                        entry["unknown_reason"] =
+                            serde_json::json!("not allowed with availability");
+                        break;
+                    }
+                }
+            }),
+        ),
     ];
+    // Valid release_asset:<tag> availability with known identity passes.
+    let mut release_asset_reg = register.clone();
+    for entry in release_asset_reg["entries"].as_array_mut().unwrap() {
+        if entry.get("availability").is_some() && entry["field"] == "log_path" {
+            entry["availability"] = serde_json::json!("release_asset:rsia-v1.0.1-kernel");
+            break;
+        }
+    }
+    let release_asset_bytes = serde_json::to_vec_pretty(&release_asset_reg).unwrap();
+    let release_asset_fixture = RegisterFixture::new(&release_asset_bytes);
+    validate_missing_register(
+        &pinned(&baseline, &release_asset_bytes),
+        &release_asset_fixture.root,
+        &records,
+        &register_pins(&release_asset_bytes),
+        None,
+    )
+    .unwrap();
+    // On-disk author_local_only entry passes when bytes & SHA-256 match and fails on mismatch.
+    let local_body = b"author local stage a0a log\n";
+    let mut local_reg = register.clone();
+    let mut local_path = String::new();
+    for entry in local_reg["entries"].as_array_mut().unwrap() {
+        if entry["availability"] == "author_local_only" && entry["field"] == "log_path" {
+            entry["expected_bytes"] = serde_json::json!(local_body.len());
+            entry["expected_sha256"] = Value::String(evo_core::hash(local_body));
+            local_path = entry["path"].as_str().unwrap().to_string();
+            break;
+        }
+    }
+    let local_bytes = serde_json::to_vec_pretty(&local_reg).unwrap();
+    let local_fixture = RegisterFixture::new(&local_bytes);
+    local_fixture.write(&local_path, local_body);
+    validate_missing_register(
+        &pinned(&baseline, &local_bytes),
+        &local_fixture.root,
+        &records,
+        &register_pins(&local_bytes),
+        None,
+    )
+    .unwrap();
+    local_fixture.write(&local_path, b"corrupted bytes\n");
+    let err = validate_missing_register(
+        &pinned(&baseline, &local_bytes),
+        &local_fixture.root,
+        &records,
+        &register_pins(&local_bytes),
+        None,
+    )
+    .expect_err("mismatched author_local_only bytes must fail");
+    assert!(err.contains("different bytes or SHA-256"), "{err}");
     // Each label is the expected error substring (review R-09).
     for (label, mutate) in mutations {
         let mut changed = register.clone();
@@ -7786,7 +8396,7 @@ fn missing_evidence_register_judges_out_paths_against_an_evidence_store() {
     let (records, written) =
         complete_store(&collect_records(&baseline["e_scopes"]), &register, &store);
     assert!(!written.is_empty());
-    // A complete store: every unregistered out/ path present, the 42 registered paths absent.
+    // A complete store: every unregistered out/ path present, the 132 registered paths absent.
     validate_missing_register(
         &baseline,
         &checkout.root,
@@ -7908,7 +8518,7 @@ fn missing_evidence_register_judges_out_paths_against_an_evidence_store() {
             "missing_window": "unknown",
             "group": "store_probe",
         }));
-    assert_eq!(swapped["entries"].as_array().unwrap().len(), 42);
+    assert_eq!(swapped["entries"].as_array().unwrap().len(), 132);
     let swapped_bytes = serde_json::to_vec_pretty(&swapped).unwrap();
     let swapped_checkout = RegisterFixture::new(&swapped_bytes);
     let manifest = pinned(&baseline, &swapped_bytes);
