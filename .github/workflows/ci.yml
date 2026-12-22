@@ -115,6 +115,32 @@ jobs:
         run: |
           python3 scripts/gen_ledger.py > out/ledger-drift.txt 2>&1
           git diff --exit-code reports/generated-ledger.json docs/generated-ledger.md >> out/ledger-drift.txt 2>&1
+      - name: README badge check
+        id: readme_badge_check
+        continue-on-error: true
+        run: |
+          python3 - > out/readme-badge-check.txt 2>&1 <<'PY'
+          import re
+          from pathlib import Path
+
+          pattern = re.compile(r"machine--?verified", re.IGNORECASE)
+          files = sorted(
+              p for p in Path(".").rglob("README*.md")
+              if p.is_file() and not any(part in {".git", "target", "out"} for part in p.parts)
+          )
+          if not files or Path("README.md") not in files:
+              raise SystemExit(f"README badge check failed: expected README.md in scanned files, got {len(files)}")
+          hits = []
+          for path in files:
+              for lineno, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
+                  if pattern.search(line):
+                      hits.append(f"{path}:{lineno}: {line.strip()}")
+          if hits:
+              for hit in hits:
+                  print(f"FORBIDDEN_README_BADGE: {hit}")
+              raise SystemExit(f"Found {len(hits)} forbidden machine-verified/machine--verified match(es) across {len(files)} README*.md files")
+          print(f"README_BADGE_CHECK_OK files={len(files)} hits=0")
+          PY
       - name: CLI smoke
         id: smoke
         continue-on-error: true
@@ -168,6 +194,7 @@ jobs:
           MIGRATION_CHECKSUMS: ${{ steps.migration_checksums.outcome }}
           V123_CHECK: ${{ steps.v123_check.outcome }}
           LEDGER_DRIFT_CHECK: ${{ steps.ledger_drift_check.outcome }}
+          README_BADGE_CHECK: ${{ steps.readme_badge_check.outcome }}
           INVENTORY: ${{ steps.inventory.outcome }}
           ARCHIVE: ${{ steps.archive.outcome }}
         run: |
@@ -188,5 +215,6 @@ jobs:
           test "$MIGRATION_CHECKSUMS" = success
           test "$V123_CHECK" = success
           test "$LEDGER_DRIFT_CHECK" = success
+          test "$README_BADGE_CHECK" = success
           test "$INVENTORY" = success
           test "$ARCHIVE" = success

@@ -5,8 +5,8 @@ Human edits live exclusively in `governance/decisions.toml`.
 This script deterministically generates:
   - `reports/generated-ledger.json`
   - `docs/generated-ledger.md`
-using strictly the five machine-judgable states:
-  unimplemented | implemented_unverified | verified_local | verified_real_host | blocked_or_waived
+using strictly the six machine-judgable states:
+  unimplemented | implemented_unverified | partial_local | verified_local | verified_real_host | blocked_or_waived
 
 CI runs `python3 scripts/gen_ledger.py` followed by `git diff --exit-code`
 (or `python3 scripts/gen_ledger.py --check`) to reject any manual drift.
@@ -28,11 +28,23 @@ DECISIONS_SCHEMA = "rsia.governance_decisions.v1"
 MACHINE_STATES = (
     "unimplemented",
     "implemented_unverified",
+    "partial_local",
     "verified_local",
     "verified_real_host",
     "blocked_or_waived",
 )
 MACHINE_STATE_SET = frozenset(MACHINE_STATES)
+
+SUPPORT_SCOPE_STATUSES = frozenset(
+    {
+        "planned",
+        "in_progress",
+        "blocked",
+        "implemented_not_verified",
+        "verified",
+        "explicitly_out_of_scope",
+    }
+)
 
 ALLOWED_REVIEW_INDEPENDENCE = frozenset(
     {
@@ -186,6 +198,27 @@ def _load_decisions(repo_root: Path, active_evidence_ids: set[str]) -> tuple[dic
     return release_clean, decisions, digest
 
 
+def _effective_dual_axis_status(primary_status: str, verification_status: str | None) -> str:
+    if primary_status not in SUPPORT_SCOPE_STATUSES:
+        raise LedgerError(f"unrecognized support-scope status: {primary_status!r}")
+    if verification_status is None:
+        return primary_status
+    if verification_status not in SUPPORT_SCOPE_STATUSES:
+        raise LedgerError(f"unrecognized support-scope verification_status: {verification_status!r}")
+    if primary_status in {"blocked", "explicitly_out_of_scope"} or verification_status in {
+        "blocked",
+        "explicitly_out_of_scope",
+    }:
+        return "blocked" if "blocked" in (primary_status, verification_status) else "explicitly_out_of_scope"
+    if primary_status == "planned":
+        return "planned"
+    if primary_status == "verified" and verification_status == "verified":
+        return "verified"
+    if primary_status == "verified":
+        return "implemented_not_verified"
+    return primary_status
+
+
 def _map_status_to_machine_state(
     raw_status: str,
     *,
@@ -197,7 +230,7 @@ def _map_status_to_machine_state(
     if raw_status == "planned":
         return "unimplemented"
     if raw_status in {"implemented_not_verified", "in_progress"}:
-        return "verified_local" if has_active_local_evidence else "implemented_unverified"
+        return "partial_local" if has_active_local_evidence else "implemented_unverified"
     if raw_status == "verified":
         return "verified_local" if no_real_host else "verified_real_host"
     raise LedgerError(f"unrecognized support-scope status: {raw_status!r}")
@@ -270,8 +303,12 @@ def build_ledger(repo_root: Path) -> dict[str, Any]:
     hs_items: list[dict[str, Any]] = []
     for item in sorted(manifest["traceability"]["hs_borrowings"], key=lambda x: x["id"]):
         refs = sorted(item.get("related_evidence_refs", []))
-        state = _map_status_to_machine_state(
+        effective_status = _effective_dual_axis_status(
             item["implementation_status"],
+            item.get("verification_status"),
+        )
+        state = _map_status_to_machine_state(
+            effective_status,
             has_active_local_evidence=bool(refs),
             no_real_host=no_real_host,
         )
@@ -289,8 +326,12 @@ def build_ledger(repo_root: Path) -> dict[str, Any]:
     v_items: list[dict[str, Any]] = []
     for item in sorted(manifest["traceability"]["v_scenarios"], key=lambda x: x["id"]):
         refs = sorted(item.get("related_evidence_refs", []))
-        state = _map_status_to_machine_state(
+        effective_status = _effective_dual_axis_status(
             item["status"],
+            item.get("verification_status"),
+        )
+        state = _map_status_to_machine_state(
+            effective_status,
             has_active_local_evidence=bool(refs),
             no_real_host=no_real_host,
         )
@@ -377,16 +418,17 @@ def render_markdown(ledger: dict[str, Any]) -> str:
         f"| `withdrawn_record_count` | `{gates['withdrawn_record_count']}` |",
         f"| `V123` machine state | `{gates['v123_machine_state']}` |",
         "",
-        "## 3. Five-State Rollup Summary",
+        "## 3. Six-State Rollup Summary",
         "",
-        "| Axis | `unimplemented` | `implemented_unverified` | `verified_local` | `verified_real_host` | `blocked_or_waived` |",
-        "| --- | ---: | ---: | ---: | ---: | ---: |",
+        "| Axis | `unimplemented` | `implemented_unverified` | `partial_local` | `verified_local` | `verified_real_host` | `blocked_or_waived` |",
+        "| --- | ---: | ---: | ---: | ---: | ---: | ---: |",
     ]
     for axis in ("decisions", "e_tasks", "hs_borrowings", "v_scenarios"):
         counts = ledger["summaries"][axis]
         lines.append(
             f"| `{axis}` | {counts['unimplemented']} | {counts['implemented_unverified']} | "
-            f"{counts['verified_local']} | {counts['verified_real_host']} | {counts['blocked_or_waived']} |"
+            f"{counts['partial_local']} | {counts['verified_local']} | "
+            f"{counts['verified_real_host']} | {counts['blocked_or_waived']} |"
         )
 
     lines.extend(
@@ -437,7 +479,7 @@ def render_markdown(ledger: dict[str, Any]) -> str:
     lines.extend(
         [
             "",
-            "## 7. E-Task Five-State Table (`E00–E18`)",
+            "## 7. E-Task Six-State Table (`E00–E18`)",
             "",
             "| Task | Machine State | Support-Scope Status | Active Local Evidence |",
             "| --- | --- | --- | ---: |",

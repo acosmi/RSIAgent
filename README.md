@@ -15,7 +15,7 @@
   <a href="#core-architecture-dual-loop-cognition--controlled-evolution"><img src="https://img.shields.io/badge/architecture-dual--loop%20RSI-007ec6?style=flat-square" alt="Architecture"></a>
   <a href="#two-layer-fact--asset-pipeline--version-evolution-chain"><img src="https://img.shields.io/badge/data_plane-fact%20%E2%86%94%20asset%20pipeline-00897b?style=flat-square" alt="Two-Layer Pipeline"></a>
   <a href="#autonomy-ladder-b0l5"><img src="https://img.shields.io/badge/autonomy-B0--L5%20ladder-2e7d32?style=flat-square" alt="Autonomy Ladder"></a>
-  <a href="docs/generated-ledger.md"><img src="https://img.shields.io/badge/ledger-machine--verified-e65100?style=flat-square" alt="Machine-Generated Ledger"></a>
+  <a href="docs/generated-ledger.md"><img src="https://img.shields.io/badge/ledger-machine--generated-e65100?style=flat-square" alt="Machine-Generated Ledger"></a>
   <a href="https://acosmi.com"><img src="https://img.shields.io/badge/website-Acosmi-0052d9?style=flat-square" alt="Website"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-Source--Available%20(Non--Commercial)-4c6ef5?style=flat-square" alt="License"></a>
 </p>
