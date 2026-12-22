@@ -65,6 +65,8 @@ PYTHON_PATHS = (
     'scripts/test_mcp_stdio.py',
     'scripts/test_non_rust_delivery.py',
     'scripts/test_restore_backup.py',
+    'scripts/test_verify_v101_release.py',
+    'scripts/verify_v101_release.py',
 )
 CI_PATHS = (
     '.github/workflows/ci.yml',
