@@ -67,6 +67,7 @@
         "scripts/test_check_production_store_open.py",
         "scripts/test_check_rustsec_gate.py",
         "scripts/test_check_support_scope.py",
+        "scripts/test_gate0_validate.py",
         "scripts/test_gen_ledger.py",
         "scripts/test_mcp_stdio.py",
         "scripts/test_non_rust_delivery.py",

@@ -1,0 +1,136 @@
+{
+  "schema": "rsia.gate0_registration.v1",
+  "registration_id": "g0-20270115-a",
+  "attempt_index": 1,
+  "max_attempts_M": 2,
+  "exploratory": false,
+  "profile": "quality_gain",
+  "exec_profile": {
+    "harness": {
+      "name": "claude-code",
+      "version_exact": "2.1.12"
+    },
+    "host_class": "claude-code",
+    "model_version_string": "claude-sonnet-4-6-20261101",
+    "endpoint_class": "api",
+    "credential_kind": "console_api_key",
+    "effort": "vendor_default",
+    "sampling": {
+      "mode": "vendor_default"
+    },
+    "toolset_digest": "1111111111111111111111111111111111111111111111111111111111111111",
+    "context_management": "vendor_default",
+    "max_output_tokens": 32000,
+    "endpoint": "https://api.example.com/v1/messages",
+    "loopback": null
+  },
+  "grader": {
+    "dir": "eval/grader",
+    "tree_sha": "a577e568189c177e65eaabed1c4a84553379b465",
+    "timeout_secs": 600
+  },
+  "decision_config": {
+    "host_class": "claude-code",
+    "model_version_string": "claude-sonnet-4-6-20261101"
+  },
+  "cost_metric": {
+    "kind": "usd",
+    "price_snapshot": {
+      "source_url": "https://api.example.com/pricing",
+      "retrieved_at_utc": "2027-01-15T00:00:00Z",
+      "sha256": "2222222222222222222222222222222222222222222222222222222222222222",
+      "input_micros_per_mtok": 4000000,
+      "output_micros_per_mtok": 20000000,
+      "usage_fields": {
+        "input": "input_tokens",
+        "output": "output_tokens"
+      },
+      "other_categories": [
+        {
+          "usage_field": "cache_read_input_tokens",
+          "kind": "input",
+          "micros_per_mtok": 400000
+        }
+      ],
+      "subset_fields": []
+    }
+  },
+  "terms_snapshot": [
+    {
+      "vendor": "model-vendor-example",
+      "url": "https://api.example.com/terms",
+      "retrieved_at_utc": "2027-01-15T00:00:00Z",
+      "sha256": "3333333333333333333333333333333333333333333333333333333333333333",
+      "source_grade": "first_hand"
+    },
+    {
+      "vendor": "harness-vendor-example",
+      "url": "https://harness.example.com/terms",
+      "retrieved_at_utc": "2027-01-15T00:00:00Z",
+      "sha256": "4444444444444444444444444444444444444444444444444444444444444444",
+      "source_grade": "first_hand"
+    }
+  ],
+  "dev_repositories": [
+    {
+      "repo_url": "https://example.org/dev-r1.git",
+      "base_commit": "1111111111111111111111111111111111111111"
+    },
+    {
+      "repo_url": "https://example.org/dev-r2.git",
+      "base_commit": "2222222222222222222222222222222222222222"
+    }
+  ],
+  "holdout_repositories": [
+    {
+      "repo_url": "https://example.org/holdout-r1.git",
+      "base_commit": "3333333333333333333333333333333333333333"
+    },
+    {
+      "repo_url": "https://example.org/holdout-r2.git",
+      "base_commit": "4444444444444444444444444444444444444444"
+    },
+    {
+      "repo_url": "https://example.org/holdout-r3.git",
+      "base_commit": "5555555555555555555555555555555555555555"
+    },
+    {
+      "repo_url": "https://example.org/holdout-r4.git",
+      "base_commit": "6666666666666666666666666666666666666666"
+    }
+  ],
+  "n": 80,
+  "k_main": 3,
+  "k_pilot": 2,
+  "pilot_clusters": 25,
+  "sampler_commitment": {
+    "algorithm": "rsia.sampler.sha256_rank.v1",
+    "dev_pool_sha256": "680aab56591b54a704bbd4ec1790334a62bb873d82914011661930a5044df6ae",
+    "holdout_pool_sha256": "b75989dde68fd8a3b55e3546e9f530e03fae5ec896138d7c7cc6362d894c95ad",
+    "exposure_set_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+    "seed_sha256": "94399ac11b0ab8f647a11a970f3219b18e08d3e1d09c2e79ec3d53f606b3cebf"
+  },
+  "canary": {
+    "probe_set_sha256": "6991940bd6b759a90ffbaaad37c48ad3d6f1da56c3a885afb8eff03d527460b7",
+    "probes": 20,
+    "k": 3
+  },
+  "signflip_seed_sha256": "03946c9e9d7a7506cab3d6170f6b5351d48d8791b3aa85c14cfcb8ba7e5467d2",
+  "pilot_caps": {
+    "spend_usd_micros": 120000000,
+    "input_tokens": 400000,
+    "output_tokens": 80000
+  },
+  "budget_authorization_sha256": "d26b36febbc866940d146fd45d406b86ba565d1385f5b920619c86700636c409",
+  "network_allowlist": [
+    "api.example.com",
+    "registry.npmjs.org"
+  ],
+  "credential_injection": "egress_proxy",
+  "eval_root": "/var/tmp/rsia-eval-root",
+  "deletion_due_days": 7,
+  "arms": [
+    "no_mem_matched",
+    "mem_min"
+  ]
+}
