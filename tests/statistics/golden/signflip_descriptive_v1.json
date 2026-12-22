@@ -1,0 +1,1197 @@
+{
+  "schema": "rsia.signflip_descriptive_golden.v1",
+  "version": "rsia.signflip_descriptive.v1",
+  "basis": "v4.7 \u00a73.4 statistical verification deliverables (program verification only; not product-effect evidence)",
+  "prng": "splitmix64_sha256_domain_v1",
+  "vectors": [
+    {
+      "name": "exact_single_repo_basic",
+      "description": "Single repository with 4 nonzero clusters including mixed signs and rational 1/3.",
+      "seed": "42",
+      "mc_replicates": 10000,
+      "bootstrap_replicates": 10000,
+      "clusters": [
+        {
+          "repo": "repo-alpha",
+          "cluster_id": "a-01",
+          "d": "1"
+        },
+        {
+          "repo": "repo-alpha",
+          "cluster_id": "a-02",
+          "d": "2/3"
+        },
+        {
+          "repo": "repo-alpha",
+          "cluster_id": "a-03",
+          "d": "1/3"
+        },
+        {
+          "repo": "repo-alpha",
+          "cluster_id": "a-04",
+          "d": "-1/3"
+        }
+      ],
+      "expected": {
+        "T_exact": "5/12",
+        "m": 4,
+        "p_exact": "3/16",
+        "calculation_method": "exact_enum",
+        "ge_count": 3,
+        "flips_evaluated": 16,
+        "active_repos": 1,
+        "valid_clusters": 4,
+        "bootstrap_ci_95_lower_exact": "-1/12",
+        "bootstrap_ci_95_upper_exact": "5/6"
+      }
+    },
+    {
+      "name": "exact_multi_repo_unequal_counts",
+      "description": "Two repos with unequal cluster counts (1 vs 3) testing equal-repo weighting 1/S.",
+      "seed": "101",
+      "mc_replicates": 10000,
+      "bootstrap_replicates": 10000,
+      "clusters": [
+        {
+          "repo": "repo-a",
+          "cluster_id": "ra-01",
+          "d": "1"
+        },
+        {
+          "repo": "repo-b",
+          "cluster_id": "rb-01",
+          "d": "1/3"
+        },
+        {
+          "repo": "repo-b",
+          "cluster_id": "rb-02",
+          "d": "-1/3"
+        },
+        {
+          "repo": "repo-b",
+          "cluster_id": "rb-03",
+          "d": "0"
+        }
+      ],
+      "expected": {
+        "T_exact": "1/2",
+        "m": 3,
+        "p_exact": "3/8",
+        "calculation_method": "exact_enum",
+        "ge_count": 3,
+        "flips_evaluated": 8,
+        "active_repos": 2,
+        "valid_clusters": 4,
+        "bootstrap_ci_95_lower_exact": "1/3",
+        "bootstrap_ci_95_upper_exact": "2/3"
+      }
+    },
+    {
+      "name": "exact_ties_zero_t",
+      "description": "Symmetric paired differences yielding T=0 with exact tie counting (identity flip included).",
+      "seed": "7",
+      "mc_replicates": 10000,
+      "bootstrap_replicates": 10000,
+      "clusters": [
+        {
+          "repo": "repo-1",
+          "cluster_id": "c1",
+          "d": "2/3"
+        },
+        {
+          "repo": "repo-1",
+          "cluster_id": "c2",
+          "d": "-2/3"
+        },
+        {
+          "repo": "repo-2",
+          "cluster_id": "c3",
+          "d": "1/3"
+        },
+        {
+          "repo": "repo-2",
+          "cluster_id": "c4",
+          "d": "-1/3"
+        }
+      ],
+      "expected": {
+        "T_exact": "0/1",
+        "m": 4,
+        "p_exact": "5/8",
+        "calculation_method": "exact_enum",
+        "ge_count": 10,
+        "flips_evaluated": 16,
+        "active_repos": 2,
+        "valid_clusters": 4,
+        "bootstrap_ci_95_lower_exact": "-1/2",
+        "bootstrap_ci_95_upper_exact": "1/2"
+      }
+    },
+    {
+      "name": "exact_negative_t",
+      "description": "Negative observed T across two repos verifying upper-tail p > 1/2.",
+      "seed": "99",
+      "mc_replicates": 10000,
+      "bootstrap_replicates": 10000,
+      "clusters": [
+        {
+          "repo": "repo-1",
+          "cluster_id": "c1",
+          "d": "-1"
+        },
+        {
+          "repo": "repo-1",
+          "cluster_id": "c2",
+          "d": "-1/3"
+        },
+        {
+          "repo": "repo-2",
+          "cluster_id": "c3",
+          "d": "1/3"
+        },
+        {
+          "repo": "repo-2",
+          "cluster_id": "c4",
+          "d": "-2/3"
+        }
+      ],
+      "expected": {
+        "T_exact": "-5/12",
+        "m": 4,
+        "p_exact": "15/16",
+        "calculation_method": "exact_enum",
+        "ge_count": 15,
+        "flips_evaluated": 16,
+        "active_repos": 2,
+        "valid_clusters": 4,
+        "bootstrap_ci_95_lower_exact": "-5/6",
+        "bootstrap_ci_95_upper_exact": "0/1"
+      }
+    },
+    {
+      "name": "exact_degenerate_all_zero_m0",
+      "description": "All d_i == 0 (m=0) across two repos yielding exact p = 1/1.",
+      "seed": "0",
+      "mc_replicates": 10000,
+      "bootstrap_replicates": 10000,
+      "clusters": [
+        {
+          "repo": "repo-1",
+          "cluster_id": "z1",
+          "d": "0"
+        },
+        {
+          "repo": "repo-1",
+          "cluster_id": "z2",
+          "d": "0"
+        },
+        {
+          "repo": "repo-2",
+          "cluster_id": "z3",
+          "d": "0"
+        }
+      ],
+      "expected": {
+        "T_exact": "0/1",
+        "m": 0,
+        "p_exact": "1/1",
+        "calculation_method": "exact_enum",
+        "ge_count": 1,
+        "flips_evaluated": 1,
+        "active_repos": 2,
+        "valid_clusters": 3,
+        "bootstrap_ci_95_lower_exact": "0/1",
+        "bootstrap_ci_95_upper_exact": "0/1"
+      }
+    },
+    {
+      "name": "exact_equal_positive_m5",
+      "description": "Five equal positive d_i=1/3 across two unequal-sized repos yielding exact p = 1/32.",
+      "seed": "13",
+      "mc_replicates": 10000,
+      "bootstrap_replicates": 10000,
+      "clusters": [
+        {
+          "repo": "repo-1",
+          "cluster_id": "p1",
+          "d": "1/3"
+        },
+        {
+          "repo": "repo-1",
+          "cluster_id": "p2",
+          "d": "1/3"
+        },
+        {
+          "repo": "repo-2",
+          "cluster_id": "p3",
+          "d": "1/3"
+        },
+        {
+          "repo": "repo-2",
+          "cluster_id": "p4",
+          "d": "1/3"
+        },
+        {
+          "repo": "repo-2",
+          "cluster_id": "p5",
+          "d": "1/3"
+        }
+      ],
+      "expected": {
+        "T_exact": "1/3",
+        "m": 5,
+        "p_exact": "1/32",
+        "calculation_method": "exact_enum",
+        "ge_count": 1,
+        "flips_evaluated": 32,
+        "active_repos": 2,
+        "valid_clusters": 5,
+        "bootstrap_ci_95_lower_exact": "1/3",
+        "bootstrap_ci_95_upper_exact": "1/3"
+      }
+    },
+    {
+      "name": "exact_equal_positive_m20_boundary",
+      "description": "Upper exact-enumeration boundary m=20 (4 repos x 5 equal positive clusters) yielding exact p = 1/1048576.",
+      "seed": "2026",
+      "mc_replicates": 10000,
+      "bootstrap_replicates": 10000,
+      "clusters": [
+        {
+          "repo": "repo-1",
+          "cluster_id": "r1-c01",
+          "d": "2/3"
+        },
+        {
+          "repo": "repo-1",
+          "cluster_id": "r1-c02",
+          "d": "2/3"
+        },
+        {
+          "repo": "repo-1",
+          "cluster_id": "r1-c03",
+          "d": "2/3"
+        },
+        {
+          "repo": "repo-1",
+          "cluster_id": "r1-c04",
+          "d": "2/3"
+        },
+        {
+          "repo": "repo-1",
+          "cluster_id": "r1-c05",
+          "d": "2/3"
+        },
+        {
+          "repo": "repo-2",
+          "cluster_id": "r2-c01",
+          "d": "2/3"
+        },
+        {
+          "repo": "repo-2",
+          "cluster_id": "r2-c02",
+          "d": "2/3"
+        },
+        {
+          "repo": "repo-2",
+          "cluster_id": "r2-c03",
+          "d": "2/3"
+        },
+        {
+          "repo": "repo-2",
+          "cluster_id": "r2-c04",
+          "d": "2/3"
+        },
+        {
+          "repo": "repo-2",
+          "cluster_id": "r2-c05",
+          "d": "2/3"
+        },
+        {
+          "repo": "repo-3",
+          "cluster_id": "r3-c01",
+          "d": "2/3"
+        },
+        {
+          "repo": "repo-3",
+          "cluster_id": "r3-c02",
+          "d": "2/3"
+        },
+        {
+          "repo": "repo-3",
+          "cluster_id": "r3-c03",
+          "d": "2/3"
+        },
+        {
+          "repo": "repo-3",
+          "cluster_id": "r3-c04",
+          "d": "2/3"
+        },
+        {
+          "repo": "repo-3",
+          "cluster_id": "r3-c05",
+          "d": "2/3"
+        },
+        {
+          "repo": "repo-4",
+          "cluster_id": "r4-c01",
+          "d": "2/3"
+        },
+        {
+          "repo": "repo-4",
+          "cluster_id": "r4-c02",
+          "d": "2/3"
+        },
+        {
+          "repo": "repo-4",
+          "cluster_id": "r4-c03",
+          "d": "2/3"
+        },
+        {
+          "repo": "repo-4",
+          "cluster_id": "r4-c04",
+          "d": "2/3"
+        },
+        {
+          "repo": "repo-4",
+          "cluster_id": "r4-c05",
+          "d": "2/3"
+        }
+      ],
+      "expected": {
+        "T_exact": "2/3",
+        "m": 20,
+        "p_exact": "1/1048576",
+        "calculation_method": "exact_enum",
+        "ge_count": 1,
+        "flips_evaluated": 1048576,
+        "active_repos": 4,
+        "valid_clusters": 20,
+        "bootstrap_ci_95_lower_exact": "2/3",
+        "bootstrap_ci_95_upper_exact": "2/3"
+      }
+    },
+    {
+      "name": "exact_invalid_clusters_and_empty_repo_excluded",
+      "description": "Invalid clusters excluded prior to weighting; repo-empty has 0 valid clusters so S=2.",
+      "seed": "55",
+      "mc_replicates": 10000,
+      "bootstrap_replicates": 10000,
+      "clusters": [
+        {
+          "repo": "repo-a",
+          "cluster_id": "a1",
+          "d": "2/3"
+        },
+        {
+          "repo": "repo-a",
+          "cluster_id": "a2",
+          "d": "0",
+          "valid": false,
+          "invalid_reason": "sandbox_failure"
+        },
+        {
+          "repo": "repo-b",
+          "cluster_id": "b1",
+          "d": "1/3"
+        },
+        {
+          "repo": "repo-b",
+          "cluster_id": "b2",
+          "d": "-1/3"
+        },
+        {
+          "repo": "repo-empty",
+          "cluster_id": "e1",
+          "d": "1",
+          "invalid_reason": "server_5xx"
+        }
+      ],
+      "expected": {
+        "T_exact": "1/3",
+        "m": 3,
+        "p_exact": "3/8",
+        "calculation_method": "exact_enum",
+        "ge_count": 3,
+        "flips_evaluated": 8,
+        "active_repos": 2,
+        "valid_clusters": 3,
+        "bootstrap_ci_95_lower_exact": "1/6",
+        "bootstrap_ci_95_upper_exact": "1/2"
+      }
+    },
+    {
+      "name": "mc_m21_threshold_boundary",
+      "description": "First Monte Carlo threshold m=21 (>20) across 3 repos with fixed seed and B=10000.",
+      "seed": "20261221",
+      "mc_replicates": 10000,
+      "bootstrap_replicates": 10000,
+      "clusters": [
+        {
+          "repo": "repo-1",
+          "cluster_id": "c01",
+          "d": "1"
+        },
+        {
+          "repo": "repo-2",
+          "cluster_id": "c02",
+          "d": "2/3"
+        },
+        {
+          "repo": "repo-3",
+          "cluster_id": "c03",
+          "d": "1/3"
+        },
+        {
+          "repo": "repo-1",
+          "cluster_id": "c04",
+          "d": "1/3"
+        },
+        {
+          "repo": "repo-2",
+          "cluster_id": "c05",
+          "d": "-1/3"
+        },
+        {
+          "repo": "repo-3",
+          "cluster_id": "c06",
+          "d": "2/3"
+        },
+        {
+          "repo": "repo-1",
+          "cluster_id": "c07",
+          "d": "1/3"
+        },
+        {
+          "repo": "repo-2",
+          "cluster_id": "c08",
+          "d": "1/3"
+        },
+        {
+          "repo": "repo-3",
+          "cluster_id": "c09",
+          "d": "-2/3"
+        },
+        {
+          "repo": "repo-1",
+          "cluster_id": "c10",
+          "d": "2/3"
+        },
+        {
+          "repo": "repo-2",
+          "cluster_id": "c11",
+          "d": "1/3"
+        },
+        {
+          "repo": "repo-3",
+          "cluster_id": "c12",
+          "d": "1/3"
+        },
+        {
+          "repo": "repo-1",
+          "cluster_id": "c13",
+          "d": "-1/3"
+        },
+        {
+          "repo": "repo-2",
+          "cluster_id": "c14",
+          "d": "2/3"
+        },
+        {
+          "repo": "repo-3",
+          "cluster_id": "c15",
+          "d": "1/3"
+        },
+        {
+          "repo": "repo-1",
+          "cluster_id": "c16",
+          "d": "1/3"
+        },
+        {
+          "repo": "repo-2",
+          "cluster_id": "c17",
+          "d": "-1/3"
+        },
+        {
+          "repo": "repo-3",
+          "cluster_id": "c18",
+          "d": "2/3"
+        },
+        {
+          "repo": "repo-1",
+          "cluster_id": "c19",
+          "d": "1/3"
+        },
+        {
+          "repo": "repo-2",
+          "cluster_id": "c20",
+          "d": "-1/3"
+        },
+        {
+          "repo": "repo-3",
+          "cluster_id": "c21",
+          "d": "1/3"
+        }
+      ],
+      "expected": {
+        "T_exact": "17/63",
+        "m": 21,
+        "p_exact": "89/10001",
+        "calculation_method": "monte_carlo",
+        "ge_count": 88,
+        "flips_evaluated": 10000,
+        "active_repos": 3,
+        "valid_clusters": 21,
+        "bootstrap_ci_95_lower_exact": "2/21",
+        "bootstrap_ci_95_upper_exact": "4/9"
+      }
+    },
+    {
+      "name": "mc_n80_four_repos_max_u64_seed",
+      "description": "Realistic 80-cluster (4 repos x 20 clusters) discrete k=3 dataset with max uint64 seed and B=10000.",
+      "seed": "18446744073709551615",
+      "mc_replicates": 10000,
+      "bootstrap_replicates": 10000,
+      "clusters": [
+        {
+          "repo": "holdout-r1",
+          "cluster_id": "holdout-r1-c01",
+          "d": "-1/3"
+        },
+        {
+          "repo": "holdout-r1",
+          "cluster_id": "holdout-r1-c02",
+          "d": "1/3"
+        },
+        {
+          "repo": "holdout-r1",
+          "cluster_id": "holdout-r1-c03",
+          "d": "1"
+        },
+        {
+          "repo": "holdout-r1",
+          "cluster_id": "holdout-r1-c04",
+          "d": "-2/3"
+        },
+        {
+          "repo": "holdout-r1",
+          "cluster_id": "holdout-r1-c05",
+          "d": "1/3"
+        },
+        {
+          "repo": "holdout-r1",
+          "cluster_id": "holdout-r1-c06",
+          "d": "0"
+        },
+        {
+          "repo": "holdout-r1",
+          "cluster_id": "holdout-r1-c07",
+          "d": "2/3"
+        },
+        {
+          "repo": "holdout-r1",
+          "cluster_id": "holdout-r1-c08",
+          "d": "-1/3"
+        },
+        {
+          "repo": "holdout-r1",
+          "cluster_id": "holdout-r1-c09",
+          "d": "1/3"
+        },
+        {
+          "repo": "holdout-r1",
+          "cluster_id": "holdout-r1-c10",
+          "d": "1/3"
+        },
+        {
+          "repo": "holdout-r1",
+          "cluster_id": "holdout-r1-c11",
+          "d": "0"
+        },
+        {
+          "repo": "holdout-r1",
+          "cluster_id": "holdout-r1-c12",
+          "d": "-1/3"
+        },
+        {
+          "repo": "holdout-r1",
+          "cluster_id": "holdout-r1-c13",
+          "d": "2/3"
+        },
+        {
+          "repo": "holdout-r1",
+          "cluster_id": "holdout-r1-c14",
+          "d": "1/3"
+        },
+        {
+          "repo": "holdout-r1",
+          "cluster_id": "holdout-r1-c15",
+          "d": "-1"
+        },
+        {
+          "repo": "holdout-r1",
+          "cluster_id": "holdout-r1-c16",
+          "d": "2/3"
+        },
+        {
+          "repo": "holdout-r1",
+          "cluster_id": "holdout-r1-c17",
+          "d": "1/3"
+        },
+        {
+          "repo": "holdout-r1",
+          "cluster_id": "holdout-r1-c18",
+          "d": "1/3"
+        },
+        {
+          "repo": "holdout-r1",
+          "cluster_id": "holdout-r1-c19",
+          "d": "0"
+        },
+        {
+          "repo": "holdout-r1",
+          "cluster_id": "holdout-r1-c20",
+          "d": "2/3"
+        },
+        {
+          "repo": "holdout-r2",
+          "cluster_id": "holdout-r2-c01",
+          "d": "-2/3"
+        },
+        {
+          "repo": "holdout-r2",
+          "cluster_id": "holdout-r2-c02",
+          "d": "1/3"
+        },
+        {
+          "repo": "holdout-r2",
+          "cluster_id": "holdout-r2-c03",
+          "d": "0"
+        },
+        {
+          "repo": "holdout-r2",
+          "cluster_id": "holdout-r2-c04",
+          "d": "2/3"
+        },
+        {
+          "repo": "holdout-r2",
+          "cluster_id": "holdout-r2-c05",
+          "d": "-1/3"
+        },
+        {
+          "repo": "holdout-r2",
+          "cluster_id": "holdout-r2-c06",
+          "d": "1/3"
+        },
+        {
+          "repo": "holdout-r2",
+          "cluster_id": "holdout-r2-c07",
+          "d": "1/3"
+        },
+        {
+          "repo": "holdout-r2",
+          "cluster_id": "holdout-r2-c08",
+          "d": "0"
+        },
+        {
+          "repo": "holdout-r2",
+          "cluster_id": "holdout-r2-c09",
+          "d": "-1/3"
+        },
+        {
+          "repo": "holdout-r2",
+          "cluster_id": "holdout-r2-c10",
+          "d": "2/3"
+        },
+        {
+          "repo": "holdout-r2",
+          "cluster_id": "holdout-r2-c11",
+          "d": "1/3"
+        },
+        {
+          "repo": "holdout-r2",
+          "cluster_id": "holdout-r2-c12",
+          "d": "-1"
+        },
+        {
+          "repo": "holdout-r2",
+          "cluster_id": "holdout-r2-c13",
+          "d": "2/3"
+        },
+        {
+          "repo": "holdout-r2",
+          "cluster_id": "holdout-r2-c14",
+          "d": "1/3"
+        },
+        {
+          "repo": "holdout-r2",
+          "cluster_id": "holdout-r2-c15",
+          "d": "1/3"
+        },
+        {
+          "repo": "holdout-r2",
+          "cluster_id": "holdout-r2-c16",
+          "d": "0"
+        },
+        {
+          "repo": "holdout-r2",
+          "cluster_id": "holdout-r2-c17",
+          "d": "2/3"
+        },
+        {
+          "repo": "holdout-r2",
+          "cluster_id": "holdout-r2-c18",
+          "d": "-1/3"
+        },
+        {
+          "repo": "holdout-r2",
+          "cluster_id": "holdout-r2-c19",
+          "d": "1/3"
+        },
+        {
+          "repo": "holdout-r2",
+          "cluster_id": "holdout-r2-c20",
+          "d": "1"
+        },
+        {
+          "repo": "holdout-r3",
+          "cluster_id": "holdout-r3-c01",
+          "d": "2/3"
+        },
+        {
+          "repo": "holdout-r3",
+          "cluster_id": "holdout-r3-c02",
+          "d": "-1/3"
+        },
+        {
+          "repo": "holdout-r3",
+          "cluster_id": "holdout-r3-c03",
+          "d": "1/3"
+        },
+        {
+          "repo": "holdout-r3",
+          "cluster_id": "holdout-r3-c04",
+          "d": "1/3"
+        },
+        {
+          "repo": "holdout-r3",
+          "cluster_id": "holdout-r3-c05",
+          "d": "0"
+        },
+        {
+          "repo": "holdout-r3",
+          "cluster_id": "holdout-r3-c06",
+          "d": "-1/3"
+        },
+        {
+          "repo": "holdout-r3",
+          "cluster_id": "holdout-r3-c07",
+          "d": "2/3"
+        },
+        {
+          "repo": "holdout-r3",
+          "cluster_id": "holdout-r3-c08",
+          "d": "1/3"
+        },
+        {
+          "repo": "holdout-r3",
+          "cluster_id": "holdout-r3-c09",
+          "d": "-1"
+        },
+        {
+          "repo": "holdout-r3",
+          "cluster_id": "holdout-r3-c10",
+          "d": "2/3"
+        },
+        {
+          "repo": "holdout-r3",
+          "cluster_id": "holdout-r3-c11",
+          "d": "1/3"
+        },
+        {
+          "repo": "holdout-r3",
+          "cluster_id": "holdout-r3-c12",
+          "d": "1/3"
+        },
+        {
+          "repo": "holdout-r3",
+          "cluster_id": "holdout-r3-c13",
+          "d": "0"
+        },
+        {
+          "repo": "holdout-r3",
+          "cluster_id": "holdout-r3-c14",
+          "d": "2/3"
+        },
+        {
+          "repo": "holdout-r3",
+          "cluster_id": "holdout-r3-c15",
+          "d": "-1/3"
+        },
+        {
+          "repo": "holdout-r3",
+          "cluster_id": "holdout-r3-c16",
+          "d": "1/3"
+        },
+        {
+          "repo": "holdout-r3",
+          "cluster_id": "holdout-r3-c17",
+          "d": "1"
+        },
+        {
+          "repo": "holdout-r3",
+          "cluster_id": "holdout-r3-c18",
+          "d": "-2/3"
+        },
+        {
+          "repo": "holdout-r3",
+          "cluster_id": "holdout-r3-c19",
+          "d": "1/3"
+        },
+        {
+          "repo": "holdout-r3",
+          "cluster_id": "holdout-r3-c20",
+          "d": "0"
+        },
+        {
+          "repo": "holdout-r4",
+          "cluster_id": "holdout-r4-c01",
+          "d": "1/3"
+        },
+        {
+          "repo": "holdout-r4",
+          "cluster_id": "holdout-r4-c02",
+          "d": "0"
+        },
+        {
+          "repo": "holdout-r4",
+          "cluster_id": "holdout-r4-c03",
+          "d": "-1/3"
+        },
+        {
+          "repo": "holdout-r4",
+          "cluster_id": "holdout-r4-c04",
+          "d": "2/3"
+        },
+        {
+          "repo": "holdout-r4",
+          "cluster_id": "holdout-r4-c05",
+          "d": "1/3"
+        },
+        {
+          "repo": "holdout-r4",
+          "cluster_id": "holdout-r4-c06",
+          "d": "-1"
+        },
+        {
+          "repo": "holdout-r4",
+          "cluster_id": "holdout-r4-c07",
+          "d": "2/3"
+        },
+        {
+          "repo": "holdout-r4",
+          "cluster_id": "holdout-r4-c08",
+          "d": "1/3"
+        },
+        {
+          "repo": "holdout-r4",
+          "cluster_id": "holdout-r4-c09",
+          "d": "1/3"
+        },
+        {
+          "repo": "holdout-r4",
+          "cluster_id": "holdout-r4-c10",
+          "d": "0"
+        },
+        {
+          "repo": "holdout-r4",
+          "cluster_id": "holdout-r4-c11",
+          "d": "2/3"
+        },
+        {
+          "repo": "holdout-r4",
+          "cluster_id": "holdout-r4-c12",
+          "d": "-1/3"
+        },
+        {
+          "repo": "holdout-r4",
+          "cluster_id": "holdout-r4-c13",
+          "d": "1/3"
+        },
+        {
+          "repo": "holdout-r4",
+          "cluster_id": "holdout-r4-c14",
+          "d": "1"
+        },
+        {
+          "repo": "holdout-r4",
+          "cluster_id": "holdout-r4-c15",
+          "d": "-2/3"
+        },
+        {
+          "repo": "holdout-r4",
+          "cluster_id": "holdout-r4-c16",
+          "d": "1/3"
+        },
+        {
+          "repo": "holdout-r4",
+          "cluster_id": "holdout-r4-c17",
+          "d": "0"
+        },
+        {
+          "repo": "holdout-r4",
+          "cluster_id": "holdout-r4-c18",
+          "d": "2/3"
+        },
+        {
+          "repo": "holdout-r4",
+          "cluster_id": "holdout-r4-c19",
+          "d": "-1/3"
+        },
+        {
+          "repo": "holdout-r4",
+          "cluster_id": "holdout-r4-c20",
+          "d": "1/3"
+        }
+      ],
+      "expected": {
+        "T_exact": "1/6",
+        "m": 68,
+        "p_exact": "23/10001",
+        "calculation_method": "monte_carlo",
+        "ge_count": 22,
+        "flips_evaluated": 10000,
+        "active_repos": 4,
+        "valid_clusters": 80,
+        "bootstrap_ci_95_lower_exact": "7/120",
+        "bootstrap_ci_95_upper_exact": "13/48"
+      }
+    }
+  ],
+  "skewed_zero_mean_counterexample": {
+    "n": 80,
+    "positive_value": "1/3",
+    "negative_value": "-1",
+    "p_positive": "3/4",
+    "alphas": [
+      "1/20",
+      "1/40"
+    ],
+    "expected": {
+      "exact_mean": "0/1",
+      "nominal_levels": [
+        {
+          "alpha_exact": "1/20",
+          "rejection_rate_exact": "108131055190975295270967623049147922592188546503/1461501637330902918203684832716283019655932542976",
+          "rejection_rate_percent_4dp": "7.3986%",
+          "min_rejecting_k": 66
+        },
+        {
+          "alpha_exact": "1/40",
+          "rejection_rate_exact": "61524393961478589134763063471391139893396401903/1461501637330902918203684832716283019655932542976",
+          "rejection_rate_percent_4dp": "4.2097%",
+          "min_rejecting_k": 67
+        }
+      ]
+    }
+  },
+  "outcome_vectors": [
+    {
+      "name": "outcome_table_recompute_with_invalid_cluster",
+      "treatment_arm": "mem_min",
+      "control_arm": "no_mem_matched",
+      "seed": "77",
+      "mc_replicates": 10000,
+      "bootstrap_replicates": 10000,
+      "outcomes": [
+        {
+          "repo": "repo-1",
+          "cluster_id": "c1",
+          "arm": "mem_min",
+          "run_index": 0,
+          "y": 1,
+          "truncation_reason": "none",
+          "cost": 100,
+          "latency": 10
+        },
+        {
+          "repo": "repo-1",
+          "cluster_id": "c1",
+          "arm": "mem_min",
+          "run_index": 1,
+          "y": 1,
+          "truncation_reason": "none",
+          "cost": 110,
+          "latency": 20
+        },
+        {
+          "repo": "repo-1",
+          "cluster_id": "c1",
+          "arm": "mem_min",
+          "run_index": 2,
+          "y": 0,
+          "truncation_reason": "truncated_main",
+          "cost": 120,
+          "latency": 30
+        },
+        {
+          "repo": "repo-1",
+          "cluster_id": "c1",
+          "arm": "no_mem_matched",
+          "run_index": 0,
+          "y": 0,
+          "truncation_reason": "none",
+          "cost": 100,
+          "latency": 10
+        },
+        {
+          "repo": "repo-1",
+          "cluster_id": "c1",
+          "arm": "no_mem_matched",
+          "run_index": 1,
+          "y": 1,
+          "truncation_reason": "none",
+          "cost": 100,
+          "latency": 15
+        },
+        {
+          "repo": "repo-1",
+          "cluster_id": "c1",
+          "arm": "no_mem_matched",
+          "run_index": 2,
+          "y": 0,
+          "truncation_reason": "none",
+          "cost": 100,
+          "latency": 25
+        },
+        {
+          "repo": "repo-2",
+          "cluster_id": "c2",
+          "arm": "mem_min",
+          "run_index": 0,
+          "y": 1,
+          "truncation_reason": "none",
+          "cost": 105,
+          "latency": 12
+        },
+        {
+          "repo": "repo-2",
+          "cluster_id": "c2",
+          "arm": "mem_min",
+          "run_index": 1,
+          "y": 1,
+          "truncation_reason": "none",
+          "cost": 105,
+          "latency": 18
+        },
+        {
+          "repo": "repo-2",
+          "cluster_id": "c2",
+          "arm": "mem_min",
+          "run_index": 2,
+          "y": 1,
+          "truncation_reason": "none",
+          "cost": 120,
+          "latency": 24
+        },
+        {
+          "repo": "repo-2",
+          "cluster_id": "c2",
+          "arm": "no_mem_matched",
+          "run_index": 0,
+          "y": 0,
+          "truncation_reason": "none",
+          "cost": 100,
+          "latency": 12
+        },
+        {
+          "repo": "repo-2",
+          "cluster_id": "c2",
+          "arm": "no_mem_matched",
+          "run_index": 1,
+          "y": 0,
+          "truncation_reason": "none",
+          "cost": 100,
+          "latency": 20
+        },
+        {
+          "repo": "repo-2",
+          "cluster_id": "c2",
+          "arm": "no_mem_matched",
+          "run_index": 2,
+          "y": 1,
+          "truncation_reason": "none",
+          "cost": 100,
+          "latency": 20
+        },
+        {
+          "repo": "repo-2",
+          "cluster_id": "c3",
+          "arm": "mem_min",
+          "run_index": 0,
+          "y": 0,
+          "truncation_reason": "none",
+          "cost": 50,
+          "latency": 5,
+          "invalid_reason": "sandbox_setup_failed"
+        },
+        {
+          "repo": "repo-2",
+          "cluster_id": "c3",
+          "arm": "no_mem_matched",
+          "run_index": 0,
+          "y": 1,
+          "truncation_reason": "none",
+          "cost": 50,
+          "latency": 5
+        }
+      ],
+      "expected": {
+        "T_exact": "1/2",
+        "p_exact": "1/4",
+        "R_c_status": "ok",
+        "R_c_ratio_exact": "11/10",
+        "R_l_status": "ok",
+        "R_l_ratio_exact": "6/5"
+      }
+    },
+    {
+      "name": "outcome_table_zero_division_guard",
+      "treatment_arm": "mem_min",
+      "control_arm": "no_mem_matched",
+      "seed": "77",
+      "mc_replicates": 10000,
+      "bootstrap_replicates": 10000,
+      "outcomes": [
+        {
+          "repo": "repo-1",
+          "cluster_id": "z1",
+          "arm": "mem_min",
+          "run_index": 0,
+          "y": 1,
+          "truncation_reason": "none",
+          "cost": 100,
+          "latency": 10
+        },
+        {
+          "repo": "repo-1",
+          "cluster_id": "z1",
+          "arm": "no_mem_matched",
+          "run_index": 0,
+          "y": 0,
+          "truncation_reason": "none",
+          "cost": 0,
+          "latency": 0
+        }
+      ],
+      "expected": {
+        "T_exact": "1/1",
+        "p_exact": "1/2",
+        "R_c_status": "uncomputable",
+        "R_c_ratio_exact": null,
+        "R_l_status": "uncomputable",
+        "R_l_ratio_exact": null
+      }
+    }
+  ]
+}
