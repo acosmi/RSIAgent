@@ -528,7 +528,9 @@ DEFAULT_KNOWN_MISSING = "reports/evidence-missing.json"
 REGISTER_POINTER_KEYS = {"path", "sha256"}
 MISSING_SCHEMA_VERSION = "rsia.evidence_missing.v1"
 MISSING_REGISTER_KEYS = {"schema_version", "basis", "entries"}
-MISSING_ENTRY_KEYS = {"path", "record_id", "field", "expected_bytes", "expected_sha256", "unknown_reason", "missing_window", "group"}
+MISSING_ENTRY_KEYS = {"path", "record_id", "field", "expected_bytes", "expected_sha256", "unknown_reason", "missing_window", "group", "availability"}
+MISSING_OPTIONAL_ENTRY_KEYS = {"unknown_reason", "availability"}
+AVAILABILITY_RELEASE_ASSET_RE = re.compile(r"^release_asset:[A-Za-z0-9._-]+$")
 MISSING_WINDOW_KEYS = {"after", "before"}
 # Reviewed SHA-256 of the register file itself (AG-200, review S-1), pinned here and in the Rust test: the manifest pointer, this constant
 # and the file must agree, so an edited entry (an expected identity included) cannot pass by refreshing the pointer alone.
@@ -573,8 +575,8 @@ V47_ADDED_DIGESTS = {
 V46_REGISTERED_IDS = (frozenset(V45_RECORD_DIGESTS) - {"E16.1.ag166a_import_format_and_coverage"}) | frozenset(V46_ADDED_DIGESTS)
 EXPECTED_RECORD_DIGESTS = V45_RECORD_DIGESTS | V46_ADDED_DIGESTS | V47_ADDED_DIGESTS
 
-EXPECTED_MISSING_REGISTER_SHA256 = "b843e3f9692c5ba18ce9148278b3267584222461406fdccc17162ed84c115337"
-# Reviewed (record_id, field, path) entries of the register (42), pinned here and in the Rust test so that removing one entry
+EXPECTED_MISSING_REGISTER_SHA256 = "00432ec92ab2c5cfd221b513a5073d1b7280d95bb8a969cfa2820a1184d9aa4f"
+# Reviewed (record_id, field, path) entries of the register (132), pinned here and in the Rust test so that removing one entry
 # and registering another (same count, re-pinned SHA-256) fails in both checkers.
 EXPECTED_MISSING_TRIPLES = {
     ("E00.controller_acceptance", "log_path", "out/implementation-v4.1-20260919/controller-e00-directed-test.log"),
@@ -619,6 +621,96 @@ EXPECTED_MISSING_TRIPLES = {
     ("E16.1.ag076_local_scoped_acceptance", "log_path", "out/audit-20260930/qa/takeover-20261002/AG076-existing-currentAA51-fixed1355e95-ROOT-fresh12-actual-Task-accepted-conditional-admin-merge-r1-20261011.json"),
     ("E16.1.ag070_local_scoped_acceptance", "log_path", "out/audit-20260930/qa/takeover-20261002/AG070-existing-current3ad-fixed887d97a-ROOT-standard8-head38-parent36-actual-Task-accepted-conditional-admin-merge-r1-20261011.json"),
     ("E16.6.ag086_local_scoped_acceptance", "log_path", "out/audit-20260930/qa/takeover-20261002/AG086-existing-currentAA831-fixed908eb85-ROOT-fresh10-actual-Task-accepted-conditional-admin-merge-r1-20261011.json"),
+    ("E02.ag135b_required_improver_baselines_v47", "log_path", "out/stage-a0a/pr2/evo-core_improver_required_baselines_v42.log"),
+    ("E02.ag135b_required_improver_baselines_v47", "input_ref", "out/stage-a0a/pr2/input-pr2.json"),
+    ("E02.ag135b_required_improver_baselines_v47", "record_source", "out/stage-a0a/pr2/record-source-pr2.json"),
+    ("E03.stage_a0a_pr4_v121_config_projection_v47", "log_path", "out/stage-a0a/pr4/config_precedence_development_v45.log"),
+    ("E03.stage_a0a_pr4_v121_config_projection_v47", "input_ref", "out/stage-a0a/pr4/input-pr4.json"),
+    ("E03.stage_a0a_pr4_v121_config_projection_v47", "record_source", "out/stage-a0a/pr4/record-source-pr4.json"),
+    ("E04.ag119_broker_close_before_refuse_v47", "log_path", "out/stage-a0a/pr2/evo-engine_broker_cache_revoke_v42.log"),
+    ("E04.ag119_broker_close_before_refuse_v47", "input_ref", "out/stage-a0a/pr2/input-pr2.json"),
+    ("E04.ag119_broker_close_before_refuse_v47", "record_source", "out/stage-a0a/pr2/record-source-pr2.json"),
+    ("E04.ag119_broker_bound_recovery_close_v47", "log_path", "out/stage-a0a/pr2/evo-engine_broker_bound_recovery_close_v42.log"),
+    ("E04.ag119_broker_bound_recovery_close_v47", "input_ref", "out/stage-a0a/pr2/input-pr2.json"),
+    ("E04.ag119_broker_bound_recovery_close_v47", "record_source", "out/stage-a0a/pr2/record-source-pr2.json"),
+    ("E04.ag132_typed_predispatch_clock_floor_v47", "log_path", "out/stage-a0a/pr2/evo-engine_broker.log"),
+    ("E04.ag132_typed_predispatch_clock_floor_v47", "input_ref", "out/stage-a0a/pr2/input-pr2.json"),
+    ("E04.ag132_typed_predispatch_clock_floor_v47", "record_source", "out/stage-a0a/pr2/record-source-pr2.json"),
+    ("E05.ag192_streaming_verdicts_v47", "log_path", "out/stage-a0a/pr2/evo-engine_streaming_verdicts_v42.log"),
+    ("E05.ag192_streaming_verdicts_v47", "input_ref", "out/stage-a0a/pr2/input-pr2.json"),
+    ("E05.ag192_streaming_verdicts_v47", "record_source", "out/stage-a0a/pr2/record-source-pr2.json"),
+    ("E05.ag192_evaluator_plan_binding_v47", "log_path", "out/stage-a0a/pr2/evo-engine_evaluator_plan_binding_v42.log"),
+    ("E05.ag192_evaluator_plan_binding_v47", "input_ref", "out/stage-a0a/pr2/input-pr2.json"),
+    ("E05.ag192_evaluator_plan_binding_v47", "record_source", "out/stage-a0a/pr2/record-source-pr2.json"),
+    ("E06.ag169_local_fail_closed_boundary_v47", "log_path", "out/stage-a0a/pr2/evo-engine_release_store.log"),
+    ("E06.ag169_local_fail_closed_boundary_v47", "input_ref", "out/stage-a0a/pr2/input-pr2.json"),
+    ("E06.ag169_local_fail_closed_boundary_v47", "record_source", "out/stage-a0a/pr2/record-source-pr2.json"),
+    ("E07.stage_a0a_pr4_v121_v122_probe_compose_v47", "log_path", "out/stage-a0a/pr4/harness2_v121_v122.log"),
+    ("E07.stage_a0a_pr4_v121_v122_probe_compose_v47", "input_ref", "out/stage-a0a/pr4/input-pr4.json"),
+    ("E07.stage_a0a_pr4_v121_v122_probe_compose_v47", "record_source", "out/stage-a0a/pr4/record-source-pr4.json"),
+    ("E07.stage_a0a_pr5_health_endpoints_v47", "log_path", "out/stage-a0a/pr5/evo_http_health_v1.log"),
+    ("E07.stage_a0a_pr5_health_endpoints_v47", "input_ref", "out/stage-a0a/pr5/input-pr5.json"),
+    ("E07.stage_a0a_pr5_health_endpoints_v47", "record_source", "out/stage-a0a/pr5/record-source-pr5.json"),
+    ("E08.ag119_write_side_revocation_and_manifest_gate_v47", "log_path", "out/stage-a0a/pr2/evo-engine_write_side_revocation_gate_v42.log"),
+    ("E08.ag119_write_side_revocation_and_manifest_gate_v47", "input_ref", "out/stage-a0a/pr2/input-pr2.json"),
+    ("E08.ag119_write_side_revocation_and_manifest_gate_v47", "record_source", "out/stage-a0a/pr2/record-source-pr2.json"),
+    ("E09.ag171_recovery_counting_v47", "log_path", "out/stage-a0a/pr2/evo-engine_exploration_recovery_counting_v42.log"),
+    ("E09.ag171_recovery_counting_v47", "input_ref", "out/stage-a0a/pr2/input-pr2.json"),
+    ("E09.ag171_recovery_counting_v47", "record_source", "out/stage-a0a/pr2/record-source-pr2.json"),
+    ("E09.ag187_run_next_trusted_gate_v47", "log_path", "out/stage-a0a/pr2/evo-engine_exploration_trust_v42.log"),
+    ("E09.ag187_run_next_trusted_gate_v47", "input_ref", "out/stage-a0a/pr2/input-pr2.json"),
+    ("E09.ag187_run_next_trusted_gate_v47", "record_source", "out/stage-a0a/pr2/record-source-pr2.json"),
+    ("E09.stage_a0a_pr4_hs02_hs03_hs04_exploration_v47", "log_path", "out/stage-a0a/pr4/exploration_cleanup_v42.log"),
+    ("E09.stage_a0a_pr4_hs02_hs03_hs04_exploration_v47", "input_ref", "out/stage-a0a/pr4/input-pr4.json"),
+    ("E09.stage_a0a_pr4_hs02_hs03_hs04_exploration_v47", "record_source", "out/stage-a0a/pr4/record-source-pr4.json"),
+    ("E13.ag169_monitoring_current_boundary_v47", "log_path", "out/stage-a0a/pr2/evo-engine_monitoring.log"),
+    ("E13.ag169_monitoring_current_boundary_v47", "input_ref", "out/stage-a0a/pr2/input-pr2.json"),
+    ("E13.ag169_monitoring_current_boundary_v47", "record_source", "out/stage-a0a/pr2/record-source-pr2.json"),
+    ("E13.ag139_consolidation_trigger_v47", "log_path", "out/stage-a0a/pr2/evo-engine_monitoring_trusted_cycle_v42.log"),
+    ("E13.ag139_consolidation_trigger_v47", "input_ref", "out/stage-a0a/pr2/input-pr2.json"),
+    ("E13.ag139_consolidation_trigger_v47", "record_source", "out/stage-a0a/pr2/record-source-pr2.json"),
+    ("E13.stage_a0a_pr4_v121e_consolidation_content_v47", "log_path", "out/stage-a0a/pr4/monitoring_trusted_cycle_v42.log"),
+    ("E13.stage_a0a_pr4_v121e_consolidation_content_v47", "input_ref", "out/stage-a0a/pr4/input-pr4.json"),
+    ("E13.stage_a0a_pr4_v121e_consolidation_content_v47", "record_source", "out/stage-a0a/pr4/record-source-pr4.json"),
+    ("E16.1.ag212_import_format_and_coverage_v47", "log_path", "out/stage-a0a/pr1/evo-engine_import_v41.log"),
+    ("E16.1.ag212_import_format_and_coverage_v47", "input_ref", "out/stage-a0a/pr1/input-ag212.json"),
+    ("E16.1.ag212_import_format_and_coverage_v47", "record_source", "out/stage-a0a/pr1/record-source-pr1.json"),
+    ("E16.1.ag212_native_trace_coverage_v3_v47", "log_path", "out/stage-a0a/pr1/evo-engine_native_trace_reader_v43.log"),
+    ("E16.1.ag212_native_trace_coverage_v3_v47", "input_ref", "out/stage-a0a/pr1/input-ag212.json"),
+    ("E16.1.ag212_native_trace_coverage_v3_v47", "record_source", "out/stage-a0a/pr1/record-source-pr1.json"),
+    ("E16.1.ag212_import_management_coverage_v3_v47", "log_path", "out/stage-a0a/pr1/evo-engine_import_management_v45.log"),
+    ("E16.1.ag212_import_management_coverage_v3_v47", "input_ref", "out/stage-a0a/pr1/input-ag212.json"),
+    ("E16.1.ag212_import_management_coverage_v3_v47", "record_source", "out/stage-a0a/pr1/record-source-pr1.json"),
+    ("E16.1.ag212_import_job_recovery_coverage_v3_v47", "log_path", "out/stage-a0a/pr1/evo-engine_import_job_recovery_v45.log"),
+    ("E16.1.ag212_import_job_recovery_coverage_v3_v47", "input_ref", "out/stage-a0a/pr1/input-ag212.json"),
+    ("E16.1.ag212_import_job_recovery_coverage_v3_v47", "record_source", "out/stage-a0a/pr1/record-source-pr1.json"),
+    ("E16.1.ag212_import_result_v3_capacity_v47", "log_path", "out/stage-a0a/pr1/evo-storage_import_result_version_capacity_v43.log"),
+    ("E16.1.ag212_import_result_v3_capacity_v47", "input_ref", "out/stage-a0a/pr1/input-ag212.json"),
+    ("E16.1.ag212_import_result_v3_capacity_v47", "record_source", "out/stage-a0a/pr1/record-source-pr1.json"),
+    ("E16.1.ag148_durable_import_v47", "log_path", "out/stage-a0a/pr2/evo-engine_import_v41.log"),
+    ("E16.1.ag148_durable_import_v47", "input_ref", "out/stage-a0a/pr2/input-pr2.json"),
+    ("E16.1.ag148_durable_import_v47", "record_source", "out/stage-a0a/pr2/record-source-pr2.json"),
+    ("E16.3.ag213_seed_reset_watermark_v47", "log_path", "out/stage-a0a/pr1/evo-engine_seed_reset_watermark_v46.log"),
+    ("E16.3.ag213_seed_reset_watermark_v47", "input_ref", "out/stage-a0a/pr1/input-ag213.json"),
+    ("E16.3.ag213_seed_reset_watermark_v47", "record_source", "out/stage-a0a/pr1/record-source-pr1.json"),
+    ("E16.3.ag214_seed_install_management_v47", "log_path", "out/stage-a0a/pr1/evo-engine_seed_management_v45.log"),
+    ("E16.3.ag214_seed_install_management_v47", "input_ref", "out/stage-a0a/pr1/input-ag214.json"),
+    ("E16.3.ag214_seed_install_management_v47", "record_source", "out/stage-a0a/pr1/record-source-pr1.json"),
+    ("E16.3.ag214_seed_install_recovery_v47", "log_path", "out/stage-a0a/pr1/evo-engine_seed_job_recovery_v45.log"),
+    ("E16.3.ag214_seed_install_recovery_v47", "input_ref", "out/stage-a0a/pr1/input-ag214.json"),
+    ("E16.3.ag214_seed_install_recovery_v47", "record_source", "out/stage-a0a/pr1/record-source-pr1.json"),
+    ("E16.3.ag214_seed_install_compat_v47", "log_path", "out/stage-a0a/pr1/evo-engine_seeds_v41.log"),
+    ("E16.3.ag214_seed_install_compat_v47", "input_ref", "out/stage-a0a/pr1/input-ag214.json"),
+    ("E16.3.ag214_seed_install_compat_v47", "record_source", "out/stage-a0a/pr1/record-source-pr1.json"),
+    ("E16.4.ag169_local_store_rejection_boundary_v47", "log_path", "out/stage-a0a/pr2/evo-engine_hosts_v41.log"),
+    ("E16.4.ag169_local_store_rejection_boundary_v47", "input_ref", "out/stage-a0a/pr2/input-pr2.json"),
+    ("E16.4.ag169_local_store_rejection_boundary_v47", "record_source", "out/stage-a0a/pr2/record-source-pr2.json"),
+    ("E16.5.stage_a0a_pr3_capacity_5_items_v47", "log_path", "out/stage-a0a/pr3/evo-storage_capacity_instance_v43.log"),
+    ("E16.5.stage_a0a_pr3_capacity_5_items_v47", "input_ref", "out/stage-a0a/pr3/input-pr3.json"),
+    ("E16.5.stage_a0a_pr3_capacity_5_items_v47", "record_source", "out/stage-a0a/pr3/record-source-pr3.json"),
+    ("E16.6.stage_a0a_pr4_v123_rust_harness2_v47", "log_path", "out/stage-a0a/pr4/harness2_v123_rust.log"),
+    ("E16.6.stage_a0a_pr4_v123_rust_harness2_v47", "input_ref", "out/stage-a0a/pr4/input-pr4.json"),
+    ("E16.6.stage_a0a_pr4_v123_rust_harness2_v47", "record_source", "out/stage-a0a/pr4/record-source-pr4.json"),
 }
 EVIDENCE_PATH_FIELDS = ("input_ref", "log_path", "record_source")
 UNKNOWN = "unknown"
@@ -1438,7 +1530,7 @@ def validate_missing_register(manifest: dict[str, Any], repo_root: Path, rel: st
     for index, entry in enumerate(entries):
         what = f"missing-evidence entry {index}"
         known_keys(entry, MISSING_ENTRY_KEYS, what)
-        missing = sorted(MISSING_ENTRY_KEYS - {"unknown_reason"} - set(entry))
+        missing = sorted(MISSING_ENTRY_KEYS - MISSING_OPTIONAL_ENTRY_KEYS - set(entry))
         if missing:
             raise CheckerError(f"{what}: missing key(s) {missing}")
         entry_path = safe_relative(entry["path"], f"{what} path")
@@ -1456,9 +1548,21 @@ def validate_missing_register(manifest: dict[str, Any], repo_root: Path, rel: st
         size, digest = _missing_identity(entry, what)
         if field == "input_ref" and digest is not None and digest != record["input_digest"]:
             raise CheckerError(f"{what}: expected_sha256 of an input_ref must equal the record's input_digest")
+        availability = entry.get("availability")
+        if "availability" in entry:
+            if not isinstance(availability, str) or (
+                availability != "author_local_only" and AVAILABILITY_RELEASE_ASSET_RE.fullmatch(availability) is None
+            ):
+                raise CheckerError(
+                    f"{what}: availability must be 'author_local_only' or 'release_asset:<tag>', got {availability!r}"
+                )
+            if size is None or digest is None:
+                raise CheckerError(
+                    f"{what}: availability requires known expected_bytes and expected_sha256"
+                )
         _missing_window(entry["missing_window"], what)
         nonempty(entry["group"], f"{what} group")
-        result[key] = {"path": entry_path, "bytes": size, "sha256": digest}
+        result[key] = {"path": entry_path, "bytes": size, "sha256": digest, "availability": availability}
     triples = {(record_id, field, value["path"]) for (record_id, field), value in result.items()}
     if triples != EXPECTED_MISSING_TRIPLES:
         raise CheckerError(
@@ -1862,7 +1966,10 @@ def check_local_evidence(report: CheckReport, evidence: list[dict[str, Any]], re
                         raise CheckerError(f"{identifier}: {field_name} {rel!r} is registered missing with unknown identity and has reappeared; the register cannot authenticate it, so it must be verified through another binding (for example the input_ref SHA-256) and registered as a new record instead of restoring the old evidence")
                     if sha256_of_file(path) != entry["sha256"] or (entry["bytes"] is not None and path.stat().st_size != entry["bytes"]):
                         raise CheckerError(f"{identifier}: {field_name} {rel!r} is registered missing and has reappeared with bytes or SHA-256 that differ from the register")
-                    report.needs_verification.append(f"{identifier}: registered missing {field_name} {rel!r} has reappeared with its registered identity; remove it from the register in the next ledger update")
+                    if entry["availability"] is None:
+                        report.needs_verification.append(f"{identifier}: registered missing {field_name} {rel!r} has reappeared with its registered identity; remove it from the register in the next ledger update")
+                    else:
+                        report.needs_verification.append(f"{identifier}: registered {entry['availability']} {field_name} {rel!r} is present locally and matches its registered identity")
                 continue
             if field_name == "input_ref":
                 all_inputs = False

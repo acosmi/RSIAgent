@@ -23,6 +23,7 @@ HARNESS2_COMMIT = "1cfe254e8d25b15f37048c3730134686abe60335"
 HARNESS2_TREE = "edc756a4d03a2826a248115482084a176e60e751"
 HARNESS2_LICENSE_BLOB = "d645695673349e3947e8e5ae42332d0ac3164cd7"
 HSP01_PATH = "arXiv:2610.14224v1，Section 2.2.1与Appendix F"
+DEFAULT_V123_GLOBS_REL = "governance/v123-globs.txt"
 
 EXPECTED_HSF: dict[str, tuple[str, str]] = {
     "HSF01": ("README.md", "a5e91206948cd3d5bbed30c2a951923020e780d2"),
@@ -310,13 +311,76 @@ def _scan_value_for_forbidden(value: Any, location: str, errors: list[str]) -> N
             _scan_value_for_forbidden(v, f"{location}.{k}", errors)
 
 
+def _load_v123_globs(repo_root: Path, globs_rel: str, errors: list[str]) -> list[str]:
+    globs_path = repo_root / globs_rel
+    resolved_root = repo_root.resolve()
+    if globs_path.is_symlink() or not globs_path.is_file():
+        errors.append(f"V123.c: missing default scan glob register: {globs_rel}")
+        return []
+    try:
+        globs_path.resolve(strict=True).relative_to(resolved_root)
+    except (OSError, ValueError):
+        errors.append(f"V123.c: default scan glob register escapes repository: {globs_rel}")
+        return []
+    patterns: list[str] = []
+    for lineno, raw_line in enumerate(globs_path.read_text(encoding="utf-8").splitlines(), 1):
+        line = raw_line.strip()
+        if not line or line.startswith("#"):
+            continue
+        if (
+            line.startswith(("/", "\\"))
+            or re.match(r"^[A-Za-z]:", line)
+            or "\\" in line
+            or ".." in line.split("/")
+        ):
+            errors.append(f"V123.c: invalid relative glob pattern at {globs_rel}:{lineno}: {line!r}")
+            continue
+        patterns.append(line)
+    if not patterns:
+        errors.append(f"V123.c: default scan glob register {globs_rel} contains no glob patterns")
+    return patterns
+
+
+def _has_symlink_component(root: Path, candidate: Path) -> bool:
+    try:
+        rel_parts = candidate.relative_to(root).parts
+    except ValueError:
+        return True
+    current = root
+    for part in rel_parts:
+        current = current / part
+        if current.is_symlink():
+            return True
+    return False
+
+
+def _discover_default_scan_paths(repo_root: Path, globs_rel: str, errors: list[str]) -> list[Path]:
+    patterns = _load_v123_globs(repo_root, globs_rel, errors)
+    if not patterns:
+        return []
+    resolved_root = repo_root.resolve()
+    discovered: dict[str, Path] = {}
+    for pattern in patterns:
+        for candidate in repo_root.glob(pattern):
+            if _has_symlink_component(repo_root, candidate) or not candidate.is_file():
+                continue
+            try:
+                resolved = candidate.resolve(strict=True)
+                rel = resolved.relative_to(resolved_root).as_posix()
+            except (OSError, ValueError):
+                continue
+            discovered[rel] = candidate
+    return [discovered[rel] for rel in sorted(discovered)]
+
+
 def check_v123c(
     repo_root: Path,
     manifest: dict[str, Any],
     ledger_text: str,
     extra_artifact_paths: list[Path],
     errors: list[str],
-) -> None:
+    globs_rel: str = DEFAULT_V123_GLOBS_REL,
+) -> list[str]:
     """V123.c: Paper, README, pure-fn probe, and demo outputs excluded from evidence/thresholds/plans."""
     # 1. Scan support-scope.json evidence records, commitments, HS borrowings, and V scenarios.
     e_scopes = manifest.get("e_scopes", {})
@@ -372,18 +436,36 @@ def check_v123c(
                     "an explicit 授权外研究动作 / HSF15 positioning entry"
                 )
 
-    # 3. Scan eval/ configs and any supplied effect report / threshold artifacts.
-    scan_paths: list[Path] = list(extra_artifact_paths)
-    eval_dir = repo_root / "eval"
-    if eval_dir.is_dir():
-        for candidate in sorted(eval_dir.rglob("*")):
-            if candidate.is_file() and candidate.suffix in {".json", ".toml", ".yaml", ".yml", ".md"}:
-                scan_paths.append(candidate)
+    # 3. Scan default glob-registered artifacts (fail-closed if empty when no
+    #    --artifact is supplied) plus any explicitly supplied artifact paths.
+    if extra_artifact_paths:
+        scan_paths: list[Path] = list(extra_artifact_paths)
+        if (repo_root / globs_rel).is_file():
+            seen = {p.resolve() for p in scan_paths if p.exists()}
+            for candidate in _discover_default_scan_paths(repo_root, globs_rel, errors):
+                resolved = candidate.resolve()
+                if resolved not in seen:
+                    seen.add(resolved)
+                    scan_paths.append(candidate)
+    else:
+        prior_error_count = len(errors)
+        scan_paths = _discover_default_scan_paths(repo_root, globs_rel, errors)
+        if not scan_paths and len(errors) == prior_error_count:
+            errors.append(
+                f"V123.c: default scan matched 0 files from {globs_rel}; fail-closed on empty scan set"
+            )
 
+    resolved_root = repo_root.resolve()
+    scanned_artifacts: list[str] = []
     for artifact in scan_paths:
         if not artifact.is_file():
             errors.append(f"V123.c: artifact path not found: {artifact}")
             continue
+        try:
+            display_path = artifact.resolve(strict=True).relative_to(resolved_root).as_posix()
+        except (OSError, ValueError):
+            display_path = str(artifact)
+        scanned_artifacts.append(display_path)
         if artifact.suffix == ".json":
             try:
                 parsed = _load_json_strict(artifact)
@@ -394,6 +476,8 @@ def check_v123c(
         else:
             raw = artifact.read_text(encoding="utf-8", errors="replace")
             _scan_value_for_forbidden(raw, str(artifact), errors)
+
+    return scanned_artifacts
 
 
 def run_v123_check(
@@ -428,13 +512,15 @@ def run_v123_check(
 
     check_v123a(manifest, ledger_text, redistribution_manifest, errors)
     check_v123b(repo_root, manifest, redistribution_manifest, errors)
-    check_v123c(repo_root, manifest, ledger_text, extra_artifact_paths or [], errors)
+    scanned_artifacts = check_v123c(repo_root, manifest, ledger_text, extra_artifact_paths or [], errors)
     return {
         "v123_valid": len(errors) == 0,
         "harness2_commit": HARNESS2_COMMIT,
         "project_license_sha256": PROJECT_LICENSE_SHA256,
         "hs_count": len(EXPECTED_HS_IDS),
         "hsf_count": len(EXPECTED_HSF) + 1,
+        "scanned_artifact_count": len(scanned_artifacts),
+        "scanned_artifacts": scanned_artifacts,
         "errors": errors,
     }
 

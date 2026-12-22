@@ -15,7 +15,7 @@
 | `review_independence` | `ci_isolated_single_author` |
 | `license_sha256` | `164d42969d38c372e7cd85fe0daf749b6e8409fbd28afd36d1d2b098c5e9debb` |
 | `decisions_toml_sha256` | `83250da4404def6f8ecc1a435605727d24f43b0ce4cb1b6a6ad276ce27dfe884` |
-| `support_scope_json_sha256` | `179787029348e3706842e223e0a4282265b752185ad1b5f4922d9266f941a99c` |
+| `support_scope_json_sha256` | `df5f1050088c142429a881b0a4445a8704ed73571b0d8d4f79216990144a1844` |
 
 ## 2. Stage A-0a Hard Exit Gate Counters
 

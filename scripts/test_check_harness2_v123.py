@@ -16,7 +16,12 @@ sys.path.insert(0, str(REPO_ROOT / "scripts"))
 import check_harness2_v123 as v123  # noqa: E402
 
 
-def _make_fixture_repo(tmp: Path) -> Path:
+def _make_fixture_repo(
+    tmp: Path,
+    *,
+    include_v123_globs: bool = True,
+    include_default_artifact: bool = True,
+) -> Path:
     root = tmp / "repo"
     (root / "reports").mkdir(parents=True)
     (root / "docs").mkdir(parents=True)
@@ -24,6 +29,12 @@ def _make_fixture_repo(tmp: Path) -> Path:
     shutil.copy2(REPO_ROOT / "Cargo.toml", root / "Cargo.toml")
     shutil.copy2(REPO_ROOT / "reports/support-scope.json", root / "reports/support-scope.json")
     shutil.copy2(REPO_ROOT / "docs/implementation-ledger.md", root / "docs/implementation-ledger.md")
+    if include_v123_globs:
+        (root / "governance").mkdir(parents=True, exist_ok=True)
+        shutil.copy2(REPO_ROOT / v123.DEFAULT_V123_GLOBS_REL, root / v123.DEFAULT_V123_GLOBS_REL)
+    if include_default_artifact:
+        (root / "reports/longitudinal").mkdir(parents=True, exist_ok=True)
+        shutil.copy2(REPO_ROOT / "reports/longitudinal/README.md", root / "reports/longitudinal/README.md")
     for member in v123.EXPECTED_WORKSPACE_MEMBERS:
         dst = root / member
         dst.mkdir(parents=True, exist_ok=True)
@@ -75,6 +86,9 @@ class TestHarness2V123(unittest.TestCase):
         self.assertTrue(result["v123_valid"], result["errors"])
         self.assertEqual(result["hs_count"], 8)
         self.assertEqual(result["hsf_count"], 17)
+        self.assertGreaterEqual(result["scanned_artifact_count"], 4)
+        self.assertEqual(result["scanned_artifact_count"], len(result["scanned_artifacts"]))
+        self.assertNotIn("reports/support-scope.json", result["scanned_artifacts"])
         proc = subprocess.run(
             [sys.executable, str(REPO_ROOT / "scripts/check_harness2_v123.py"), "--repo-root", str(REPO_ROOT)],
             capture_output=True,
@@ -82,6 +96,10 @@ class TestHarness2V123(unittest.TestCase):
             check=False,
         )
         self.assertEqual(proc.returncode, 0, proc.stdout + proc.stderr)
+        cli_result = json.loads(proc.stdout)
+        self.assertTrue(cli_result["v123_valid"], cli_result["errors"])
+        self.assertGreaterEqual(cli_result["scanned_artifact_count"], 4)
+        self.assertNotIn("reports/support-scope.json", cli_result["scanned_artifacts"])
 
     def test_v123a_negative_injections_return_nonzero(self):
         with tempfile.TemporaryDirectory() as tmpdir:
@@ -211,6 +229,148 @@ class TestHarness2V123(unittest.TestCase):
             res = v123.run_v123_check(root3)
             self.assertFalse(res["v123_valid"])
             self.assertTrue(any("授权外研究动作" in e for e in res["errors"]), res["errors"])
+
+    def test_v123c_default_glob_scan_contracts(self):
+        # Verify the repository glob register contains the exact 12 expected patterns
+        # and excludes reports/support-scope.json.
+        glob_lines = [
+            line.strip()
+            for line in (REPO_ROOT / v123.DEFAULT_V123_GLOBS_REL).read_text(encoding="utf-8").splitlines()
+            if line.strip() and not line.strip().startswith("#")
+        ]
+        self.assertEqual(
+            glob_lines,
+            [
+                "eval/**/*.json",
+                "eval/**/*.toml",
+                "eval/**/*.yaml",
+                "eval/**/*.yml",
+                "eval/**/*.md",
+                "reports/experiments/**/*.json",
+                "reports/experiments/**/*.md",
+                "reports/longitudinal/**/*.json",
+                "reports/longitudinal/**/*.md",
+                "reports/gate0/**/*.json",
+                "reports/gate0/**/*.md",
+                "reports/acceptance/**/*.json",
+            ],
+        )
+        self.assertNotIn("reports/support-scope.json", glob_lines)
+
+        with tempfile.TemporaryDirectory() as tmpdir:
+            tmp = Path(tmpdir)
+
+            # 1. Empty default match set fails closed (library and CLI).
+            empty_match_root = _make_fixture_repo(tmp / "empty_match", include_default_artifact=False)
+            res = v123.run_v123_check(empty_match_root)
+            self.assertFalse(res["v123_valid"])
+            self.assertEqual(res["scanned_artifact_count"], 0)
+            self.assertTrue(any("matched 0 files" in e for e in res["errors"]), res["errors"])
+            proc = subprocess.run(
+                [sys.executable, str(REPO_ROOT / "scripts/check_harness2_v123.py"), "--repo-root", str(empty_match_root)],
+                capture_output=True,
+                text=True,
+                check=False,
+            )
+            self.assertNotEqual(proc.returncode, 0)
+            self.assertIn("matched 0 files", proc.stdout)
+
+            # 2. Missing governance/v123-globs.txt fails closed.
+            missing_globs_root = _make_fixture_repo(tmp / "missing_globs", include_v123_globs=False)
+            res = v123.run_v123_check(missing_globs_root)
+            self.assertFalse(res["v123_valid"])
+            self.assertTrue(any("missing default scan glob register" in e for e in res["errors"]), res["errors"])
+            proc = subprocess.run(
+                [sys.executable, str(REPO_ROOT / "scripts/check_harness2_v123.py"), "--repo-root", str(missing_globs_root)],
+                capture_output=True,
+                text=True,
+                check=False,
+            )
+            self.assertNotEqual(proc.returncode, 0)
+            self.assertIn("missing default scan glob register", proc.stdout)
+
+            # 3. Empty / comments-only governance/v123-globs.txt fails closed.
+            empty_globs_root = _make_fixture_repo(tmp / "empty_globs")
+            (empty_globs_root / v123.DEFAULT_V123_GLOBS_REL).write_text("# comments only\n\n   \n", encoding="utf-8")
+            res = v123.run_v123_check(empty_globs_root)
+            self.assertFalse(res["v123_valid"])
+            self.assertTrue(any("contains no glob patterns" in e for e in res["errors"]), res["errors"])
+            proc = subprocess.run(
+                [sys.executable, str(REPO_ROOT / "scripts/check_harness2_v123.py"), "--repo-root", str(empty_globs_root)],
+                capture_output=True,
+                text=True,
+                check=False,
+            )
+            self.assertNotEqual(proc.returncode, 0)
+            self.assertIn("contains no glob patterns", proc.stdout)
+
+            # 4. Direct children AND nested subdirectories match deterministically.
+            nested_root = _make_fixture_repo(tmp / "nested", include_default_artifact=False)
+            (nested_root / "eval/nested/deep").mkdir(parents=True)
+            (nested_root / "eval/direct.json").write_text(json.dumps({"ok": True}), encoding="utf-8")
+            (nested_root / "eval/nested/deep/sub.json").write_text(json.dumps({"ok": True}), encoding="utf-8")
+            (nested_root / "reports/acceptance/sample").mkdir(parents=True)
+            (nested_root / "reports/acceptance/sample/20261221-0001.json").write_text(
+                json.dumps({"result": "pass"}),
+                encoding="utf-8",
+            )
+            res = v123.run_v123_check(nested_root)
+            self.assertTrue(res["v123_valid"], res["errors"])
+            self.assertEqual(
+                res["scanned_artifacts"],
+                [
+                    "eval/direct.json",
+                    "eval/nested/deep/sub.json",
+                    "reports/acceptance/sample/20261221-0001.json",
+                ],
+            )
+            self.assertNotIn("reports/support-scope.json", res["scanned_artifacts"])
+
+            # 4b. Escaping / traversal glob in governance/v123-globs.txt fails closed.
+            bad_glob_root = _make_fixture_repo(tmp / "bad_glob")
+            (bad_glob_root / v123.DEFAULT_V123_GLOBS_REL).write_text("../outside/*.json\n", encoding="utf-8")
+            res = v123.run_v123_check(bad_glob_root)
+            self.assertFalse(res["v123_valid"])
+            self.assertTrue(any("invalid relative glob pattern" in e for e in res["errors"]), res["errors"])
+
+            # 5. Explicit --artifact mode scans clean and rejects forbidden artifacts.
+            explicit_root = _make_fixture_repo(tmp / "explicit", include_default_artifact=False)
+            clean_artifact = tmp / "clean_report.json"
+            clean_artifact.write_text(json.dumps({"status": "ok"}), encoding="utf-8")
+            proc = subprocess.run(
+                [
+                    sys.executable,
+                    str(REPO_ROOT / "scripts/check_harness2_v123.py"),
+                    "--repo-root",
+                    str(explicit_root),
+                    "--artifact",
+                    str(clean_artifact),
+                ],
+                capture_output=True,
+                text=True,
+                check=False,
+            )
+            self.assertEqual(proc.returncode, 0, proc.stdout + proc.stderr)
+            payload = json.loads(proc.stdout)
+            self.assertEqual(payload["scanned_artifact_count"], 1)
+
+            bad_artifact = tmp / "bad_report.json"
+            bad_artifact.write_text(json.dumps({"ref": "arXiv:2610.14224v1"}), encoding="utf-8")
+            proc = subprocess.run(
+                [
+                    sys.executable,
+                    str(REPO_ROOT / "scripts/check_harness2_v123.py"),
+                    "--repo-root",
+                    str(explicit_root),
+                    "--artifact",
+                    str(bad_artifact),
+                ],
+                capture_output=True,
+                text=True,
+                check=False,
+            )
+            self.assertNotEqual(proc.returncode, 0)
+            self.assertIn("upstream_paper_arxiv", proc.stdout)
 
 
 if __name__ == "__main__":

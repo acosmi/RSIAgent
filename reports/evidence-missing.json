@@ -1,6 +1,6 @@
 {
   "schema_version": "rsia.evidence_missing.v1",
-  "basis": "plan v4.5 §18.10 local missing evidence paths (Q-50): registered, not withdrawn, not rewritten and not re-created. Classification of 2026-10-23 at main a389c4e3: 42 paths of 25 verified records, none restorable from the 2026-10-23 archive catalog. D1 = v4.1 controller originals that only ever existed on the old machine; D2 = Task acceptance receipts present at the 2026-10-14T11:54:14Z checker run and absent at the 2026-10-23T14:35Z index audit; D3 = the AG-083 scratch raw log, already unavailable on 2026-10-12. Affected records are re-run by AG-182 as new records that name them in completes.",
+  "basis": "plan v4.7 §18.10 local missing evidence paths (Q-50): registered, not withdrawn, not rewritten and not re-created. Historical classification of 2026-10-23 at main a389c4e3: 42 paths of 25 verified records, none restorable from the 2026-10-23 archive catalog (D1 = v4.1 controller originals that only ever existed on the old machine; D2 = Task acceptance receipts present at the 2026-10-14T11:54:14Z checker run and absent at the 2026-10-23T14:35Z index audit; D3 = the AG-083 scratch raw log, already unavailable on 2026-10-12; affected records were re-run by AG-182 as new records naming them in completes). Stage A-0a extension (90 paths of 30 verified records): out/stage-a0a/... evidence files are excluded from Git by .gitignore (/out/) and exist only in the author's local evidence store (availability=author_local_only), with exact byte sizes and SHA-256 digests pinned here for non-author checkouts and local identity verification.",
   "entries": [
     {
       "path": "out/implementation-v4.1-20260919/controller-e00-directed-test.log",
@@ -449,6 +449,906 @@
         "before": "2026-10-23T14:35:00Z"
       },
       "group": "D2_task_receipt_lost_between_20261014_and_20261023"
+    },
+    {
+      "path": "out/stage-a0a/pr2/evo-core_improver_required_baselines_v42.log",
+      "record_id": "E02.ag135b_required_improver_baselines_v47",
+      "field": "log_path",
+      "expected_bytes": 1306,
+      "expected_sha256": "0497d129e7bdbb1a90fa728b4e3e01fa5bab084ecf85d33879c41014593aa48a",
+      "missing_window": "unknown",
+      "group": "stage_a0a_author_local_only",
+      "availability": "author_local_only"
+    },
+    {
+      "path": "out/stage-a0a/pr2/input-pr2.json",
+      "record_id": "E02.ag135b_required_improver_baselines_v47",
+      "field": "input_ref",
+      "expected_bytes": 346,
+      "expected_sha256": "6d03d2c30497573f769cc35c0751718b9f740ab30b4e2a75366b2fe57572ff1a",
+      "missing_window": "unknown",
+      "group": "stage_a0a_author_local_only",
+      "availability": "author_local_only"
+    },
+    {
+      "path": "out/stage-a0a/pr2/record-source-pr2.json",
+      "record_id": "E02.ag135b_required_improver_baselines_v47",
+      "field": "record_source",
+      "expected_bytes": 183,
+      "expected_sha256": "5c96863a52ee37adcdbd374b2e2ebfb1c6e869313043d542b503e28a0a8e90bb",
+      "missing_window": "unknown",
+      "group": "stage_a0a_author_local_only",
+      "availability": "author_local_only"
+    },
+    {
+      "path": "out/stage-a0a/pr4/config_precedence_development_v45.log",
+      "record_id": "E03.stage_a0a_pr4_v121_config_projection_v47",
+      "field": "log_path",
+      "expected_bytes": 1256,
+      "expected_sha256": "7b255ef7b44eced3ee785f7805be07458187e3f5aee4724585622934b5c1d16c",
+      "missing_window": "unknown",
+      "group": "stage_a0a_author_local_only",
+      "availability": "author_local_only"
+    },
+    {
+      "path": "out/stage-a0a/pr4/input-pr4.json",
+      "record_id": "E03.stage_a0a_pr4_v121_config_projection_v47",
+      "field": "input_ref",
+      "expected_bytes": 248,
+      "expected_sha256": "754708a3c361ec97db6021653272ee9c34bed6e137a70b098e916d2a56f18819",
+      "missing_window": "unknown",
+      "group": "stage_a0a_author_local_only",
+      "availability": "author_local_only"
+    },
+    {
+      "path": "out/stage-a0a/pr4/record-source-pr4.json",
+      "record_id": "E03.stage_a0a_pr4_v121_config_projection_v47",
+      "field": "record_source",
+      "expected_bytes": 149,
+      "expected_sha256": "a52499dc8e50cf0affa3ef0c8c5fbc00abf6839a2fdd72b44412f435aead5d35",
+      "missing_window": "unknown",
+      "group": "stage_a0a_author_local_only",
+      "availability": "author_local_only"
+    },
+    {
+      "path": "out/stage-a0a/pr2/evo-engine_broker_cache_revoke_v42.log",
+      "record_id": "E04.ag119_broker_close_before_refuse_v47",
+      "field": "log_path",
+      "expected_bytes": 2216,
+      "expected_sha256": "ba9acbae65987d7433227efbbe5e278406a64bff4a1762e39563117cd40566f4",
+      "missing_window": "unknown",
+      "group": "stage_a0a_author_local_only",
+      "availability": "author_local_only"
+    },
+    {
+      "path": "out/stage-a0a/pr2/input-pr2.json",
+      "record_id": "E04.ag119_broker_close_before_refuse_v47",
+      "field": "input_ref",
+      "expected_bytes": 346,
+      "expected_sha256": "6d03d2c30497573f769cc35c0751718b9f740ab30b4e2a75366b2fe57572ff1a",
+      "missing_window": "unknown",
+      "group": "stage_a0a_author_local_only",
+      "availability": "author_local_only"
+    },
+    {
+      "path": "out/stage-a0a/pr2/record-source-pr2.json",
+      "record_id": "E04.ag119_broker_close_before_refuse_v47",
+      "field": "record_source",
+      "expected_bytes": 183,
+      "expected_sha256": "5c96863a52ee37adcdbd374b2e2ebfb1c6e869313043d542b503e28a0a8e90bb",
+      "missing_window": "unknown",
+      "group": "stage_a0a_author_local_only",
+      "availability": "author_local_only"
+    },
+    {
+      "path": "out/stage-a0a/pr2/evo-engine_broker_bound_recovery_close_v42.log",
+      "record_id": "E04.ag119_broker_bound_recovery_close_v47",
+      "field": "log_path",
+      "expected_bytes": 1065,
+      "expected_sha256": "79f240f1adc8d4ac7f9f9804b15156be583166abda2ce0b57694fc6dbe92e4ed",
+      "missing_window": "unknown",
+      "group": "stage_a0a_author_local_only",
+      "availability": "author_local_only"
+    },
+    {
+      "path": "out/stage-a0a/pr2/input-pr2.json",
+      "record_id": "E04.ag119_broker_bound_recovery_close_v47",
+      "field": "input_ref",
+      "expected_bytes": 346,
+      "expected_sha256": "6d03d2c30497573f769cc35c0751718b9f740ab30b4e2a75366b2fe57572ff1a",
+      "missing_window": "unknown",
+      "group": "stage_a0a_author_local_only",
+      "availability": "author_local_only"
+    },
+    {
+      "path": "out/stage-a0a/pr2/record-source-pr2.json",
+      "record_id": "E04.ag119_broker_bound_recovery_close_v47",
+      "field": "record_source",
+      "expected_bytes": 183,
+      "expected_sha256": "5c96863a52ee37adcdbd374b2e2ebfb1c6e869313043d542b503e28a0a8e90bb",
+      "missing_window": "unknown",
+      "group": "stage_a0a_author_local_only",
+      "availability": "author_local_only"
+    },
+    {
+      "path": "out/stage-a0a/pr2/evo-engine_broker.log",
+      "record_id": "E04.ag132_typed_predispatch_clock_floor_v47",
+      "field": "log_path",
+      "expected_bytes": 2129,
+      "expected_sha256": "ec73f69404202ebe19f8589bfb99758e7920c375dd57d5766c1fbccb92878384",
+      "missing_window": "unknown",
+      "group": "stage_a0a_author_local_only",
+      "availability": "author_local_only"
+    },
+    {
+      "path": "out/stage-a0a/pr2/input-pr2.json",
+      "record_id": "E04.ag132_typed_predispatch_clock_floor_v47",
+      "field": "input_ref",
+      "expected_bytes": 346,
+      "expected_sha256": "6d03d2c30497573f769cc35c0751718b9f740ab30b4e2a75366b2fe57572ff1a",
+      "missing_window": "unknown",
+      "group": "stage_a0a_author_local_only",
+      "availability": "author_local_only"
+    },
+    {
+      "path": "out/stage-a0a/pr2/record-source-pr2.json",
+      "record_id": "E04.ag132_typed_predispatch_clock_floor_v47",
+      "field": "record_source",
+      "expected_bytes": 183,
+      "expected_sha256": "5c96863a52ee37adcdbd374b2e2ebfb1c6e869313043d542b503e28a0a8e90bb",
+      "missing_window": "unknown",
+      "group": "stage_a0a_author_local_only",
+      "availability": "author_local_only"
+    },
+    {
+      "path": "out/stage-a0a/pr2/evo-engine_streaming_verdicts_v42.log",
+      "record_id": "E05.ag192_streaming_verdicts_v47",
+      "field": "log_path",
+      "expected_bytes": 2025,
+      "expected_sha256": "852fe17e4f14d161fbbd5373b68c27b42746f21e252ac8f12ab70103cc402891",
+      "missing_window": "unknown",
+      "group": "stage_a0a_author_local_only",
+      "availability": "author_local_only"
+    },
+    {
+      "path": "out/stage-a0a/pr2/input-pr2.json",
+      "record_id": "E05.ag192_streaming_verdicts_v47",
+      "field": "input_ref",
+      "expected_bytes": 346,
+      "expected_sha256": "6d03d2c30497573f769cc35c0751718b9f740ab30b4e2a75366b2fe57572ff1a",
+      "missing_window": "unknown",
+      "group": "stage_a0a_author_local_only",
+      "availability": "author_local_only"
+    },
+    {
+      "path": "out/stage-a0a/pr2/record-source-pr2.json",
+      "record_id": "E05.ag192_streaming_verdicts_v47",
+      "field": "record_source",
+      "expected_bytes": 183,
+      "expected_sha256": "5c96863a52ee37adcdbd374b2e2ebfb1c6e869313043d542b503e28a0a8e90bb",
+      "missing_window": "unknown",
+      "group": "stage_a0a_author_local_only",
+      "availability": "author_local_only"
+    },
+    {
+      "path": "out/stage-a0a/pr2/evo-engine_evaluator_plan_binding_v42.log",
+      "record_id": "E05.ag192_evaluator_plan_binding_v47",
+      "field": "log_path",
+      "expected_bytes": 1521,
+      "expected_sha256": "5c51872b0105b5d222861c41b0db86b99be9fd065a2ee8ac4974b1a89abba724",
+      "missing_window": "unknown",
+      "group": "stage_a0a_author_local_only",
+      "availability": "author_local_only"
+    },
+    {
+      "path": "out/stage-a0a/pr2/input-pr2.json",
+      "record_id": "E05.ag192_evaluator_plan_binding_v47",
+      "field": "input_ref",
+      "expected_bytes": 346,
+      "expected_sha256": "6d03d2c30497573f769cc35c0751718b9f740ab30b4e2a75366b2fe57572ff1a",
+      "missing_window": "unknown",
+      "group": "stage_a0a_author_local_only",
+      "availability": "author_local_only"
+    },
+    {
+      "path": "out/stage-a0a/pr2/record-source-pr2.json",
+      "record_id": "E05.ag192_evaluator_plan_binding_v47",
+      "field": "record_source",
+      "expected_bytes": 183,
+      "expected_sha256": "5c96863a52ee37adcdbd374b2e2ebfb1c6e869313043d542b503e28a0a8e90bb",
+      "missing_window": "unknown",
+      "group": "stage_a0a_author_local_only",
+      "availability": "author_local_only"
+    },
+    {
+      "path": "out/stage-a0a/pr2/evo-engine_release_store.log",
+      "record_id": "E06.ag169_local_fail_closed_boundary_v47",
+      "field": "log_path",
+      "expected_bytes": 1441,
+      "expected_sha256": "ceb00e4a4d6fdd303671b61bbc500ae1fa709a5bcc88cfe54d0f036ebabf38db",
+      "missing_window": "unknown",
+      "group": "stage_a0a_author_local_only",
+      "availability": "author_local_only"
+    },
+    {
+      "path": "out/stage-a0a/pr2/input-pr2.json",
+      "record_id": "E06.ag169_local_fail_closed_boundary_v47",
+      "field": "input_ref",
+      "expected_bytes": 346,
+      "expected_sha256": "6d03d2c30497573f769cc35c0751718b9f740ab30b4e2a75366b2fe57572ff1a",
+      "missing_window": "unknown",
+      "group": "stage_a0a_author_local_only",
+      "availability": "author_local_only"
+    },
+    {
+      "path": "out/stage-a0a/pr2/record-source-pr2.json",
+      "record_id": "E06.ag169_local_fail_closed_boundary_v47",
+      "field": "record_source",
+      "expected_bytes": 183,
+      "expected_sha256": "5c96863a52ee37adcdbd374b2e2ebfb1c6e869313043d542b503e28a0a8e90bb",
+      "missing_window": "unknown",
+      "group": "stage_a0a_author_local_only",
+      "availability": "author_local_only"
+    },
+    {
+      "path": "out/stage-a0a/pr4/harness2_v121_v122.log",
+      "record_id": "E07.stage_a0a_pr4_v121_v122_probe_compose_v47",
+      "field": "log_path",
+      "expected_bytes": 898,
+      "expected_sha256": "0d9468859fc8711c5a69e0544d809510d05efb40ad22c1e4cf70026a005fe772",
+      "missing_window": "unknown",
+      "group": "stage_a0a_author_local_only",
+      "availability": "author_local_only"
+    },
+    {
+      "path": "out/stage-a0a/pr4/input-pr4.json",
+      "record_id": "E07.stage_a0a_pr4_v121_v122_probe_compose_v47",
+      "field": "input_ref",
+      "expected_bytes": 248,
+      "expected_sha256": "754708a3c361ec97db6021653272ee9c34bed6e137a70b098e916d2a56f18819",
+      "missing_window": "unknown",
+      "group": "stage_a0a_author_local_only",
+      "availability": "author_local_only"
+    },
+    {
+      "path": "out/stage-a0a/pr4/record-source-pr4.json",
+      "record_id": "E07.stage_a0a_pr4_v121_v122_probe_compose_v47",
+      "field": "record_source",
+      "expected_bytes": 149,
+      "expected_sha256": "a52499dc8e50cf0affa3ef0c8c5fbc00abf6839a2fdd72b44412f435aead5d35",
+      "missing_window": "unknown",
+      "group": "stage_a0a_author_local_only",
+      "availability": "author_local_only"
+    },
+    {
+      "path": "out/stage-a0a/pr5/evo_http_health_v1.log",
+      "record_id": "E07.stage_a0a_pr5_health_endpoints_v47",
+      "field": "log_path",
+      "expected_bytes": 670,
+      "expected_sha256": "a29f89ef7f2efcbaebb7f418ba481ea1853c9a5d9772a80fe191a15357984cac",
+      "missing_window": "unknown",
+      "group": "stage_a0a_author_local_only",
+      "availability": "author_local_only"
+    },
+    {
+      "path": "out/stage-a0a/pr5/input-pr5.json",
+      "record_id": "E07.stage_a0a_pr5_health_endpoints_v47",
+      "field": "input_ref",
+      "expected_bytes": 248,
+      "expected_sha256": "1788ba7e9adfc349ebda4285d468d77f59199c0f83113bbbb1733d3f20ac7899",
+      "missing_window": "unknown",
+      "group": "stage_a0a_author_local_only",
+      "availability": "author_local_only"
+    },
+    {
+      "path": "out/stage-a0a/pr5/record-source-pr5.json",
+      "record_id": "E07.stage_a0a_pr5_health_endpoints_v47",
+      "field": "record_source",
+      "expected_bytes": 149,
+      "expected_sha256": "6b1d808e80ad0d6dbac44a65adf843655b162a1c4754b68366b252d55a1124fb",
+      "missing_window": "unknown",
+      "group": "stage_a0a_author_local_only",
+      "availability": "author_local_only"
+    },
+    {
+      "path": "out/stage-a0a/pr2/evo-engine_write_side_revocation_gate_v42.log",
+      "record_id": "E08.ag119_write_side_revocation_and_manifest_gate_v47",
+      "field": "log_path",
+      "expected_bytes": 2358,
+      "expected_sha256": "69ac74eccba04c84bb32f0486bd131ef5fdfb636ee986505bb3cfbeef26c94d8",
+      "missing_window": "unknown",
+      "group": "stage_a0a_author_local_only",
+      "availability": "author_local_only"
+    },
+    {
+      "path": "out/stage-a0a/pr2/input-pr2.json",
+      "record_id": "E08.ag119_write_side_revocation_and_manifest_gate_v47",
+      "field": "input_ref",
+      "expected_bytes": 346,
+      "expected_sha256": "6d03d2c30497573f769cc35c0751718b9f740ab30b4e2a75366b2fe57572ff1a",
+      "missing_window": "unknown",
+      "group": "stage_a0a_author_local_only",
+      "availability": "author_local_only"
+    },
+    {
+      "path": "out/stage-a0a/pr2/record-source-pr2.json",
+      "record_id": "E08.ag119_write_side_revocation_and_manifest_gate_v47",
+      "field": "record_source",
+      "expected_bytes": 183,
+      "expected_sha256": "5c96863a52ee37adcdbd374b2e2ebfb1c6e869313043d542b503e28a0a8e90bb",
+      "missing_window": "unknown",
+      "group": "stage_a0a_author_local_only",
+      "availability": "author_local_only"
+    },
+    {
+      "path": "out/stage-a0a/pr2/evo-engine_exploration_recovery_counting_v42.log",
+      "record_id": "E09.ag171_recovery_counting_v47",
+      "field": "log_path",
+      "expected_bytes": 1951,
+      "expected_sha256": "c6705c9f98dd7354262c19c8c86c66991fad79728dabb6aa8e779727b04da28a",
+      "missing_window": "unknown",
+      "group": "stage_a0a_author_local_only",
+      "availability": "author_local_only"
+    },
+    {
+      "path": "out/stage-a0a/pr2/input-pr2.json",
+      "record_id": "E09.ag171_recovery_counting_v47",
+      "field": "input_ref",
+      "expected_bytes": 346,
+      "expected_sha256": "6d03d2c30497573f769cc35c0751718b9f740ab30b4e2a75366b2fe57572ff1a",
+      "missing_window": "unknown",
+      "group": "stage_a0a_author_local_only",
+      "availability": "author_local_only"
+    },
+    {
+      "path": "out/stage-a0a/pr2/record-source-pr2.json",
+      "record_id": "E09.ag171_recovery_counting_v47",
+      "field": "record_source",
+      "expected_bytes": 183,
+      "expected_sha256": "5c96863a52ee37adcdbd374b2e2ebfb1c6e869313043d542b503e28a0a8e90bb",
+      "missing_window": "unknown",
+      "group": "stage_a0a_author_local_only",
+      "availability": "author_local_only"
+    },
+    {
+      "path": "out/stage-a0a/pr2/evo-engine_exploration_trust_v42.log",
+      "record_id": "E09.ag187_run_next_trusted_gate_v47",
+      "field": "log_path",
+      "expected_bytes": 1639,
+      "expected_sha256": "f188a32d95a7126e248425de34128bea2b25f1c6ce8c00c3337599b08bef91d0",
+      "missing_window": "unknown",
+      "group": "stage_a0a_author_local_only",
+      "availability": "author_local_only"
+    },
+    {
+      "path": "out/stage-a0a/pr2/input-pr2.json",
+      "record_id": "E09.ag187_run_next_trusted_gate_v47",
+      "field": "input_ref",
+      "expected_bytes": 346,
+      "expected_sha256": "6d03d2c30497573f769cc35c0751718b9f740ab30b4e2a75366b2fe57572ff1a",
+      "missing_window": "unknown",
+      "group": "stage_a0a_author_local_only",
+      "availability": "author_local_only"
+    },
+    {
+      "path": "out/stage-a0a/pr2/record-source-pr2.json",
+      "record_id": "E09.ag187_run_next_trusted_gate_v47",
+      "field": "record_source",
+      "expected_bytes": 183,
+      "expected_sha256": "5c96863a52ee37adcdbd374b2e2ebfb1c6e869313043d542b503e28a0a8e90bb",
+      "missing_window": "unknown",
+      "group": "stage_a0a_author_local_only",
+      "availability": "author_local_only"
+    },
+    {
+      "path": "out/stage-a0a/pr4/exploration_cleanup_v42.log",
+      "record_id": "E09.stage_a0a_pr4_hs02_hs03_hs04_exploration_v47",
+      "field": "log_path",
+      "expected_bytes": 1524,
+      "expected_sha256": "2bfe84f7db254f7d1cd74e335ae7476e39138d1e9e27d24ec678c1a519694de2",
+      "missing_window": "unknown",
+      "group": "stage_a0a_author_local_only",
+      "availability": "author_local_only"
+    },
+    {
+      "path": "out/stage-a0a/pr4/input-pr4.json",
+      "record_id": "E09.stage_a0a_pr4_hs02_hs03_hs04_exploration_v47",
+      "field": "input_ref",
+      "expected_bytes": 248,
+      "expected_sha256": "754708a3c361ec97db6021653272ee9c34bed6e137a70b098e916d2a56f18819",
+      "missing_window": "unknown",
+      "group": "stage_a0a_author_local_only",
+      "availability": "author_local_only"
+    },
+    {
+      "path": "out/stage-a0a/pr4/record-source-pr4.json",
+      "record_id": "E09.stage_a0a_pr4_hs02_hs03_hs04_exploration_v47",
+      "field": "record_source",
+      "expected_bytes": 149,
+      "expected_sha256": "a52499dc8e50cf0affa3ef0c8c5fbc00abf6839a2fdd72b44412f435aead5d35",
+      "missing_window": "unknown",
+      "group": "stage_a0a_author_local_only",
+      "availability": "author_local_only"
+    },
+    {
+      "path": "out/stage-a0a/pr2/evo-engine_monitoring.log",
+      "record_id": "E13.ag169_monitoring_current_boundary_v47",
+      "field": "log_path",
+      "expected_bytes": 878,
+      "expected_sha256": "ff1d9ccd4473ac25478d9627a1605b9eef8eb991e726c5378150111d0ae36b57",
+      "missing_window": "unknown",
+      "group": "stage_a0a_author_local_only",
+      "availability": "author_local_only"
+    },
+    {
+      "path": "out/stage-a0a/pr2/input-pr2.json",
+      "record_id": "E13.ag169_monitoring_current_boundary_v47",
+      "field": "input_ref",
+      "expected_bytes": 346,
+      "expected_sha256": "6d03d2c30497573f769cc35c0751718b9f740ab30b4e2a75366b2fe57572ff1a",
+      "missing_window": "unknown",
+      "group": "stage_a0a_author_local_only",
+      "availability": "author_local_only"
+    },
+    {
+      "path": "out/stage-a0a/pr2/record-source-pr2.json",
+      "record_id": "E13.ag169_monitoring_current_boundary_v47",
+      "field": "record_source",
+      "expected_bytes": 183,
+      "expected_sha256": "5c96863a52ee37adcdbd374b2e2ebfb1c6e869313043d542b503e28a0a8e90bb",
+      "missing_window": "unknown",
+      "group": "stage_a0a_author_local_only",
+      "availability": "author_local_only"
+    },
+    {
+      "path": "out/stage-a0a/pr2/evo-engine_monitoring_trusted_cycle_v42.log",
+      "record_id": "E13.ag139_consolidation_trigger_v47",
+      "field": "log_path",
+      "expected_bytes": 1831,
+      "expected_sha256": "6a83a51a29c96ef3375f4f71ce8d6544fe00305cd37128c83cfe20603ceb64ed",
+      "missing_window": "unknown",
+      "group": "stage_a0a_author_local_only",
+      "availability": "author_local_only"
+    },
+    {
+      "path": "out/stage-a0a/pr2/input-pr2.json",
+      "record_id": "E13.ag139_consolidation_trigger_v47",
+      "field": "input_ref",
+      "expected_bytes": 346,
+      "expected_sha256": "6d03d2c30497573f769cc35c0751718b9f740ab30b4e2a75366b2fe57572ff1a",
+      "missing_window": "unknown",
+      "group": "stage_a0a_author_local_only",
+      "availability": "author_local_only"
+    },
+    {
+      "path": "out/stage-a0a/pr2/record-source-pr2.json",
+      "record_id": "E13.ag139_consolidation_trigger_v47",
+      "field": "record_source",
+      "expected_bytes": 183,
+      "expected_sha256": "5c96863a52ee37adcdbd374b2e2ebfb1c6e869313043d542b503e28a0a8e90bb",
+      "missing_window": "unknown",
+      "group": "stage_a0a_author_local_only",
+      "availability": "author_local_only"
+    },
+    {
+      "path": "out/stage-a0a/pr4/monitoring_trusted_cycle_v42.log",
+      "record_id": "E13.stage_a0a_pr4_v121e_consolidation_content_v47",
+      "field": "log_path",
+      "expected_bytes": 1831,
+      "expected_sha256": "6e643f63242658fbeb0c560b5ca5027f7290d67402e0428d2be1d7cadd423906",
+      "missing_window": "unknown",
+      "group": "stage_a0a_author_local_only",
+      "availability": "author_local_only"
+    },
+    {
+      "path": "out/stage-a0a/pr4/input-pr4.json",
+      "record_id": "E13.stage_a0a_pr4_v121e_consolidation_content_v47",
+      "field": "input_ref",
+      "expected_bytes": 248,
+      "expected_sha256": "754708a3c361ec97db6021653272ee9c34bed6e137a70b098e916d2a56f18819",
+      "missing_window": "unknown",
+      "group": "stage_a0a_author_local_only",
+      "availability": "author_local_only"
+    },
+    {
+      "path": "out/stage-a0a/pr4/record-source-pr4.json",
+      "record_id": "E13.stage_a0a_pr4_v121e_consolidation_content_v47",
+      "field": "record_source",
+      "expected_bytes": 149,
+      "expected_sha256": "a52499dc8e50cf0affa3ef0c8c5fbc00abf6839a2fdd72b44412f435aead5d35",
+      "missing_window": "unknown",
+      "group": "stage_a0a_author_local_only",
+      "availability": "author_local_only"
+    },
+    {
+      "path": "out/stage-a0a/pr1/evo-engine_import_v41.log",
+      "record_id": "E16.1.ag212_import_format_and_coverage_v47",
+      "field": "log_path",
+      "expected_bytes": 3461,
+      "expected_sha256": "25db7a1096592a62528e5caae3189646c3f923856ddbf9fd1dc436eb87713633",
+      "missing_window": "unknown",
+      "group": "stage_a0a_author_local_only",
+      "availability": "author_local_only"
+    },
+    {
+      "path": "out/stage-a0a/pr1/input-ag212.json",
+      "record_id": "E16.1.ag212_import_format_and_coverage_v47",
+      "field": "input_ref",
+      "expected_bytes": 346,
+      "expected_sha256": "b2cae797f94e367936264d4cf331485c9728cf0cbe9c4b52f121dccb7ae397f7",
+      "missing_window": "unknown",
+      "group": "stage_a0a_author_local_only",
+      "availability": "author_local_only"
+    },
+    {
+      "path": "out/stage-a0a/pr1/record-source-pr1.json",
+      "record_id": "E16.1.ag212_import_format_and_coverage_v47",
+      "field": "record_source",
+      "expected_bytes": 216,
+      "expected_sha256": "17d75ced299b8f644b8c2657568b0e74a33facaad402af9a65282ca73e34e33e",
+      "missing_window": "unknown",
+      "group": "stage_a0a_author_local_only",
+      "availability": "author_local_only"
+    },
+    {
+      "path": "out/stage-a0a/pr1/evo-engine_native_trace_reader_v43.log",
+      "record_id": "E16.1.ag212_native_trace_coverage_v3_v47",
+      "field": "log_path",
+      "expected_bytes": 1755,
+      "expected_sha256": "ade291bb068588a805f1131b2b41028df5b143acb7f83531bc7871851f0ed032",
+      "missing_window": "unknown",
+      "group": "stage_a0a_author_local_only",
+      "availability": "author_local_only"
+    },
+    {
+      "path": "out/stage-a0a/pr1/input-ag212.json",
+      "record_id": "E16.1.ag212_native_trace_coverage_v3_v47",
+      "field": "input_ref",
+      "expected_bytes": 346,
+      "expected_sha256": "b2cae797f94e367936264d4cf331485c9728cf0cbe9c4b52f121dccb7ae397f7",
+      "missing_window": "unknown",
+      "group": "stage_a0a_author_local_only",
+      "availability": "author_local_only"
+    },
+    {
+      "path": "out/stage-a0a/pr1/record-source-pr1.json",
+      "record_id": "E16.1.ag212_native_trace_coverage_v3_v47",
+      "field": "record_source",
+      "expected_bytes": 216,
+      "expected_sha256": "17d75ced299b8f644b8c2657568b0e74a33facaad402af9a65282ca73e34e33e",
+      "missing_window": "unknown",
+      "group": "stage_a0a_author_local_only",
+      "availability": "author_local_only"
+    },
+    {
+      "path": "out/stage-a0a/pr1/evo-engine_import_management_v45.log",
+      "record_id": "E16.1.ag212_import_management_coverage_v3_v47",
+      "field": "log_path",
+      "expected_bytes": 1134,
+      "expected_sha256": "358bdb50c4c27c36f95eab1f910a23223290a4c366979dc0872d05fc8e6b0529",
+      "missing_window": "unknown",
+      "group": "stage_a0a_author_local_only",
+      "availability": "author_local_only"
+    },
+    {
+      "path": "out/stage-a0a/pr1/input-ag212.json",
+      "record_id": "E16.1.ag212_import_management_coverage_v3_v47",
+      "field": "input_ref",
+      "expected_bytes": 346,
+      "expected_sha256": "b2cae797f94e367936264d4cf331485c9728cf0cbe9c4b52f121dccb7ae397f7",
+      "missing_window": "unknown",
+      "group": "stage_a0a_author_local_only",
+      "availability": "author_local_only"
+    },
+    {
+      "path": "out/stage-a0a/pr1/record-source-pr1.json",
+      "record_id": "E16.1.ag212_import_management_coverage_v3_v47",
+      "field": "record_source",
+      "expected_bytes": 216,
+      "expected_sha256": "17d75ced299b8f644b8c2657568b0e74a33facaad402af9a65282ca73e34e33e",
+      "missing_window": "unknown",
+      "group": "stage_a0a_author_local_only",
+      "availability": "author_local_only"
+    },
+    {
+      "path": "out/stage-a0a/pr1/evo-engine_import_job_recovery_v45.log",
+      "record_id": "E16.1.ag212_import_job_recovery_coverage_v3_v47",
+      "field": "log_path",
+      "expected_bytes": 940,
+      "expected_sha256": "0e3b7d53801cdb8e8477ee4a23d8365f489174a1fd54727720c341a03233bbe6",
+      "missing_window": "unknown",
+      "group": "stage_a0a_author_local_only",
+      "availability": "author_local_only"
+    },
+    {
+      "path": "out/stage-a0a/pr1/input-ag212.json",
+      "record_id": "E16.1.ag212_import_job_recovery_coverage_v3_v47",
+      "field": "input_ref",
+      "expected_bytes": 346,
+      "expected_sha256": "b2cae797f94e367936264d4cf331485c9728cf0cbe9c4b52f121dccb7ae397f7",
+      "missing_window": "unknown",
+      "group": "stage_a0a_author_local_only",
+      "availability": "author_local_only"
+    },
+    {
+      "path": "out/stage-a0a/pr1/record-source-pr1.json",
+      "record_id": "E16.1.ag212_import_job_recovery_coverage_v3_v47",
+      "field": "record_source",
+      "expected_bytes": 216,
+      "expected_sha256": "17d75ced299b8f644b8c2657568b0e74a33facaad402af9a65282ca73e34e33e",
+      "missing_window": "unknown",
+      "group": "stage_a0a_author_local_only",
+      "availability": "author_local_only"
+    },
+    {
+      "path": "out/stage-a0a/pr1/evo-storage_import_result_version_capacity_v43.log",
+      "record_id": "E16.1.ag212_import_result_v3_capacity_v47",
+      "field": "log_path",
+      "expected_bytes": 2303,
+      "expected_sha256": "b90ef942cd2192420415c4313108f1772dcfafda1e4c7712b8053be3dd78a298",
+      "missing_window": "unknown",
+      "group": "stage_a0a_author_local_only",
+      "availability": "author_local_only"
+    },
+    {
+      "path": "out/stage-a0a/pr1/input-ag212.json",
+      "record_id": "E16.1.ag212_import_result_v3_capacity_v47",
+      "field": "input_ref",
+      "expected_bytes": 346,
+      "expected_sha256": "b2cae797f94e367936264d4cf331485c9728cf0cbe9c4b52f121dccb7ae397f7",
+      "missing_window": "unknown",
+      "group": "stage_a0a_author_local_only",
+      "availability": "author_local_only"
+    },
+    {
+      "path": "out/stage-a0a/pr1/record-source-pr1.json",
+      "record_id": "E16.1.ag212_import_result_v3_capacity_v47",
+      "field": "record_source",
+      "expected_bytes": 216,
+      "expected_sha256": "17d75ced299b8f644b8c2657568b0e74a33facaad402af9a65282ca73e34e33e",
+      "missing_window": "unknown",
+      "group": "stage_a0a_author_local_only",
+      "availability": "author_local_only"
+    },
+    {
+      "path": "out/stage-a0a/pr2/evo-engine_import_v41.log",
+      "record_id": "E16.1.ag148_durable_import_v47",
+      "field": "log_path",
+      "expected_bytes": 3461,
+      "expected_sha256": "f3af6b4c805144dd4f96cba46b99a6310bc3019c934d08d10c3eb1d9a0b615a8",
+      "missing_window": "unknown",
+      "group": "stage_a0a_author_local_only",
+      "availability": "author_local_only"
+    },
+    {
+      "path": "out/stage-a0a/pr2/input-pr2.json",
+      "record_id": "E16.1.ag148_durable_import_v47",
+      "field": "input_ref",
+      "expected_bytes": 346,
+      "expected_sha256": "6d03d2c30497573f769cc35c0751718b9f740ab30b4e2a75366b2fe57572ff1a",
+      "missing_window": "unknown",
+      "group": "stage_a0a_author_local_only",
+      "availability": "author_local_only"
+    },
+    {
+      "path": "out/stage-a0a/pr2/record-source-pr2.json",
+      "record_id": "E16.1.ag148_durable_import_v47",
+      "field": "record_source",
+      "expected_bytes": 183,
+      "expected_sha256": "5c96863a52ee37adcdbd374b2e2ebfb1c6e869313043d542b503e28a0a8e90bb",
+      "missing_window": "unknown",
+      "group": "stage_a0a_author_local_only",
+      "availability": "author_local_only"
+    },
+    {
+      "path": "out/stage-a0a/pr1/evo-engine_seed_reset_watermark_v46.log",
+      "record_id": "E16.3.ag213_seed_reset_watermark_v47",
+      "field": "log_path",
+      "expected_bytes": 1627,
+      "expected_sha256": "b53a71203b76715422aaf7b99381c509642aede5dbb9e3cf6553ca9413656a5f",
+      "missing_window": "unknown",
+      "group": "stage_a0a_author_local_only",
+      "availability": "author_local_only"
+    },
+    {
+      "path": "out/stage-a0a/pr1/input-ag213.json",
+      "record_id": "E16.3.ag213_seed_reset_watermark_v47",
+      "field": "input_ref",
+      "expected_bytes": 346,
+      "expected_sha256": "61a1a9dff65d45e544b23ad034f78c75e80a4b10f93ed06cb8400aa434e374bf",
+      "missing_window": "unknown",
+      "group": "stage_a0a_author_local_only",
+      "availability": "author_local_only"
+    },
+    {
+      "path": "out/stage-a0a/pr1/record-source-pr1.json",
+      "record_id": "E16.3.ag213_seed_reset_watermark_v47",
+      "field": "record_source",
+      "expected_bytes": 216,
+      "expected_sha256": "17d75ced299b8f644b8c2657568b0e74a33facaad402af9a65282ca73e34e33e",
+      "missing_window": "unknown",
+      "group": "stage_a0a_author_local_only",
+      "availability": "author_local_only"
+    },
+    {
+      "path": "out/stage-a0a/pr1/evo-engine_seed_management_v45.log",
+      "record_id": "E16.3.ag214_seed_install_management_v47",
+      "field": "log_path",
+      "expected_bytes": 6791,
+      "expected_sha256": "cc5483fcd33a9be165b7d56fa58e543047b147e694e48693032da82546deef17",
+      "missing_window": "unknown",
+      "group": "stage_a0a_author_local_only",
+      "availability": "author_local_only"
+    },
+    {
+      "path": "out/stage-a0a/pr1/input-ag214.json",
+      "record_id": "E16.3.ag214_seed_install_management_v47",
+      "field": "input_ref",
+      "expected_bytes": 360,
+      "expected_sha256": "e93efeb8aecc6a97f1748683f0eab23913f6e82c65ed87944b2961cb73180ef9",
+      "missing_window": "unknown",
+      "group": "stage_a0a_author_local_only",
+      "availability": "author_local_only"
+    },
+    {
+      "path": "out/stage-a0a/pr1/record-source-pr1.json",
+      "record_id": "E16.3.ag214_seed_install_management_v47",
+      "field": "record_source",
+      "expected_bytes": 216,
+      "expected_sha256": "17d75ced299b8f644b8c2657568b0e74a33facaad402af9a65282ca73e34e33e",
+      "missing_window": "unknown",
+      "group": "stage_a0a_author_local_only",
+      "availability": "author_local_only"
+    },
+    {
+      "path": "out/stage-a0a/pr1/evo-engine_seed_job_recovery_v45.log",
+      "record_id": "E16.3.ag214_seed_install_recovery_v47",
+      "field": "log_path",
+      "expected_bytes": 692,
+      "expected_sha256": "407e1d1eb2b791df925865b5315dd642cf43128af18a03c4ba109b050a103e82",
+      "missing_window": "unknown",
+      "group": "stage_a0a_author_local_only",
+      "availability": "author_local_only"
+    },
+    {
+      "path": "out/stage-a0a/pr1/input-ag214.json",
+      "record_id": "E16.3.ag214_seed_install_recovery_v47",
+      "field": "input_ref",
+      "expected_bytes": 360,
+      "expected_sha256": "e93efeb8aecc6a97f1748683f0eab23913f6e82c65ed87944b2961cb73180ef9",
+      "missing_window": "unknown",
+      "group": "stage_a0a_author_local_only",
+      "availability": "author_local_only"
+    },
+    {
+      "path": "out/stage-a0a/pr1/record-source-pr1.json",
+      "record_id": "E16.3.ag214_seed_install_recovery_v47",
+      "field": "record_source",
+      "expected_bytes": 216,
+      "expected_sha256": "17d75ced299b8f644b8c2657568b0e74a33facaad402af9a65282ca73e34e33e",
+      "missing_window": "unknown",
+      "group": "stage_a0a_author_local_only",
+      "availability": "author_local_only"
+    },
+    {
+      "path": "out/stage-a0a/pr1/evo-engine_seeds_v41.log",
+      "record_id": "E16.3.ag214_seed_install_compat_v47",
+      "field": "log_path",
+      "expected_bytes": 1207,
+      "expected_sha256": "f48967c1c2c26a3552b1a523c40478a2d74814380f18c5ff3e027e039e6c412c",
+      "missing_window": "unknown",
+      "group": "stage_a0a_author_local_only",
+      "availability": "author_local_only"
+    },
+    {
+      "path": "out/stage-a0a/pr1/input-ag214.json",
+      "record_id": "E16.3.ag214_seed_install_compat_v47",
+      "field": "input_ref",
+      "expected_bytes": 360,
+      "expected_sha256": "e93efeb8aecc6a97f1748683f0eab23913f6e82c65ed87944b2961cb73180ef9",
+      "missing_window": "unknown",
+      "group": "stage_a0a_author_local_only",
+      "availability": "author_local_only"
+    },
+    {
+      "path": "out/stage-a0a/pr1/record-source-pr1.json",
+      "record_id": "E16.3.ag214_seed_install_compat_v47",
+      "field": "record_source",
+      "expected_bytes": 216,
+      "expected_sha256": "17d75ced299b8f644b8c2657568b0e74a33facaad402af9a65282ca73e34e33e",
+      "missing_window": "unknown",
+      "group": "stage_a0a_author_local_only",
+      "availability": "author_local_only"
+    },
+    {
+      "path": "out/stage-a0a/pr2/evo-engine_hosts_v41.log",
+      "record_id": "E16.4.ag169_local_store_rejection_boundary_v47",
+      "field": "log_path",
+      "expected_bytes": 878,
+      "expected_sha256": "e9e756a53ad978e4dcb278bf6917c15d87bf5238348115c8335f257c518568cd",
+      "missing_window": "unknown",
+      "group": "stage_a0a_author_local_only",
+      "availability": "author_local_only"
+    },
+    {
+      "path": "out/stage-a0a/pr2/input-pr2.json",
+      "record_id": "E16.4.ag169_local_store_rejection_boundary_v47",
+      "field": "input_ref",
+      "expected_bytes": 346,
+      "expected_sha256": "6d03d2c30497573f769cc35c0751718b9f740ab30b4e2a75366b2fe57572ff1a",
+      "missing_window": "unknown",
+      "group": "stage_a0a_author_local_only",
+      "availability": "author_local_only"
+    },
+    {
+      "path": "out/stage-a0a/pr2/record-source-pr2.json",
+      "record_id": "E16.4.ag169_local_store_rejection_boundary_v47",
+      "field": "record_source",
+      "expected_bytes": 183,
+      "expected_sha256": "5c96863a52ee37adcdbd374b2e2ebfb1c6e869313043d542b503e28a0a8e90bb",
+      "missing_window": "unknown",
+      "group": "stage_a0a_author_local_only",
+      "availability": "author_local_only"
+    },
+    {
+      "path": "out/stage-a0a/pr3/evo-storage_capacity_instance_v43.log",
+      "record_id": "E16.5.stage_a0a_pr3_capacity_5_items_v47",
+      "field": "log_path",
+      "expected_bytes": 1111,
+      "expected_sha256": "a0a379d332569fe0290da01c51afafe36b1728dd8e01db3d2841ca0a5bf546b0",
+      "missing_window": "unknown",
+      "group": "stage_a0a_author_local_only",
+      "availability": "author_local_only"
+    },
+    {
+      "path": "out/stage-a0a/pr3/input-pr3.json",
+      "record_id": "E16.5.stage_a0a_pr3_capacity_5_items_v47",
+      "field": "input_ref",
+      "expected_bytes": 248,
+      "expected_sha256": "173109fb7b74714bbc6857b6d8c0c214e10e888973e6d5bfa79d8d1acaac3a94",
+      "missing_window": "unknown",
+      "group": "stage_a0a_author_local_only",
+      "availability": "author_local_only"
+    },
+    {
+      "path": "out/stage-a0a/pr3/record-source-pr3.json",
+      "record_id": "E16.5.stage_a0a_pr3_capacity_5_items_v47",
+      "field": "record_source",
+      "expected_bytes": 149,
+      "expected_sha256": "5d57ce97b5eb46bec5fe5aba3b9b9d1e0d1f050066ca9e8699d8e70ea6843f62",
+      "missing_window": "unknown",
+      "group": "stage_a0a_author_local_only",
+      "availability": "author_local_only"
+    },
+    {
+      "path": "out/stage-a0a/pr4/harness2_v123_rust.log",
+      "record_id": "E16.6.stage_a0a_pr4_v123_rust_harness2_v47",
+      "field": "log_path",
+      "expected_bytes": 661,
+      "expected_sha256": "6b30e8c1ac741cdb3a9ddc64d125614ef7ff81c6d6cd0263dfa35fd1cf0fc320",
+      "missing_window": "unknown",
+      "group": "stage_a0a_author_local_only",
+      "availability": "author_local_only"
+    },
+    {
+      "path": "out/stage-a0a/pr4/input-pr4.json",
+      "record_id": "E16.6.stage_a0a_pr4_v123_rust_harness2_v47",
+      "field": "input_ref",
+      "expected_bytes": 248,
+      "expected_sha256": "754708a3c361ec97db6021653272ee9c34bed6e137a70b098e916d2a56f18819",
+      "missing_window": "unknown",
+      "group": "stage_a0a_author_local_only",
+      "availability": "author_local_only"
+    },
+    {
+      "path": "out/stage-a0a/pr4/record-source-pr4.json",
+      "record_id": "E16.6.stage_a0a_pr4_v123_rust_harness2_v47",
+      "field": "record_source",
+      "expected_bytes": 149,
+      "expected_sha256": "a52499dc8e50cf0affa3ef0c8c5fbc00abf6839a2fdd72b44412f435aead5d35",
+      "missing_window": "unknown",
+      "group": "stage_a0a_author_local_only",
+      "availability": "author_local_only"
     }
   ]
 }
