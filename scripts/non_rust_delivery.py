@@ -69,7 +69,9 @@ PYTHON_PATHS = (
     'scripts/test_restore_backup.py',
     'scripts/test_sampler_sha256_rank.py',
     'scripts/test_signflip_descriptive.py',
+    'scripts/test_validate_budget_authorization.py',
     'scripts/test_verify_v101_release.py',
+    'scripts/validate_budget_authorization.py',
     'scripts/verify_v101_release.py',
 )
 CI_PATHS = (
