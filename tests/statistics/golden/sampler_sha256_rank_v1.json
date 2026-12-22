@@ -1,0 +1,1686 @@
+{
+  "schema": "rsia.sampler.sha256_rank.golden.v1",
+  "algorithm": "rsia.sampler.sha256_rank.v1",
+  "description": "Deterministic byte-exact golden vectors for rsia.sampler.sha256_rank.v1.",
+  "vectors": [
+    {
+      "id": "rank_basic_ascii_and_utf8",
+      "description": "Rank keys over mixed ASCII and multi-byte UTF-8 cluster IDs.",
+      "operation": "rank",
+      "input": {
+        "clusters": [
+          "cluster-alpha",
+          "cluster-beta",
+          "簇-01",
+          "cluster/gamma",
+          "cluster-delta"
+        ],
+        "seed": "4242424242",
+        "purpose": "pilot"
+      },
+      "expected": {
+        "algorithm": "rsia.sampler.sha256_rank.v1",
+        "purpose": "pilot",
+        "seed": "4242424242",
+        "ranked": [
+          {
+            "cluster_id": "cluster/gamma",
+            "key_sha256": "40a07fbb3eb505379cf98e2fd782fcff6015c90bd4decfbcebad19954116b0ba"
+          },
+          {
+            "cluster_id": "cluster-alpha",
+            "key_sha256": "55e01f3efa67022609a32b20489e5a13476a5c97b827446ec1ac5fcb06509032"
+          },
+          {
+            "cluster_id": "簇-01",
+            "key_sha256": "97afce237c0517f912581fef0084375bb2bf7531c2d1dc37b583c1b6bd7df127"
+          },
+          {
+            "cluster_id": "cluster-beta",
+            "key_sha256": "c96988bb52730ebaa5ba24c87af97ec113cb766789f1d58822d8e1182bbc8d94"
+          },
+          {
+            "cluster_id": "cluster-delta",
+            "key_sha256": "fc74c8ea966675a1efeeefa5b6e1b551cb88eb71de42ad4f32610409d2310c58"
+          }
+        ]
+      },
+      "expected_canonical_json": "{\"algorithm\":\"rsia.sampler.sha256_rank.v1\",\"purpose\":\"pilot\",\"ranked\":[{\"cluster_id\":\"cluster/gamma\",\"key_sha256\":\"40a07fbb3eb505379cf98e2fd782fcff6015c90bd4decfbcebad19954116b0ba\"},{\"cluster_id\":\"cluster-alpha\",\"key_sha256\":\"55e01f3efa67022609a32b20489e5a13476a5c97b827446ec1ac5fcb06509032\"},{\"cluster_id\":\"簇-01\",\"key_sha256\":\"97afce237c0517f912581fef0084375bb2bf7531c2d1dc37b583c1b6bd7df127\"},{\"cluster_id\":\"cluster-beta\",\"key_sha256\":\"c96988bb52730ebaa5ba24c87af97ec113cb766789f1d58822d8e1182bbc8d94\"},{\"cluster_id\":\"cluster-delta\",\"key_sha256\":\"fc74c8ea966675a1efeeefa5b6e1b551cb88eb71de42ad4f32610409d2310c58\"}],\"seed\":\"4242424242\"}"
+    },
+    {
+      "id": "rank_max_u64_seed_and_max_lengths",
+      "description": "Rank keys at uint64 max seed, 32-byte ASCII purpose, and 128-UTF-8-byte cluster ID.",
+      "operation": "rank",
+      "input": {
+        "clusters": [
+          "中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中ab",
+          "a",
+          "z-01"
+        ],
+        "seed": "18446744073709551615",
+        "purpose": "purpose-label-exact-32-bytes-max"
+      },
+      "expected": {
+        "algorithm": "rsia.sampler.sha256_rank.v1",
+        "purpose": "purpose-label-exact-32-bytes-max",
+        "seed": "18446744073709551615",
+        "ranked": [
+          {
+            "cluster_id": "a",
+            "key_sha256": "00dec75520e3a7c31da04c005bed132608072b354db22beca5af48df993a51d9"
+          },
+          {
+            "cluster_id": "z-01",
+            "key_sha256": "e0e927e2ecd395ff97513455b2b7ab11b2a981b9f1d9e11d4cc13c9656afd37e"
+          },
+          {
+            "cluster_id": "中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中ab",
+            "key_sha256": "f07210bf2db30bc43ef81aaced1f27286788dde2881b536a69114b43b5f6ef8e"
+          }
+        ]
+      },
+      "expected_canonical_json": "{\"algorithm\":\"rsia.sampler.sha256_rank.v1\",\"purpose\":\"purpose-label-exact-32-bytes-max\",\"ranked\":[{\"cluster_id\":\"a\",\"key_sha256\":\"00dec75520e3a7c31da04c005bed132608072b354db22beca5af48df993a51d9\"},{\"cluster_id\":\"z-01\",\"key_sha256\":\"e0e927e2ecd395ff97513455b2b7ab11b2a981b9f1d9e11d4cc13c9656afd37e\"},{\"cluster_id\":\"中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中ab\",\"key_sha256\":\"f07210bf2db30bc43ef81aaced1f27286788dde2881b536a69114b43b5f6ef8e\"}],\"seed\":\"18446744073709551615\"}"
+    },
+    {
+      "id": "draw_unstratified_regrade_10_of_20",
+      "description": "Unstratified draw of 10 out of 20 items with purpose='regrade'.",
+      "operation": "draw_unstratified",
+      "input": {
+        "clusters": [
+          "arm-run-001",
+          "arm-run-002",
+          "arm-run-003",
+          "arm-run-004",
+          "arm-run-005",
+          "arm-run-006",
+          "arm-run-007",
+          "arm-run-008",
+          "arm-run-009",
+          "arm-run-010",
+          "arm-run-011",
+          "arm-run-012",
+          "arm-run-013",
+          "arm-run-014",
+          "arm-run-015",
+          "arm-run-016",
+          "arm-run-017",
+          "arm-run-018",
+          "arm-run-019",
+          "arm-run-020"
+        ],
+        "seed": "9876543210987654321",
+        "purpose": "regrade",
+        "count": 10
+      },
+      "expected": {
+        "algorithm": "rsia.sampler.sha256_rank.v1",
+        "mode": "unstratified",
+        "purpose": "regrade",
+        "seed": "9876543210987654321",
+        "count": 10,
+        "clusters": [
+          "arm-run-002",
+          "arm-run-009",
+          "arm-run-013",
+          "arm-run-017",
+          "arm-run-004",
+          "arm-run-019",
+          "arm-run-020",
+          "arm-run-011",
+          "arm-run-008",
+          "arm-run-015"
+        ],
+        "clusters_sha256": "1a2355b5f1306f96a74348dff37bb61c9563425c5b7a7f5053b9c55b06c943cf"
+      },
+      "expected_canonical_json": "{\"algorithm\":\"rsia.sampler.sha256_rank.v1\",\"clusters\":[\"arm-run-002\",\"arm-run-009\",\"arm-run-013\",\"arm-run-017\",\"arm-run-004\",\"arm-run-019\",\"arm-run-020\",\"arm-run-011\",\"arm-run-008\",\"arm-run-015\"],\"clusters_sha256\":\"1a2355b5f1306f96a74348dff37bb61c9563425c5b7a7f5053b9c55b06c943cf\",\"count\":10,\"mode\":\"unstratified\",\"purpose\":\"regrade\",\"seed\":\"9876543210987654321\"}"
+    },
+    {
+      "id": "draw_unstratified_zero_with_exposure",
+      "description": "Unstratified draw of m=0 with exposure exclusion and commitment.",
+      "operation": "draw_unstratified",
+      "input": {
+        "clusters": [
+          "c-01",
+          "c-02",
+          "c-03",
+          "c-04"
+        ],
+        "seed": "0",
+        "purpose": "main",
+        "count": 0,
+        "exposed_ids": [
+          "c-02",
+          "c-99-external"
+        ]
+      },
+      "expected": {
+        "algorithm": "rsia.sampler.sha256_rank.v1",
+        "mode": "unstratified",
+        "purpose": "main",
+        "seed": "0",
+        "count": 0,
+        "clusters": [],
+        "clusters_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+        "excluded_count": 1,
+        "exposure_set_sha256": "8063ae154806adc228fb3132786387867aa89be93e2a0b3ac824a35ec7247231"
+      },
+      "expected_canonical_json": "{\"algorithm\":\"rsia.sampler.sha256_rank.v1\",\"clusters\":[],\"clusters_sha256\":\"4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945\",\"count\":0,\"excluded_count\":1,\"exposure_set_sha256\":\"8063ae154806adc228fb3132786387867aa89be93e2a0b3ac824a35ec7247231\",\"mode\":\"unstratified\",\"purpose\":\"main\",\"seed\":\"0\"}"
+    },
+    {
+      "id": "draw_stratified_80_of_4_exact",
+      "description": "Stratified exact division 80/4=20 per repo on 4 holdout repos after exposure exclusion.",
+      "operation": "draw_stratified",
+      "input": {
+        "repos": [
+          "https://example.org/holdout-r1.git",
+          "https://example.org/holdout-r2.git",
+          "https://example.org/holdout-r3.git",
+          "https://example.org/holdout-r4.git"
+        ],
+        "clusters_by_repo": {
+          "https://example.org/holdout-r1.git": [
+            "main-r1-c01",
+            "main-r1-c02",
+            "main-r1-c03",
+            "main-r1-c04",
+            "main-r1-c05",
+            "main-r1-c06",
+            "main-r1-c07",
+            "main-r1-c08",
+            "main-r1-c09",
+            "main-r1-c10",
+            "main-r1-c11",
+            "main-r1-c12",
+            "main-r1-c13",
+            "main-r1-c14",
+            "main-r1-c15",
+            "main-r1-c16",
+            "main-r1-c17",
+            "main-r1-c18",
+            "main-r1-c19",
+            "main-r1-c20",
+            "main-r1-c21",
+            "main-r1-c22",
+            "main-r1-c23",
+            "main-r1-c24"
+          ],
+          "https://example.org/holdout-r2.git": [
+            "main-r2-c01",
+            "main-r2-c02",
+            "main-r2-c03",
+            "main-r2-c04",
+            "main-r2-c05",
+            "main-r2-c06",
+            "main-r2-c07",
+            "main-r2-c08",
+            "main-r2-c09",
+            "main-r2-c10",
+            "main-r2-c11",
+            "main-r2-c12",
+            "main-r2-c13",
+            "main-r2-c14",
+            "main-r2-c15",
+            "main-r2-c16",
+            "main-r2-c17",
+            "main-r2-c18",
+            "main-r2-c19",
+            "main-r2-c20",
+            "main-r2-c21",
+            "main-r2-c22",
+            "main-r2-c23",
+            "main-r2-c24"
+          ],
+          "https://example.org/holdout-r3.git": [
+            "main-r3-c01",
+            "main-r3-c02",
+            "main-r3-c03",
+            "main-r3-c04",
+            "main-r3-c05",
+            "main-r3-c06",
+            "main-r3-c07",
+            "main-r3-c08",
+            "main-r3-c09",
+            "main-r3-c10",
+            "main-r3-c11",
+            "main-r3-c12",
+            "main-r3-c13",
+            "main-r3-c14",
+            "main-r3-c15",
+            "main-r3-c16",
+            "main-r3-c17",
+            "main-r3-c18",
+            "main-r3-c19",
+            "main-r3-c20",
+            "main-r3-c21",
+            "main-r3-c22",
+            "main-r3-c23",
+            "main-r3-c24"
+          ],
+          "https://example.org/holdout-r4.git": [
+            "main-r4-c01",
+            "main-r4-c02",
+            "main-r4-c03",
+            "main-r4-c04",
+            "main-r4-c05",
+            "main-r4-c06",
+            "main-r4-c07",
+            "main-r4-c08",
+            "main-r4-c09",
+            "main-r4-c10",
+            "main-r4-c11",
+            "main-r4-c12",
+            "main-r4-c13",
+            "main-r4-c14",
+            "main-r4-c15",
+            "main-r4-c16",
+            "main-r4-c17",
+            "main-r4-c18",
+            "main-r4-c19",
+            "main-r4-c20",
+            "main-r4-c21",
+            "main-r4-c22",
+            "main-r4-c23",
+            "main-r4-c24"
+          ]
+        },
+        "seed": "11223344556677889900",
+        "purpose": "main",
+        "count": 80,
+        "exposed_ids": [
+          "main-r1-c03",
+          "main-r2-c07",
+          "main-r3-c11",
+          "main-r4-c15"
+        ]
+      },
+      "expected": {
+        "algorithm": "rsia.sampler.sha256_rank.v1",
+        "mode": "stratified",
+        "purpose": "main",
+        "seed": "11223344556677889900",
+        "count": 80,
+        "extra_repo_order": [
+          "https://example.org/holdout-r3.git",
+          "https://example.org/holdout-r2.git",
+          "https://example.org/holdout-r1.git",
+          "https://example.org/holdout-r4.git"
+        ],
+        "quotas": {
+          "https://example.org/holdout-r1.git": 20,
+          "https://example.org/holdout-r2.git": 20,
+          "https://example.org/holdout-r3.git": 20,
+          "https://example.org/holdout-r4.git": 20
+        },
+        "per_repo": {
+          "https://example.org/holdout-r1.git": [
+            "main-r1-c07",
+            "main-r1-c12",
+            "main-r1-c10",
+            "main-r1-c01",
+            "main-r1-c14",
+            "main-r1-c17",
+            "main-r1-c11",
+            "main-r1-c15",
+            "main-r1-c08",
+            "main-r1-c02",
+            "main-r1-c16",
+            "main-r1-c24",
+            "main-r1-c18",
+            "main-r1-c06",
+            "main-r1-c04",
+            "main-r1-c09",
+            "main-r1-c05",
+            "main-r1-c20",
+            "main-r1-c23",
+            "main-r1-c19"
+          ],
+          "https://example.org/holdout-r2.git": [
+            "main-r2-c01",
+            "main-r2-c24",
+            "main-r2-c06",
+            "main-r2-c14",
+            "main-r2-c11",
+            "main-r2-c04",
+            "main-r2-c18",
+            "main-r2-c09",
+            "main-r2-c21",
+            "main-r2-c17",
+            "main-r2-c08",
+            "main-r2-c15",
+            "main-r2-c13",
+            "main-r2-c10",
+            "main-r2-c20",
+            "main-r2-c16",
+            "main-r2-c05",
+            "main-r2-c02",
+            "main-r2-c22",
+            "main-r2-c23"
+          ],
+          "https://example.org/holdout-r3.git": [
+            "main-r3-c14",
+            "main-r3-c21",
+            "main-r3-c03",
+            "main-r3-c10",
+            "main-r3-c05",
+            "main-r3-c01",
+            "main-r3-c23",
+            "main-r3-c15",
+            "main-r3-c24",
+            "main-r3-c09",
+            "main-r3-c17",
+            "main-r3-c13",
+            "main-r3-c08",
+            "main-r3-c07",
+            "main-r3-c06",
+            "main-r3-c22",
+            "main-r3-c16",
+            "main-r3-c20",
+            "main-r3-c04",
+            "main-r3-c19"
+          ],
+          "https://example.org/holdout-r4.git": [
+            "main-r4-c01",
+            "main-r4-c13",
+            "main-r4-c11",
+            "main-r4-c17",
+            "main-r4-c24",
+            "main-r4-c20",
+            "main-r4-c18",
+            "main-r4-c04",
+            "main-r4-c21",
+            "main-r4-c14",
+            "main-r4-c23",
+            "main-r4-c10",
+            "main-r4-c03",
+            "main-r4-c12",
+            "main-r4-c02",
+            "main-r4-c09",
+            "main-r4-c22",
+            "main-r4-c07",
+            "main-r4-c16",
+            "main-r4-c05"
+          ]
+        },
+        "clusters": [
+          "main-r2-c01",
+          "main-r1-c07",
+          "main-r4-c01",
+          "main-r3-c14",
+          "main-r2-c24",
+          "main-r4-c13",
+          "main-r3-c21",
+          "main-r2-c06",
+          "main-r1-c12",
+          "main-r4-c11",
+          "main-r3-c03",
+          "main-r3-c10",
+          "main-r3-c05",
+          "main-r2-c14",
+          "main-r4-c17",
+          "main-r3-c01",
+          "main-r3-c23",
+          "main-r3-c15",
+          "main-r2-c11",
+          "main-r1-c10",
+          "main-r2-c04",
+          "main-r3-c24",
+          "main-r4-c24",
+          "main-r4-c20",
+          "main-r1-c01",
+          "main-r2-c18",
+          "main-r4-c18",
+          "main-r2-c09",
+          "main-r3-c09",
+          "main-r1-c14",
+          "main-r4-c04",
+          "main-r3-c17",
+          "main-r3-c13",
+          "main-r1-c17",
+          "main-r1-c11",
+          "main-r1-c15",
+          "main-r1-c08",
+          "main-r4-c21",
+          "main-r1-c02",
+          "main-r2-c21",
+          "main-r1-c16",
+          "main-r2-c17",
+          "main-r2-c08",
+          "main-r3-c08",
+          "main-r3-c07",
+          "main-r1-c24",
+          "main-r1-c18",
+          "main-r4-c14",
+          "main-r1-c06",
+          "main-r1-c04",
+          "main-r3-c06",
+          "main-r3-c22",
+          "main-r4-c23",
+          "main-r1-c09",
+          "main-r2-c15",
+          "main-r4-c10",
+          "main-r4-c03",
+          "main-r4-c12",
+          "main-r2-c13",
+          "main-r2-c10",
+          "main-r1-c05",
+          "main-r4-c02",
+          "main-r4-c09",
+          "main-r2-c20",
+          "main-r3-c16",
+          "main-r4-c22",
+          "main-r3-c20",
+          "main-r1-c20",
+          "main-r2-c16",
+          "main-r2-c05",
+          "main-r1-c23",
+          "main-r3-c04",
+          "main-r3-c19",
+          "main-r4-c07",
+          "main-r2-c02",
+          "main-r4-c16",
+          "main-r4-c05",
+          "main-r1-c19",
+          "main-r2-c22",
+          "main-r2-c23"
+        ],
+        "clusters_sha256": "3f8dbb8164d9262a5f2b60a8ab7facc1cf645ab340fcdc071263ff19a086785e",
+        "excluded_count": 4,
+        "exposure_set_sha256": "d7c7a8404df0846203169f8adcb0d4bb4b9a363f029cb2a11d4af81bb65462da"
+      },
+      "expected_canonical_json": "{\"algorithm\":\"rsia.sampler.sha256_rank.v1\",\"clusters\":[\"main-r2-c01\",\"main-r1-c07\",\"main-r4-c01\",\"main-r3-c14\",\"main-r2-c24\",\"main-r4-c13\",\"main-r3-c21\",\"main-r2-c06\",\"main-r1-c12\",\"main-r4-c11\",\"main-r3-c03\",\"main-r3-c10\",\"main-r3-c05\",\"main-r2-c14\",\"main-r4-c17\",\"main-r3-c01\",\"main-r3-c23\",\"main-r3-c15\",\"main-r2-c11\",\"main-r1-c10\",\"main-r2-c04\",\"main-r3-c24\",\"main-r4-c24\",\"main-r4-c20\",\"main-r1-c01\",\"main-r2-c18\",\"main-r4-c18\",\"main-r2-c09\",\"main-r3-c09\",\"main-r1-c14\",\"main-r4-c04\",\"main-r3-c17\",\"main-r3-c13\",\"main-r1-c17\",\"main-r1-c11\",\"main-r1-c15\",\"main-r1-c08\",\"main-r4-c21\",\"main-r1-c02\",\"main-r2-c21\",\"main-r1-c16\",\"main-r2-c17\",\"main-r2-c08\",\"main-r3-c08\",\"main-r3-c07\",\"main-r1-c24\",\"main-r1-c18\",\"main-r4-c14\",\"main-r1-c06\",\"main-r1-c04\",\"main-r3-c06\",\"main-r3-c22\",\"main-r4-c23\",\"main-r1-c09\",\"main-r2-c15\",\"main-r4-c10\",\"main-r4-c03\",\"main-r4-c12\",\"main-r2-c13\",\"main-r2-c10\",\"main-r1-c05\",\"main-r4-c02\",\"main-r4-c09\",\"main-r2-c20\",\"main-r3-c16\",\"main-r4-c22\",\"main-r3-c20\",\"main-r1-c20\",\"main-r2-c16\",\"main-r2-c05\",\"main-r1-c23\",\"main-r3-c04\",\"main-r3-c19\",\"main-r4-c07\",\"main-r2-c02\",\"main-r4-c16\",\"main-r4-c05\",\"main-r1-c19\",\"main-r2-c22\",\"main-r2-c23\"],\"clusters_sha256\":\"3f8dbb8164d9262a5f2b60a8ab7facc1cf645ab340fcdc071263ff19a086785e\",\"count\":80,\"excluded_count\":4,\"exposure_set_sha256\":\"d7c7a8404df0846203169f8adcb0d4bb4b9a363f029cb2a11d4af81bb65462da\",\"extra_repo_order\":[\"https://example.org/holdout-r3.git\",\"https://example.org/holdout-r2.git\",\"https://example.org/holdout-r1.git\",\"https://example.org/holdout-r4.git\"],\"mode\":\"stratified\",\"per_repo\":{\"https://example.org/holdout-r1.git\":[\"main-r1-c07\",\"main-r1-c12\",\"main-r1-c10\",\"main-r1-c01\",\"main-r1-c14\",\"main-r1-c17\",\"main-r1-c11\",\"main-r1-c15\",\"main-r1-c08\",\"main-r1-c02\",\"main-r1-c16\",\"main-r1-c24\",\"main-r1-c18\",\"main-r1-c06\",\"main-r1-c04\",\"main-r1-c09\",\"main-r1-c05\",\"main-r1-c20\",\"main-r1-c23\",\"main-r1-c19\"],\"https://example.org/holdout-r2.git\":[\"main-r2-c01\",\"main-r2-c24\",\"main-r2-c06\",\"main-r2-c14\",\"main-r2-c11\",\"main-r2-c04\",\"main-r2-c18\",\"main-r2-c09\",\"main-r2-c21\",\"main-r2-c17\",\"main-r2-c08\",\"main-r2-c15\",\"main-r2-c13\",\"main-r2-c10\",\"main-r2-c20\",\"main-r2-c16\",\"main-r2-c05\",\"main-r2-c02\",\"main-r2-c22\",\"main-r2-c23\"],\"https://example.org/holdout-r3.git\":[\"main-r3-c14\",\"main-r3-c21\",\"main-r3-c03\",\"main-r3-c10\",\"main-r3-c05\",\"main-r3-c01\",\"main-r3-c23\",\"main-r3-c15\",\"main-r3-c24\",\"main-r3-c09\",\"main-r3-c17\",\"main-r3-c13\",\"main-r3-c08\",\"main-r3-c07\",\"main-r3-c06\",\"main-r3-c22\",\"main-r3-c16\",\"main-r3-c20\",\"main-r3-c04\",\"main-r3-c19\"],\"https://example.org/holdout-r4.git\":[\"main-r4-c01\",\"main-r4-c13\",\"main-r4-c11\",\"main-r4-c17\",\"main-r4-c24\",\"main-r4-c20\",\"main-r4-c18\",\"main-r4-c04\",\"main-r4-c21\",\"main-r4-c14\",\"main-r4-c23\",\"main-r4-c10\",\"main-r4-c03\",\"main-r4-c12\",\"main-r4-c02\",\"main-r4-c09\",\"main-r4-c22\",\"main-r4-c07\",\"main-r4-c16\",\"main-r4-c05\"]},\"purpose\":\"main\",\"quotas\":{\"https://example.org/holdout-r1.git\":20,\"https://example.org/holdout-r2.git\":20,\"https://example.org/holdout-r3.git\":20,\"https://example.org/holdout-r4.git\":20},\"seed\":\"11223344556677889900\"}"
+    },
+    {
+      "id": "draw_stratified_25_of_2_remainder",
+      "description": "Stratified remainder distribution 25/2 (13/12) on 2 dev repos.",
+      "operation": "draw_stratified",
+      "input": {
+        "repos": [
+          "https://example.org/dev-r1.git",
+          "https://example.org/dev-r2.git"
+        ],
+        "clusters_by_repo": {
+          "https://example.org/dev-r1.git": [
+            "pilot2-r1-c01",
+            "pilot2-r1-c02",
+            "pilot2-r1-c03",
+            "pilot2-r1-c04",
+            "pilot2-r1-c05",
+            "pilot2-r1-c06",
+            "pilot2-r1-c07",
+            "pilot2-r1-c08",
+            "pilot2-r1-c09",
+            "pilot2-r1-c10",
+            "pilot2-r1-c11",
+            "pilot2-r1-c12",
+            "pilot2-r1-c13",
+            "pilot2-r1-c14",
+            "pilot2-r1-c15",
+            "pilot2-r1-c16"
+          ],
+          "https://example.org/dev-r2.git": [
+            "pilot2-r2-c01",
+            "pilot2-r2-c02",
+            "pilot2-r2-c03",
+            "pilot2-r2-c04",
+            "pilot2-r2-c05",
+            "pilot2-r2-c06",
+            "pilot2-r2-c07",
+            "pilot2-r2-c08",
+            "pilot2-r2-c09",
+            "pilot2-r2-c10",
+            "pilot2-r2-c11",
+            "pilot2-r2-c12",
+            "pilot2-r2-c13",
+            "pilot2-r2-c14",
+            "pilot2-r2-c15",
+            "pilot2-r2-c16"
+          ]
+        },
+        "seed": "2026122100000001",
+        "purpose": "pilot",
+        "count": 25
+      },
+      "expected": {
+        "algorithm": "rsia.sampler.sha256_rank.v1",
+        "mode": "stratified",
+        "purpose": "pilot",
+        "seed": "2026122100000001",
+        "count": 25,
+        "extra_repo_order": [
+          "https://example.org/dev-r1.git",
+          "https://example.org/dev-r2.git"
+        ],
+        "quotas": {
+          "https://example.org/dev-r1.git": 13,
+          "https://example.org/dev-r2.git": 12
+        },
+        "per_repo": {
+          "https://example.org/dev-r1.git": [
+            "pilot2-r1-c13",
+            "pilot2-r1-c15",
+            "pilot2-r1-c08",
+            "pilot2-r1-c02",
+            "pilot2-r1-c06",
+            "pilot2-r1-c11",
+            "pilot2-r1-c05",
+            "pilot2-r1-c01",
+            "pilot2-r1-c14",
+            "pilot2-r1-c07",
+            "pilot2-r1-c09",
+            "pilot2-r1-c10",
+            "pilot2-r1-c12"
+          ],
+          "https://example.org/dev-r2.git": [
+            "pilot2-r2-c16",
+            "pilot2-r2-c09",
+            "pilot2-r2-c03",
+            "pilot2-r2-c01",
+            "pilot2-r2-c11",
+            "pilot2-r2-c02",
+            "pilot2-r2-c04",
+            "pilot2-r2-c07",
+            "pilot2-r2-c08",
+            "pilot2-r2-c12",
+            "pilot2-r2-c10",
+            "pilot2-r2-c13"
+          ]
+        },
+        "clusters": [
+          "pilot2-r1-c13",
+          "pilot2-r1-c15",
+          "pilot2-r2-c16",
+          "pilot2-r2-c09",
+          "pilot2-r2-c03",
+          "pilot2-r2-c01",
+          "pilot2-r1-c08",
+          "pilot2-r2-c11",
+          "pilot2-r2-c02",
+          "pilot2-r1-c02",
+          "pilot2-r1-c06",
+          "pilot2-r1-c11",
+          "pilot2-r1-c05",
+          "pilot2-r1-c01",
+          "pilot2-r2-c04",
+          "pilot2-r2-c07",
+          "pilot2-r2-c08",
+          "pilot2-r1-c14",
+          "pilot2-r1-c07",
+          "pilot2-r2-c12",
+          "pilot2-r2-c10",
+          "pilot2-r2-c13",
+          "pilot2-r1-c09",
+          "pilot2-r1-c10",
+          "pilot2-r1-c12"
+        ],
+        "clusters_sha256": "d42563ff9abf95cc1065699fae5248962797d7f77a89fff2439cf0a67f4156bd"
+      },
+      "expected_canonical_json": "{\"algorithm\":\"rsia.sampler.sha256_rank.v1\",\"clusters\":[\"pilot2-r1-c13\",\"pilot2-r1-c15\",\"pilot2-r2-c16\",\"pilot2-r2-c09\",\"pilot2-r2-c03\",\"pilot2-r2-c01\",\"pilot2-r1-c08\",\"pilot2-r2-c11\",\"pilot2-r2-c02\",\"pilot2-r1-c02\",\"pilot2-r1-c06\",\"pilot2-r1-c11\",\"pilot2-r1-c05\",\"pilot2-r1-c01\",\"pilot2-r2-c04\",\"pilot2-r2-c07\",\"pilot2-r2-c08\",\"pilot2-r1-c14\",\"pilot2-r1-c07\",\"pilot2-r2-c12\",\"pilot2-r2-c10\",\"pilot2-r2-c13\",\"pilot2-r1-c09\",\"pilot2-r1-c10\",\"pilot2-r1-c12\"],\"clusters_sha256\":\"d42563ff9abf95cc1065699fae5248962797d7f77a89fff2439cf0a67f4156bd\",\"count\":25,\"extra_repo_order\":[\"https://example.org/dev-r1.git\",\"https://example.org/dev-r2.git\"],\"mode\":\"stratified\",\"per_repo\":{\"https://example.org/dev-r1.git\":[\"pilot2-r1-c13\",\"pilot2-r1-c15\",\"pilot2-r1-c08\",\"pilot2-r1-c02\",\"pilot2-r1-c06\",\"pilot2-r1-c11\",\"pilot2-r1-c05\",\"pilot2-r1-c01\",\"pilot2-r1-c14\",\"pilot2-r1-c07\",\"pilot2-r1-c09\",\"pilot2-r1-c10\",\"pilot2-r1-c12\"],\"https://example.org/dev-r2.git\":[\"pilot2-r2-c16\",\"pilot2-r2-c09\",\"pilot2-r2-c03\",\"pilot2-r2-c01\",\"pilot2-r2-c11\",\"pilot2-r2-c02\",\"pilot2-r2-c04\",\"pilot2-r2-c07\",\"pilot2-r2-c08\",\"pilot2-r2-c12\",\"pilot2-r2-c10\",\"pilot2-r2-c13\"]},\"purpose\":\"pilot\",\"quotas\":{\"https://example.org/dev-r1.git\":13,\"https://example.org/dev-r2.git\":12},\"seed\":\"2026122100000001\"}"
+    },
+    {
+      "id": "draw_stratified_25_of_3_remainder",
+      "description": "Stratified remainder distribution 25/3 (9/8/8) on 3 dev repos.",
+      "operation": "draw_stratified",
+      "input": {
+        "repos": [
+          "https://example.org/dev-r1.git",
+          "https://example.org/dev-r2.git",
+          "https://example.org/dev-r3.git"
+        ],
+        "clusters_by_repo": {
+          "https://example.org/dev-r1.git": [
+            "pilot3-r1-c01",
+            "pilot3-r1-c02",
+            "pilot3-r1-c03",
+            "pilot3-r1-c04",
+            "pilot3-r1-c05",
+            "pilot3-r1-c06",
+            "pilot3-r1-c07",
+            "pilot3-r1-c08",
+            "pilot3-r1-c09",
+            "pilot3-r1-c10",
+            "pilot3-r1-c11",
+            "pilot3-r1-c12"
+          ],
+          "https://example.org/dev-r2.git": [
+            "pilot3-r2-c01",
+            "pilot3-r2-c02",
+            "pilot3-r2-c03",
+            "pilot3-r2-c04",
+            "pilot3-r2-c05",
+            "pilot3-r2-c06",
+            "pilot3-r2-c07",
+            "pilot3-r2-c08",
+            "pilot3-r2-c09",
+            "pilot3-r2-c10",
+            "pilot3-r2-c11",
+            "pilot3-r2-c12"
+          ],
+          "https://example.org/dev-r3.git": [
+            "pilot3-r3-c01",
+            "pilot3-r3-c02",
+            "pilot3-r3-c03",
+            "pilot3-r3-c04",
+            "pilot3-r3-c05",
+            "pilot3-r3-c06",
+            "pilot3-r3-c07",
+            "pilot3-r3-c08",
+            "pilot3-r3-c09",
+            "pilot3-r3-c10",
+            "pilot3-r3-c11",
+            "pilot3-r3-c12"
+          ]
+        },
+        "seed": "2026122100000002",
+        "purpose": "pilot",
+        "count": 25
+      },
+      "expected": {
+        "algorithm": "rsia.sampler.sha256_rank.v1",
+        "mode": "stratified",
+        "purpose": "pilot",
+        "seed": "2026122100000002",
+        "count": 25,
+        "extra_repo_order": [
+          "https://example.org/dev-r1.git",
+          "https://example.org/dev-r3.git",
+          "https://example.org/dev-r2.git"
+        ],
+        "quotas": {
+          "https://example.org/dev-r1.git": 9,
+          "https://example.org/dev-r2.git": 8,
+          "https://example.org/dev-r3.git": 8
+        },
+        "per_repo": {
+          "https://example.org/dev-r1.git": [
+            "pilot3-r1-c10",
+            "pilot3-r1-c06",
+            "pilot3-r1-c08",
+            "pilot3-r1-c12",
+            "pilot3-r1-c01",
+            "pilot3-r1-c03",
+            "pilot3-r1-c04",
+            "pilot3-r1-c07",
+            "pilot3-r1-c09"
+          ],
+          "https://example.org/dev-r2.git": [
+            "pilot3-r2-c03",
+            "pilot3-r2-c04",
+            "pilot3-r2-c02",
+            "pilot3-r2-c05",
+            "pilot3-r2-c06",
+            "pilot3-r2-c12",
+            "pilot3-r2-c08",
+            "pilot3-r2-c01"
+          ],
+          "https://example.org/dev-r3.git": [
+            "pilot3-r3-c08",
+            "pilot3-r3-c11",
+            "pilot3-r3-c01",
+            "pilot3-r3-c02",
+            "pilot3-r3-c03",
+            "pilot3-r3-c04",
+            "pilot3-r3-c06",
+            "pilot3-r3-c09"
+          ]
+        },
+        "clusters": [
+          "pilot3-r1-c10",
+          "pilot3-r2-c03",
+          "pilot3-r1-c06",
+          "pilot3-r1-c08",
+          "pilot3-r3-c08",
+          "pilot3-r2-c04",
+          "pilot3-r1-c12",
+          "pilot3-r1-c01",
+          "pilot3-r3-c11",
+          "pilot3-r2-c02",
+          "pilot3-r2-c05",
+          "pilot3-r2-c06",
+          "pilot3-r1-c03",
+          "pilot3-r3-c01",
+          "pilot3-r3-c02",
+          "pilot3-r1-c04",
+          "pilot3-r3-c03",
+          "pilot3-r3-c04",
+          "pilot3-r2-c12",
+          "pilot3-r3-c06",
+          "pilot3-r2-c08",
+          "pilot3-r3-c09",
+          "pilot3-r1-c07",
+          "pilot3-r2-c01",
+          "pilot3-r1-c09"
+        ],
+        "clusters_sha256": "ba915fc72f29deed28dae172c39760a040e3800959e6d05d16ecfacab52c9185"
+      },
+      "expected_canonical_json": "{\"algorithm\":\"rsia.sampler.sha256_rank.v1\",\"clusters\":[\"pilot3-r1-c10\",\"pilot3-r2-c03\",\"pilot3-r1-c06\",\"pilot3-r1-c08\",\"pilot3-r3-c08\",\"pilot3-r2-c04\",\"pilot3-r1-c12\",\"pilot3-r1-c01\",\"pilot3-r3-c11\",\"pilot3-r2-c02\",\"pilot3-r2-c05\",\"pilot3-r2-c06\",\"pilot3-r1-c03\",\"pilot3-r3-c01\",\"pilot3-r3-c02\",\"pilot3-r1-c04\",\"pilot3-r3-c03\",\"pilot3-r3-c04\",\"pilot3-r2-c12\",\"pilot3-r3-c06\",\"pilot3-r2-c08\",\"pilot3-r3-c09\",\"pilot3-r1-c07\",\"pilot3-r2-c01\",\"pilot3-r1-c09\"],\"clusters_sha256\":\"ba915fc72f29deed28dae172c39760a040e3800959e6d05d16ecfacab52c9185\",\"count\":25,\"extra_repo_order\":[\"https://example.org/dev-r1.git\",\"https://example.org/dev-r3.git\",\"https://example.org/dev-r2.git\"],\"mode\":\"stratified\",\"per_repo\":{\"https://example.org/dev-r1.git\":[\"pilot3-r1-c10\",\"pilot3-r1-c06\",\"pilot3-r1-c08\",\"pilot3-r1-c12\",\"pilot3-r1-c01\",\"pilot3-r1-c03\",\"pilot3-r1-c04\",\"pilot3-r1-c07\",\"pilot3-r1-c09\"],\"https://example.org/dev-r2.git\":[\"pilot3-r2-c03\",\"pilot3-r2-c04\",\"pilot3-r2-c02\",\"pilot3-r2-c05\",\"pilot3-r2-c06\",\"pilot3-r2-c12\",\"pilot3-r2-c08\",\"pilot3-r2-c01\"],\"https://example.org/dev-r3.git\":[\"pilot3-r3-c08\",\"pilot3-r3-c11\",\"pilot3-r3-c01\",\"pilot3-r3-c02\",\"pilot3-r3-c03\",\"pilot3-r3-c04\",\"pilot3-r3-c06\",\"pilot3-r3-c09\"]},\"purpose\":\"pilot\",\"quotas\":{\"https://example.org/dev-r1.git\":9,\"https://example.org/dev-r2.git\":8,\"https://example.org/dev-r3.git\":8},\"seed\":\"2026122100000002\"}"
+    },
+    {
+      "id": "draw_stratified_75_of_4_remainder",
+      "description": "Stratified remainder distribution 75/4 (19/19/19/18) on 4 holdout repos with exposure exclusion.",
+      "operation": "draw_stratified",
+      "input": {
+        "repos": [
+          "https://example.org/holdout-r1.git",
+          "https://example.org/holdout-r2.git",
+          "https://example.org/holdout-r3.git",
+          "https://example.org/holdout-r4.git"
+        ],
+        "clusters_by_repo": {
+          "https://example.org/holdout-r1.git": [
+            "l2-r1-c01",
+            "l2-r1-c02",
+            "l2-r1-c03",
+            "l2-r1-c04",
+            "l2-r1-c05",
+            "l2-r1-c06",
+            "l2-r1-c07",
+            "l2-r1-c08",
+            "l2-r1-c09",
+            "l2-r1-c10",
+            "l2-r1-c11",
+            "l2-r1-c12",
+            "l2-r1-c13",
+            "l2-r1-c14",
+            "l2-r1-c15",
+            "l2-r1-c16",
+            "l2-r1-c17",
+            "l2-r1-c18",
+            "l2-r1-c19",
+            "l2-r1-c20",
+            "l2-r1-c21",
+            "l2-r1-c22"
+          ],
+          "https://example.org/holdout-r2.git": [
+            "l2-r2-c01",
+            "l2-r2-c02",
+            "l2-r2-c03",
+            "l2-r2-c04",
+            "l2-r2-c05",
+            "l2-r2-c06",
+            "l2-r2-c07",
+            "l2-r2-c08",
+            "l2-r2-c09",
+            "l2-r2-c10",
+            "l2-r2-c11",
+            "l2-r2-c12",
+            "l2-r2-c13",
+            "l2-r2-c14",
+            "l2-r2-c15",
+            "l2-r2-c16",
+            "l2-r2-c17",
+            "l2-r2-c18",
+            "l2-r2-c19",
+            "l2-r2-c20",
+            "l2-r2-c21",
+            "l2-r2-c22"
+          ],
+          "https://example.org/holdout-r3.git": [
+            "l2-r3-c01",
+            "l2-r3-c02",
+            "l2-r3-c03",
+            "l2-r3-c04",
+            "l2-r3-c05",
+            "l2-r3-c06",
+            "l2-r3-c07",
+            "l2-r3-c08",
+            "l2-r3-c09",
+            "l2-r3-c10",
+            "l2-r3-c11",
+            "l2-r3-c12",
+            "l2-r3-c13",
+            "l2-r3-c14",
+            "l2-r3-c15",
+            "l2-r3-c16",
+            "l2-r3-c17",
+            "l2-r3-c18",
+            "l2-r3-c19",
+            "l2-r3-c20",
+            "l2-r3-c21",
+            "l2-r3-c22"
+          ],
+          "https://example.org/holdout-r4.git": [
+            "l2-r4-c01",
+            "l2-r4-c02",
+            "l2-r4-c03",
+            "l2-r4-c04",
+            "l2-r4-c05",
+            "l2-r4-c06",
+            "l2-r4-c07",
+            "l2-r4-c08",
+            "l2-r4-c09",
+            "l2-r4-c10",
+            "l2-r4-c11",
+            "l2-r4-c12",
+            "l2-r4-c13",
+            "l2-r4-c14",
+            "l2-r4-c15",
+            "l2-r4-c16",
+            "l2-r4-c17",
+            "l2-r4-c18",
+            "l2-r4-c19",
+            "l2-r4-c20",
+            "l2-r4-c21",
+            "l2-r4-c22"
+          ]
+        },
+        "seed": "18446744073709551615",
+        "purpose": "l2",
+        "count": 75,
+        "exposed_ids": [
+          "l2-r1-c01",
+          "l2-r4-c22"
+        ]
+      },
+      "expected": {
+        "algorithm": "rsia.sampler.sha256_rank.v1",
+        "mode": "stratified",
+        "purpose": "l2",
+        "seed": "18446744073709551615",
+        "count": 75,
+        "extra_repo_order": [
+          "https://example.org/holdout-r3.git",
+          "https://example.org/holdout-r1.git",
+          "https://example.org/holdout-r2.git",
+          "https://example.org/holdout-r4.git"
+        ],
+        "quotas": {
+          "https://example.org/holdout-r1.git": 19,
+          "https://example.org/holdout-r2.git": 19,
+          "https://example.org/holdout-r3.git": 19,
+          "https://example.org/holdout-r4.git": 18
+        },
+        "per_repo": {
+          "https://example.org/holdout-r1.git": [
+            "l2-r1-c11",
+            "l2-r1-c10",
+            "l2-r1-c20",
+            "l2-r1-c02",
+            "l2-r1-c06",
+            "l2-r1-c04",
+            "l2-r1-c15",
+            "l2-r1-c13",
+            "l2-r1-c16",
+            "l2-r1-c07",
+            "l2-r1-c08",
+            "l2-r1-c14",
+            "l2-r1-c12",
+            "l2-r1-c19",
+            "l2-r1-c17",
+            "l2-r1-c09",
+            "l2-r1-c21",
+            "l2-r1-c22",
+            "l2-r1-c05"
+          ],
+          "https://example.org/holdout-r2.git": [
+            "l2-r2-c18",
+            "l2-r2-c17",
+            "l2-r2-c15",
+            "l2-r2-c02",
+            "l2-r2-c03",
+            "l2-r2-c05",
+            "l2-r2-c21",
+            "l2-r2-c12",
+            "l2-r2-c06",
+            "l2-r2-c01",
+            "l2-r2-c11",
+            "l2-r2-c13",
+            "l2-r2-c07",
+            "l2-r2-c19",
+            "l2-r2-c14",
+            "l2-r2-c04",
+            "l2-r2-c22",
+            "l2-r2-c20",
+            "l2-r2-c08"
+          ],
+          "https://example.org/holdout-r3.git": [
+            "l2-r3-c08",
+            "l2-r3-c12",
+            "l2-r3-c02",
+            "l2-r3-c07",
+            "l2-r3-c10",
+            "l2-r3-c11",
+            "l2-r3-c14",
+            "l2-r3-c13",
+            "l2-r3-c21",
+            "l2-r3-c16",
+            "l2-r3-c17",
+            "l2-r3-c22",
+            "l2-r3-c19",
+            "l2-r3-c04",
+            "l2-r3-c15",
+            "l2-r3-c01",
+            "l2-r3-c06",
+            "l2-r3-c03",
+            "l2-r3-c09"
+          ],
+          "https://example.org/holdout-r4.git": [
+            "l2-r4-c05",
+            "l2-r4-c15",
+            "l2-r4-c20",
+            "l2-r4-c04",
+            "l2-r4-c11",
+            "l2-r4-c21",
+            "l2-r4-c08",
+            "l2-r4-c17",
+            "l2-r4-c16",
+            "l2-r4-c06",
+            "l2-r4-c19",
+            "l2-r4-c12",
+            "l2-r4-c10",
+            "l2-r4-c14",
+            "l2-r4-c09",
+            "l2-r4-c13",
+            "l2-r4-c02",
+            "l2-r4-c03"
+          ]
+        },
+        "clusters": [
+          "l2-r3-c08",
+          "l2-r3-c12",
+          "l2-r1-c11",
+          "l2-r2-c18",
+          "l2-r1-c10",
+          "l2-r1-c20",
+          "l2-r1-c02",
+          "l2-r1-c06",
+          "l2-r1-c04",
+          "l2-r3-c02",
+          "l2-r1-c15",
+          "l2-r3-c07",
+          "l2-r4-c05",
+          "l2-r3-c10",
+          "l2-r2-c17",
+          "l2-r1-c13",
+          "l2-r1-c16",
+          "l2-r2-c15",
+          "l2-r4-c15",
+          "l2-r4-c20",
+          "l2-r1-c07",
+          "l2-r2-c02",
+          "l2-r4-c04",
+          "l2-r3-c11",
+          "l2-r2-c03",
+          "l2-r3-c14",
+          "l2-r3-c13",
+          "l2-r2-c05",
+          "l2-r3-c21",
+          "l2-r4-c11",
+          "l2-r2-c21",
+          "l2-r2-c12",
+          "l2-r1-c08",
+          "l2-r3-c16",
+          "l2-r2-c06",
+          "l2-r2-c01",
+          "l2-r2-c11",
+          "l2-r1-c14",
+          "l2-r4-c21",
+          "l2-r2-c13",
+          "l2-r2-c07",
+          "l2-r3-c17",
+          "l2-r3-c22",
+          "l2-r3-c19",
+          "l2-r4-c08",
+          "l2-r3-c04",
+          "l2-r1-c12",
+          "l2-r2-c19",
+          "l2-r4-c17",
+          "l2-r3-c15",
+          "l2-r4-c16",
+          "l2-r3-c01",
+          "l2-r1-c19",
+          "l2-r4-c06",
+          "l2-r1-c17",
+          "l2-r2-c14",
+          "l2-r2-c04",
+          "l2-r2-c22",
+          "l2-r3-c06",
+          "l2-r4-c19",
+          "l2-r1-c09",
+          "l2-r4-c12",
+          "l2-r1-c21",
+          "l2-r2-c20",
+          "l2-r1-c22",
+          "l2-r4-c10",
+          "l2-r4-c14",
+          "l2-r3-c03",
+          "l2-r2-c08",
+          "l2-r3-c09",
+          "l2-r1-c05",
+          "l2-r4-c09",
+          "l2-r4-c13",
+          "l2-r4-c02",
+          "l2-r4-c03"
+        ],
+        "clusters_sha256": "804b50f83c0eb4138c32be45a030c2f3978cb191e2de3ae1261174d5a7a6860c",
+        "excluded_count": 2,
+        "exposure_set_sha256": "ae839575dc86d454374fe9aeaeee35f50e9aa67cdf1bdd89116c7c46f104dd0f"
+      },
+      "expected_canonical_json": "{\"algorithm\":\"rsia.sampler.sha256_rank.v1\",\"clusters\":[\"l2-r3-c08\",\"l2-r3-c12\",\"l2-r1-c11\",\"l2-r2-c18\",\"l2-r1-c10\",\"l2-r1-c20\",\"l2-r1-c02\",\"l2-r1-c06\",\"l2-r1-c04\",\"l2-r3-c02\",\"l2-r1-c15\",\"l2-r3-c07\",\"l2-r4-c05\",\"l2-r3-c10\",\"l2-r2-c17\",\"l2-r1-c13\",\"l2-r1-c16\",\"l2-r2-c15\",\"l2-r4-c15\",\"l2-r4-c20\",\"l2-r1-c07\",\"l2-r2-c02\",\"l2-r4-c04\",\"l2-r3-c11\",\"l2-r2-c03\",\"l2-r3-c14\",\"l2-r3-c13\",\"l2-r2-c05\",\"l2-r3-c21\",\"l2-r4-c11\",\"l2-r2-c21\",\"l2-r2-c12\",\"l2-r1-c08\",\"l2-r3-c16\",\"l2-r2-c06\",\"l2-r2-c01\",\"l2-r2-c11\",\"l2-r1-c14\",\"l2-r4-c21\",\"l2-r2-c13\",\"l2-r2-c07\",\"l2-r3-c17\",\"l2-r3-c22\",\"l2-r3-c19\",\"l2-r4-c08\",\"l2-r3-c04\",\"l2-r1-c12\",\"l2-r2-c19\",\"l2-r4-c17\",\"l2-r3-c15\",\"l2-r4-c16\",\"l2-r3-c01\",\"l2-r1-c19\",\"l2-r4-c06\",\"l2-r1-c17\",\"l2-r2-c14\",\"l2-r2-c04\",\"l2-r2-c22\",\"l2-r3-c06\",\"l2-r4-c19\",\"l2-r1-c09\",\"l2-r4-c12\",\"l2-r1-c21\",\"l2-r2-c20\",\"l2-r1-c22\",\"l2-r4-c10\",\"l2-r4-c14\",\"l2-r3-c03\",\"l2-r2-c08\",\"l2-r3-c09\",\"l2-r1-c05\",\"l2-r4-c09\",\"l2-r4-c13\",\"l2-r4-c02\",\"l2-r4-c03\"],\"clusters_sha256\":\"804b50f83c0eb4138c32be45a030c2f3978cb191e2de3ae1261174d5a7a6860c\",\"count\":75,\"excluded_count\":2,\"exposure_set_sha256\":\"ae839575dc86d454374fe9aeaeee35f50e9aa67cdf1bdd89116c7c46f104dd0f\",\"extra_repo_order\":[\"https://example.org/holdout-r3.git\",\"https://example.org/holdout-r1.git\",\"https://example.org/holdout-r2.git\",\"https://example.org/holdout-r4.git\"],\"mode\":\"stratified\",\"per_repo\":{\"https://example.org/holdout-r1.git\":[\"l2-r1-c11\",\"l2-r1-c10\",\"l2-r1-c20\",\"l2-r1-c02\",\"l2-r1-c06\",\"l2-r1-c04\",\"l2-r1-c15\",\"l2-r1-c13\",\"l2-r1-c16\",\"l2-r1-c07\",\"l2-r1-c08\",\"l2-r1-c14\",\"l2-r1-c12\",\"l2-r1-c19\",\"l2-r1-c17\",\"l2-r1-c09\",\"l2-r1-c21\",\"l2-r1-c22\",\"l2-r1-c05\"],\"https://example.org/holdout-r2.git\":[\"l2-r2-c18\",\"l2-r2-c17\",\"l2-r2-c15\",\"l2-r2-c02\",\"l2-r2-c03\",\"l2-r2-c05\",\"l2-r2-c21\",\"l2-r2-c12\",\"l2-r2-c06\",\"l2-r2-c01\",\"l2-r2-c11\",\"l2-r2-c13\",\"l2-r2-c07\",\"l2-r2-c19\",\"l2-r2-c14\",\"l2-r2-c04\",\"l2-r2-c22\",\"l2-r2-c20\",\"l2-r2-c08\"],\"https://example.org/holdout-r3.git\":[\"l2-r3-c08\",\"l2-r3-c12\",\"l2-r3-c02\",\"l2-r3-c07\",\"l2-r3-c10\",\"l2-r3-c11\",\"l2-r3-c14\",\"l2-r3-c13\",\"l2-r3-c21\",\"l2-r3-c16\",\"l2-r3-c17\",\"l2-r3-c22\",\"l2-r3-c19\",\"l2-r3-c04\",\"l2-r3-c15\",\"l2-r3-c01\",\"l2-r3-c06\",\"l2-r3-c03\",\"l2-r3-c09\"],\"https://example.org/holdout-r4.git\":[\"l2-r4-c05\",\"l2-r4-c15\",\"l2-r4-c20\",\"l2-r4-c04\",\"l2-r4-c11\",\"l2-r4-c21\",\"l2-r4-c08\",\"l2-r4-c17\",\"l2-r4-c16\",\"l2-r4-c06\",\"l2-r4-c19\",\"l2-r4-c12\",\"l2-r4-c10\",\"l2-r4-c14\",\"l2-r4-c09\",\"l2-r4-c13\",\"l2-r4-c02\",\"l2-r4-c03\"]},\"purpose\":\"l2\",\"quotas\":{\"https://example.org/holdout-r1.git\":19,\"https://example.org/holdout-r2.git\":19,\"https://example.org/holdout-r3.git\":19,\"https://example.org/holdout-r4.git\":18},\"seed\":\"18446744073709551615\"}"
+    },
+    {
+      "id": "draw_stratified_30_of_4_remainder",
+      "description": "Stratified remainder distribution 30/4 (8/8/7/7) on 4 dev repos.",
+      "operation": "draw_stratified",
+      "input": {
+        "repos": [
+          "https://example.org/dev-r1.git",
+          "https://example.org/dev-r2.git",
+          "https://example.org/dev-r3.git",
+          "https://example.org/dev-r4.git"
+        ],
+        "clusters_by_repo": {
+          "https://example.org/dev-r1.git": [
+            "l1-r1-c01",
+            "l1-r1-c02",
+            "l1-r1-c03",
+            "l1-r1-c04",
+            "l1-r1-c05",
+            "l1-r1-c06",
+            "l1-r1-c07",
+            "l1-r1-c08",
+            "l1-r1-c09",
+            "l1-r1-c10"
+          ],
+          "https://example.org/dev-r2.git": [
+            "l1-r2-c01",
+            "l1-r2-c02",
+            "l1-r2-c03",
+            "l1-r2-c04",
+            "l1-r2-c05",
+            "l1-r2-c06",
+            "l1-r2-c07",
+            "l1-r2-c08",
+            "l1-r2-c09",
+            "l1-r2-c10"
+          ],
+          "https://example.org/dev-r3.git": [
+            "l1-r3-c01",
+            "l1-r3-c02",
+            "l1-r3-c03",
+            "l1-r3-c04",
+            "l1-r3-c05",
+            "l1-r3-c06",
+            "l1-r3-c07",
+            "l1-r3-c08",
+            "l1-r3-c09",
+            "l1-r3-c10"
+          ],
+          "https://example.org/dev-r4.git": [
+            "l1-r4-c01",
+            "l1-r4-c02",
+            "l1-r4-c03",
+            "l1-r4-c04",
+            "l1-r4-c05",
+            "l1-r4-c06",
+            "l1-r4-c07",
+            "l1-r4-c08",
+            "l1-r4-c09",
+            "l1-r4-c10"
+          ]
+        },
+        "seed": "3141592653589793238",
+        "purpose": "l1",
+        "count": 30
+      },
+      "expected": {
+        "algorithm": "rsia.sampler.sha256_rank.v1",
+        "mode": "stratified",
+        "purpose": "l1",
+        "seed": "3141592653589793238",
+        "count": 30,
+        "extra_repo_order": [
+          "https://example.org/dev-r2.git",
+          "https://example.org/dev-r4.git",
+          "https://example.org/dev-r3.git",
+          "https://example.org/dev-r1.git"
+        ],
+        "quotas": {
+          "https://example.org/dev-r1.git": 7,
+          "https://example.org/dev-r2.git": 8,
+          "https://example.org/dev-r3.git": 7,
+          "https://example.org/dev-r4.git": 8
+        },
+        "per_repo": {
+          "https://example.org/dev-r1.git": [
+            "l1-r1-c09",
+            "l1-r1-c04",
+            "l1-r1-c02",
+            "l1-r1-c01",
+            "l1-r1-c06",
+            "l1-r1-c08",
+            "l1-r1-c05"
+          ],
+          "https://example.org/dev-r2.git": [
+            "l1-r2-c01",
+            "l1-r2-c02",
+            "l1-r2-c06",
+            "l1-r2-c10",
+            "l1-r2-c09",
+            "l1-r2-c07",
+            "l1-r2-c08",
+            "l1-r2-c04"
+          ],
+          "https://example.org/dev-r3.git": [
+            "l1-r3-c05",
+            "l1-r3-c09",
+            "l1-r3-c03",
+            "l1-r3-c08",
+            "l1-r3-c07",
+            "l1-r3-c01",
+            "l1-r3-c10"
+          ],
+          "https://example.org/dev-r4.git": [
+            "l1-r4-c07",
+            "l1-r4-c02",
+            "l1-r4-c04",
+            "l1-r4-c08",
+            "l1-r4-c01",
+            "l1-r4-c05",
+            "l1-r4-c03",
+            "l1-r4-c10"
+          ]
+        },
+        "clusters": [
+          "l1-r3-c05",
+          "l1-r3-c09",
+          "l1-r4-c07",
+          "l1-r1-c09",
+          "l1-r4-c02",
+          "l1-r1-c04",
+          "l1-r4-c04",
+          "l1-r4-c08",
+          "l1-r2-c01",
+          "l1-r2-c02",
+          "l1-r3-c03",
+          "l1-r2-c06",
+          "l1-r1-c02",
+          "l1-r3-c08",
+          "l1-r3-c07",
+          "l1-r3-c01",
+          "l1-r3-c10",
+          "l1-r1-c01",
+          "l1-r2-c10",
+          "l1-r2-c09",
+          "l1-r4-c01",
+          "l1-r4-c05",
+          "l1-r2-c07",
+          "l1-r1-c06",
+          "l1-r1-c08",
+          "l1-r2-c08",
+          "l1-r4-c03",
+          "l1-r2-c04",
+          "l1-r4-c10",
+          "l1-r1-c05"
+        ],
+        "clusters_sha256": "ad1cbfc715f8765bdb5a67f5e53cd16770bd4c9e6e95257dfbebf7159fdf6b67"
+      },
+      "expected_canonical_json": "{\"algorithm\":\"rsia.sampler.sha256_rank.v1\",\"clusters\":[\"l1-r3-c05\",\"l1-r3-c09\",\"l1-r4-c07\",\"l1-r1-c09\",\"l1-r4-c02\",\"l1-r1-c04\",\"l1-r4-c04\",\"l1-r4-c08\",\"l1-r2-c01\",\"l1-r2-c02\",\"l1-r3-c03\",\"l1-r2-c06\",\"l1-r1-c02\",\"l1-r3-c08\",\"l1-r3-c07\",\"l1-r3-c01\",\"l1-r3-c10\",\"l1-r1-c01\",\"l1-r2-c10\",\"l1-r2-c09\",\"l1-r4-c01\",\"l1-r4-c05\",\"l1-r2-c07\",\"l1-r1-c06\",\"l1-r1-c08\",\"l1-r2-c08\",\"l1-r4-c03\",\"l1-r2-c04\",\"l1-r4-c10\",\"l1-r1-c05\"],\"clusters_sha256\":\"ad1cbfc715f8765bdb5a67f5e53cd16770bd4c9e6e95257dfbebf7159fdf6b67\",\"count\":30,\"extra_repo_order\":[\"https://example.org/dev-r2.git\",\"https://example.org/dev-r4.git\",\"https://example.org/dev-r3.git\",\"https://example.org/dev-r1.git\"],\"mode\":\"stratified\",\"per_repo\":{\"https://example.org/dev-r1.git\":[\"l1-r1-c09\",\"l1-r1-c04\",\"l1-r1-c02\",\"l1-r1-c01\",\"l1-r1-c06\",\"l1-r1-c08\",\"l1-r1-c05\"],\"https://example.org/dev-r2.git\":[\"l1-r2-c01\",\"l1-r2-c02\",\"l1-r2-c06\",\"l1-r2-c10\",\"l1-r2-c09\",\"l1-r2-c07\",\"l1-r2-c08\",\"l1-r2-c04\"],\"https://example.org/dev-r3.git\":[\"l1-r3-c05\",\"l1-r3-c09\",\"l1-r3-c03\",\"l1-r3-c08\",\"l1-r3-c07\",\"l1-r3-c01\",\"l1-r3-c10\"],\"https://example.org/dev-r4.git\":[\"l1-r4-c07\",\"l1-r4-c02\",\"l1-r4-c04\",\"l1-r4-c08\",\"l1-r4-c01\",\"l1-r4-c05\",\"l1-r4-c03\",\"l1-r4-c10\"]},\"purpose\":\"l1\",\"quotas\":{\"https://example.org/dev-r1.git\":7,\"https://example.org/dev-r2.git\":8,\"https://example.org/dev-r3.git\":7,\"https://example.org/dev-r4.git\":8},\"seed\":\"3141592653589793238\"}"
+    },
+    {
+      "id": "order_clusters_execution",
+      "description": "Cluster execution ordering using purpose='order'.",
+      "operation": "order",
+      "input": {
+        "clusters": [
+          "c-10",
+          "c-02",
+          "c-07",
+          "c-01",
+          "c-05",
+          "c-03"
+        ],
+        "seed": "7777777777777777777"
+      },
+      "expected": {
+        "algorithm": "rsia.sampler.sha256_rank.v1",
+        "purpose": "order",
+        "seed": "7777777777777777777",
+        "clusters": [
+          "c-05",
+          "c-02",
+          "c-01",
+          "c-10",
+          "c-03",
+          "c-07"
+        ]
+      },
+      "expected_canonical_json": "{\"algorithm\":\"rsia.sampler.sha256_rank.v1\",\"clusters\":[\"c-05\",\"c-02\",\"c-01\",\"c-10\",\"c-03\",\"c-07\"],\"purpose\":\"order\",\"seed\":\"7777777777777777777\"}"
+    },
+    {
+      "id": "arm_order_two_arms_r0",
+      "description": "Within-cluster arm ordering for two arms at r=0.",
+      "operation": "arm_order",
+      "input": {
+        "cluster_id": "holdout-r1-c01",
+        "run_index": 0,
+        "arms": [
+          "no_mem_matched",
+          "mem_min"
+        ],
+        "seed": "1234567890123456789"
+      },
+      "expected": {
+        "algorithm": "rsia.sampler.sha256_rank.v1",
+        "purpose": "arm-order",
+        "seed": "1234567890123456789",
+        "cluster_id": "holdout-r1-c01",
+        "run_index": 0,
+        "arms": [
+          "no_mem_matched",
+          "mem_min"
+        ],
+        "keys": [
+          {
+            "arm": "no_mem_matched",
+            "key_sha256": "295dab34540f9755312b50e425294645f97de3de3bd6325a9cbf1cc5b6aa9c94"
+          },
+          {
+            "arm": "mem_min",
+            "key_sha256": "ca3b36f16cee27e712d320bdf064d8ba209f232d66702376c466af60289cc9a3"
+          }
+        ]
+      },
+      "expected_canonical_json": "{\"algorithm\":\"rsia.sampler.sha256_rank.v1\",\"arms\":[\"no_mem_matched\",\"mem_min\"],\"cluster_id\":\"holdout-r1-c01\",\"keys\":[{\"arm\":\"no_mem_matched\",\"key_sha256\":\"295dab34540f9755312b50e425294645f97de3de3bd6325a9cbf1cc5b6aa9c94\"},{\"arm\":\"mem_min\",\"key_sha256\":\"ca3b36f16cee27e712d320bdf064d8ba209f232d66702376c466af60289cc9a3\"}],\"purpose\":\"arm-order\",\"run_index\":0,\"seed\":\"1234567890123456789\"}"
+    },
+    {
+      "id": "arm_order_two_arms_r1",
+      "description": "Within-cluster arm ordering for two arms at r=1.",
+      "operation": "arm_order",
+      "input": {
+        "cluster_id": "holdout-r1-c01",
+        "run_index": 1,
+        "arms": [
+          "no_mem_matched",
+          "mem_min"
+        ],
+        "seed": "1234567890123456789"
+      },
+      "expected": {
+        "algorithm": "rsia.sampler.sha256_rank.v1",
+        "purpose": "arm-order",
+        "seed": "1234567890123456789",
+        "cluster_id": "holdout-r1-c01",
+        "run_index": 1,
+        "arms": [
+          "no_mem_matched",
+          "mem_min"
+        ],
+        "keys": [
+          {
+            "arm": "no_mem_matched",
+            "key_sha256": "0e9dbc9451cbe47b4709c9c35db2736cc0048d00e0d6007747e623891dc9a15b"
+          },
+          {
+            "arm": "mem_min",
+            "key_sha256": "2c192e968c50838490f0166fdf1f0afcde935a3dbefc78c16ff66d06a42cae22"
+          }
+        ]
+      },
+      "expected_canonical_json": "{\"algorithm\":\"rsia.sampler.sha256_rank.v1\",\"arms\":[\"no_mem_matched\",\"mem_min\"],\"cluster_id\":\"holdout-r1-c01\",\"keys\":[{\"arm\":\"no_mem_matched\",\"key_sha256\":\"0e9dbc9451cbe47b4709c9c35db2736cc0048d00e0d6007747e623891dc9a15b\"},{\"arm\":\"mem_min\",\"key_sha256\":\"2c192e968c50838490f0166fdf1f0afcde935a3dbefc78c16ff66d06a42cae22\"}],\"purpose\":\"arm-order\",\"run_index\":1,\"seed\":\"1234567890123456789\"}"
+    },
+    {
+      "id": "arm_order_four_arms_r2_max_u64",
+      "description": "Within-cluster arm ordering for four arms at r=2 with max uint64 seed.",
+      "operation": "arm_order",
+      "input": {
+        "cluster_id": "holdout-r3-c19",
+        "run_index": 2,
+        "arms": [
+          "A",
+          "B0",
+          "B0x",
+          "Mem-Min"
+        ],
+        "seed": "18446744073709551615"
+      },
+      "expected": {
+        "algorithm": "rsia.sampler.sha256_rank.v1",
+        "purpose": "arm-order",
+        "seed": "18446744073709551615",
+        "cluster_id": "holdout-r3-c19",
+        "run_index": 2,
+        "arms": [
+          "Mem-Min",
+          "B0x",
+          "A",
+          "B0"
+        ],
+        "keys": [
+          {
+            "arm": "Mem-Min",
+            "key_sha256": "139b8ca6b333e7b6073a578b0822e3b66cf40a729b903ef1f11caca9e3ea62c2"
+          },
+          {
+            "arm": "B0x",
+            "key_sha256": "780a309550995ed18d5d029b266723331e69586d2c13f805c1fab4764e5a61ff"
+          },
+          {
+            "arm": "A",
+            "key_sha256": "802eb0d5e276de927b09f601634b6909087162435a054f2e1e790b44d1692de2"
+          },
+          {
+            "arm": "B0",
+            "key_sha256": "b7c3176f03341d8c3f55d20a384867bf3250e452dc5562dbd7037948a48d0a9f"
+          }
+        ]
+      },
+      "expected_canonical_json": "{\"algorithm\":\"rsia.sampler.sha256_rank.v1\",\"arms\":[\"Mem-Min\",\"B0x\",\"A\",\"B0\"],\"cluster_id\":\"holdout-r3-c19\",\"keys\":[{\"arm\":\"Mem-Min\",\"key_sha256\":\"139b8ca6b333e7b6073a578b0822e3b66cf40a729b903ef1f11caca9e3ea62c2\"},{\"arm\":\"B0x\",\"key_sha256\":\"780a309550995ed18d5d029b266723331e69586d2c13f805c1fab4764e5a61ff\"},{\"arm\":\"A\",\"key_sha256\":\"802eb0d5e276de927b09f601634b6909087162435a054f2e1e790b44d1692de2\"},{\"arm\":\"B0\",\"key_sha256\":\"b7c3176f03341d8c3f55d20a384867bf3250e452dc5562dbd7037948a48d0a9f\"}],\"purpose\":\"arm-order\",\"run_index\":2,\"seed\":\"18446744073709551615\"}"
+    },
+    {
+      "id": "commit_pool_empty_set",
+      "description": "Empty pool/exposure set RFC 8785 JCS commitment.",
+      "operation": "commit_pool",
+      "input": {
+        "clusters": []
+      },
+      "expected": {
+        "algorithm": "rsia.sampler.sha256_rank.v1",
+        "count": 0,
+        "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+      },
+      "expected_canonical_json": "{\"algorithm\":\"rsia.sampler.sha256_rank.v1\",\"count\":0,\"sha256\":\"4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945\"}",
+      "expected_pool_jcs": "[]"
+    },
+    {
+      "id": "commit_pool_jcs_escapes_and_utf8_order",
+      "description": "Pool JCS digest with quotes, backslashes, control chars, slash, DEL, CJK, BMP U+E000, and astral U+1F600 verifying UTF-8 byte order.",
+      "operation": "commit_pool",
+      "input": {
+        "clusters": [
+          "😀-astral",
+          "-pua",
+          "quote\"and\\slash/end",
+          "ctrl\t\n\u001f-tab",
+          "中文-簇",
+          "del--char",
+          "ascii-0"
+        ]
+      },
+      "expected": {
+        "algorithm": "rsia.sampler.sha256_rank.v1",
+        "count": 7,
+        "sha256": "87f848a6329a2b7b607c7817d41f84fc99694ee0484c510881bef5d9de0d3b7f"
+      },
+      "expected_canonical_json": "{\"algorithm\":\"rsia.sampler.sha256_rank.v1\",\"count\":7,\"sha256\":\"87f848a6329a2b7b607c7817d41f84fc99694ee0484c510881bef5d9de0d3b7f\"}",
+      "expected_pool_jcs": "[\"ascii-0\",\"ctrl\\t\\n\\u001f-tab\",\"del--char\",\"quote\\\"and\\\\slash/end\",\"中文-簇\",\"-pua\",\"😀-astral\"]"
+    },
+    {
+      "id": "commit_seed_zero",
+      "description": "Seed SHA-256 commitment for minimum uint64 seed 0.",
+      "operation": "commit_seed",
+      "input": {
+        "seed": "0"
+      },
+      "expected": {
+        "algorithm": "rsia.sampler.sha256_rank.v1",
+        "seed": "0",
+        "sha256": "5feceb66ffc86f38d952786c6d696c79c2dbc239dd4e91b46729d73a27fb57e9"
+      },
+      "expected_canonical_json": "{\"algorithm\":\"rsia.sampler.sha256_rank.v1\",\"seed\":\"0\",\"sha256\":\"5feceb66ffc86f38d952786c6d696c79c2dbc239dd4e91b46729d73a27fb57e9\"}"
+    },
+    {
+      "id": "commit_seed_typical",
+      "description": "Seed SHA-256 commitment for a typical 64-bit seed.",
+      "operation": "commit_seed",
+      "input": {
+        "seed": "1234567890123456789"
+      },
+      "expected": {
+        "algorithm": "rsia.sampler.sha256_rank.v1",
+        "seed": "1234567890123456789",
+        "sha256": "22085aa929bcd7af4b23d9d9c046a1d4fde8be51f79d91392efafef96574ab01"
+      },
+      "expected_canonical_json": "{\"algorithm\":\"rsia.sampler.sha256_rank.v1\",\"seed\":\"1234567890123456789\",\"sha256\":\"22085aa929bcd7af4b23d9d9c046a1d4fde8be51f79d91392efafef96574ab01\"}"
+    },
+    {
+      "id": "commit_seed_max_u64",
+      "description": "Seed SHA-256 commitment for maximum uint64 seed 2^64 - 1.",
+      "operation": "commit_seed",
+      "input": {
+        "seed": "18446744073709551615"
+      },
+      "expected": {
+        "algorithm": "rsia.sampler.sha256_rank.v1",
+        "seed": "18446744073709551615",
+        "sha256": "2cdb26265b4dc65e3b44d694f121fd6de99b9e4b8ae7f08d84bfa9537635ae43"
+      },
+      "expected_canonical_json": "{\"algorithm\":\"rsia.sampler.sha256_rank.v1\",\"seed\":\"18446744073709551615\",\"sha256\":\"2cdb26265b4dc65e3b44d694f121fd6de99b9e4b8ae7f08d84bfa9537635ae43\"}"
+    },
+    {
+      "id": "verify_seeds_valid_pair",
+      "description": "Seed file verification for {sampler_seed, signflip_seed}.",
+      "operation": "verify_seeds",
+      "input": {
+        "seeds": {
+          "sampler_seed": "1234567890123456789",
+          "signflip_seed": "18446744073709551615"
+        },
+        "expected_sampler_seed_sha256": "22085aa929bcd7af4b23d9d9c046a1d4fde8be51f79d91392efafef96574ab01",
+        "expected_signflip_seed_sha256": "2cdb26265b4dc65e3b44d694f121fd6de99b9e4b8ae7f08d84bfa9537635ae43"
+      },
+      "expected": {
+        "algorithm": "rsia.sampler.sha256_rank.v1",
+        "sampler_seed_sha256": "22085aa929bcd7af4b23d9d9c046a1d4fde8be51f79d91392efafef96574ab01",
+        "signflip_seed_sha256": "2cdb26265b4dc65e3b44d694f121fd6de99b9e4b8ae7f08d84bfa9537635ae43",
+        "verified": true
+      },
+      "expected_canonical_json": "{\"algorithm\":\"rsia.sampler.sha256_rank.v1\",\"sampler_seed_sha256\":\"22085aa929bcd7af4b23d9d9c046a1d4fde8be51f79d91392efafef96574ab01\",\"signflip_seed_sha256\":\"2cdb26265b4dc65e3b44d694f121fd6de99b9e4b8ae7f08d84bfa9537635ae43\",\"verified\":true}"
+    },
+    {
+      "id": "b0x_donors_balanced_4_repos",
+      "description": "Cross-repo B0x donor permutation over 4 balanced holdout repos (|L|=12, h=3).",
+      "operation": "b0x_donors",
+      "input": {
+        "holdout_repositories": [
+          "https://example.org/holdout-r1.git",
+          "https://example.org/holdout-r2.git",
+          "https://example.org/holdout-r3.git",
+          "https://example.org/holdout-r4.git"
+        ],
+        "clusters_by_repo": {
+          "https://example.org/holdout-r1.git": [
+            "b0-r1-c01",
+            "b0-r1-c02",
+            "b0-r1-c03"
+          ],
+          "https://example.org/holdout-r2.git": [
+            "b0-r2-c01",
+            "b0-r2-c02",
+            "b0-r2-c03"
+          ],
+          "https://example.org/holdout-r3.git": [
+            "b0-r3-c01",
+            "b0-r3-c02",
+            "b0-r3-c03"
+          ],
+          "https://example.org/holdout-r4.git": [
+            "b0-r4-c01",
+            "b0-r4-c02",
+            "b0-r4-c03"
+          ]
+        },
+        "seed": "5555555555555555555"
+      },
+      "expected": {
+        "algorithm": "rsia.sampler.sha256_rank.v1",
+        "purpose": "b0x-donor",
+        "seed": "5555555555555555555",
+        "total_clusters": 12,
+        "max_repo_count": 3,
+        "ordered_list": [
+          "b0-r1-c01",
+          "b0-r1-c03",
+          "b0-r1-c02",
+          "b0-r2-c03",
+          "b0-r2-c01",
+          "b0-r2-c02",
+          "b0-r3-c02",
+          "b0-r3-c03",
+          "b0-r3-c01",
+          "b0-r4-c03",
+          "b0-r4-c02",
+          "b0-r4-c01"
+        ],
+        "donors": [
+          {
+            "cluster_id": "b0-r1-c01",
+            "repo_url": "https://example.org/holdout-r1.git",
+            "donor_cluster_id": "b0-r2-c03",
+            "donor_repo_url": "https://example.org/holdout-r2.git"
+          },
+          {
+            "cluster_id": "b0-r1-c03",
+            "repo_url": "https://example.org/holdout-r1.git",
+            "donor_cluster_id": "b0-r2-c01",
+            "donor_repo_url": "https://example.org/holdout-r2.git"
+          },
+          {
+            "cluster_id": "b0-r1-c02",
+            "repo_url": "https://example.org/holdout-r1.git",
+            "donor_cluster_id": "b0-r2-c02",
+            "donor_repo_url": "https://example.org/holdout-r2.git"
+          },
+          {
+            "cluster_id": "b0-r2-c03",
+            "repo_url": "https://example.org/holdout-r2.git",
+            "donor_cluster_id": "b0-r3-c02",
+            "donor_repo_url": "https://example.org/holdout-r3.git"
+          },
+          {
+            "cluster_id": "b0-r2-c01",
+            "repo_url": "https://example.org/holdout-r2.git",
+            "donor_cluster_id": "b0-r3-c03",
+            "donor_repo_url": "https://example.org/holdout-r3.git"
+          },
+          {
+            "cluster_id": "b0-r2-c02",
+            "repo_url": "https://example.org/holdout-r2.git",
+            "donor_cluster_id": "b0-r3-c01",
+            "donor_repo_url": "https://example.org/holdout-r3.git"
+          },
+          {
+            "cluster_id": "b0-r3-c02",
+            "repo_url": "https://example.org/holdout-r3.git",
+            "donor_cluster_id": "b0-r4-c03",
+            "donor_repo_url": "https://example.org/holdout-r4.git"
+          },
+          {
+            "cluster_id": "b0-r3-c03",
+            "repo_url": "https://example.org/holdout-r3.git",
+            "donor_cluster_id": "b0-r4-c02",
+            "donor_repo_url": "https://example.org/holdout-r4.git"
+          },
+          {
+            "cluster_id": "b0-r3-c01",
+            "repo_url": "https://example.org/holdout-r3.git",
+            "donor_cluster_id": "b0-r4-c01",
+            "donor_repo_url": "https://example.org/holdout-r4.git"
+          },
+          {
+            "cluster_id": "b0-r4-c03",
+            "repo_url": "https://example.org/holdout-r4.git",
+            "donor_cluster_id": "b0-r1-c01",
+            "donor_repo_url": "https://example.org/holdout-r1.git"
+          },
+          {
+            "cluster_id": "b0-r4-c02",
+            "repo_url": "https://example.org/holdout-r4.git",
+            "donor_cluster_id": "b0-r1-c03",
+            "donor_repo_url": "https://example.org/holdout-r1.git"
+          },
+          {
+            "cluster_id": "b0-r4-c01",
+            "repo_url": "https://example.org/holdout-r4.git",
+            "donor_cluster_id": "b0-r1-c02",
+            "donor_repo_url": "https://example.org/holdout-r1.git"
+          }
+        ]
+      },
+      "expected_canonical_json": "{\"algorithm\":\"rsia.sampler.sha256_rank.v1\",\"donors\":[{\"cluster_id\":\"b0-r1-c01\",\"donor_cluster_id\":\"b0-r2-c03\",\"donor_repo_url\":\"https://example.org/holdout-r2.git\",\"repo_url\":\"https://example.org/holdout-r1.git\"},{\"cluster_id\":\"b0-r1-c03\",\"donor_cluster_id\":\"b0-r2-c01\",\"donor_repo_url\":\"https://example.org/holdout-r2.git\",\"repo_url\":\"https://example.org/holdout-r1.git\"},{\"cluster_id\":\"b0-r1-c02\",\"donor_cluster_id\":\"b0-r2-c02\",\"donor_repo_url\":\"https://example.org/holdout-r2.git\",\"repo_url\":\"https://example.org/holdout-r1.git\"},{\"cluster_id\":\"b0-r2-c03\",\"donor_cluster_id\":\"b0-r3-c02\",\"donor_repo_url\":\"https://example.org/holdout-r3.git\",\"repo_url\":\"https://example.org/holdout-r2.git\"},{\"cluster_id\":\"b0-r2-c01\",\"donor_cluster_id\":\"b0-r3-c03\",\"donor_repo_url\":\"https://example.org/holdout-r3.git\",\"repo_url\":\"https://example.org/holdout-r2.git\"},{\"cluster_id\":\"b0-r2-c02\",\"donor_cluster_id\":\"b0-r3-c01\",\"donor_repo_url\":\"https://example.org/holdout-r3.git\",\"repo_url\":\"https://example.org/holdout-r2.git\"},{\"cluster_id\":\"b0-r3-c02\",\"donor_cluster_id\":\"b0-r4-c03\",\"donor_repo_url\":\"https://example.org/holdout-r4.git\",\"repo_url\":\"https://example.org/holdout-r3.git\"},{\"cluster_id\":\"b0-r3-c03\",\"donor_cluster_id\":\"b0-r4-c02\",\"donor_repo_url\":\"https://example.org/holdout-r4.git\",\"repo_url\":\"https://example.org/holdout-r3.git\"},{\"cluster_id\":\"b0-r3-c01\",\"donor_cluster_id\":\"b0-r4-c01\",\"donor_repo_url\":\"https://example.org/holdout-r4.git\",\"repo_url\":\"https://example.org/holdout-r3.git\"},{\"cluster_id\":\"b0-r4-c03\",\"donor_cluster_id\":\"b0-r1-c01\",\"donor_repo_url\":\"https://example.org/holdout-r1.git\",\"repo_url\":\"https://example.org/holdout-r4.git\"},{\"cluster_id\":\"b0-r4-c02\",\"donor_cluster_id\":\"b0-r1-c03\",\"donor_repo_url\":\"https://example.org/holdout-r1.git\",\"repo_url\":\"https://example.org/holdout-r4.git\"},{\"cluster_id\":\"b0-r4-c01\",\"donor_cluster_id\":\"b0-r1-c02\",\"donor_repo_url\":\"https://example.org/holdout-r1.git\",\"repo_url\":\"https://example.org/holdout-r4.git\"}],\"max_repo_count\":3,\"ordered_list\":[\"b0-r1-c01\",\"b0-r1-c03\",\"b0-r1-c02\",\"b0-r2-c03\",\"b0-r2-c01\",\"b0-r2-c02\",\"b0-r3-c02\",\"b0-r3-c03\",\"b0-r3-c01\",\"b0-r4-c03\",\"b0-r4-c02\",\"b0-r4-c01\"],\"purpose\":\"b0x-donor\",\"seed\":\"5555555555555555555\",\"total_clusters\":12}"
+    },
+    {
+      "id": "b0x_donors_unbalanced_tight_boundary",
+      "description": "Cross-repo B0x donor permutation at exact tight boundary |L|=2h (counts [3,1,1,1], |L|=6, h=3) with non-alphabetical repo order.",
+      "operation": "b0x_donors",
+      "input": {
+        "holdout_repositories": [
+          "https://example.org/holdout-r4.git",
+          "https://example.org/holdout-r2.git",
+          "https://example.org/holdout-r1.git",
+          "https://example.org/holdout-r3.git"
+        ],
+        "clusters_by_repo": {
+          "https://example.org/holdout-r4.git": [
+            "b0-r4-a",
+            "b0-r4-b",
+            "b0-r4-c"
+          ],
+          "https://example.org/holdout-r2.git": [
+            "b0-r2-a"
+          ],
+          "https://example.org/holdout-r1.git": [
+            "b0-r1-a"
+          ],
+          "https://example.org/holdout-r3.git": [
+            "b0-r3-a"
+          ]
+        },
+        "seed": "999999999999999999"
+      },
+      "expected": {
+        "algorithm": "rsia.sampler.sha256_rank.v1",
+        "purpose": "b0x-donor",
+        "seed": "999999999999999999",
+        "total_clusters": 6,
+        "max_repo_count": 3,
+        "ordered_list": [
+          "b0-r4-c",
+          "b0-r4-a",
+          "b0-r4-b",
+          "b0-r2-a",
+          "b0-r1-a",
+          "b0-r3-a"
+        ],
+        "donors": [
+          {
+            "cluster_id": "b0-r4-c",
+            "repo_url": "https://example.org/holdout-r4.git",
+            "donor_cluster_id": "b0-r2-a",
+            "donor_repo_url": "https://example.org/holdout-r2.git"
+          },
+          {
+            "cluster_id": "b0-r4-a",
+            "repo_url": "https://example.org/holdout-r4.git",
+            "donor_cluster_id": "b0-r1-a",
+            "donor_repo_url": "https://example.org/holdout-r1.git"
+          },
+          {
+            "cluster_id": "b0-r4-b",
+            "repo_url": "https://example.org/holdout-r4.git",
+            "donor_cluster_id": "b0-r3-a",
+            "donor_repo_url": "https://example.org/holdout-r3.git"
+          },
+          {
+            "cluster_id": "b0-r2-a",
+            "repo_url": "https://example.org/holdout-r2.git",
+            "donor_cluster_id": "b0-r4-c",
+            "donor_repo_url": "https://example.org/holdout-r4.git"
+          },
+          {
+            "cluster_id": "b0-r1-a",
+            "repo_url": "https://example.org/holdout-r1.git",
+            "donor_cluster_id": "b0-r4-a",
+            "donor_repo_url": "https://example.org/holdout-r4.git"
+          },
+          {
+            "cluster_id": "b0-r3-a",
+            "repo_url": "https://example.org/holdout-r3.git",
+            "donor_cluster_id": "b0-r4-b",
+            "donor_repo_url": "https://example.org/holdout-r4.git"
+          }
+        ]
+      },
+      "expected_canonical_json": "{\"algorithm\":\"rsia.sampler.sha256_rank.v1\",\"donors\":[{\"cluster_id\":\"b0-r4-c\",\"donor_cluster_id\":\"b0-r2-a\",\"donor_repo_url\":\"https://example.org/holdout-r2.git\",\"repo_url\":\"https://example.org/holdout-r4.git\"},{\"cluster_id\":\"b0-r4-a\",\"donor_cluster_id\":\"b0-r1-a\",\"donor_repo_url\":\"https://example.org/holdout-r1.git\",\"repo_url\":\"https://example.org/holdout-r4.git\"},{\"cluster_id\":\"b0-r4-b\",\"donor_cluster_id\":\"b0-r3-a\",\"donor_repo_url\":\"https://example.org/holdout-r3.git\",\"repo_url\":\"https://example.org/holdout-r4.git\"},{\"cluster_id\":\"b0-r2-a\",\"donor_cluster_id\":\"b0-r4-c\",\"donor_repo_url\":\"https://example.org/holdout-r4.git\",\"repo_url\":\"https://example.org/holdout-r2.git\"},{\"cluster_id\":\"b0-r1-a\",\"donor_cluster_id\":\"b0-r4-a\",\"donor_repo_url\":\"https://example.org/holdout-r4.git\",\"repo_url\":\"https://example.org/holdout-r1.git\"},{\"cluster_id\":\"b0-r3-a\",\"donor_cluster_id\":\"b0-r4-b\",\"donor_repo_url\":\"https://example.org/holdout-r4.git\",\"repo_url\":\"https://example.org/holdout-r3.git\"}],\"max_repo_count\":3,\"ordered_list\":[\"b0-r4-c\",\"b0-r4-a\",\"b0-r4-b\",\"b0-r2-a\",\"b0-r1-a\",\"b0-r3-a\"],\"purpose\":\"b0x-donor\",\"seed\":\"999999999999999999\",\"total_clusters\":6}"
+    }
+  ]
+}
