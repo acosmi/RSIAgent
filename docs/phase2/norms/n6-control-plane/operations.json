@@ -84,7 +84,9 @@
         "endpoint": "https_or_loopback",
         "sampling_support": "contains_policy_sampling_profile"
       },
-      "scope": "extra"
+      "scope": "extra",
+      "status": "pending",
+      "blocked_by": "scope ruling"
     },
     {
       "name": "budget.root.amend",
@@ -155,7 +157,9 @@
           "http_status": 409
         }
       ],
-      "scope": "extra"
+      "scope": "extra",
+      "status": "pending",
+      "blocked_by": "scope ruling"
     },
     {
       "name": "service.register",
@@ -360,7 +364,8 @@
           "job_state": "failed"
         }
       ],
-      "scope": "indexed"
+      "scope": "indexed",
+      "status": "candidate"
     },
     {
       "name": "host_surface.register",
@@ -407,7 +412,9 @@
           "open_question": "n6-q2"
         }
       ],
-      "scope": "extra"
+      "scope": "extra",
+      "status": "pending",
+      "blocked_by": "scope ruling"
     },
     {
       "name": "development.control.register",
@@ -421,7 +428,8 @@
       "partial": true,
       "see": "dev-evaluators.json",
       "errors": [],
-      "scope": "indexed"
+      "scope": "indexed",
+      "status": "candidate"
     },
     {
       "name": "optimization.step",
@@ -473,7 +481,8 @@
           "open_question": "n6-q1"
         }
       ],
-      "scope": "indexed"
+      "scope": "indexed",
+      "status": "candidate"
     }
   ],
   "records": [

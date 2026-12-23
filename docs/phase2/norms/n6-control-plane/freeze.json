@@ -162,7 +162,7 @@
         "plan2:RV-143"
       ],
       "target_path": "conformance-vectors/control-plane/schemas/environment-signature.v1.schema.json",
-      "status": "candidate",
+      "status": "pending",
       "pending_parts": [
         "harness.name",
         "harness.version",
@@ -170,7 +170,8 @@
         "effort",
         "execution_profile_sha256"
       ],
-      "scope": "indexed"
+      "scope": "indexed",
+      "blocked_by": "plan2:D-113"
     },
     {
       "id": "n6-edit-suggestions.output",
@@ -200,7 +201,7 @@
     {
       "id": "n6-operations",
       "path": "operations.json",
-      "sha256": "1ad2598cea3bbbf587924374881841b44623f9541e7cbf3523cada67600db597",
+      "sha256": "777232f89008b068600e531ad870f9ff37a1e5c1c9e0e39f8f4c55d9b7549a96",
       "anchors": [
         "plan2:AM-28",
         "plan2:AM-29",
@@ -261,14 +262,17 @@
     {
       "id": "n6-environment-signature-components-vectors",
       "path": "vectors/environment-signature-components.json",
-      "sha256": "97539151be006cb4f9752525be1344833830f45d83e7bd278e9119d76c8862ea",
+      "sha256": "42002f3302c81b784646c9f0716db7563375c62c855a8d12b889932850b37ff5",
       "anchors": [
         "plan2:D-87",
         "plan2:RV-138"
       ],
       "target_path": "conformance-vectors/control-plane/vectors/environment-signature-components.json",
       "status": "candidate",
-      "scope": "indexed"
+      "scope": "indexed",
+      "pending_parts": [
+        "hook_config_sha256"
+      ]
     },
     {
       "id": "n6-environment-signature-vectors",
@@ -299,7 +303,7 @@
   "pending": [
     {
       "id": "environment-signature-activation",
-      "reason": "键集合随套接字命令表重写稿确定",
+      "reason": "记录随套接字命令表重写稿生效，结构同列 pending",
       "blocked_by": "plan2:D-113"
     },
     {
@@ -331,6 +335,11 @@
       "id": "smoke-cost-cap-value",
       "reason": "阈值能否入仓待裁",
       "blocked_by": "n6-q17"
+    },
+    {
+      "id": "hook-config-digest-preimage",
+      "reason": "配置目录摘要的原像待定",
+      "blocked_by": "N9 OQ-11"
     }
   ],
   "open_questions": [
