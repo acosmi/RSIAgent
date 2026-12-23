@@ -14,9 +14,13 @@
     "endpoint",
     "model",
     "credential_kind",
+    "credential_environment_key",
+    "credential_principal",
     "max_output_tokens",
     "timeout_ms",
-    "price"
+    "price",
+    "sampling_support",
+    "declared_default_effort"
   ],
   "x-maxBytes": 16384,
   "x-maxBytes-of": "JCS",
@@ -114,7 +118,7 @@
           "temperature_zero_v1"
         ]
       },
-      "x-note": "必带见 n6-q8b；重复与次序见 n6-q8c"
+      "x-note": "重复与次序未约束，见 n6-q8c"
     },
     "declared_default_effort": {
       "type": [
@@ -149,9 +153,6 @@
         }
       },
       "then": {
-        "required": [
-          "credential_environment_key"
-        ],
         "properties": {
           "credential_kind": {
             "enum": [

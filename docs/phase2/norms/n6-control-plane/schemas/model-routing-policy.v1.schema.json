@@ -5,16 +5,20 @@
   "type": "object",
   "additionalProperties": false,
   "required": [
+    "schema",
+    "namespace",
+    "sampling_profile",
     "stages"
   ],
   "x-maxBytes": 16384,
   "x-maxBytes-of": "JCS",
-  "x-note": "三个顶层键是否必带见 n6-q5",
+  "x-note": "命名空间匹配与越界超长的码待定",
   "x-errors": {
     "missing_stage": "routing_stage_missing",
     "not_routable": "stage_not_routable",
     "unknown_key": "invalid_routing_policy",
-    "no_slot": "routing_stage_unimplemented"
+    "no_slot": "routing_stage_unimplemented",
+    "missing_top_level_key": "invalid_routing_policy"
   },
   "properties": {
     "schema": {
@@ -22,7 +26,7 @@
     },
     "namespace": {
       "type": "string",
-      "x-note": "取值约束见 n6-q5"
+      "x-note": "是否须等于调用者待定，见 n6-q5b"
     },
     "sampling_profile": {
       "enum": [

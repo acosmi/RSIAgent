@@ -8,7 +8,7 @@
     "expected_current_binding_seq",
     "policy"
   ],
-  "x-note": "未知键处置见 n6-q6",
+  "x-note": "未知键拒绝按授权裁决，见 n6-q6a",
   "properties": {
     "request_key": {
       "type": "string",
@@ -23,5 +23,10 @@
     "policy": {
       "$ref": "model-routing-policy.v1.schema.json"
     }
+  },
+  "additionalProperties": false,
+  "x-errors": {
+    "unknown_key": "invalid_input",
+    "illegal_null": "invalid_input"
   }
 }

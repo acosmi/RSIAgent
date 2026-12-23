@@ -32,6 +32,19 @@
       },
       "errors": [
         {
+          "code": "invalid_input",
+          "landing": "http",
+          "http_status": 400,
+          "when": [
+            "unknown_key",
+            "illegal_null"
+          ],
+          "writes": "none",
+          "rulings": [
+            "E01"
+          ]
+        },
+        {
           "code": "routing_stage_missing",
           "landing": "http",
           "http_status": 400
@@ -44,7 +57,14 @@
         {
           "code": "invalid_routing_policy",
           "landing": "http",
-          "http_status": 400
+          "http_status": 400,
+          "when": [
+            "missing_top_level_key",
+            "unknown_key"
+          ],
+          "rulings": [
+            "E11"
+          ]
         },
         {
           "code": "routing_service_invalid",
@@ -86,7 +106,7 @@
       },
       "scope": "extra",
       "status": "pending",
-      "blocked_by": "scope ruling"
+      "blocked_by": "plan2:D-103"
     },
     {
       "name": "budget.root.amend",
@@ -132,6 +152,19 @@
       "max_limit_amend": 100,
       "errors": [
         {
+          "code": "invalid_input",
+          "landing": "http",
+          "http_status": 400,
+          "when": [
+            "unknown_key",
+            "illegal_null"
+          ],
+          "writes": "none",
+          "rulings": [
+            "E01"
+          ]
+        },
+        {
           "code": "invalid_budget_amend_payload",
           "landing": "http",
           "http_status": 400
@@ -159,7 +192,7 @@
       ],
       "scope": "extra",
       "status": "pending",
-      "blocked_by": "scope ruling"
+      "blocked_by": "plan2:D-103"
     },
     {
       "name": "service.register",
@@ -403,19 +436,78 @@
       ],
       "errors": [
         {
+          "code": "invalid_input",
+          "landing": "http",
+          "http_status": 400,
+          "when": [
+            "unknown_key",
+            "illegal_null"
+          ],
+          "writes": "none",
+          "rulings": [
+            "E01"
+          ],
+          "phase": "submit"
+        },
+        {
           "code": "host_surface_rejected",
-          "landing": "unresolved",
-          "open_question": "n6-q2"
+          "landing": "http",
+          "http_status": 409,
+          "phase": "submit",
+          "when": [
+            "no_certification_and_host_not_registerable"
+          ],
+          "rulings": [
+            "E02"
+          ]
         },
         {
           "code": "host_certification_invalid",
-          "landing": "unresolved",
-          "open_question": "n6-q2"
+          "landing": "http",
+          "http_status": 409,
+          "phase": "submit",
+          "when": [
+            "certification_and_any_release_condition_fails"
+          ],
+          "rulings": [
+            "E02"
+          ]
+        },
+        {
+          "code": "host_surface_rejected",
+          "landing": "job",
+          "job_field": "error_code",
+          "job_state": "failed",
+          "when": [
+            "recheck_in_job_fails"
+          ],
+          "rulings": [
+            "E02"
+          ]
+        },
+        {
+          "code": "host_certification_invalid",
+          "landing": "job",
+          "job_field": "error_code",
+          "job_state": "failed",
+          "when": [
+            "recheck_in_job_fails"
+          ],
+          "rulings": [
+            "E02"
+          ]
         }
       ],
       "scope": "extra",
       "status": "pending",
-      "blocked_by": "scope ruling"
+      "blocked_by": "plan2:D-103",
+      "order": [
+        "idempotent_replay",
+        "check",
+        "reserve_capacity_and_create_job",
+        "recheck_in_job_write_transaction"
+      ],
+      "rejected_at_submit_writes": "none"
     },
     {
       "name": "development.control.register",
@@ -459,8 +551,10 @@
             "evaluator_needs_model_and_development_execution_none"
           ],
           "model_calls": 0,
-          "open_question": "n6-q14",
-          "scope": "extra"
+          "scope": "extra",
+          "rulings": [
+            "E14"
+          ]
         },
         {
           "code": "development_runner_identity_only",
@@ -480,6 +574,20 @@
           "job_field": "error_code",
           "outcome": "rejected",
           "job_state": "Blocked"
+        },
+        {
+          "code": "suggestion_pool_unranked",
+          "landing": "job",
+          "job_field": "error_code",
+          "job_state": "Blocked",
+          "outcome": "rejected",
+          "when": [
+            "ranking_none_and_suggestions_over_4"
+          ],
+          "scope": "extra",
+          "rulings": [
+            "E14"
+          ]
         }
       ],
       "scope": "indexed",

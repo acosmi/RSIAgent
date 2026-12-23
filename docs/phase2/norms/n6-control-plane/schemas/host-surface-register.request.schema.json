@@ -2,37 +2,6 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "host-surface-register.request.schema.json",
   "title": "rsia.host_surface_register.v1",
-  "$defs": {
-    "source_envelope": {
-      "type": "object",
-      "additionalProperties": false,
-      "required": [
-        "schema_version",
-        "source_kind",
-        "source_schema",
-        "extractor_version",
-        "original_utf8"
-      ],
-      "x-source": "crates/evo-core/src/contract.rs:2390,2538@df5fc78",
-      "properties": {
-        "schema_version": {
-          "const": "rsia.host_source_envelope.v1"
-        },
-        "source_kind": {
-          "const": "reviewed_fixture"
-        },
-        "source_schema": {
-          "const": "rsia.host_reviewed_declarations.v1"
-        },
-        "extractor_version": {
-          "const": "rsia.host_reviewed_declarations.extractor.v1"
-        },
-        "original_utf8": {
-          "type": "string"
-        }
-      }
-    }
-  },
   "type": "object",
   "required": [
     "schema",
@@ -41,7 +10,7 @@
     "source",
     "registration"
   ],
-  "x-note": "未定处见 n6-q6、n6-q9、n6-q10",
+  "x-note": "顶层封闭见 n6-q6a；认证内部见 n6-q9a～q9c",
   "properties": {
     "schema": {
       "const": "rsia.host_surface_register.v1"
@@ -53,7 +22,38 @@
       "type": "string"
     },
     "source": {
-      "x-note": "对象或 JSON 字符串未定，见 n6-q10"
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "schema_version",
+        "source_kind",
+        "source_schema",
+        "extractor_version",
+        "original_utf8"
+      ],
+      "x-source": "crates/evo-core/src/contract.rs:2390,2538@df5fc78",
+      "x-note": "各键取值由实现核对",
+      "properties": {
+        "schema_version": {
+          "type": "string",
+          "x-expected": "rsia.host_source_envelope.v1"
+        },
+        "source_kind": {
+          "type": "string",
+          "x-expected": "reviewed_fixture"
+        },
+        "source_schema": {
+          "type": "string",
+          "x-expected": "rsia.host_reviewed_declarations.v1"
+        },
+        "extractor_version": {
+          "type": "string",
+          "x-expected": "rsia.host_reviewed_declarations.extractor.v1"
+        },
+        "original_utf8": {
+          "type": "string"
+        }
+      }
     },
     "registration": {
       "type": "object",
@@ -161,5 +161,10 @@
         }
       }
     }
+  },
+  "additionalProperties": false,
+  "x-errors": {
+    "unknown_key": "invalid_input",
+    "illegal_null": "invalid_input"
   }
 }

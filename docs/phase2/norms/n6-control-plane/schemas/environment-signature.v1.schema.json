@@ -24,7 +24,7 @@
     "execution_profile_sha256",
     "grader_isolation"
   ],
-  "x-note": "生效待重写稿；细节见 n6-q6、n6-q11",
+  "x-note": "生效待重写稿；细节见 n6-q6b、n6-q11",
   "x-pending-parts": [
     "harness.name",
     "harness.version",
@@ -214,7 +214,8 @@
                 {
                   "type": "null"
                 }
-              ]
+              ],
+              "x-note": "原像见分量向量"
             }
           }
         },

@@ -3,7 +3,7 @@
   "$id": "service-register.request.schema.json",
   "title": "service.register 请求",
   "type": "object",
-  "x-note": "省略见 n6-q8b；退役形未知键见 n6-q8c",
+  "x-note": "必带与封闭按授权裁决，见 n6-q8b",
   "x-errors": {
     "field_rule": "invalid_input"
   },
@@ -31,7 +31,8 @@
       "retire": {
         "const": true
       }
-    }
+    },
+    "additionalProperties": false
   },
   "else": {
     "additionalProperties": false,
@@ -42,9 +43,13 @@
       "endpoint",
       "model",
       "credential_kind",
+      "credential_environment_key",
+      "credential_principal",
       "max_output_tokens",
       "timeout_ms",
-      "price"
+      "price",
+      "sampling_support",
+      "declared_default_effort"
     ],
     "properties": {
       "request_key": {
@@ -142,7 +147,7 @@
             "temperature_zero_v1"
           ]
         },
-        "x-note": "必带见 n6-q8b；重复与次序见 n6-q8c"
+        "x-note": "重复与次序未约束，见 n6-q8c"
       },
       "declared_default_effort": {
         "type": [
@@ -169,7 +174,6 @@
         },
         "then": {
           "required": [
-            "credential_environment_key",
             "parent_billing_scope"
           ],
           "properties": {
