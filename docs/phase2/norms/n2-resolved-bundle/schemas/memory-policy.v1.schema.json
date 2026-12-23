@@ -53,6 +53,6 @@
   },
   "x-constraints": [
     "Policy digest: SHA-256 over JCS(policy)",
-    "Key order inside a v4 bundle preimage: see open question OQ-1"
+    "包原像里的键按本文件 properties 次序排列"
   ]
 }

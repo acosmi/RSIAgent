@@ -300,8 +300,6 @@
     "memory_policy_digest": null
   },
   "memory_policy_key_order": {
-    "reading": "A",
-    "open_question": "OQ-1",
     "keys": [
       "schema",
       "bm25plus",

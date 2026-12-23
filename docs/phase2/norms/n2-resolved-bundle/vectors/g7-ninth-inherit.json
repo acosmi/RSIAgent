@@ -308,8 +308,6 @@
     "memory_policy_digest": "6c156958c6169646231ca20c05d065e4d9f7f9cca8de0e61924babec391c68f6"
   },
   "memory_policy_key_order": {
-    "reading": "A",
-    "open_question": "OQ-1",
     "keys": [
       "schema",
       "bm25plus",

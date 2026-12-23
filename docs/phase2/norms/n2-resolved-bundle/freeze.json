@@ -44,7 +44,7 @@
     {
       "id": "memory-policy.v1",
       "path": "schemas/memory-policy.v1.schema.json",
-      "sha256": "1015ad49427f8d686af507428779d062dcc7e5dc3d334af79e7db7018529854e",
+      "sha256": "403cb6c1a778c7a6243d3d211a5a03ba8440f34a4fe9a650f94919bea9b989bb",
       "anchors": [
         "plan2:AM-48",
         "plan2:D-107",
@@ -56,6 +56,9 @@
       "scope": "dependency",
       "needed_by": [
         "plan2:AM-48"
+      ],
+      "rulings": [
+        "E07"
       ]
     },
     {
@@ -86,7 +89,10 @@
       ],
       "target_path": "conformance-vectors/resolved-bundle/schema/resolved-bundle.v4.schema.json",
       "status": "candidate",
-      "scope": "indexed"
+      "scope": "indexed",
+      "rulings": [
+        "E07"
+      ]
     },
     {
       "id": "g1-v3-replay",
@@ -119,7 +125,7 @@
     {
       "id": "g3-v4-with-policy",
       "path": "vectors/g3-v4-with-policy.json",
-      "sha256": "e0cd4164368eb30c7952dca126b8097c4305c1878ad7d699f36e16791732101d",
+      "sha256": "2f6bee6136284c5644704ced0b808082de28da2e1affedd7321984d64dea6674",
       "anchors": [
         "plan2:AM-48",
         "plan2:D-107",
@@ -127,8 +133,11 @@
         "plan2:A1-18"
       ],
       "target_path": "conformance-vectors/resolved-bundle/g3-v4-with-policy.json",
-      "status": "pending",
-      "scope": "indexed"
+      "status": "candidate",
+      "scope": "indexed",
+      "rulings": [
+        "E07"
+      ]
     },
     {
       "id": "g4-v4-missing-ninth-origin",
@@ -173,7 +182,7 @@
     {
       "id": "g7-ninth-inherit",
       "path": "vectors/g7-ninth-inherit.json",
-      "sha256": "af4ba1625428e58532ab767407c368de0bb1dea79306ebb6fb5226dc09724b14",
+      "sha256": "c2402cd4e205eba5a1dc7c58114515f1daf477eae84d9f06044de6c03e9d3fcc",
       "anchors": [
         "plan2:AM-48",
         "plan2:D-107",
@@ -181,13 +190,16 @@
         "plan2:A1-18"
       ],
       "target_path": "conformance-vectors/resolved-bundle/g7-ninth-inherit.json",
-      "status": "pending",
-      "scope": "indexed"
+      "status": "candidate",
+      "scope": "indexed",
+      "rulings": [
+        "E07"
+      ]
     },
     {
       "id": "g7-ninth-reset-to-baseline",
       "path": "vectors/g7-ninth-reset-to-baseline.json",
-      "sha256": "85bda38d0a37af620a9b1d80e7e54190616a7ffc8176dcb2b9c531b6513449f5",
+      "sha256": "b42729c3183cba5ce7b8bc4ff787e8857b342a8ca231f789d2f1fa5b2cffb039",
       "anchors": [
         "plan2:AM-48",
         "plan2:D-107",
@@ -195,13 +207,16 @@
         "plan2:A1-18"
       ],
       "target_path": "conformance-vectors/resolved-bundle/g7-ninth-reset-to-baseline.json",
-      "status": "pending",
-      "scope": "indexed"
+      "status": "candidate",
+      "scope": "indexed",
+      "rulings": [
+        "E07"
+      ]
     },
     {
       "id": "g7-ninth-set-null",
       "path": "vectors/g7-ninth-set-null.json",
-      "sha256": "4d18e950bbc4577903dfc0acd1ae8dd242f4868b228fa96dde4ad558f1b806cb",
+      "sha256": "9d876321671495c9c8b68ba32561c702493d97829bdfc45e021d1e3b3c8b7088",
       "anchors": [
         "plan2:AM-48",
         "plan2:D-107",
@@ -209,13 +224,16 @@
         "plan2:A1-18"
       ],
       "target_path": "conformance-vectors/resolved-bundle/g7-ninth-set-null.json",
-      "status": "pending",
-      "scope": "indexed"
+      "status": "candidate",
+      "scope": "indexed",
+      "rulings": [
+        "E07"
+      ]
     },
     {
       "id": "g7-ninth-set-policy",
       "path": "vectors/g7-ninth-set-policy.json",
-      "sha256": "8c7bd68fd0a02189053a1d2dae6898ec85e02a17eaa85875dde9e26af8e0e7c0",
+      "sha256": "fbe10d20653c696b2c8c155a572b1fd1a39fceed14ad4ed9c76ec94febbce880",
       "anchors": [
         "plan2:AM-48",
         "plan2:D-107",
@@ -223,8 +241,11 @@
         "plan2:A1-18"
       ],
       "target_path": "conformance-vectors/resolved-bundle/g7-ninth-set-policy.json",
-      "status": "pending",
-      "scope": "indexed"
+      "status": "candidate",
+      "scope": "indexed",
+      "rulings": [
+        "E07"
+      ]
     },
     {
       "id": "x1-v3-parent-v4-child",
@@ -269,41 +290,6 @@
   ],
   "pending": [
     {
-      "id": "g3-v4-with-policy",
-      "reason": "摘要依赖策略对象在包原像中的键次序",
-      "blocked_by": [
-        "OQ-1"
-      ]
-    },
-    {
-      "id": "g7-ninth-inherit",
-      "reason": "摘要依赖策略对象在包原像中的键次序",
-      "blocked_by": [
-        "OQ-1"
-      ]
-    },
-    {
-      "id": "g7-ninth-reset-to-baseline",
-      "reason": "摘要依赖策略对象在包原像中的键次序",
-      "blocked_by": [
-        "OQ-1"
-      ]
-    },
-    {
-      "id": "g7-ninth-set-null",
-      "reason": "摘要依赖策略对象在包原像中的键次序",
-      "blocked_by": [
-        "OQ-1"
-      ]
-    },
-    {
-      "id": "g7-ninth-set-policy",
-      "reason": "摘要依赖策略对象在包原像中的键次序",
-      "blocked_by": [
-        "OQ-1"
-      ]
-    },
-    {
       "id": "authenticated-bundle-v4-replay-vector",
       "reason": "编译凭证序列化与重放向量未生成；归 A-1 验收，不属本包入库要求",
       "blocked_by": [
@@ -337,8 +323,9 @@
         "按策略示例的声明次序",
         "按键名排序"
       ],
-      "resolution": "escalated",
-      "handled_as": "摘要按读法 A 保留；5 个向量维持 pending"
+      "resolution": "ruled",
+      "handled_as": "按 schema、bm25plus、max_delivered、max_context_bytes 次序入原像",
+      "ruling": "E07"
     },
     {
       "id": "OQ-2",
@@ -411,5 +398,6 @@
       "handled_as": "重算包摘要"
     }
   ],
-  "scope_note": "冻结范围口径见 plan2:D-103；逐条看 scope"
+  "scope_note": "冻结范围口径见 plan2:D-103；逐条看 scope",
+  "ruling_note": "ruled 表示条文未写明，按授权裁决定稿，尚未并入规范"
 }
