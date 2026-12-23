@@ -1,0 +1,510 @@
+{
+  "x-anchors": [
+    "plan2:AM-11",
+    "plan2:RV-69",
+    "plan2:D-64"
+  ],
+  "x-note": "诊断行由输入给定；见 N5-Q10、Q11",
+  "gate": [
+    {
+      "name": "pass_exec",
+      "events": [
+        {
+          "event_index": 0,
+          "kind": "tool_call",
+          "tool_class": "exec",
+          "call_id": "a",
+          "command": "cargo test"
+        },
+        {
+          "event_index": 1,
+          "kind": "tool_result",
+          "tool_class": "exec",
+          "call_id": "a",
+          "outcome": "ok",
+          "content": "done"
+        }
+      ],
+      "passed_event_indexes": [
+        1
+      ],
+      "gap_reasons": []
+    },
+    {
+      "name": "message_dropped",
+      "events": [
+        {
+          "event_index": 0,
+          "kind": "message",
+          "content": "I fixed it"
+        }
+      ],
+      "passed_event_indexes": [],
+      "gap_reasons": []
+    },
+    {
+      "name": "orphan_and_order",
+      "events": [
+        {
+          "event_index": 0,
+          "kind": "tool_result",
+          "tool_class": "exec",
+          "call_id": "z",
+          "outcome": "ok",
+          "content": "done"
+        },
+        {
+          "event_index": 1,
+          "kind": "tool_result",
+          "tool_class": "exec",
+          "call_id": "b",
+          "outcome": "ok",
+          "content": "done"
+        },
+        {
+          "event_index": 2,
+          "kind": "tool_call",
+          "tool_class": "exec",
+          "call_id": "b",
+          "command": "make"
+        }
+      ],
+      "passed_event_indexes": [],
+      "gap_reasons": [
+        "orphan_tool_result:0",
+        "orphan_tool_result:1"
+      ]
+    },
+    {
+      "name": "readonly",
+      "events": [
+        {
+          "event_index": 0,
+          "kind": "tool_call",
+          "tool_class": "exec",
+          "call_id": "a",
+          "command": "cat x"
+        },
+        {
+          "event_index": 1,
+          "kind": "tool_result",
+          "tool_class": "exec",
+          "call_id": "a",
+          "outcome": "ok",
+          "content": "done"
+        },
+        {
+          "event_index": 2,
+          "kind": "tool_call",
+          "tool_class": "exec",
+          "call_id": "b",
+          "command": "git log -1"
+        },
+        {
+          "event_index": 3,
+          "kind": "tool_result",
+          "tool_class": "exec",
+          "call_id": "b",
+          "outcome": "ok",
+          "content": "done"
+        },
+        {
+          "event_index": 4,
+          "kind": "tool_call",
+          "tool_class": "exec",
+          "call_id": "c",
+          "command": "git commit -m x"
+        },
+        {
+          "event_index": 5,
+          "kind": "tool_result",
+          "tool_class": "exec",
+          "call_id": "c",
+          "outcome": "ok",
+          "content": "done"
+        }
+      ],
+      "passed_event_indexes": [
+        5
+      ],
+      "gap_reasons": []
+    },
+    {
+      "name": "read_class_dropped",
+      "events": [
+        {
+          "event_index": 0,
+          "kind": "tool_call",
+          "tool_class": "read",
+          "call_id": "a",
+          "command": null
+        },
+        {
+          "event_index": 1,
+          "kind": "tool_result",
+          "tool_class": "read",
+          "call_id": "a",
+          "outcome": "ok",
+          "content": "done"
+        }
+      ],
+      "passed_event_indexes": [],
+      "gap_reasons": []
+    },
+    {
+      "name": "no_outcome",
+      "events": [
+        {
+          "event_index": 0,
+          "kind": "tool_call",
+          "tool_class": "exec",
+          "call_id": "a",
+          "command": "make"
+        },
+        {
+          "event_index": 1,
+          "kind": "tool_result",
+          "tool_class": "exec",
+          "call_id": "a",
+          "outcome": null,
+          "content": "done"
+        }
+      ],
+      "passed_event_indexes": [],
+      "gap_reasons": []
+    },
+    {
+      "name": "questions_only",
+      "events": [
+        {
+          "event_index": 0,
+          "kind": "tool_call",
+          "tool_class": "exec",
+          "call_id": "a",
+          "command": "./setup"
+        },
+        {
+          "event_index": 1,
+          "kind": "tool_result",
+          "tool_class": "exec",
+          "call_id": "a",
+          "outcome": "ok",
+          "content": "Proceed?\n继续？\n"
+        },
+        {
+          "event_index": 2,
+          "kind": "tool_call",
+          "tool_class": "exec",
+          "call_id": "b",
+          "command": "./setup"
+        },
+        {
+          "event_index": 3,
+          "kind": "tool_result",
+          "tool_class": "exec",
+          "call_id": "b",
+          "outcome": "ok",
+          "content": "Proceed?\nok"
+        }
+      ],
+      "passed_event_indexes": [
+        3
+      ],
+      "gap_reasons": []
+    },
+    {
+      "name": "file_change_and_edit_result",
+      "events": [
+        {
+          "event_index": 0,
+          "kind": "file_change",
+          "tool_class": "edit",
+          "path": "src/a.rs"
+        },
+        {
+          "event_index": 1,
+          "kind": "tool_call",
+          "tool_class": "edit",
+          "call_id": "e",
+          "command": null
+        },
+        {
+          "event_index": 2,
+          "kind": "tool_result",
+          "tool_class": "edit",
+          "call_id": "e",
+          "outcome": "ok",
+          "content": "done"
+        }
+      ],
+      "passed_event_indexes": [
+        0,
+        2
+      ],
+      "gap_reasons": []
+    }
+  ],
+  "candidates": [
+    {
+      "name": "success",
+      "executions": [
+        {
+          "at": 1,
+          "command": "cargo test",
+          "outcome": "ok",
+          "exit_code": 0,
+          "diagnostic_lines": []
+        }
+      ],
+      "edits": [],
+      "has_diff_attachment": false,
+      "candidates": [
+        {
+          "family": "command",
+          "subject": "cargo test",
+          "qualifier": null,
+          "failed": false,
+          "narrative_summary": "command: cargo test -> exit 0"
+        }
+      ]
+    },
+    {
+      "name": "failed_without_diagnostic",
+      "executions": [
+        {
+          "at": 1,
+          "command": "make",
+          "outcome": "error",
+          "exit_code": 2,
+          "diagnostic_lines": []
+        }
+      ],
+      "edits": [],
+      "has_diff_attachment": false,
+      "candidates": [
+        {
+          "family": "command",
+          "subject": "make",
+          "qualifier": null,
+          "failed": true,
+          "narrative_summary": "command: make -> exit 2"
+        }
+      ]
+    },
+    {
+      "name": "fix_one_path",
+      "executions": [
+        {
+          "at": 1,
+          "command": "cargo test",
+          "outcome": "error",
+          "exit_code": 101,
+          "diagnostic_lines": [
+            "error: boom at src/a.rs:7"
+          ]
+        },
+        {
+          "at": 3,
+          "command": "cargo test",
+          "outcome": "ok",
+          "exit_code": 0,
+          "diagnostic_lines": []
+        }
+      ],
+      "edits": [
+        {
+          "at": 2,
+          "path": "src/a.rs"
+        }
+      ],
+      "has_diff_attachment": false,
+      "candidates": [
+        {
+          "family": "fix",
+          "subject": "cargo test",
+          "qualifier": "error: boom at src/a.rs:<n>",
+          "narrative_summary": "fix: cargo test | was: error: boom at src/a.rs:<n> | changed: src/a.rs"
+        },
+        {
+          "family": "command",
+          "subject": "cargo test",
+          "qualifier": null,
+          "failed": false,
+          "narrative_summary": "command: cargo test -> exit 0"
+        }
+      ]
+    },
+    {
+      "name": "no_edit_no_fix",
+      "executions": [
+        {
+          "at": 1,
+          "command": "cargo test",
+          "outcome": "error",
+          "exit_code": 101,
+          "diagnostic_lines": [
+            "error: x"
+          ]
+        },
+        {
+          "at": 2,
+          "command": "cargo test",
+          "outcome": "ok",
+          "exit_code": 0,
+          "diagnostic_lines": []
+        }
+      ],
+      "edits": [],
+      "has_diff_attachment": false,
+      "candidates": [
+        {
+          "family": "command",
+          "subject": "cargo test",
+          "qualifier": null,
+          "failed": false,
+          "narrative_summary": "command: cargo test -> exit 0"
+        }
+      ]
+    },
+    {
+      "name": "outcome_not_exit_code",
+      "executions": [
+        {
+          "at": 1,
+          "command": "lint",
+          "outcome": "ok",
+          "exit_code": 1,
+          "diagnostic_lines": []
+        }
+      ],
+      "edits": [],
+      "has_diff_attachment": false,
+      "candidates": [
+        {
+          "family": "command",
+          "subject": "lint",
+          "qualifier": null,
+          "failed": false,
+          "narrative_summary": "command: lint -> exit 1"
+        }
+      ]
+    },
+    {
+      "name": "null_exit_code",
+      "executions": [
+        {
+          "at": 1,
+          "command": "serve",
+          "outcome": "ok",
+          "exit_code": null,
+          "diagnostic_lines": []
+        }
+      ],
+      "edits": [],
+      "has_diff_attachment": false,
+      "candidates": []
+    },
+    {
+      "name": "null_exit_code_still_fix",
+      "executions": [
+        {
+          "at": 1,
+          "command": "t",
+          "outcome": "error",
+          "exit_code": null,
+          "diagnostic_lines": [
+            "error: y"
+          ]
+        },
+        {
+          "at": 3,
+          "command": "t",
+          "outcome": "ok",
+          "exit_code": null,
+          "diagnostic_lines": []
+        }
+      ],
+      "edits": [
+        {
+          "at": 2,
+          "path": "a.py"
+        }
+      ],
+      "has_diff_attachment": false,
+      "candidates": [
+        {
+          "family": "fix",
+          "subject": "t",
+          "qualifier": "error: y",
+          "narrative_summary": "fix: t | was: error: y | changed: a.py"
+        }
+      ]
+    },
+    {
+      "name": "no_diff_no_path",
+      "executions": [],
+      "edits": [
+        {
+          "at": 1,
+          "path": "a.py"
+        }
+      ],
+      "has_diff_attachment": false,
+      "candidates": []
+    }
+  ],
+  "cap": [
+    {
+      "name": "cut_at_class_boundary",
+      "count_by_class": {
+        "fix": 2,
+        "command_failed": 4,
+        "command_succeeded": 10,
+        "path": 3
+      },
+      "kept_by_class": {
+        "fix": 2,
+        "command_failed": 4,
+        "command_succeeded": 10,
+        "path": 0
+      },
+      "gap_reasons": [
+        "candidates_truncated:3"
+      ]
+    },
+    {
+      "name": "exactly_16",
+      "count_by_class": {
+        "fix": 1,
+        "command_failed": 1,
+        "command_succeeded": 4,
+        "path": 10
+      },
+      "kept_by_class": {
+        "fix": 1,
+        "command_failed": 1,
+        "command_succeeded": 4,
+        "path": 10
+      },
+      "gap_reasons": []
+    },
+    {
+      "name": "only_path_over",
+      "count_by_class": {
+        "fix": 0,
+        "command_failed": 0,
+        "command_succeeded": 0,
+        "path": 20
+      },
+      "kept_by_class": {
+        "fix": 0,
+        "command_failed": 0,
+        "command_succeeded": 0,
+        "path": 16
+      },
+      "gap_reasons": [
+        "candidates_truncated:4"
+      ]
+    }
+  ]
+}

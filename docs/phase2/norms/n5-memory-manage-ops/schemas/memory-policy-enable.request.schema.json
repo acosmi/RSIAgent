@@ -1,0 +1,70 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "memory-policy-enable.request",
+  "x-anchors": [
+    "plan2:AM-51",
+    "plan2:D-85",
+    "plan2:D-93"
+  ],
+  "type": "object",
+  "required": [
+    "request_key",
+    "pointer",
+    "expected_policy_digest"
+  ],
+  "properties": {
+    "request_key": {
+      "type": "string",
+      "x-note": "长度与字符集见 N5-Q02"
+    },
+    "pointer": {
+      "type": "string",
+      "x-format": "<base>:<host_class>:<ingress>",
+      "x-note": "格式错的处置见 N5-Q04"
+    },
+    "expected_policy_digest": {
+      "type": "string",
+      "x-note": "格式错的处置见 N5-Q04"
+    },
+    "report_sha256": {
+      "type": "string"
+    },
+    "unverified_benefit": {
+      "type": [
+        "boolean",
+        "null"
+      ],
+      "x-note": "表中只写 true；false 见 N5-Q01c"
+    },
+    "unverified_host_class": {
+      "type": [
+        "boolean",
+        "null"
+      ],
+      "x-note": "表中只写 true；false 见 N5-Q01c"
+    }
+  },
+  "oneOf": [
+    {
+      "required": [
+        "report_sha256"
+      ],
+      "not": {
+        "required": [
+          "unverified_benefit"
+        ]
+      }
+    },
+    {
+      "required": [
+        "unverified_benefit"
+      ],
+      "not": {
+        "required": [
+          "report_sha256"
+        ]
+      }
+    }
+  ],
+  "x-note": "未知键处置见 N5-Q01"
+}

@@ -1,0 +1,22 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "development-improver-patch-register.request",
+  "x-anchors": [
+    "plan2:D-107"
+  ],
+  "type": "object",
+  "required": [
+    "request_key",
+    "patch"
+  ],
+  "properties": {
+    "request_key": {
+      "type": "string",
+      "x-note": "长度与字符集见 N5-Q02"
+    },
+    "patch": {
+      "$ref": "urn:rsia:n5:improver-patch"
+    }
+  },
+  "x-note": "未知键处置见 N5-Q01"
+}

@@ -1,0 +1,37 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "memory-records-archive.request",
+  "x-anchors": [
+    "plan2:AM-16",
+    "plan2:D-84"
+  ],
+  "type": "object",
+  "required": [
+    "request_key",
+    "bank_id",
+    "record_ids"
+  ],
+  "properties": {
+    "request_key": {
+      "type": "string",
+      "x-note": "长度与字符集见 N5-Q02"
+    },
+    "bank_id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128,
+      "x-see": "n4-http-routes/schemas/common.schema.json"
+    },
+    "record_ids": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 1000,
+      "items": {
+        "type": "string",
+        "x-note": "请求侧长度与格式未约束"
+      },
+      "x-note": "重复元素见 N5-Q04a"
+    }
+  },
+  "x-note": "未知键处置见 N5-Q01"
+}

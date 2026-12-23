@@ -1,0 +1,24 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "optimization-source-selection-grant.request",
+  "x-anchors": [
+    "plan2:D-107",
+    "plan2:RV-37",
+    "plan2:RV-114"
+  ],
+  "type": "object",
+  "required": [
+    "request_key",
+    "selection"
+  ],
+  "properties": {
+    "request_key": {
+      "type": "string",
+      "x-note": "长度与字符集见 N5-Q02"
+    },
+    "selection": {
+      "$ref": "urn:rsia:n5:source-selection"
+    }
+  },
+  "x-note": "未知键处置见 N5-Q01"
+}

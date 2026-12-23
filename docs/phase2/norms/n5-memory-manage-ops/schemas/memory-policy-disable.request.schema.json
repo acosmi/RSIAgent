@@ -1,0 +1,29 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "memory-policy-disable.request",
+  "x-anchors": [
+    "plan2:AM-51"
+  ],
+  "type": "object",
+  "required": [
+    "request_key",
+    "pointer",
+    "reason"
+  ],
+  "properties": {
+    "request_key": {
+      "type": "string",
+      "x-note": "长度与字符集见 N5-Q02"
+    },
+    "pointer": {
+      "type": "string"
+    },
+    "reason": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 512,
+      "x-maxBytes": 512
+    }
+  },
+  "x-note": "未知键处置见 N5-Q01"
+}

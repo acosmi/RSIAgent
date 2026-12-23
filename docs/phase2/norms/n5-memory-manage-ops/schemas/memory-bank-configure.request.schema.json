@@ -1,0 +1,31 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "memory-bank-configure.request",
+  "x-anchors": [
+    "plan2:AM-16"
+  ],
+  "type": "object",
+  "required": [
+    "request_key",
+    "bank_id"
+  ],
+  "properties": {
+    "request_key": {
+      "type": "string",
+      "x-note": "长度与字符集见 N5-Q02"
+    },
+    "bank_id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128,
+      "x-see": "n4-http-routes/schemas/common.schema.json"
+    },
+    "allow_host_scope_promotion": {
+      "x-note": "布尔或 0/1 见 N5-Q18"
+    },
+    "extraction_enabled": {
+      "x-note": "布尔或 0/1 见 N5-Q18"
+    }
+  },
+  "x-note": "未知键处置见 N5-Q01"
+}
