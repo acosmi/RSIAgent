@@ -1,0 +1,338 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "ingest-trace.request",
+  "x-anchors": [
+    "plan2:AM-11",
+    "plan2:D-38",
+    "plan2:D-64",
+    "plan2:RV-69"
+  ],
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "bank_id",
+    "bank_epoch_id",
+    "ingest_id",
+    "run_id",
+    "scope_id",
+    "role_tag",
+    "trace_events",
+    "workspace_diff_attachment"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "rsia.memory_ingest.v1"
+    },
+    "bank_id": {
+      "$ref": "common.schema.json#/$defs/bank_id"
+    },
+    "bank_epoch_id": {
+      "$ref": "common.schema.json#/$defs/bank_epoch_id"
+    },
+    "ingest_id": {
+      "$ref": "common.schema.json#/$defs/identifier"
+    },
+    "run_id": {
+      "$ref": "common.schema.json#/$defs/identifier"
+    },
+    "scope_id": {
+      "$ref": "common.schema.json#/$defs/scope_id_or_session"
+    },
+    "role_tag": {
+      "type": "string",
+      "maxLength": 64,
+      "x-maxBytes": 64,
+      "minLength": 1
+    },
+    "trace_events": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "event_index",
+          "kind"
+        ],
+        "properties": {
+          "event_index": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 1999
+          },
+          "kind": {
+            "enum": [
+              "message",
+              "tool_call",
+              "tool_result",
+              "file_change"
+            ]
+          },
+          "role": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "tool_class": {
+            "enum": [
+              "exec",
+              "read",
+              "search",
+              "edit",
+              "other",
+              null
+            ]
+          },
+          "call_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "command": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "path": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "outcome": {
+            "enum": [
+              "ok",
+              "error",
+              null
+            ]
+          },
+          "exit_code": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "content": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "allOf": [
+          {
+            "if": {
+              "properties": {
+                "kind": {
+                  "const": "message"
+                }
+              },
+              "required": [
+                "kind"
+              ]
+            },
+            "then": {
+              "properties": {
+                "tool_class": {
+                  "type": "null"
+                }
+              }
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "kind": {
+                  "enum": [
+                    "tool_call",
+                    "tool_result"
+                  ]
+                }
+              },
+              "required": [
+                "kind"
+              ]
+            },
+            "then": {
+              "properties": {
+                "tool_class": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "kind": {
+                  "const": "file_change"
+                }
+              },
+              "required": [
+                "kind"
+              ]
+            },
+            "then": {
+              "properties": {
+                "tool_class": {
+                  "const": "edit"
+                }
+              }
+            }
+          }
+        ],
+        "x-note": "位置限制与其余键必带未定：N4-Q05"
+      },
+      "maxItems": 2000,
+      "minItems": 1,
+      "x-consecutive": "event_index from 0"
+    },
+    "workspace_diff_attachment": {
+      "anyOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "step_key",
+            "turn",
+            "pre_tree_sha",
+            "post_tree_sha",
+            "worktree_side",
+            "worktree_state_sha256",
+            "diff",
+            "patch_sha256",
+            "exact_replayable",
+            "gap_reasons"
+          ],
+          "properties": {
+            "step_key": {
+              "type": "string",
+              "maxLength": 128,
+              "minLength": 1
+            },
+            "turn": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "pre_tree_sha": {
+              "type": "string",
+              "minLength": 1
+            },
+            "post_tree_sha": {
+              "type": "string",
+              "minLength": 1
+            },
+            "worktree_side": {
+              "enum": [
+                "pre",
+                "post",
+                "none"
+              ]
+            },
+            "worktree_state_sha256": {
+              "anyOf": [
+                {
+                  "$ref": "common.schema.json#/$defs/sha256"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "diff": {
+              "type": "string",
+              "maxLength": 1048576,
+              "x-maxBytes": 1048576
+            },
+            "patch_sha256": {
+              "$ref": "common.schema.json#/$defs/sha256"
+            },
+            "exact_replayable": {
+              "type": "boolean"
+            },
+            "gap_reasons": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          },
+          "allOf": [
+            {
+              "if": {
+                "properties": {
+                  "worktree_side": {
+                    "const": "none"
+                  }
+                },
+                "required": [
+                  "worktree_side"
+                ]
+              },
+              "then": {
+                "properties": {
+                  "worktree_state_sha256": {
+                    "type": "null"
+                  }
+                }
+              }
+            },
+            {
+              "if": {
+                "properties": {
+                  "worktree_side": {
+                    "enum": [
+                      "pre",
+                      "post"
+                    ]
+                  }
+                },
+                "required": [
+                  "worktree_side"
+                ]
+              },
+              "then": {
+                "properties": {
+                  "worktree_state_sha256": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          ]
+        },
+        {
+          "type": "null"
+        }
+      ]
+    }
+  },
+  "x-maxBytes": 2097152
+}

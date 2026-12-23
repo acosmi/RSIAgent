@@ -1,0 +1,99 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "prepare-v2.request",
+  "x-anchors": [
+    "plan2:AM-12",
+    "plan2:AM-17",
+    "plan2:D-05",
+    "plan2:D-53",
+    "plan2:D-56",
+    "plan2:D-64",
+    "plan2:RV-68"
+  ],
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "protocol_version",
+    "request_key",
+    "goal"
+  ],
+  "properties": {
+    "protocol_version": {
+      "const": 2,
+      "x-note": "线缆上 2.0 按其他值拒绝"
+    },
+    "request_key": {
+      "$ref": "common.schema.json#/$defs/identifier"
+    },
+    "goal": {
+      "type": "string",
+      "maxLength": 4096,
+      "x-maxBytes": 4096,
+      "minLength": 1,
+      "pattern": "\\S",
+      "x-anchors": [
+        "crates/evo-core/src/lib.rs:104@df5fc78",
+        "crates/evo-core/src/lib.rs:157@df5fc78"
+      ]
+    },
+    "capabilities": {
+      "type": "array",
+      "items": {
+        "$ref": "common.schema.json#/$defs/identifier"
+      },
+      "maxItems": 32
+    },
+    "session_id": {
+      "$ref": "common.schema.json#/$defs/identifier"
+    },
+    "host_model": {
+      "anyOf": [
+        {
+          "type": "string",
+          "maxLength": 128,
+          "x-maxBytes": 128,
+          "minLength": 1
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "memory": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "bank_id",
+        "bank_epoch_id",
+        "scope_chain"
+      ],
+      "properties": {
+        "bank_id": {
+          "$ref": "common.schema.json#/$defs/bank_id"
+        },
+        "bank_epoch_id": {
+          "$ref": "common.schema.json#/$defs/bank_epoch_id"
+        },
+        "scope_chain": {
+          "type": "array",
+          "items": {
+            "$ref": "common.schema.json#/$defs/scope_id"
+          },
+          "maxItems": 8,
+          "minItems": 1
+        },
+        "snapshot_id": {
+          "$ref": "common.schema.json#/$defs/snapshot_id"
+        },
+        "mode": {
+          "enum": [
+            "relevance",
+            "recent"
+          ],
+          "default": "relevance"
+        }
+      }
+    }
+  },
+  "x-maxBytes": 65536
+}

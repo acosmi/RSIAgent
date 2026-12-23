@@ -1,0 +1,398 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "prepare-v2.response",
+  "x-anchors": [
+    "plan2:AM-12",
+    "plan2:AM-54",
+    "plan2:D-95",
+    "plan2:D-111",
+    "plan2:ER-15",
+    "plan2:RV-19",
+    "plan2:RV-65"
+  ],
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "protocol_version",
+    "run",
+    "skills",
+    "limitations",
+    "memory_context",
+    "receipt",
+    "request_digest",
+    "replayed"
+  ],
+  "properties": {
+    "protocol_version": {
+      "const": 2
+    },
+    "run": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "owner",
+        "goal",
+        "snapshot_id",
+        "improver_version",
+        "capabilities",
+        "status",
+        "source",
+        "created_at"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "common.schema.json#/$defs/identifier"
+        },
+        "owner": {
+          "$ref": "common.schema.json#/$defs/identifier"
+        },
+        "goal": {
+          "type": "string",
+          "maxLength": 4096,
+          "x-maxBytes": 4096,
+          "minLength": 1,
+          "pattern": "\\S"
+        },
+        "snapshot_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "improver_version": {
+          "type": "string"
+        },
+        "capabilities": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "maxItems": 32
+        },
+        "status": {
+          "type": "string"
+        },
+        "source": {
+          "type": "string"
+        },
+        "created_at": {
+          "type": "integer"
+        },
+        "host_class": {
+          "$ref": "common.schema.json#/$defs/host_class"
+        },
+        "ingress": {
+          "$ref": "common.schema.json#/$defs/ingress"
+        },
+        "host_registration": {
+          "type": "string",
+          "minLength": 1
+        },
+        "session_id": {
+          "$ref": "common.schema.json#/$defs/identifier"
+        },
+        "host_model": {
+          "type": "string",
+          "maxLength": 128,
+          "x-maxBytes": 128,
+          "minLength": 1
+        },
+        "eval_arm_sha256": {
+          "$ref": "common.schema.json#/$defs/sha256"
+        }
+      }
+    },
+    "skills": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "digest",
+          "content",
+          "applicability",
+          "counterexample"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "digest": {
+            "type": "string"
+          },
+          "content": {
+            "type": "string"
+          },
+          "applicability": {
+            "type": "string"
+          },
+          "counterexample": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "limitations": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      }
+    },
+    "memory_context": {
+      "anyOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "text",
+            "sha256",
+            "bytes"
+          ],
+          "properties": {
+            "text": {
+              "type": "string",
+              "pattern": "^<rsia_memory_context watermark=\"rsia-derived:[0-9a-f]{64}\">\\n[\\s\\S]*\\n</rsia_memory_context>$"
+            },
+            "sha256": {
+              "$ref": "common.schema.json#/$defs/sha256",
+              "x-note": "须等于 text 水印中的摘要"
+            },
+            "bytes": {
+              "type": "integer",
+              "minimum": 0
+            }
+          }
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "receipt": {
+      "anyOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "receipt_id",
+            "snapshot_id",
+            "bank_id",
+            "bank_epoch_id",
+            "read_watermark_seq",
+            "ns_revoke_seq",
+            "policy_digest",
+            "offered_ids",
+            "delivered_ids",
+            "attached_status"
+          ],
+          "properties": {
+            "receipt_id": {
+              "$ref": "common.schema.json#/$defs/receipt_id"
+            },
+            "snapshot_id": {
+              "anyOf": [
+                {
+                  "$ref": "common.schema.json#/$defs/snapshot_id"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "bank_id": {
+              "$ref": "common.schema.json#/$defs/bank_id"
+            },
+            "bank_epoch_id": {
+              "$ref": "common.schema.json#/$defs/bank_epoch_id"
+            },
+            "read_watermark_seq": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "ns_revoke_seq": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "policy_digest": {
+              "type": "string",
+              "pattern": "^([0-9a-f]{64}|none)$"
+            },
+            "offered_ids": {
+              "type": "array",
+              "items": {
+                "$ref": "common.schema.json#/$defs/record_id"
+              },
+              "maxItems": 50,
+              "uniqueItems": true
+            },
+            "delivered_ids": {
+              "type": "array",
+              "items": {
+                "$ref": "common.schema.json#/$defs/record_id"
+              },
+              "maxItems": 5,
+              "uniqueItems": true,
+              "x-note": "条数不得多于 offered_ids"
+            },
+            "attached_status": {
+              "const": "not_claimed"
+            }
+          },
+          "allOf": [
+            {
+              "if": {
+                "properties": {
+                  "policy_digest": {
+                    "const": "none"
+                  }
+                },
+                "required": [
+                  "policy_digest"
+                ]
+              },
+              "then": {
+                "properties": {
+                  "offered_ids": {
+                    "maxItems": 0
+                  },
+                  "delivered_ids": {
+                    "maxItems": 0
+                  }
+                }
+              }
+            }
+          ]
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "notices": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "finding_key",
+          "kind",
+          "severity",
+          "summary"
+        ],
+        "properties": {
+          "finding_key": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{32}$"
+          },
+          "kind": {
+            "enum": [
+              "host_cert_expiring",
+              "budget_low",
+              "budget_unreconciled",
+              "rollback_recorded",
+              "job_blocked",
+              "recall_silent",
+              "capture_silent",
+              "capacity_near_limit",
+              "revoke_cleanup_pending"
+            ]
+          },
+          "severity": {
+            "enum": [
+              "warn",
+              "critical"
+            ]
+          },
+          "summary": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      },
+      "maxItems": 5,
+      "minItems": 1,
+      "x-maxBytes": 1024,
+      "x-note": "字节按整个数组的 JCS 序列化计"
+    },
+    "request_digest": {
+      "$ref": "common.schema.json#/$defs/sha256"
+    },
+    "replayed": {
+      "type": "boolean"
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "receipt": {
+            "type": "null"
+          }
+        },
+        "required": [
+          "receipt"
+        ]
+      },
+      "then": {
+        "properties": {
+          "memory_context": {
+            "type": "null"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "memory_context": {
+            "type": "null"
+          }
+        },
+        "required": [
+          "memory_context"
+        ]
+      },
+      "then": {
+        "properties": {
+          "receipt": {
+            "if": {
+              "type": "object"
+            },
+            "then": {
+              "properties": {
+                "delivered_ids": {
+                  "maxItems": 0
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "memory_context": {
+            "type": "object"
+          }
+        },
+        "required": [
+          "memory_context"
+        ]
+      },
+      "then": {
+        "properties": {
+          "receipt": {
+            "type": "object",
+            "properties": {
+              "delivered_ids": {
+                "minItems": 1
+              }
+            }
+          }
+        }
+      }
+    }
+  ]
+}

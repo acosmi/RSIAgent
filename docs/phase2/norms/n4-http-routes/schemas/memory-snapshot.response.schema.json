@@ -1,0 +1,45 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "memory-snapshot.response",
+  "x-anchors": [
+    "plan2:RV-61",
+    "plan2:D-64"
+  ],
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "snapshot_id",
+    "bank_id",
+    "bank_epoch_id",
+    "read_watermark_seq",
+    "ns_revoke_seq",
+    "expires_at_ms",
+    "replayed"
+  ],
+  "properties": {
+    "snapshot_id": {
+      "$ref": "common.schema.json#/$defs/snapshot_id"
+    },
+    "bank_id": {
+      "$ref": "common.schema.json#/$defs/bank_id"
+    },
+    "bank_epoch_id": {
+      "$ref": "common.schema.json#/$defs/bank_epoch_id"
+    },
+    "read_watermark_seq": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "ns_revoke_seq": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "expires_at_ms": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "replayed": {
+      "type": "boolean"
+    }
+  }
+}

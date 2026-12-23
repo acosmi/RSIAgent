@@ -1,0 +1,93 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "common",
+  "x-anchors": [
+    "plan2:D-51",
+    "plan2:D-64",
+    "plan2:RV-43"
+  ],
+  "$defs": {
+    "identifier": {
+      "type": "string",
+      "maxLength": 128,
+      "x-maxBytes": 128,
+      "minLength": 1,
+      "pattern": "^[A-Za-z0-9._:-]+$"
+    },
+    "sha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "bank_id": {
+      "type": "string",
+      "maxLength": 128,
+      "minLength": 1
+    },
+    "bank_epoch_id": {
+      "type": "string",
+      "maxLength": 128,
+      "minLength": 1
+    },
+    "bank_label": {
+      "type": "string",
+      "maxLength": 128,
+      "minLength": 1
+    },
+    "repo_id": {
+      "type": "string",
+      "maxLength": 128,
+      "minLength": 1
+    },
+    "scope_id": {
+      "type": "string",
+      "maxLength": 128,
+      "minLength": 1,
+      "not": {
+        "pattern": "^(sess:|@session$)"
+      }
+    },
+    "scope_id_or_session": {
+      "type": "string",
+      "maxLength": 128,
+      "minLength": 1,
+      "not": {
+        "pattern": "^sess:"
+      }
+    },
+    "stored_scope_id": {
+      "type": "string",
+      "maxLength": 128,
+      "minLength": 1
+    },
+    "record_id": {
+      "type": "string",
+      "pattern": "^rec_[0-9a-f]{32}$"
+    },
+    "lineage_id": {
+      "type": "string",
+      "pattern": "^lin_[0-9a-f]{32}$"
+    },
+    "thread_id": {
+      "type": "string",
+      "pattern": "^thr_[0-9a-f]{32}$"
+    },
+    "snapshot_id": {
+      "type": "string",
+      "pattern": "^snap_[0-9a-f]{32}$"
+    },
+    "receipt_id": {
+      "type": "string",
+      "pattern": "^rcpt_[0-9a-f]{32}$"
+    },
+    "host_class": {
+      "type": "string",
+      "pattern": "^[a-z0-9-]{1,32}$"
+    },
+    "ingress": {
+      "enum": [
+        "http",
+        "mcp_bridge"
+      ]
+    }
+  }
+}

@@ -1,0 +1,674 @@
+{
+  "schema": "rsia.norms.derivation_vectors.v1",
+  "canonicalization": "RFC 8785",
+  "groups": [
+    {
+      "id": "signal_sha256",
+      "algorithm": "sha256(JCS(input))",
+      "anchors": [
+        "plan2:D-64",
+        "plan2:A1-05"
+      ],
+      "cases": [
+        {
+          "name": "spec_command",
+          "input": {
+            "schema": "rsia.memory_signal.v1",
+            "family": "command",
+            "subject": "pytest tests/test_auth.py::test_login -q",
+            "qualifier": null
+          },
+          "jcs": "{\"family\":\"command\",\"qualifier\":null,\"schema\":\"rsia.memory_signal.v1\",\"subject\":\"pytest tests/test_auth.py::test_login -q\"}",
+          "sha256": "e0ac709a7f9c5e075025fa1fcdfcb0f597cc6e0c2961cfebb1f043ac52e87120",
+          "raw_input": {
+            "command": "cd backend && PYTHONPATH=. pytest   tests/test_auth.py::test_login -q"
+          }
+        },
+        {
+          "name": "spec_fix",
+          "input": {
+            "schema": "rsia.memory_signal.v1",
+            "family": "fix",
+            "subject": "pytest tests/test_auth.py::test_login -q",
+            "qualifier": "E AssertionError: expected 3 retries, got 0 at <tmp>:<n>"
+          },
+          "jcs": "{\"family\":\"fix\",\"qualifier\":\"E AssertionError: expected 3 retries, got 0 at <tmp>:<n>\",\"schema\":\"rsia.memory_signal.v1\",\"subject\":\"pytest tests/test_auth.py::test_login -q\"}",
+          "sha256": "f7cfbc8d2c6592e115680abd8ebe2754d4554b25eb2ac157363ac9cd7ec90029",
+          "raw_input": {
+            "command": "cd backend && PYTHONPATH=. pytest   tests/test_auth.py::test_login -q",
+            "error_line": "E   AssertionError: expected 3 retries, got 0 at /tmp/pytest-of-root/run-12/x.py:88"
+          }
+        },
+        {
+          "name": "spec_path",
+          "input": {
+            "schema": "rsia.memory_signal.v1",
+            "family": "path",
+            "subject": "src/auth/session.py",
+            "qualifier": null
+          },
+          "jcs": "{\"family\":\"path\",\"qualifier\":null,\"schema\":\"rsia.memory_signal.v1\",\"subject\":\"src/auth/session.py\"}",
+          "sha256": "c18d0812365622fbd428e5144278b1d5ea753cb6c641e119b3256cea01a9cef1",
+          "raw_input": {
+            "path": "./src/auth/session.py"
+          }
+        },
+        {
+          "name": "non_ascii_path",
+          "input": {
+            "schema": "rsia.memory_signal.v1",
+            "family": "path",
+            "subject": "docs/é-说明-😀.md",
+            "qualifier": null
+          },
+          "jcs": "{\"family\":\"path\",\"qualifier\":null,\"schema\":\"rsia.memory_signal.v1\",\"subject\":\"docs/é-说明-😀.md\"}",
+          "sha256": "31af2e6261396b8c165204c27dde0a1080a1ce9a6f6a78258831dfeee5669458"
+        },
+        {
+          "name": "escapes_command",
+          "input": {
+            "schema": "rsia.memory_signal.v1",
+            "family": "command",
+            "subject": "grep -n \"a\\b\" x.txt",
+            "qualifier": null
+          },
+          "jcs": "{\"family\":\"command\",\"qualifier\":null,\"schema\":\"rsia.memory_signal.v1\",\"subject\":\"grep -n \\\"a\\\\b\\\" x.txt\"}",
+          "sha256": "3aa5eb6d3fd164d122cddb5756b2e41ae71dde621eadb5762eff520fc0389d31"
+        }
+      ]
+    },
+    {
+      "id": "lineage_id",
+      "algorithm": "sha256(JCS(input))",
+      "anchors": [
+        "plan2:D-64",
+        "plan2:A1-05"
+      ],
+      "id_rule": "lin_ + sha256[0:32]",
+      "cases": [
+        {
+          "name": "spec_command",
+          "input": {
+            "schema": "rsia.memory_lineage.v1",
+            "bank_id": "bank_vec",
+            "scope_id": "proj",
+            "signal_sha256": "e0ac709a7f9c5e075025fa1fcdfcb0f597cc6e0c2961cfebb1f043ac52e87120"
+          },
+          "jcs": "{\"bank_id\":\"bank_vec\",\"schema\":\"rsia.memory_lineage.v1\",\"scope_id\":\"proj\",\"signal_sha256\":\"e0ac709a7f9c5e075025fa1fcdfcb0f597cc6e0c2961cfebb1f043ac52e87120\"}",
+          "sha256": "72503cc82e6c889a79f949cf7588a21678abe0cd1f13e6106faf5a97e4386276",
+          "id": "lin_72503cc82e6c889a79f949cf7588a216"
+        },
+        {
+          "name": "spec_fix",
+          "input": {
+            "schema": "rsia.memory_lineage.v1",
+            "bank_id": "bank_vec",
+            "scope_id": "proj",
+            "signal_sha256": "f7cfbc8d2c6592e115680abd8ebe2754d4554b25eb2ac157363ac9cd7ec90029"
+          },
+          "jcs": "{\"bank_id\":\"bank_vec\",\"schema\":\"rsia.memory_lineage.v1\",\"scope_id\":\"proj\",\"signal_sha256\":\"f7cfbc8d2c6592e115680abd8ebe2754d4554b25eb2ac157363ac9cd7ec90029\"}",
+          "sha256": "030287a1b62d67fed88bbed349f376ff96b455e5069e9d4c44103148402f9a72",
+          "id": "lin_030287a1b62d67fed88bbed349f376ff"
+        },
+        {
+          "name": "spec_path",
+          "input": {
+            "schema": "rsia.memory_lineage.v1",
+            "bank_id": "bank_vec",
+            "scope_id": "proj",
+            "signal_sha256": "c18d0812365622fbd428e5144278b1d5ea753cb6c641e119b3256cea01a9cef1"
+          },
+          "jcs": "{\"bank_id\":\"bank_vec\",\"schema\":\"rsia.memory_lineage.v1\",\"scope_id\":\"proj\",\"signal_sha256\":\"c18d0812365622fbd428e5144278b1d5ea753cb6c641e119b3256cea01a9cef1\"}",
+          "sha256": "e89f88df9be8083f91d4f96dcebb64367864a9890cfdffec200df32d8ca1b682",
+          "id": "lin_e89f88df9be8083f91d4f96dcebb6436"
+        },
+        {
+          "name": "non_ascii_scope",
+          "input": {
+            "schema": "rsia.memory_lineage.v1",
+            "bank_id": "bank_vec",
+            "scope_id": "proj-项目",
+            "signal_sha256": "31af2e6261396b8c165204c27dde0a1080a1ce9a6f6a78258831dfeee5669458"
+          },
+          "jcs": "{\"bank_id\":\"bank_vec\",\"schema\":\"rsia.memory_lineage.v1\",\"scope_id\":\"proj-项目\",\"signal_sha256\":\"31af2e6261396b8c165204c27dde0a1080a1ce9a6f6a78258831dfeee5669458\"}",
+          "sha256": "549d8497a99cdb26d344771f9ca0709598eacf744dbea0fddf6913779880280a",
+          "id": "lin_549d8497a99cdb26d344771f9ca07095"
+        }
+      ]
+    },
+    {
+      "id": "content_sha256",
+      "algorithm": "sha256(JCS(input))",
+      "anchors": [
+        "plan2:D-83"
+      ],
+      "cases": [
+        {
+          "name": "summary_only",
+          "input": {
+            "schema": "rsia.memory_record_content.v1",
+            "kind": "working_fact",
+            "narrative_summary": "command: cargo test -> exit 0",
+            "own_details": null,
+            "inherited_details_block": null
+          },
+          "jcs": "{\"inherited_details_block\":null,\"kind\":\"working_fact\",\"narrative_summary\":\"command: cargo test -> exit 0\",\"own_details\":null,\"schema\":\"rsia.memory_record_content.v1\"}",
+          "sha256": "666c610cf91ef943ecaf4d459baae1403109919f967483028aafe223ca9cd9d7"
+        },
+        {
+          "name": "all_fields",
+          "input": {
+            "schema": "rsia.memory_record_content.v1",
+            "kind": "working_fact",
+            "narrative_summary": "fix: cargo build | was: error[E0425] | changed: src/lib.rs",
+            "own_details": "src/lib.rs:12: error\n\t\"quoted\"",
+            "inherited_details_block": "previous: command: cargo build -> exit 101"
+          },
+          "jcs": "{\"inherited_details_block\":\"previous: command: cargo build -> exit 101\",\"kind\":\"working_fact\",\"narrative_summary\":\"fix: cargo build | was: error[E0425] | changed: src/lib.rs\",\"own_details\":\"src/lib.rs:12: error\\n\\t\\\"quoted\\\"\",\"schema\":\"rsia.memory_record_content.v1\"}",
+          "sha256": "54d6d390380fc7a4d75dafdb0caf52c26bbf048ba947a9c01fc368ac8344ffc6"
+        },
+        {
+          "name": "non_ascii",
+          "input": {
+            "schema": "rsia.memory_record_content.v1",
+            "kind": "working_fact",
+            "narrative_summary": "edit: docs/说明.md | hunks: 1",
+            "own_details": "é vs é 😀   \u0001",
+            "inherited_details_block": null
+          },
+          "jcs": "{\"inherited_details_block\":null,\"kind\":\"working_fact\",\"narrative_summary\":\"edit: docs/说明.md | hunks: 1\",\"own_details\":\"é vs é 😀   \\u0001\",\"schema\":\"rsia.memory_record_content.v1\"}",
+          "sha256": "f5564971618b8e4bc447494d24c87f25101d72fe042124ea5fc28e7ebb3866a8"
+        }
+      ]
+    },
+    {
+      "id": "record_id_extracted",
+      "algorithm": "sha256(JCS(input))",
+      "anchors": [
+        "plan2:D-64"
+      ],
+      "id_rule": "rec_ + sha256[0:32]",
+      "cases": [
+        {
+          "name": "command",
+          "input": {
+            "schema": "rsia.memory_record.v1",
+            "bank_id": "bank_vec",
+            "bank_epoch_id": "epoch_vec",
+            "ingest_id": "ing-0001",
+            "signal_sha256": "e0ac709a7f9c5e075025fa1fcdfcb0f597cc6e0c2961cfebb1f043ac52e87120"
+          },
+          "jcs": "{\"bank_epoch_id\":\"epoch_vec\",\"bank_id\":\"bank_vec\",\"ingest_id\":\"ing-0001\",\"schema\":\"rsia.memory_record.v1\",\"signal_sha256\":\"e0ac709a7f9c5e075025fa1fcdfcb0f597cc6e0c2961cfebb1f043ac52e87120\"}",
+          "sha256": "1d49db5310dfe515ac4d5c4cb535fd3475be3629c55f74d5345b780bd6c64e76",
+          "id": "rec_1d49db5310dfe515ac4d5c4cb535fd34"
+        },
+        {
+          "name": "path",
+          "input": {
+            "schema": "rsia.memory_record.v1",
+            "bank_id": "bank_vec",
+            "bank_epoch_id": "epoch_vec",
+            "ingest_id": "ing-0002",
+            "signal_sha256": "c18d0812365622fbd428e5144278b1d5ea753cb6c641e119b3256cea01a9cef1"
+          },
+          "jcs": "{\"bank_epoch_id\":\"epoch_vec\",\"bank_id\":\"bank_vec\",\"ingest_id\":\"ing-0002\",\"schema\":\"rsia.memory_record.v1\",\"signal_sha256\":\"c18d0812365622fbd428e5144278b1d5ea753cb6c641e119b3256cea01a9cef1\"}",
+          "sha256": "490cdfcd50161a456a66eef121f182ae3f66b562db768add53bf599051edf5eb",
+          "id": "rec_490cdfcd50161a456a66eef121f182ae"
+        }
+      ]
+    },
+    {
+      "id": "record_id_promoted",
+      "algorithm": "sha256(JCS(input))",
+      "anchors": [
+        "plan2:D-64"
+      ],
+      "id_rule": "rec_ + sha256[0:32]",
+      "cases": [
+        {
+          "name": "to_proj",
+          "input": {
+            "schema": "rsia.memory_promoted_version.v1",
+            "bank_id": "bank_vec",
+            "source_record_id": "rec_1d49db5310dfe515ac4d5c4cb535fd34",
+            "source_content_sha256": "666c610cf91ef943ecaf4d459baae1403109919f967483028aafe223ca9cd9d7",
+            "target_scope": "proj"
+          },
+          "jcs": "{\"bank_id\":\"bank_vec\",\"schema\":\"rsia.memory_promoted_version.v1\",\"source_content_sha256\":\"666c610cf91ef943ecaf4d459baae1403109919f967483028aafe223ca9cd9d7\",\"source_record_id\":\"rec_1d49db5310dfe515ac4d5c4cb535fd34\",\"target_scope\":\"proj\"}",
+          "sha256": "0657c9566984f57e7d4162b39a68e65528917a4da6aacdc2e3ea7177cb5b0bab",
+          "id": "rec_0657c9566984f57e7d4162b39a68e655"
+        },
+        {
+          "name": "to_non_ascii_scope",
+          "input": {
+            "schema": "rsia.memory_promoted_version.v1",
+            "bank_id": "bank_vec",
+            "source_record_id": "rec_490cdfcd50161a456a66eef121f182ae",
+            "source_content_sha256": "54d6d390380fc7a4d75dafdb0caf52c26bbf048ba947a9c01fc368ac8344ffc6",
+            "target_scope": "proj-项目"
+          },
+          "jcs": "{\"bank_id\":\"bank_vec\",\"schema\":\"rsia.memory_promoted_version.v1\",\"source_content_sha256\":\"54d6d390380fc7a4d75dafdb0caf52c26bbf048ba947a9c01fc368ac8344ffc6\",\"source_record_id\":\"rec_490cdfcd50161a456a66eef121f182ae\",\"target_scope\":\"proj-项目\"}",
+          "sha256": "6be6b3c45d7f826a0136f6e49656d96718c2f02633d41bcc4fb9f614ed4ff182",
+          "id": "rec_6be6b3c45d7f826a0136f6e49656d967"
+        }
+      ]
+    },
+    {
+      "id": "record_id_corrected",
+      "algorithm": "sha256(JCS(input))",
+      "anchors": [
+        "plan2:D-64"
+      ],
+      "id_rule": "rec_ + sha256[0:32]",
+      "cases": [
+        {
+          "name": "first",
+          "input": {
+            "schema": "rsia.memory_corrected_version.v1",
+            "bank_id": "bank_vec",
+            "parent_record_id": "rec_1d49db5310dfe515ac4d5c4cb535fd34",
+            "request_key": "req-1"
+          },
+          "jcs": "{\"bank_id\":\"bank_vec\",\"parent_record_id\":\"rec_1d49db5310dfe515ac4d5c4cb535fd34\",\"request_key\":\"req-1\",\"schema\":\"rsia.memory_corrected_version.v1\"}",
+          "sha256": "1b1b79064ebd8f146d1a80408e5999faa08d73a0a42a8b953f5bffbab708836c",
+          "id": "rec_1b1b79064ebd8f146d1a80408e5999fa"
+        },
+        {
+          "name": "second",
+          "input": {
+            "schema": "rsia.memory_corrected_version.v1",
+            "bank_id": "bank_vec",
+            "parent_record_id": "rec_0657c9566984f57e7d4162b39a68e655",
+            "request_key": "req:2.a_b-c"
+          },
+          "jcs": "{\"bank_id\":\"bank_vec\",\"parent_record_id\":\"rec_0657c9566984f57e7d4162b39a68e655\",\"request_key\":\"req:2.a_b-c\",\"schema\":\"rsia.memory_corrected_version.v1\"}",
+          "sha256": "8265a13d4c5a6cf89e6883cdd8e31703db0245b07947408703764db549cb4eba",
+          "id": "rec_8265a13d4c5a6cf89e6883cdd8e31703"
+        }
+      ]
+    },
+    {
+      "id": "thread_id",
+      "algorithm": "sha256(JCS(input))",
+      "anchors": [
+        "plan2:D-64"
+      ],
+      "id_rule": "thr_ + sha256[0:32]",
+      "cases": [
+        {
+          "name": "session",
+          "input": {
+            "schema": "rsia.code_thread.v1",
+            "bank_id": "bank_vec",
+            "run_id": "run_vec_1",
+            "step_key": "session"
+          },
+          "jcs": "{\"bank_id\":\"bank_vec\",\"run_id\":\"run_vec_1\",\"schema\":\"rsia.code_thread.v1\",\"step_key\":\"session\"}",
+          "sha256": "41ff91102add795786b4071352ac7465e8c67b4f9c80f09a68bcf9af1b35e3e9",
+          "id": "thr_41ff91102add795786b4071352ac7465"
+        },
+        {
+          "name": "step",
+          "input": {
+            "schema": "rsia.code_thread.v1",
+            "bank_id": "bank_vec",
+            "run_id": "run_vec_2",
+            "step_key": "step-7.a"
+          },
+          "jcs": "{\"bank_id\":\"bank_vec\",\"run_id\":\"run_vec_2\",\"schema\":\"rsia.code_thread.v1\",\"step_key\":\"step-7.a\"}",
+          "sha256": "eb005ab9596fd816ea4e00ba02e18de1a026dc0bb4a1f58db22b27a9b6e19507",
+          "id": "thr_eb005ab9596fd816ea4e00ba02e18de1"
+        }
+      ]
+    },
+    {
+      "id": "snapshot_id",
+      "algorithm": "sha256(JCS(input))",
+      "anchors": [
+        "plan2:D-64"
+      ],
+      "id_rule": "snap_ + sha256[0:32]",
+      "cases": [
+        {
+          "name": "first",
+          "input": {
+            "schema": "rsia.memory_snapshot.v1",
+            "bank_id": "bank_vec",
+            "bank_epoch_id": "epoch_vec",
+            "freeze_request_id": "freeze-1"
+          },
+          "jcs": "{\"bank_epoch_id\":\"epoch_vec\",\"bank_id\":\"bank_vec\",\"freeze_request_id\":\"freeze-1\",\"schema\":\"rsia.memory_snapshot.v1\"}",
+          "sha256": "360b6fc55896da6559d166949dd0f48af9f4b581aa3896e83f3ae38e261b3945",
+          "id": "snap_360b6fc55896da6559d166949dd0f48a"
+        },
+        {
+          "name": "other_epoch",
+          "input": {
+            "schema": "rsia.memory_snapshot.v1",
+            "bank_id": "bank_vec",
+            "bank_epoch_id": "epoch_vec_2",
+            "freeze_request_id": "freeze-1"
+          },
+          "jcs": "{\"bank_epoch_id\":\"epoch_vec_2\",\"bank_id\":\"bank_vec\",\"freeze_request_id\":\"freeze-1\",\"schema\":\"rsia.memory_snapshot.v1\"}",
+          "sha256": "8e4fe49d9e046e08de543dec2d5bf3fe3ab35518c222b75dc4a1687f1c5bb0c7",
+          "id": "snap_8e4fe49d9e046e08de543dec2d5bf3fe"
+        }
+      ]
+    },
+    {
+      "id": "receipt_id",
+      "algorithm": "sha256(JCS(input))",
+      "anchors": [
+        "plan2:D-64"
+      ],
+      "id_rule": "rcpt_ + sha256[0:32]",
+      "cases": [
+        {
+          "name": "agent_a",
+          "input": {
+            "schema": "rsia.memory_recall_receipt.v1",
+            "bank_id": "bank_vec",
+            "bank_epoch_id": "epoch_vec",
+            "actor": "agent-a",
+            "request_key": "req-1"
+          },
+          "jcs": "{\"actor\":\"agent-a\",\"bank_epoch_id\":\"epoch_vec\",\"bank_id\":\"bank_vec\",\"request_key\":\"req-1\",\"schema\":\"rsia.memory_recall_receipt.v1\"}",
+          "sha256": "0835d7fa030937b8b2827f7b82e1389afbf1bb889ded791290ccc60669ed9765",
+          "id": "rcpt_0835d7fa030937b8b2827f7b82e1389a"
+        },
+        {
+          "name": "agent_b",
+          "input": {
+            "schema": "rsia.memory_recall_receipt.v1",
+            "bank_id": "bank_vec",
+            "bank_epoch_id": "epoch_vec",
+            "actor": "agent-b",
+            "request_key": "req-1"
+          },
+          "jcs": "{\"actor\":\"agent-b\",\"bank_epoch_id\":\"epoch_vec\",\"bank_id\":\"bank_vec\",\"request_key\":\"req-1\",\"schema\":\"rsia.memory_recall_receipt.v1\"}",
+          "sha256": "c9eae12eccdde1d2161f6fc51f986e11c6520998800d38a74f3d57ba8847691d",
+          "id": "rcpt_c9eae12eccdde1d2161f6fc51f986e11"
+        }
+      ]
+    },
+    {
+      "id": "acceptance_id",
+      "algorithm": "sha256(JCS(input))",
+      "anchors": [
+        "plan2:D-83"
+      ],
+      "id_rule": "macc- + sha256[0:32]",
+      "cases": [
+        {
+          "name": "first",
+          "input": {
+            "schema": "rsia.memory_acceptance_id.v1",
+            "bank_id": "bank_vec",
+            "bank_epoch_id": "epoch_vec",
+            "intent_id": "prm-0001"
+          },
+          "jcs": "{\"bank_epoch_id\":\"epoch_vec\",\"bank_id\":\"bank_vec\",\"intent_id\":\"prm-0001\",\"schema\":\"rsia.memory_acceptance_id.v1\"}",
+          "sha256": "ab008f6f8e5ceb5314aaf0e7566194f8d34f0c275f6ae757a91eae3cef0cdbfd",
+          "id": "macc-ab008f6f8e5ceb5314aaf0e7566194f8"
+        },
+        {
+          "name": "non_ascii_intent",
+          "input": {
+            "schema": "rsia.memory_acceptance_id.v1",
+            "bank_id": "bank_vec",
+            "bank_epoch_id": "epoch_vec",
+            "intent_id": "晋升-é-1"
+          },
+          "jcs": "{\"bank_epoch_id\":\"epoch_vec\",\"bank_id\":\"bank_vec\",\"intent_id\":\"晋升-é-1\",\"schema\":\"rsia.memory_acceptance_id.v1\"}",
+          "sha256": "31edb04dc20452b0b0d47cd503ba24d9858696a5e1b1f888bd65680be87b1089",
+          "id": "macc-31edb04dc20452b0b0d47cd503ba24d9"
+        },
+        {
+          "name": "only_intent_changed",
+          "input": {
+            "schema": "rsia.memory_acceptance_id.v1",
+            "bank_id": "bank_vec",
+            "bank_epoch_id": "epoch_vec",
+            "intent_id": "prm-0002"
+          },
+          "jcs": "{\"bank_epoch_id\":\"epoch_vec\",\"bank_id\":\"bank_vec\",\"intent_id\":\"prm-0002\",\"schema\":\"rsia.memory_acceptance_id.v1\"}",
+          "sha256": "078fb50466dc7fddf7222f7599ccf712052f86c5184c91b1fed3dfc79a362670",
+          "id": "macc-078fb50466dc7fddf7222f7599ccf712"
+        }
+      ]
+    },
+    {
+      "id": "promotion_payload_sha256",
+      "algorithm": "sha256(JCS(input))",
+      "anchors": [
+        "plan2:D-64",
+        "plan2:RV-67"
+      ],
+      "cases": [
+        {
+          "name": "session_to_proj_two_sorted",
+          "input": {
+            "schema": "rsia.memory_promotion_payload.v1",
+            "bank_id": "bank_vec",
+            "source_run_id": "run_vec_1",
+            "source_scope": "@session",
+            "target_scope": "proj",
+            "selected_records": [
+              {
+                "record_id": "rec_1d49db5310dfe515ac4d5c4cb535fd34",
+                "content_sha256": "666c610cf91ef943ecaf4d459baae1403109919f967483028aafe223ca9cd9d7"
+              },
+              {
+                "record_id": "rec_490cdfcd50161a456a66eef121f182ae",
+                "content_sha256": "54d6d390380fc7a4d75dafdb0caf52c26bbf048ba947a9c01fc368ac8344ffc6"
+              }
+            ],
+            "acceptance_attestation_digest": "9d0112254149f6dcccd43c69a7482938febb0039d7a0fa2d35f1288ed486cf5e"
+          },
+          "jcs": "{\"acceptance_attestation_digest\":\"9d0112254149f6dcccd43c69a7482938febb0039d7a0fa2d35f1288ed486cf5e\",\"bank_id\":\"bank_vec\",\"schema\":\"rsia.memory_promotion_payload.v1\",\"selected_records\":[{\"content_sha256\":\"666c610cf91ef943ecaf4d459baae1403109919f967483028aafe223ca9cd9d7\",\"record_id\":\"rec_1d49db5310dfe515ac4d5c4cb535fd34\"},{\"content_sha256\":\"54d6d390380fc7a4d75dafdb0caf52c26bbf048ba947a9c01fc368ac8344ffc6\",\"record_id\":\"rec_490cdfcd50161a456a66eef121f182ae\"}],\"source_run_id\":\"run_vec_1\",\"source_scope\":\"@session\",\"target_scope\":\"proj\"}",
+          "sha256": "bd39262222210047838f56bb4a8ecda1373a5ecdd42144d35be65e954ca37ad9",
+          "request_record_order": [
+            "rec_490cdfcd50161a456a66eef121f182ae",
+            "rec_1d49db5310dfe515ac4d5c4cb535fd34"
+          ]
+        },
+        {
+          "name": "non_ascii_scope_one",
+          "input": {
+            "schema": "rsia.memory_promotion_payload.v1",
+            "bank_id": "bank_vec",
+            "source_run_id": "run_vec_2",
+            "source_scope": "proj-子项",
+            "target_scope": "proj-项目",
+            "selected_records": [
+              {
+                "record_id": "rec_1d49db5310dfe515ac4d5c4cb535fd34",
+                "content_sha256": "666c610cf91ef943ecaf4d459baae1403109919f967483028aafe223ca9cd9d7"
+              }
+            ],
+            "acceptance_attestation_digest": "9d0112254149f6dcccd43c69a7482938febb0039d7a0fa2d35f1288ed486cf5e"
+          },
+          "jcs": "{\"acceptance_attestation_digest\":\"9d0112254149f6dcccd43c69a7482938febb0039d7a0fa2d35f1288ed486cf5e\",\"bank_id\":\"bank_vec\",\"schema\":\"rsia.memory_promotion_payload.v1\",\"selected_records\":[{\"content_sha256\":\"666c610cf91ef943ecaf4d459baae1403109919f967483028aafe223ca9cd9d7\",\"record_id\":\"rec_1d49db5310dfe515ac4d5c4cb535fd34\"}],\"source_run_id\":\"run_vec_2\",\"source_scope\":\"proj-子项\",\"target_scope\":\"proj-项目\"}",
+          "sha256": "8cb2361b76dc8af0f87f838d4883dcaf3ca0f95cf9bcd3f2c2f3bcbef6e2f52e"
+        }
+      ]
+    },
+    {
+      "id": "ingest_payload_sha256",
+      "algorithm": "sha256(JCS(input))",
+      "anchors": [
+        "plan2:D-64"
+      ],
+      "cases": [
+        {
+          "name": "exec_pair",
+          "input": {
+            "schema_version": "rsia.memory_ingest.v1",
+            "bank_id": "bank_vec",
+            "bank_epoch_id": "epoch_vec",
+            "ingest_id": "ing-0001",
+            "run_id": "run_vec_1",
+            "scope_id": "@session",
+            "role_tag": "main",
+            "trace_events": [
+              {
+                "event_index": 0,
+                "kind": "tool_call",
+                "role": "assistant",
+                "tool_class": "exec",
+                "call_id": "c1",
+                "command": "cargo test",
+                "path": null,
+                "outcome": null,
+                "exit_code": null,
+                "content": null
+              },
+              {
+                "event_index": 1,
+                "kind": "tool_result",
+                "role": null,
+                "tool_class": "exec",
+                "call_id": "c1",
+                "command": null,
+                "path": null,
+                "outcome": "ok",
+                "exit_code": 0,
+                "content": "test result: ok. 3 passed"
+              }
+            ],
+            "workspace_diff_attachment": null
+          },
+          "jcs": "{\"bank_epoch_id\":\"epoch_vec\",\"bank_id\":\"bank_vec\",\"ingest_id\":\"ing-0001\",\"role_tag\":\"main\",\"run_id\":\"run_vec_1\",\"schema_version\":\"rsia.memory_ingest.v1\",\"scope_id\":\"@session\",\"trace_events\":[{\"call_id\":\"c1\",\"command\":\"cargo test\",\"content\":null,\"event_index\":0,\"exit_code\":null,\"kind\":\"tool_call\",\"outcome\":null,\"path\":null,\"role\":\"assistant\",\"tool_class\":\"exec\"},{\"call_id\":\"c1\",\"command\":null,\"content\":\"test result: ok. 3 passed\",\"event_index\":1,\"exit_code\":0,\"kind\":\"tool_result\",\"outcome\":\"ok\",\"path\":null,\"role\":null,\"tool_class\":\"exec\"}],\"workspace_diff_attachment\":null}",
+          "sha256": "ee038ea2f60e2f51db01a31f9340a40d43c93f117fc5a1cdaf83051a20cda7db"
+        },
+        {
+          "name": "non_ascii_with_diff",
+          "input": {
+            "schema_version": "rsia.memory_ingest.v1",
+            "bank_id": "bank_vec",
+            "bank_epoch_id": "epoch_vec",
+            "ingest_id": "ing-0002",
+            "run_id": "run_vec_1",
+            "scope_id": "@session",
+            "role_tag": "main",
+            "trace_events": [
+              {
+                "event_index": 0,
+                "kind": "message",
+                "role": "user",
+                "tool_class": null,
+                "call_id": null,
+                "command": null,
+                "path": null,
+                "outcome": null,
+                "exit_code": null,
+                "content": "请检查 é 😀"
+              }
+            ],
+            "workspace_diff_attachment": {
+              "step_key": "session",
+              "turn": 0,
+              "pre_tree_sha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "post_tree_sha": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+              "worktree_side": "none",
+              "worktree_state_sha256": null,
+              "diff": "--- a/说明.md\n+++ b/说明.md\n@@ -1 +1 @@\n-a\n+b\n",
+              "patch_sha256": "16b92350d04706e3c673fbcc5d224da90bf236141afd634f27cddbf87b7c5464",
+              "exact_replayable": true,
+              "gap_reasons": []
+            }
+          },
+          "jcs": "{\"bank_epoch_id\":\"epoch_vec\",\"bank_id\":\"bank_vec\",\"ingest_id\":\"ing-0002\",\"role_tag\":\"main\",\"run_id\":\"run_vec_1\",\"schema_version\":\"rsia.memory_ingest.v1\",\"scope_id\":\"@session\",\"trace_events\":[{\"call_id\":null,\"command\":null,\"content\":\"请检查 é 😀\",\"event_index\":0,\"exit_code\":null,\"kind\":\"message\",\"outcome\":null,\"path\":null,\"role\":\"user\",\"tool_class\":null}],\"workspace_diff_attachment\":{\"diff\":\"--- a/说明.md\\n+++ b/说明.md\\n@@ -1 +1 @@\\n-a\\n+b\\n\",\"exact_replayable\":true,\"gap_reasons\":[],\"patch_sha256\":\"16b92350d04706e3c673fbcc5d224da90bf236141afd634f27cddbf87b7c5464\",\"post_tree_sha\":\"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",\"pre_tree_sha\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"step_key\":\"session\",\"turn\":0,\"worktree_side\":\"none\",\"worktree_state_sha256\":null}}",
+          "sha256": "56f881f3f8033408d33142fa6c9bc08f1bf431813d4d10fc309bcc6be921170e"
+        }
+      ]
+    },
+    {
+      "id": "memory_context_sha256",
+      "algorithm": "sha256(utf8 bytes between tags)",
+      "anchors": [
+        "plan2:ER-15"
+      ],
+      "cases": [
+        {
+          "name": "ascii",
+          "inner_utf8": "\n[1] command: cargo test -> exit 0\ntest result: ok. 3 passed\n",
+          "sha256": "efe885ad181da8c7d2cd69fbf94baf7e61a895947c54086941168a851c3f30a4",
+          "bytes": 61,
+          "text": "<rsia_memory_context watermark=\"rsia-derived:efe885ad181da8c7d2cd69fbf94baf7e61a895947c54086941168a851c3f30a4\">\n[1] command: cargo test -> exit 0\ntest result: ok. 3 passed\n</rsia_memory_context>"
+        },
+        {
+          "name": "non_ascii",
+          "inner_utf8": "\n[1] edit: docs/说明.md | hunks: 1\n",
+          "sha256": "8843e4f32c6070da6f056c1fc335f8113a3b14377d70d32ad448b66efe76cf5d",
+          "bytes": 37,
+          "text": "<rsia_memory_context watermark=\"rsia-derived:8843e4f32c6070da6f056c1fc335f8113a3b14377d70d32ad448b66efe76cf5d\">\n[1] edit: docs/说明.md | hunks: 1\n</rsia_memory_context>"
+        }
+      ]
+    },
+    {
+      "id": "request_digest_v2",
+      "algorithm": "sha256(JCS(input))",
+      "anchors": [
+        "plan2:D-64"
+      ],
+      "cases": [
+        {
+          "name": "with_memory",
+          "input": {
+            "schema": "rsia.request_digest.v2",
+            "base": "2fc6097d8caf9b1094b6ec20d3b9e66adc6065a1aad5fb6f6bcd08cece309396",
+            "memory_context_sha256": "efe885ad181da8c7d2cd69fbf94baf7e61a895947c54086941168a851c3f30a4"
+          },
+          "jcs": "{\"base\":\"2fc6097d8caf9b1094b6ec20d3b9e66adc6065a1aad5fb6f6bcd08cece309396\",\"memory_context_sha256\":\"efe885ad181da8c7d2cd69fbf94baf7e61a895947c54086941168a851c3f30a4\",\"schema\":\"rsia.request_digest.v2\"}",
+          "sha256": "9e1d526368b2269208bdac8aa9d86d2ca7ff632625e6753a1707342f9bf19df3"
+        },
+        {
+          "name": "without_memory",
+          "input": {
+            "schema": "rsia.request_digest.v2",
+            "base": "7a26ab389f1eaab5122ea75fedf46ea8517972b312f346c9a15292c6c4fbde1c",
+            "memory_context_sha256": null
+          },
+          "jcs": "{\"base\":\"7a26ab389f1eaab5122ea75fedf46ea8517972b312f346c9a15292c6c4fbde1c\",\"memory_context_sha256\":null,\"schema\":\"rsia.request_digest.v2\"}",
+          "sha256": "aadc0fa8da3b553c9861d16f86173206ed415f127212047688f68d7c3f4106ce"
+        }
+      ]
+    },
+    {
+      "id": "finding_key",
+      "algorithm": "sha256(JCS(input))",
+      "anchors": [
+        "plan2:D-95",
+        "plan2:D-111"
+      ],
+      "cases": [
+        {
+          "name": "budget",
+          "input": {
+            "schema": "rsia.finding_key.v1",
+            "kind": "budget_low",
+            "subject_id": "scope-1",
+            "occurrence": "budget-1"
+          },
+          "jcs": "{\"kind\":\"budget_low\",\"occurrence\":\"budget-1\",\"schema\":\"rsia.finding_key.v1\",\"subject_id\":\"scope-1\"}",
+          "sha256": "2d3c8598d84da0c489c916353c822b415ab690ea90ea1cc5606f23acb91c6bac",
+          "id": "2d3c8598d84da0c489c916353c822b41"
+        },
+        {
+          "name": "never_month",
+          "input": {
+            "schema": "rsia.finding_key.v1",
+            "kind": "recall_silent",
+            "subject_id": "bank_vec:claude-code",
+            "occurrence": "never:2026-01"
+          },
+          "jcs": "{\"kind\":\"recall_silent\",\"occurrence\":\"never:2026-01\",\"schema\":\"rsia.finding_key.v1\",\"subject_id\":\"bank_vec:claude-code\"}",
+          "sha256": "f74183be82f953e93e0316670f7eec6eb8e6cc80d161a791c004b5f1943b0987",
+          "id": "f74183be82f953e93e0316670f7eec6e"
+        }
+      ],
+      "id_rule": "sha256[0:32]"
+    }
+  ]
+}
