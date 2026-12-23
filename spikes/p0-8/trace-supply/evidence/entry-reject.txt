@@ -1,0 +1,89 @@
+# 基线 + entry-reject.patch。第 1 段在打补丁后未提交的工作树上跑，trace_export 两个目标因导出器要求干净提交而失败（与补丁逻辑无关）；
+# 第 2 段把同一补丁在一次性克隆里提交后重跑这两个目标。第 3 段证明补丁确实生效。
+$ cargo test --locked -p evo-engine -p evo-http --no-fail-fast --test service --test trace_export_v45 --test trace_export_management_v45 --test candidate_review --test health_v1
+Running tests/candidate_review.rs (candidate_review-a6e1dc111a2fe8d9)
+running 17 tests
+test result: ok. 17 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 32.43s
+Running tests/service.rs (service-14d5e463f968de6f)
+running 12 tests
+test result: ok. 12 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.60s
+Running tests/trace_export_management_v45.rs (trace_export_management_v45-5499c7dce7302ff2)
+running 7 tests
+thread 'trace_export_progress_and_effect_use_same_fence' (10795) panicked at crates/evo-engine/tests/trace_export_management_v45.rs:190:18:
+thread 'trace_export_restart_after_publish_recovers_exact_receipt' (10796) panicked at crates/evo-engine/tests/trace_export_management_v45.rs:210:5:
+thread 'trace_export_admin_role_precedes_payload_and_source_observation' (10793) panicked at crates/evo-engine/tests/trace_export_management_v45.rs:210:5:
+thread 'trace_export_prepublication_cancel_keeps_no_download' (10794) panicked at crates/evo-engine/tests/trace_export_management_v45.rs:210:5:
+thread 'trace_export_same_key_changed_run_scope_conflicts_without_io' (10809) panicked at crates/evo-engine/tests/trace_export_management_v45.rs:505:5:
+thread 'trace_export_stale_owner_cannot_complete_or_delete_published_tree' (10815) panicked at crates/evo-engine/tests/trace_export_management_v45.rs:210:5:
+thread 'trace_export_same_job_replays_one_artifact' (10807) panicked at crates/evo-engine/tests/trace_export_management_v45.rs:393:5:
+test result: FAILED. 0 passed; 7 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.52s
+Running tests/trace_export_v45.rs (trace_export_v45-e863a59aabf7745f)
+running 8 tests
+thread 'trace_export_legacy_opaque_run_never_becomes_native_events' (10821) panicked at crates/evo-engine/tests/trace_export_v45.rs:827:10:
+called `Result::unwrap()` on an `Err` value: Invalid("native exporter requires a clean known build commit")
+thread 'trace_export_removes_forbidden_content_before_publication' (10828) panicked at crates/evo-engine/tests/trace_export_v45.rs:963:10:
+called `Result::unwrap()` on an `Err` value: Invalid("native exporter requires a clean known build commit")
+thread 'trace_export_requires_frozen_native_event_shape_and_explicit_roles' (10834) panicked at crates/evo-engine/tests/trace_export_v45.rs:686:10:
+called `Result::unwrap()` on an `Err` value: Invalid("native exporter requires a clean known build commit")
+thread 'trace_export_unknown_license_or_source_grant_is_refused' (10838) panicked at crates/evo-engine/tests/trace_export_v45.rs:1228:10:
+called `Result::unwrap()` on an `Err` value: Invalid("native exporter requires a clean known build commit")
+test result: FAILED. 4 passed; 4 failed; 0 ignored; 0 measured; 0 filtered out; finished in 7.91s
+Running tests/candidate_review.rs (candidate_review-ea37a3ae843fd4a9)
+running 9 tests
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.85s
+Running tests/health_v1.rs (health_v1-3c1670ed2a97e429)
+running 2 tests
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.38s
+Running tests/service.rs (service-4bb304b91a7fd6d1)
+running 18 tests
+test result: ok. 18 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.98s
+exit code: 101
+
+$ cargo test --locked -p evo-engine --no-fail-fast --test trace_export_v45 --test trace_export_management_v45   # 干净提交
+Running tests/trace_export_management_v45.rs (trace_export_management_v45-17c4df5e79d8bae1)
+running 7 tests
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.76s
+Running tests/trace_export_v45.rs (trace_export_v45-8e701976ba70a4b5)
+running 8 tests
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 8.36s
+exit code: 0
+
+$ cargo test --locked -p evo-http --test p0_8_trace_supply -- p08_g_ p08_h_rejected --nocapture --test-threads=1   # 加上 changes.patch 的测试；预期失败
+
+running 2 tests
+test p08_g_destination_of_each_outcome_over_http ... submit t-success: 200 OK {"id":"t-success","stored":true}
+submit t-failure-undiagnosed: 200 OK {"id":"t-failure-undiagnosed","stored":true}
+submit t-incomplete: 200 OK {"id":"t-incomplete","stored":true}
+submit t-failure-host-diagnosed: 400 Bad Request {"error":{"code":"invalid_input"}}
+
+thread 'p08_g_destination_of_each_outcome_over_http' (13066) panicked at crates/evo-http/tests/p0_8_trace_supply.rs:303:9:
+assertion `left == right` failed
+  left: 400
+ right: 200
+FAILED
+test p08_h_rejected_values ... reject empty: 400 Bad Request {"error":{"code":"invalid_input"}}
+reject slash: 400 Bad Request {"error":{"code":"invalid_input"}}
+reject space: 400 Bad Request {"error":{"code":"invalid_input"}}
+reject non-ascii: 400 Bad Request {"error":{"code":"invalid_input"}}
+reject len-129: 400 Bad Request {"error":{"code":"invalid_input"}}
+reject record/trace mismatch: 403 Forbidden {"error":{"code":"forbidden"}}
+agent token: 403 Forbidden {"error":{"code":"forbidden"}}
+submit good (excerpt 18 bytes): 200 OK {"id":"good","stored":true}
+submit blank (excerpt 0 bytes): 400 Bad Request {"error":{"code":"invalid_input"}}
+
+thread 'p08_h_rejected_values' (13070) panicked at crates/evo-http/tests/p0_8_trace_supply.rs:423:9:
+assertion `left == right` failed
+  left: 400
+ right: 200
+FAILED
+
+failures:
+
+failures:
+    p08_g_destination_of_each_outcome_over_http
+    p08_h_rejected_values
+
+test result: FAILED. 0 passed; 2 failed; 0 ignored; 0 measured; 3 filtered out; finished in 0.14s
+
+error: test failed, to rerun pass `-p evo-http --test p0_8_trace_supply`
+exit code: 101
