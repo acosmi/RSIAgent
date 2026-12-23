@@ -1,0 +1,1241 @@
+$ cargo test --locked -p evo-engine --no-fail-fast --lib --test capacity_producers_v43 --test consolidation_budget_stage_v42 --test consolidation_generations_v45 --test consolidation_terminal_category_v42 --test dispatch_management --test edit_compiled_produce_review_v42 --test exploration_cleanup_v42 --test exploration_fairness_waits_v42 --test exploration_legal_actions_v42 --test exploration_postpaid_v42 --test exploration_recovery_counting_v42 --test exploration_start_after_dispatch_v42 --test exploration_trust_v42 --test exploration_v41 --test harness2_v121_v122 --test independent_successor_stream_v45 --test late_stage_fact_redaction_v42 --test management_cancellation_v43 --test management_cleanup_v42 --test management_job_versions_v43 --test management_registry_boundary_v43 --test meta_inheritance_v42 --test meta_trial_v42 --test monitoring --test monitoring_consolidation_v42 --test monitoring_evidence_binding_v42 --test monitoring_trusted_cycle_v42 --test optimization --test replay_redacted_reads_v42 --test replay_root_source_v43 --test replay_terminal_lineage_v43 --test restore_coverage_v42 --test skill_groups_v42 --test step_terminal_classes_v42 --test system_snapshot_tools_v45
+     Running unittests src/lib.rs (<target>/debug/deps/evo_engine-c32e613ee6b245f1)
+
+running 248 tests
+test broker::pre_dispatch_tests::dispatch_winning_release_race_keeps_money_and_propagates_failure ... ok
+test broker::pre_dispatch_tests::generic_begin_error_is_not_a_refusal_or_refund ... ok
+test broker::pre_dispatch_tests::expired_owned_lease_is_classified_released_and_replayed ... ok
+test broker::pre_dispatch_tests::all_typed_refusals_and_released_codes_use_the_fixed_mapping ... ok
+test capacity::tests::code_execution_gate_is_the_anchor_free_half_of_the_deployment_gate ... ok
+test capacity::tests::code_execution_is_never_admitted_on_reference_host ... ok
+test capacity::tests::over_cap_stops_not_truncates ... ok
+test capacity::tests::recovery_never_rewinds_exposure_or_drops_revoked_sources ... ok
+test capacity::tests::storage_mirrors_of_the_capacity_constants_cannot_drift ... ok
+test capacity::tests::storage_usage_converts_field_by_field ... ok
+test closed_loop::tests::credentials_flag_never_proves_real_model_or_promotes ... ok
+test closed_loop::tests::missing_credentials_block_real_model ... ok
+test closed_loop::tests::mock_flag_is_explicit ... ok
+test closed_loop::tests::simulated_gain_without_credentials_does_not_activate ... ok
+test closed_loop::tests::structural_loop_closes_zero_effect_without_auto_promote ... ok
+test compiler::current_carrier_content_controls::current_read_carrier_keeps_the_complete_compiler_wire ... ok
+test compiler::current_carrier_content_controls::legacy_read_carrier_keeps_old_bytes_and_cannot_be_a_current_bundle ... ok
+test compiler::current_carrier_content_controls::read_carrier_refuses_version_mismatch_unknown_version_and_extra_fields ... ok
+test curriculum::tests::curriculum_spend_comes_from_root_budget ... ok
+test broker::pre_dispatch_tests::q03_current_clock_refusal_stays_zero_write_before_source_gate ... ok
+test broker::pre_dispatch_tests::release_failure_for_stale_fence_is_propagated_and_winning_reason_is_used ... ok
+test development::pre_dispatch_tests::generic_begin_error_keeps_reserved_micro ... ok
+test broker::pre_dispatch_tests::legacy_begin_stage_refusal_releases_committed_reserved_and_writes_one_event ... ok
+test development::pre_dispatch_tests::injected_cleanup_failure_propagates_old_fence_and_preserves_new_lease ... ok
+test development::pre_dispatch_tests::injected_clock_failure_uses_validated_reserve_time_and_returns_original_error ... ok
+test development::pre_dispatch_tests::injected_target_execution_error_releases_owned_micro_and_returns_original_error ... ok
+test development::runner_contract_tests::current_runner_contract_declares_identity_only ... ok
+test development::runner_contract_tests::legacy_runner_v1_contract_is_frozen ... ok
+test development::pre_dispatch_tests::injected_cleanup_race_propagates_dispatch_conflict_and_preserves_winning_reason ... ok
+test dispatch::backup::tests::backup_cancel_before_prepare_has_no_business_side_effect ... ok
+test development::pre_dispatch_tests::injected_failure_in_dispatched_unknown_or_finalized_call_never_refunds ... ok
+test development::pre_dispatch_tests::q03_proven_revocation_preserves_reserved_compensation_and_healthy_failure_releases ... ok
+test dispatch::backup::tests::backup_crash_before_publish_never_adopts_unowned_destination ... ok
+test dispatch::backup::tests::backup_long_prepare_renews_or_blocks_without_publish ... ok
+test dispatch::backup::tests::backup_crash_after_publish_reconciles_only_exact_owned_snapshot ... ok
+test dispatch::late_cancel_tests::all_five_returned_write_results_preserve_every_other_job_field ... ok
+test dispatch::late_cancel_tests::blocked_without_committed_result_keeps_original_cancellation ... ok
+test dispatch::backup::tests::backup_stale_generation_cannot_publish_prepared_directory ... ok
+test dispatch::backup::tests::backup_unknown_publication_proof_is_blocked_and_retained ... ok
+test dispatch::late_cancel_tests::clock_error_with_a_returned_result_never_rewrites_the_job ... ok
+test dispatch::late_cancel_tests::owner_token_generation_and_expired_fences_refuse_without_any_job_change ... ok
+test dispatch::late_cancel_tests::queued_cancel_still_prevents_consumers_and_replays_one_job ... ok
+test dispatch::late_cancel_tests::current_clock_refusal_does_not_write_renewal_or_completion ... ok
+test dispatch::late_cancel_tests::terminal_jobs_keep_complete_original_objects_even_with_stale_finish_and_cancel ... ok
+test dispatch::late_cancel_tests::uncancelled_world_keeps_original_success_without_annotation ... ok
+test dispatch::late_cancel_tests::valid_lease_renews_same_generation_and_token ... ok
+test dispatch::late_cancel_tests::world_commit_survives_late_cancel_with_same_key_and_no_dispatch ... ok
+test dispatch::late_cancel_tests::stale_or_expired_worker_cannot_renew_or_finish ... ok
+test dispatch::tests::a_tombstone_judges_a_dependency_only_for_a_source_of_its_own_kind ... ok
+test dispatch::late_cancel_tests::zero_budget_probe_commit_survives_late_cancel_without_new_probe_or_receipt ... ok
+test dispatch::tests::ag129_private_outcome_propagates_clock_and_keeps_other_failure_diagnostics ... ok
+test dispatch::tests::expired_lease_cannot_checkpoint_or_finish_without_a_new_claim ... ok
+test dispatch::tests::model_and_management_surfaces_remain_separate ... ok
+test dispatch::tests::running_background_error_is_persisted_without_overwriting_lease ... ok
+test evaluator::tests::agent_cannot_grade ... ok
+test evaluator::tests::incomplete_rows_fail_the_ticket_without_refund ... ok
+test evaluator::tests::invalid_statistics_fail_before_ticket_completion ... ok
+test evaluator::tests::mismatched_execution_ticket_fails_without_consumed_success ... ok
+test evaluator::tests::replay_cannot_become_formal ... ok
+test evaluator::tests::zero_effect_is_kept_as_inconclusive_not_improved ... ok
+test dispatch::tests::ag129_clock_background_error_keeps_queued_and_running_job_tables ... ok
+test evidence::tests::independent_clusters_come_from_parent_family ... ok
+test evidence::tests::trusted_ingest_rebuilds_members_from_complete_record_bytes ... ok
+test evidence::tests::trusted_record_metadata_and_purpose_are_verified ... ok
+test evidence::tests::two_authorized_runs_build_a_set ... ok
+test evidence::tests::unselected_or_missing_run_is_rejected ... ok
+test executor::tests::isolation_blocks_answers_db_and_docker ... ok
+test executor::tests::model_broker_uses_allowlist ... ok
+test executor::tests::one_billing_scope_across_namespaces ... ok
+test executor::tests::root_budget_arithmetic_overflow_is_rejected_without_panicking ... ok
+test executor::tests::stale_lease_is_fenced ... ok
+test executor::tests::timeout_does_not_release_or_resend ... ok
+test exploration::tests::a_candidate_without_its_material_is_the_uncertain_path_and_names_nothing ... ok
+test exploration::tests::a_dispatch_that_is_claimed_or_no_recover_or_listed_twice_does_not_count_wrongly ... ok
+test exploration::tests::a_failure_kind_is_repairable_exactly_when_the_prefix_check_accepts_it ... ok
+test exploration::tests::a_failure_of_a_kind_that_cannot_be_repaired_is_a_hard_failure_to_the_decision_only ... ok
+test exploration::tests::a_gate_error_rejects_the_evidence_or_leaves_it_unverified ... ok
+test exploration::tests::a_node_and_a_dispatch_fact_stored_before_the_classes_read_without_one ... ok
+test exploration::tests::a_node_and_a_dispatch_fact_stored_before_the_label_read_as_not_observed ... ok
+test exploration::tests::a_node_follows_the_action_that_dispatched_it_or_it_is_refused ... ok
+test exploration::tests::a_node_is_a_repair_when_its_fact_says_so_or_its_parent_is_a_repairable_failure ... ok
+test exploration::tests::a_node_is_placed_where_the_action_that_derived_it_puts_it ... ok
+test exploration::tests::a_recover_is_offered_only_while_every_one_of_its_conditions_holds ... ok
+test exploration::tests::a_recover_target_is_found_where_the_world_lists_it ... ok
+test evidence::q03_tests::q03_evidence_validation_blocks_transitive_source ... ok
+test exploration::tests::a_settlement_that_is_uncertain_names_no_candidate_and_no_verdict ... ok
+test exploration::tests::a_terminal_dispatch_answers_with_its_own_node_and_reason ... ok
+test exploration::tests::a_recover_that_repairs_nothing_is_a_recovery_used_and_no_repair_of_any_episode ... ok
+test exploration::tests::a_world_id_is_refused_whole_when_it_cannot_name_every_node ... ok
+test exploration::tests::current_candidate_material_uses_complete_v3_and_keeps_uncertain_mapping ... ok
+test exploration::tests::legacy_search_parent_is_not_approved_parent ... ok
+test exploration::tests::must_eval_before_decide_and_cannot_publish_mid_search ... ok
+test exploration::tests::only_a_verified_report_is_a_valid_node_and_every_refusal_is_terminal ... ok
+test exploration::tests::evidence_labels_keep_their_wire_names_and_default_to_not_observed ... ok
+test exploration::tests::the_counters_a_node_is_stored_with_are_not_read ... ok
+test exploration::tests::the_dispatch_facts_are_read_only_when_a_repairable_failure_is_stored ... ok
+test exploration::tests::the_material_of_a_candidate_is_its_digests_or_nothing ... ok
+test exploration::tests::the_node_a_dispatch_writes_records_the_counts_its_world_derives_for_it ... ok
+test exploration::tests::the_node_quality_is_the_mean_over_the_manifest_clamped_to_the_score_range ... ok
+test exploration::tests::the_repair_failures_of_a_node_are_counted_as_the_replay_counts_them ... ok
+test exploration::tests::the_repairs_of_an_episode_are_the_completed_recovers_on_the_failures_of_that_episode ... ok
+test exploration::tests::the_stage_fact_pair_follows_the_request_the_caller_built ... ok
+test exploration::tests::w_greater_than_one_rejected ... ok
+test formal_authority::audit_f01_strategy_authority_tests::only_exact_builtin_or_actual_empty_root_inheritance_has_generation_authority ... ok
+test formal_authority::audit_f06_contract_tests::current_registration_refuses_source_before_even_opening_a_session_or_writing ... ok
+test formal_authority::audit_f06_contract_tests::current_requires_all_twenty_one_fields_and_exports_only_nineteen_noncredential_fields ... ok
+test formal_authority::audit_f06_contract_tests::legacy_sixteen_fields_keep_exact_wire_fingerprint_and_unbound_authority ... ok
+test formal_authority::audit_f06_contract_tests::offline_http_request_consumes_the_exact_shared_bytes_and_required_timeout_without_a_client ... ok
+test dispatch::late_cancel_tests::readonly_status_some_is_not_a_committed_write ... ok
+test exploration::tests::settle_writes_the_derived_counts_on_its_node_and_nothing_on_the_failed_node ... ok
+test formal_authority::current_source_test_support::provider_v3_public_material_rederives_source_bytes_without_authority ... ok
+test formal_authority::principal_and_meter_repair_tests::ag129_operator_clock_wire_is_closed_and_ordinary_responses_stay_exact ... ok
+test formal_authority::principal_and_meter_repair_tests::ag129_operator_never_maps_text_or_malformed_clock_packets_to_clock ... ok
+test formal_authority::principal_and_meter_repair_tests::ag129_r8_clock_refusal_survives_broken_pipe_response ... ok
+test formal_authority::principal_and_meter_repair_tests::ag129_r8_ordinary_response_io_failure_is_not_swallowed ... ok
+test formal_authority::current_source_test_support::provider_v3_registration_requires_owned_peer_authority ... ok
+test formal_authority::principal_and_meter_repair_tests::no_role_actor_or_json_field_can_deserialize_an_operator_capability ... ok
+test formal_authority::principal_and_meter_repair_tests::operator_commands_keep_the_original_wire_and_reject_nested_unknown_or_duplicate_fields ... ok
+test formal_authority::principal_and_meter_repair_tests::original_meter_object_rejects_duplicate_unknown_array_and_trailing_fields ... ok
+test formal_authority::principal_and_meter_repair_tests::real_kernel_peer_plus_private_credential_authenticates_only_the_fixed_subject_operation ... ok
+test dispatch::late_cancel_tests::committed_blocked_ticket_keeps_result_error_and_exposure_after_late_cancel ... ok
+test formal_authority::response_bound_tests::audit_f02_admin_worker_and_host_cannot_authenticate_control_registration ... ok
+test formal_authority::response_bound_tests::audit_f02_capability_binds_role_actor_namespace_peer_and_exact_command ... ok
+test formal_authority::response_bound_tests::audit_f02_control_witness_has_new_identity_and_preserves_legacy_wire_support ... ok
+test formal_authority::principal_and_meter_repair_tests::late_cost_validation_failure_rolls_back_all_five_sources_witnesses_and_edges ... ok
+test formal_authority::response_bound_tests::audit_f02_registered_evaluator_authenticates_control_with_own_peer_and_credential ... ok
+test formal_authority::current_source_test_support::current_empty_root_preimages_are_reloaded_in_one_session ... ok
+test formal_authority::response_bound_tests::cumulative_provider_body_bound_precedes_extension_and_keeps_partial_capture ... ok
+test formal_authority::response_bound_tests::one_oversized_chunk_and_meter_limit_refuse_without_allocating_the_chunk_into_capture ... ok
+test formal_authority::response_bound_tests::legacy_authenticated_request_bytes_are_frozen ... ok
+test formal_authority::response_bound_tests::registration_request_digest_covers_threshold ... ok
+test groups::current_candidate_tests::current_candidate_projects_its_actual_skill_and_complete_bundle_digest ... ok
+test formal_authority::response_bound_tests::wrong_peer_actor_namespace_or_operation_is_refused ... ok
+test groups::current_candidate_tests::current_projection_keeps_non_candidate_terminal_classes ... ok
+test formal_authority::response_bound_tests::audit_f02_external_control_rejects_context_without_authenticated_peer_before_budget ... ok
+test hosts::tests::candidate_surface_only_supports_structural_drift_checks ... ok
+test hosts::tests::claude_code_is_blocked_without_real_smoke ... ok
+test hosts::config_precedence_tests::resolver_is_independent_of_oracle_selection ... FAILED
+test hosts::config_precedence_tests::local_result_cannot_mint_host_use_authority ... FAILED
+test import::local_material_boundary_tests::material_boundary_refuses_committed_revoke_and_watermark_changes ... ok
+test import::local_material_boundary_tests::live_reader_rejects_wrong_member_preimage_after_healthy_import ... ok
+test import::local_material_boundary_tests::material_boundary_refuses_committed_upstream_tombstone_without_watermark_change ... ok
+test import::local_material_boundary_tests::live_reader_keeps_locator_digest_and_range_failures_after_healthy_import ... ok
+test import::tests::cluster_id_groups_same_incident_retries ... ok
+test import::tests::clusters_are_the_closure_of_incident_and_content_relations ... ok
+test import::tests::coverage_merges_both_parameter_dimensions_without_changing_other_classes ... ok
+test import::tests::import_is_unverified ... ok
+test import::tests::unknown_and_codex_are_unsupported_not_empty ... ok
+test meta::tests::a_plan_derives_two_worlds_that_differ_only_in_id_and_policy ... ok
+test meta::tests::a_plan_refuses_what_is_not_a_fresh_i0_s0_and_a_real_candidate ... ok
+test meta::tests::a_stored_world_is_checked_against_what_the_trial_declared ... ok
+test meta::tests::a_trial_record_that_disagrees_with_itself_does_not_validate ... ok
+test meta::tests::depth_and_protected_fields ... ok
+test import::local_material_boundary_tests::material_boundary_reloads_result_and_unselected_source_after_reconstruction ... ok
+test meta::tests::stream_request_ids_are_pure_differ_between_streams_and_stay_identifiers ... ok
+test meta::tests::the_registration_fingerprint_is_the_request_not_the_clock ... ok
+test meta::tests::the_s0_digest_ignores_id_policy_and_scheduling_but_nothing_else ... ok
+test meta::tests::world_ids_are_derived_from_the_trial_id_and_differ_per_stream ... ok
+test meta_experiment::tests::three_by_three_is_not_statistical_power ... ok
+test monitoring::current_proposal_identity_controls::candidate_reservation_recognizes_only_the_two_exact_candidate_versions ... ok
+test monitoring::current_proposal_identity_controls::current_proposal_identity_binds_real_content_digest_and_terminal ... ok
+test monitoring::proposal_lineage_read_tests::version_lineage_keeps_legacy_sources_out_of_current_selection ... ok
+test monitoring::tests::a_candidate_holds_a_bundle_only_by_schema_and_digest ... ok
+test monitoring::tests::a_claim_attempt_is_the_trigger_and_a_failed_one_is_unavailable_not_an_error ... ok
+test meta::tests::i0_catalog_rejection_precedes_trial_world_or_budget_writes ... ok
+test monitoring::tests::a_pair_class_is_the_pass_fail_transition_and_the_score_is_only_recorded ... ok
+test monitoring::tests::a_proposal_is_trusted_only_when_neither_the_environment_nor_any_cycle_is_fixture ... ok
+test monitoring::tests::a_failed_staging_keeps_or_hands_back_its_reservation_by_who_made_it ... ok
+test monitoring::tests::a_repeated_task_an_empty_report_or_an_out_of_range_score_is_not_a_pairing ... ok
+test import::local_material_boundary_tests::q03_import_live_read_blocks_transitive_source ... ok
+test monitoring::tests::a_stored_cycle_must_equal_what_pairing_would_have_written ... ok
+test monitoring::tests::a_verified_observation_must_agree_with_the_report_and_the_scope_item_by_item ... ok
+test monitoring::tests::a_staged_candidate_depends_on_its_proposal_and_carries_the_proposals_content ... ok
+test monitoring::tests::contrast_is_any_score_or_pass_difference_and_nothing_else ... ok
+test monitoring::tests::only_a_declared_fixture_takes_the_fixture_path_and_a_verified_cycle_is_labeled_by_its_receipts ... ok
+test monitoring::tests::the_request_half_of_a_development_stage_is_named_from_its_observation ... ok
+test monitoring::tests::a_refused_staging_hands_its_reservation_back_unless_its_candidate_exists ... ok
+test monitoring::tool_only_diagnostic_controls::tool_only_diagnostic_is_not_full_environment_identity ... ok
+test monitoring::tests::an_episode_that_is_a_claim_or_a_claim_tombstone_is_not_a_development_cycle ... ok
+test monitoring::tool_only_diagnostic_controls::tool_only_diagnostic_rejects_forged_cross_namespace_and_cross_run_refs ... ok
+test monitoring::tool_only_diagnostic_controls::tool_only_diagnostic_replay_is_single_and_conflict_is_atomic ... ok
+test monitoring::tool_only_diagnostic_controls::tool_only_diagnostic_rolls_back_with_application ... ok
+test optimization::current_use_late_revocation_tests::lost_authority_cannot_create_a_first_raw_use_or_observation ... ok
+test optimization::step_terminal_class_tests::a_class_round_trips_through_json_and_is_read_strictly ... ok
+test optimization::step_terminal_class_tests::a_journaled_rejection_keeps_its_kind_and_receipt_and_never_the_providers_words ... ok
+test optimization::step_terminal_class_tests::a_kept_incumbent_is_told_apart_by_the_retention_of_passes_and_carries_only_the_totals ... ok
+test optimization::step_terminal_class_tests::a_terminal_journaled_as_free_text_reads_as_unclassified_and_carries_no_text ... ok
+test optimization::step_terminal_class_tests::a_terminal_payload_is_the_status_the_code_and_the_class_and_reads_back ... ok
+test optimization::step_terminal_class_tests::an_error_is_kept_as_its_kind_alone ... ok
+test optimization::step_terminal_class_tests::every_variant_is_listed_and_has_its_own_fixed_snake_case_code ... ok
+test monitoring::tool_only_diagnostic_controls::tool_only_diagnostic_requires_nontruncated_offering ... ok
+test optimization::step_terminal_class_tests::the_serialized_tag_of_a_class_is_its_code_unless_a_typed_field_decides_the_code ... ok
+test packages::tests::non_normalized_paths_rejected ... ok
+test packages::tests::privacy_and_foreign_approval ... ok
+test packages::tests::traversal_and_exec_rejected ... ok
+test packages::tests::zip_bomb_ratio_rejected ... ok
+test practice::tests::a_registration_binding_names_one_set_and_its_id_is_derived ... ok
+test practice::tests::a_spent_registration_is_reported_with_both_ids ... ok
+test practice::tests::a_stored_binding_must_be_strict_unredacted_and_its_registrations_own ... ok
+test practice::tests::an_uncertain_attempt_ends_a_set_and_cannot_be_followed ... ok
+test practice::tests::attempt_cost_is_the_sum_of_known_costs_and_uncertain_is_contagious ... ok
+test practice::tests::attempt_request_ids_are_derived_from_the_set_and_the_attempt_only ... ok
+test practice::tests::equal_scores_compare_passed_and_equal_both_is_no_contrast ... ok
+test practice::tests::higher_score_is_better_and_ties_keep_the_earliest_attempt ... ok
+test practice::tests::runner_errors_stop_a_set_with_a_stable_reason ... ok
+test practice::tests::the_first_differing_task_in_control_order_is_named ... ok
+test optimization::verified_development_tests::fixture_development_facts_cannot_become_verified_cycle_evidence ... ok
+test optimization::current_use_late_revocation_tests::revoked_observation_keeps_bookkeeping_without_resurrecting_raw_use ... ok
+test release_store::tests::early_report_cannot_promote_even_with_an_improved_verdict_field ... ok
+test release_store::tests::pointer_cas_is_bounded_and_detects_competition ... ok
+test release_store::tests::authorized_state_writes_keep_latest_witness_and_reject_old_body_replay ... ok
+test release_store::tests::repeated_approval_cannot_regress_active_release_state ... ok
+test release_store::tool_only_projection_controls::attached_legacy_projection_requires_skill_content ... ok
+test release_store::tool_only_projection_controls::tool_only_legacy_compilation_projects_nonempty_offering ... ok
+test releases::tests::concurrent_cas_one_winner ... ok
+test releases::tests::evaluator_cannot_approve ... ok
+test releases::tests::raw_rollback_digest_cannot_change_a_pointer_without_approved_source ... ok
+test release_store::tests::content_primitives_never_authorize_formal_writes_and_missing_inputs_leave_no_side_effects ... ok
+test releases::tests::request_digests_may_differ ... ok
+test replay_experiment::tests::replay_report_is_not_online ... ok
+test releases::tests::revoke_stops_new_use ... ok
+test replay_experiment::tests::replay_win_online_regression_does_not_publish ... ok
+test replay_experiment::tests::zero_cost_is_invalid ... ok
+test seeds::tests::branches_and_no_silent_activate ... ok
+test service::current_projection_controls::current_bundle_projection_keeps_complete_v3_skill_material ... ok
+test release_store::tests::sqlite_pointer_cas_has_exactly_one_winner ... ok
+test service::tool_only_service_controls::normal_feedback_not_selected_and_unknown_keep_original_proposal_rules ... ok
+test startup_gate::tests::canonical_json_sorts_keys_at_every_depth ... ok
+test startup_gate::tests::data_directory_reads_a_bare_file_name_as_the_current_directory ... ok
+test startup_gate::tests::deployment_config_can_never_request_code_execution_or_network ... ok
+test startup_gate::tests::describe_diff_names_a_bounded_sample_of_keys_and_never_values ... ok
+test startup_gate::tests::error_display_is_the_operator_contract ... ok
+test startup_gate::tests::facts_digest_changes_with_every_compared_fact ... ok
+test startup_gate::tests::startup_line_reports_the_isolation_facts_not_literals ... ok
+test startup_gate::tests::the_anchor_hint_only_speaks_when_the_named_anchor_differs_from_the_recorded_one ... ok
+test streaming_evaluator::complete_verdict_tests::private_postprocessing_rejects_an_unknown_control_version ... ok
+test streaming_evaluator::complete_verdict_tests::v2_postprocessing_preserves_safety_regression_without_negative_lcb ... ok
+test service::tool_only_service_controls::diagnostic_reference_blocks_new_and_cached_skill_proposals ... ok
+test service::tool_only_service_controls::inspect_tool_only_diagnostic_is_owned_and_retained ... ok
+test streaming_evaluator::source_plan_ticket_tests::another_legal_candidate_pin_cannot_replace_the_bound_record_pin ... ok
+test streaming_evaluator::source_plan_ticket_tests::legacy_v2_ticket_keeps_exact_wire_without_a_source_plan_field ... ok
+test streaming_evaluator::source_plan_ticket_tests::v3_identity_includes_frozen_input_pins_and_issuance_facts ... ok
+test zip_reader::tests::independent_crc_golden ... ok
+test zip_reader::tests::name_classification ... ok
+test zip_reader::tests::ratio_boundaries ... ok
+test streaming_evaluator::source_plan_ticket_tests::source_plan_wire_rejects_null_missing_duplicate_and_version_mismatch ... ok
+test zip_reader::tests::eocd_and_comment_classification ... ok
+test formal_authority::response_bound_tests::actual_evaluator_ingress_binds_current_body ... ok
+
+failures:
+
+---- hosts::config_precedence_tests::resolver_is_independent_of_oracle_selection stdout ----
+
+thread 'hosts::config_precedence_tests::resolver_is_independent_of_oracle_selection' (16882) panicked at crates/evo-engine/src/hosts.rs:474:37:
+called `Result::unwrap()` on an `Err` value: PoisonError { .. }
+
+---- hosts::config_precedence_tests::local_result_cannot_mint_host_use_authority stdout ----
+
+thread 'hosts::config_precedence_tests::local_result_cannot_mint_host_use_authority' (16881) panicked at crates/evo-engine/src/hosts.rs:502:92:
+called `Result::unwrap()` on an `Err` value: Unsupported("real/effective UID must match and be nonzero")
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    hosts::config_precedence_tests::local_result_cannot_mint_host_use_authority
+    hosts::config_precedence_tests::resolver_is_independent_of_oracle_selection
+
+test result: FAILED. 246 passed; 2 failed; 0 ignored; 0 measured; 0 filtered out; finished in 5.52s
+
+error: test failed, to rerun pass `-p evo-engine --lib`
+     Running tests/capacity_producers_v43.rs (<target>/debug/deps/capacity_producers_v43-18da3b9a57279770)
+
+running 17 tests
+test exploration_world_limit_refuses_new_and_keeps_same_world_replay ... ok
+test groups::claimed_node_intents_cannot_oversubscribe_the_node_limit ... ok
+test groups::two_group_job_limit_uses_the_core_authority ... ok
+test curriculum::selection_and_probe_limits_precede_state_and_schedule_writes ... ok
+test imported_events_share_the_instance_limit_before_result_write ... ok
+test economics::replay_economic_registration_limit_is_global_and_idempotent ... ok
+test curriculum::curriculum_cycle_and_new_failure_batch_are_admitted_together ... ok
+test meta_trial_and_two_worlds_are_admitted_as_one_intent ... ok
+test management_record_limit_precedes_private_input_and_keeps_close ... ok
+test partial_meta_resume_only_charges_missing_identities ... ok
+test prepare_slots_are_shared_by_services_of_one_instance ... ok
+test provider_meter_and_host_surface_limits_preserve_idempotency ... ok
+test skill_propose_is_admitted_before_candidate_cache_edges_and_audit ... ok
+test unwired_capacity_items_have_no_wired_producer_and_admit_fails_at_synthetic_full ... ok
+test monitoring::staging_binding_per_claim_admits_idempotent_replay_and_refuses_second_binding ... ok
+test optimization_history_limit_precedes_index_append ... ok
+test monitoring::consolidation_claim_and_derived_singletons_do_not_expand_at_full_capacity has been running for over 60 seconds
+test monitoring::consolidation_claim_and_derived_singletons_do_not_expand_at_full_capacity ... ok
+
+test result: ok. 17 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 97.88s
+
+     Running tests/consolidation_budget_stage_v42.rs (<target>/debug/deps/consolidation_budget_stage_v42-b0cd4169e43d3437)
+
+running 14 tests
+test a_bound_development_environment_remains_a_scalar_with_real_content_edges ... ok
+test a_consolidation_request_without_the_consolidate_stage_is_refused_untouched ... ok
+test a_consolidation_answer_that_is_not_json_is_billed_and_rejected ... ok
+test a_consolidation_answer_without_a_usage_record_is_uncertain_and_keeps_its_reservation ... ok
+test a_consolidation_cancelled_in_flight_bills_the_answer_and_blocks_it ... ok
+test a_late_consolidation_answer_is_billed_and_never_used ... ok
+test a_consolidation_timeout_is_uncertain_and_keeps_its_reservation ... ok
+test an_ordinary_step_cannot_use_the_consolidate_stage ... ok
+test invalid_environment_preparations_leave_no_partial_journal_or_dispatch ... ok
+test the_old_journal_stage_labels_and_canonical_ids_do_not_move ... ok
+test the_old_model_stage_labels_and_request_digests_do_not_move ... ok
+test the_broker_reserves_a_consolidate_request_under_the_consolidation_stage ... ok
+test every_model_call_of_a_consolidation_run_is_metered_as_consolidation ... ok
+test an_ordinary_e03_step_keeps_its_reflection_and_ranking_ledger_stages ... ok
+
+test result: ok. 14 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 7.58s
+
+     Running tests/consolidation_generations_v45.rs (<target>/debug/deps/consolidation_generations_v45-b246961e15e5e067)
+
+running 6 tests
+test an_older_gap_generation_without_contrast_is_written_no_contrast ... ok
+test an_older_no_contrast_claim_keeps_its_exact_v1_bytes ... ok
+test four_cycles_closed_without_a_claim_leave_no_generation_gap ... ok
+test a_superseded_unrun_claimed_generation_expires_and_cannot_finish ... ok
+test the_generation_batch_is_refused_by_capacity_before_any_partial_record ... ok
+test running_blocked_and_completed_generations_never_expire ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.89s
+
+     Running tests/consolidation_terminal_category_v42.rs (<target>/debug/deps/consolidation_terminal_category_v42-9dd8e19aeb0ea407)
+
+running 10 tests
+test a_multibyte_reason_is_cut_on_a_character_boundary_without_panicking ... ok
+test a_reason_over_the_limit_is_cut_to_128_bytes_and_carries_the_digest_of_the_whole ... ok
+test a_reason_that_fits_is_kept_as_it_is ... ok
+test an_empty_reason_is_the_fixed_literal ... ok
+test every_length_is_bounded_and_only_a_reason_over_the_limit_is_cut ... ok
+test the_category_is_deterministic_and_tells_long_reasons_apart ... ok
+test the_no_contrast_record_keeps_its_fixed_reason_as_it_is ... ok
+test a_claim_the_old_rule_left_running_finishes_on_retry_without_a_dispatch ... ok
+test a_long_rejection_reason_ends_the_claim_with_a_bounded_category ... ok
+test a_long_uncertain_reason_is_bounded_too ... ok
+
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.55s
+
+     Running tests/dispatch_management.rs (<target>/debug/deps/dispatch_management-6acf237b4ce2f605)
+
+running 34 tests
+test cancelled_evaluation_status_stays_cancelled_without_reading_missing_ticket ... ok
+test curriculum_step_cancel_before_claim_creates_no_probe_job ... ok
+test curriculum_step_admin_e2e_and_idempotency ... ok
+test curriculum_step_missing_profile_or_state_fails_cleanly ... ok
+test curriculum_step_role_unknown_fields_and_validation_rejections ... ok
+test curriculum_step_crash_recovery_reuses_probe_schedule_receipt ... ok
+test evaluator_job_same_key_different_ticket_conflicts_after_restart_safe_failure ... ok
+test curriculum_step_status_revocation_gate_and_terminal_preservation ... ok
+test exploration_start_cancel_before_claim_creates_no_world ... ok
+test exploration_start_admin_e2e_and_idempotency ... ok
+test exploration_start_crash_recovery_converges_on_registered_world ... ok
+test exploration_start_invalid_world_fails_cleanly_without_persisting ... ok
+test exploration_start_missing_dependency_run_fails_cleanly ... ok
+test exploration_start_role_unknown_fields_and_validation_rejections ... ok
+test exploration_start_same_world_id_converges_or_conflicts ... ok
+test exploration_start_status_revocation_gate_and_terminal_preservation ... ok
+test future_operations_persist_accurate_blocked_jobs_and_reconnect ... ok
+test legacy_job_coexists_duplicate_context_recovers_once_and_damage_is_visible ... ok
+test capacity_deferred_job_can_still_be_cancelled_while_queued ... ok
+test management_claim_waits_while_ten_budget_leases_are_live ... ok
+test queued_cancel_persists_without_running_a_consumer ... ok
+test management_dispatch_capacity_cannot_be_split_across_namespaces ... ok
+test replay_run_admin_e2e_and_idempotency ... ok
+test replay_run_missing_pool_fails_cleanly ... ok
+test replay_run_crash_recovery_reuses_stored_report ... ok
+test replay_run_role_unknown_fields_and_validation_rejections ... ok
+test role_owner_and_unknown_fields_are_enforced ... ok
+test replay_run_status_revocation_gate_and_terminal_preservation ... ok
+test same_actor_different_roles_fail_closed_on_idempotency_collision ... ok
+test same_key_double_submit_claims_once_and_cancel_cannot_be_overwritten ... ok
+test startup_recovery_without_bound_credential_fails_closed ... ok
+test second_management_dispatch_waits_queued_until_the_live_lease_finishes ... ok
+test evaluation_status_exposes_read_version_and_lineage ... ok
+test legacy_terminal_result_is_read_without_rewriting_old_job ... ok
+
+test result: ok. 34 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 11.97s
+
+     Running tests/edit_compiled_produce_review_v42.rs (<target>/debug/deps/edit_compiled_produce_review_v42-7af27d82a9fe00e9)
+
+running 5 tests
+test e3_the_production_step_prepared_fact_reviews_to_its_complete_prepared_material ... ok
+test legacy_step_prepared_cleanup_preserves_only_redacted_history ... ok
+test e2_a_one_byte_change_of_the_production_edit_compiled_fact_is_refused ... ok
+test e1_a_production_written_edit_compiled_fact_reviews_to_its_exact_diff ... ok
+test legacy_step_prepared_is_auditable_but_not_current_evidence ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.88s
+
+     Running tests/exploration_cleanup_v42.rs (<target>/debug/deps/exploration_cleanup_v42-e64c22b87472037c)
+
+running 15 tests
+test a_history_entry_belongs_to_the_world_it_was_recorded_into ... ok
+test a_claimed_dispatch_fact_is_redacted_because_its_edge_came_with_its_first_write ... ok
+test a_redacted_world_stays_closed_after_the_cleanup ... ok
+test a_corrupt_record_stays_internal_and_is_not_taken_for_a_redaction ... ok
+test a_record_without_the_edge_is_not_reached_and_nothing_back_fills_it ... ok
+test a_result_that_arrives_after_the_revoke_is_uncertain_and_is_still_cleaned ... ok
+test a_redacted_record_is_named_by_its_kind_and_id_not_reported_as_internal ... ok
+test a_revoked_world_fails_closed_the_moment_its_source_is_revoked ... ok
+test an_interrupted_cleanup_resumes_through_the_record_edges_after_a_restart ... ok
+test resuming_a_claimed_dispatch_adds_exactly_its_node_edge ... ok
+test every_record_has_exactly_one_edge_and_it_points_at_its_world ... ok
+test reconnecting_a_dispatch_adds_no_edge_and_no_duplicate ... ok
+test revoking_the_success_run_redacts_the_world_and_every_record_it_owns ... ok
+test revoking_an_unrelated_run_leaves_every_exploration_record_as_it_was ... ok
+test revoking_the_failure_run_redacts_the_world_and_every_record_it_owns ... ok
+
+test result: ok. 15 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 12.40s
+
+     Running tests/exploration_fairness_waits_v42.rs (<target>/debug/deps/exploration_fairness_waits_v42-c79eca68de52b7c2)
+
+running 2 tests
+test a_root_over_the_remaining_budget_neither_waits_nor_stays_among_the_waits ... ok
+test without_a_root_over_the_budget_the_waits_are_what_they_were ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.54s
+
+     Running tests/exploration_legal_actions_v42.rs (<target>/debug/deps/exploration_legal_actions_v42-d343484ad4fc80e8)
+
+running 11 tests
+test a_deepen_that_was_dispatched_is_not_offered_again_so_the_world_stops ... FAILED
+test a_claimed_deepen_stays_legal_and_resumes_without_paying_again ... FAILED
+test a_regressing_parent_does_not_brick_its_children ... FAILED
+test a_trusted_root_below_the_baseline_can_be_deepened_without_bricking_the_world ... FAILED
+test a_valid_node_is_deepened_only_when_its_evidence_is_trusted ... FAILED
+test a_valid_row_without_trusted_evidence_leaves_the_other_root_offered ... ok
+test a_world_runs_many_rounds_to_stop_without_a_dispatch_conflict ... FAILED
+test a_world_whose_rounds_are_forced_by_fairness_runs_to_the_node_cap_and_stops ... FAILED
+test the_legal_action_conditions_of_recover_are_unchanged ... ok
+test each_node_of_a_chain_is_offered_one_successor_up_to_the_depth_cap ... FAILED
+test the_legal_actions_of_a_world_without_old_nodes_are_what_they_were ... FAILED
+
+failures:
+
+---- a_deepen_that_was_dispatched_is_not_offered_again_so_the_world_stops stdout ----
+
+thread 'a_deepen_that_was_dispatched_is_not_offered_again_so_the_world_stops' (18028) panicked at crates/evo-engine/tests/exploration_legal_actions_v42.rs:1976:5:
+assertion `left == right` failed: legal actions of world-spent-hard-failure
+  left: []
+ right: ["deepen-1"]
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- a_claimed_deepen_stays_legal_and_resumes_without_paying_again stdout ----
+
+thread 'a_claimed_deepen_stays_legal_and_resumes_without_paying_again' (18027) panicked at crates/evo-engine/tests/exploration_legal_actions_v42.rs:1536:43:
+unexpected stop: no_legal_action_with_authorized_cost
+
+---- a_regressing_parent_does_not_brick_its_children stdout ----
+
+thread 'a_regressing_parent_does_not_brick_its_children' (18029) panicked at crates/evo-engine/tests/exploration_legal_actions_v42.rs:1485:5:
+assertion `left == right` failed
+  left: String("not_observed")
+ right: "trusted"
+
+---- a_trusted_root_below_the_baseline_can_be_deepened_without_bricking_the_world stdout ----
+
+thread 'a_trusted_root_below_the_baseline_can_be_deepened_without_bricking_the_world' (18031) panicked at crates/evo-engine/tests/exploration_legal_actions_v42.rs:1485:5:
+assertion `left == right` failed
+  left: String("not_observed")
+ right: "trusted"
+
+---- a_valid_node_is_deepened_only_when_its_evidence_is_trusted stdout ----
+
+thread 'a_valid_node_is_deepened_only_when_its_evidence_is_trusted' (18039) panicked at crates/evo-engine/tests/exploration_legal_actions_v42.rs:2081:9:
+assertion `left == right` failed: legacy
+  left: Object {"status": String("usage_uncertain")}
+ right: Object {"quality_micros": Number(1000000), "status": String("valid")}
+
+---- a_world_runs_many_rounds_to_stop_without_a_dispatch_conflict stdout ----
+
+thread 'a_world_runs_many_rounds_to_stop_without_a_dispatch_conflict' (18055) panicked at crates/evo-engine/tests/exploration_legal_actions_v42.rs:1835:13:
+assertion `left == right` failed
+  left: String("not_observed")
+ right: "trusted"
+
+---- a_world_whose_rounds_are_forced_by_fairness_runs_to_the_node_cap_and_stops stdout ----
+
+thread 'a_world_whose_rounds_are_forced_by_fairness_runs_to_the_node_cap_and_stops' (18062) panicked at crates/evo-engine/tests/exploration_legal_actions_v42.rs:1835:13:
+assertion `left == right` failed
+  left: String("not_observed")
+ right: "trusted"
+
+---- each_node_of_a_chain_is_offered_one_successor_up_to_the_depth_cap stdout ----
+
+thread 'each_node_of_a_chain_is_offered_one_successor_up_to_the_depth_cap' (18070) panicked at crates/evo-engine/tests/exploration_legal_actions_v42.rs:1485:5:
+assertion `left == right` failed
+  left: String("not_observed")
+ right: "trusted"
+
+---- the_legal_actions_of_a_world_without_old_nodes_are_what_they_were stdout ----
+
+thread 'the_legal_actions_of_a_world_without_old_nodes_are_what_they_were' (18106) panicked at crates/evo-engine/tests/exploration_legal_actions_v42.rs:1976:5:
+assertion `left == right` failed: legal actions of world-fresh
+  left: ["root-2"]
+ right: ["root-2", "deepen-1"]
+
+
+failures:
+    a_claimed_deepen_stays_legal_and_resumes_without_paying_again
+    a_deepen_that_was_dispatched_is_not_offered_again_so_the_world_stops
+    a_regressing_parent_does_not_brick_its_children
+    a_trusted_root_below_the_baseline_can_be_deepened_without_bricking_the_world
+    a_valid_node_is_deepened_only_when_its_evidence_is_trusted
+    a_world_runs_many_rounds_to_stop_without_a_dispatch_conflict
+    a_world_whose_rounds_are_forced_by_fairness_runs_to_the_node_cap_and_stops
+    each_node_of_a_chain_is_offered_one_successor_up_to_the_depth_cap
+    the_legal_actions_of_a_world_without_old_nodes_are_what_they_were
+
+test result: FAILED. 2 passed; 9 failed; 0 ignored; 0 measured; 0 filtered out; finished in 28.04s
+
+error: test failed, to rerun pass `-p evo-engine --test exploration_legal_actions_v42`
+     Running tests/exploration_postpaid_v42.rs (<target>/debug/deps/exploration_postpaid_v42-1ff0401fabd59b0b)
+
+running 15 tests
+test a_claimed_dispatch_without_ports_is_not_found_and_a_claim_that_did_not_move_resumes ... ok
+test a_claim_whose_inputs_changed_before_it_resumed_ends_in_a_terminal_uncertain_node ... ok
+test a_deepen_fact_is_held_to_the_node_it_produced ... FAILED
+test a_request_with_prefilled_scheduling_state_does_not_converge_on_the_registered_world ... ok
+test a_recover_fact_is_held_to_its_node_like_a_deepen ... ok
+test a_recover_target_that_is_gone_ends_in_a_terminal_uncertain_node ... ok
+test a_deepen_settled_after_the_world_moved_is_spent_like_any_other ... FAILED
+test a_world_that_cannot_name_its_nodes_is_refused_before_anything_is_paid_for ... ok
+test a_world_with_prefilled_scheduling_state_is_refused_at_registration ... ok
+test a_root_dispatch_rewritten_into_a_deepen_with_its_counters_is_refused_everywhere ... ok
+test another_request_never_settles_a_claim_it_did_not_make ... ok
+test registration_refuses_a_world_id_past_120_bytes_and_accepts_120 ... ok
+test a_settlement_never_overwrites_a_node_and_leaves_the_claim_resumable ... ok
+test a_world_rewritten_while_the_step_was_paid_for_ends_in_a_terminal_uncertain_node ... ok
+test the_lagging_one_of_two_resumers_of_a_request_returns_the_terminal_state_of_the_winner ... ok
+
+failures:
+
+---- a_deepen_fact_is_held_to_the_node_it_produced stdout ----
+
+thread 'a_deepen_fact_is_held_to_the_node_it_produced' (18151) panicked at crates/evo-engine/tests/exploration_postpaid_v42.rs:994:9:
+assertion `left == right` failed
+  left: String("not_observed")
+ right: "trusted"
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- a_deepen_settled_after_the_world_moved_is_spent_like_any_other stdout ----
+
+thread 'a_deepen_settled_after_the_world_moved_is_spent_like_any_other' (18153) panicked at crates/evo-engine/tests/exploration_postpaid_v42.rs:994:9:
+assertion `left == right` failed
+  left: String("not_observed")
+ right: "trusted"
+
+
+failures:
+    a_deepen_fact_is_held_to_the_node_it_produced
+    a_deepen_settled_after_the_world_moved_is_spent_like_any_other
+
+test result: FAILED. 13 passed; 2 failed; 0 ignored; 0 measured; 0 filtered out; finished in 8.68s
+
+error: test failed, to rerun pass `-p evo-engine --test exploration_postpaid_v42`
+     Running tests/exploration_recovery_counting_v42.rs (<target>/debug/deps/exploration_recovery_counting_v42-be83c57f41e14f65)
+
+running 17 tests
+test a_failed_repair_leaves_its_failed_node_as_it_was_and_counts_as_the_replay_counts_it ... ok
+test a_recover_fact_is_held_to_a_repairable_failure_of_a_supported_kind ... ok
+test a_claimed_recover_stays_legal_and_resumes_without_paying_again ... FAILED
+test a_repair_that_ends_in_a_hard_failure_is_counted_as_the_replay_counts_it ... ok
+test a_repair_that_fails_again_in_a_repairable_way_is_offered_no_second_repair_and_the_world_stops ... ok
+test a_repair_whose_target_is_gone_leaves_the_failed_node_as_it_was_and_ends_uncertain ... ok
+test a_valid_repair_leaves_its_failed_node_as_it_was_and_counts_as_the_replay_counts_it ... FAILED
+test a_world_that_holds_a_repairable_failure_reads_every_dispatch_fact_or_names_the_one_it_cannot ... ok
+test a_failure_of_a_kind_that_cannot_be_repaired_is_offered_no_recover_and_stops_the_world ... ok
+test a_world_without_a_repairable_failure_does_not_depend_on_its_dispatch_facts_being_readable ... FAILED
+test an_uncertain_repair_leaves_its_failed_node_as_it_was_and_counts_as_the_replay_counts_it ... ok
+test an_episode_that_spans_two_nodes_has_the_same_full_online_and_replay_prefix ... ok
+test bare_storage_rewrite_without_provenance_template_or_reset_receipt_offers_no_recover ... ok
+test an_episode_is_repaired_once_whichever_of_its_failures_is_repaired ... ok
+test historical_two_repairs_are_counted_but_replay_rejects_the_second ... ok
+test rewriting_the_stored_counters_of_a_node_neither_gives_a_repair_back_nor_takes_one_away ... ok
+test v106_tampered_episode_provenance_revocation_and_env_drift_block_recover ... ok
+
+failures:
+
+---- a_claimed_recover_stays_legal_and_resumes_without_paying_again stdout ----
+
+thread 'a_claimed_recover_stays_legal_and_resumes_without_paying_again' (18399) panicked at crates/evo-engine/tests/exploration_recovery_counting_v42.rs:2934:14:
+the hanging journal must not answer: Ok(CoordinatorStepResult { decision: CoordinatorDecision { world_id: "world-claimed-recover", prefix_digest: "b3bd280925d0daae64bd481aa77f4d91abccc2d48949b134e5fe39cdd15fac9d", legal_actions_digest: "bf4b0d177696e1148b4fb599cb5b81f52e657697f6fe33c9a0d2c22d44fef1c6", policy_digest: "1ad1c74c6632e1edc116c7e430f0ec32d7aec0dbe34617612cdc9009aa30c423", caps_digest: "81f3bf209b41d41276ab87a00fa7fd30e9fdf3792ed08b27174c0f27a0cdf67f", action: Dispatch { action_ids: ["recover-1"], action_seqs: [1000003], reason: "only_legal_authorized_action", estimated_cost_upper_micros: 10 } }, dispatch_id: Some("dispatch-b6eaf9e577289b6607f9e4cdd593f334"), node_id: Some("node-world-claimed-recover-2"), outcome: "development_execution_outcome_unknown" })
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- a_valid_repair_leaves_its_failed_node_as_it_was_and_counts_as_the_replay_counts_it stdout ----
+
+thread 'a_valid_repair_leaves_its_failed_node_as_it_was_and_counts_as_the_replay_counts_it' (18650) panicked at crates/evo-engine/tests/exploration_recovery_counting_v42.rs:2483:5:
+assertion `left == right` failed: world-repair-valid
+  left: Object {"status": String("usage_uncertain")}
+ right: Object {"quality_micros": Number(1000000), "status": String("valid")}
+
+---- a_world_without_a_repairable_failure_does_not_depend_on_its_dispatch_facts_being_readable stdout ----
+
+thread 'a_world_without_a_repairable_failure_does_not_depend_on_its_dispatch_facts_being_readable' (18954) panicked at crates/evo-engine/tests/exploration_recovery_counting_v42.rs:3246:13:
+assertion `left == right` failed
+  left: String("not_observed")
+ right: "trusted"
+
+
+failures:
+    a_claimed_recover_stays_legal_and_resumes_without_paying_again
+    a_valid_repair_leaves_its_failed_node_as_it_was_and_counts_as_the_replay_counts_it
+    a_world_without_a_repairable_failure_does_not_depend_on_its_dispatch_facts_being_readable
+
+test result: FAILED. 14 passed; 3 failed; 0 ignored; 0 measured; 0 filtered out; finished in 25.98s
+
+error: test failed, to rerun pass `-p evo-engine --test exploration_recovery_counting_v42`
+     Running tests/exploration_start_after_dispatch_v42.rs (<target>/debug/deps/exploration_start_after_dispatch_v42-3b3eb07d2d42a430)
+
+running 25 tests
+test a_claimed_dispatch_resumed_to_completion_keeps_status_and_registration ... ok
+test a_claimed_dispatch_fact_is_bound_to_the_worlds_cost_but_spends_nothing ... ok
+test a_deepen_fact_is_bound_to_the_successor_cost_of_the_world ... FAILED
+test a_crash_re_run_after_a_dispatch_reports_the_first_decision ... ok
+test a_different_counter_declaration_is_a_conflict_and_only_the_registered_one_is_accepted ... ok
+test a_dispatch_that_spent_a_recovery_dispatch_is_added_back ... ok
+test a_job_declaring_other_counters_for_a_world_that_dispatched_fails_with_a_conflict ... ok
+test a_recorded_cost_lowered_with_the_counter_raised_to_match_is_refused_everywhere ... ok
+test a_world_dispatched_through_the_coordinator_can_still_be_reported_by_a_job ... ok
+test a_world_whose_facts_do_not_account_for_its_counters_is_not_the_registered_one ... ok
+test another_request_key_for_a_world_that_dispatched_reports_the_first_decision ... ok
+test an_uncertain_dispatch_spent_its_cost_and_a_claimed_one_has_spent_nothing ... ok
+test status_and_re_registration_hold_while_a_dispatch_is_claimed_and_not_completed ... ok
+test every_immutable_field_is_still_compared_before_and_after_a_dispatch ... ok
+test re_registering_a_world_after_dispatches_is_already_registered_and_writes_nothing ... ok
+test status_of_a_started_world_refuses_a_stored_world_that_changed_its_policy_caps_or_context ... ok
+test status_of_a_started_world_refuses_a_stored_world_whose_source_closure_was_replaced ... ok
+test status_of_a_started_world_refuses_facts_that_do_not_account_for_its_counters ... ok
+test status_of_a_started_world_still_fails_closed_on_a_revoked_source ... ok
+test status_of_a_world_that_never_started_still_compares_the_stored_worlds_decision ... ok
+test status_of_a_started_world_still_refuses_a_stored_result_that_does_not_match ... ok
+test the_registration_fingerprint_ignores_what_run_next_moves_and_nothing_else ... ok
+test status_of_a_started_world_whose_record_was_redacted_is_a_named_conflict ... ok
+test status_of_a_started_world_refuses_rewritten_counters_and_registration_facts ... ok
+test status_of_an_exploration_start_job_holds_after_the_world_dispatched ... ok
+
+failures:
+
+---- a_deepen_fact_is_bound_to_the_successor_cost_of_the_world stdout ----
+
+thread 'a_deepen_fact_is_bound_to_the_successor_cost_of_the_world' (19473) panicked at crates/evo-engine/tests/exploration_start_after_dispatch_v42.rs:905:9:
+assertion `left == right` failed
+  left: "development_execution_outcome_unknown"
+ right: "candidate_observed"
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    a_deepen_fact_is_bound_to_the_successor_cost_of_the_world
+
+test result: FAILED. 24 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 24.99s
+
+error: test failed, to rerun pass `-p evo-engine --test exploration_start_after_dispatch_v42`
+     Running tests/exploration_trust_v42.rs (<target>/debug/deps/exploration_trust_v42-9b731e97f5402b9e)
+
+running 16 tests
+test a_fixture_report_is_a_labelled_terminal_failure_that_drives_no_successor ... ok
+test a_final_candidate_needs_a_valid_node_and_trusted_evidence ... FAILED
+test a_claim_without_receipts_is_refused_and_the_consumed_dispatch_never_blocks_the_world ... ok
+test an_outcome_without_a_candidate_carries_no_verdict ... ok
+test legacy_runner_contract_cannot_register_a_new_control ... ok
+test identity_only_candidate_is_refused_as_skill_content ... ok
+test a_recovered_step_carries_the_same_evidence_label_as_an_uninterrupted_one ... FAILED
+test legacy_v1_control_stays_readable_and_grants_no_skill_content ... ok
+test legacy_trusted_nodes_stay_readable_but_cannot_drive_current_selection ... FAILED
+test records_without_an_evidence_label_read_as_not_observed_and_are_no_final_candidate ... ok
+test projection_consumed_node_is_current_content_and_can_deepen_and_finalize ... FAILED
+test replayed_identity_candidate_stays_refused_without_new_spend ... ok
+test revoking_a_source_still_redacts_labelled_nodes_and_dispatch_facts ... ok
+test a_report_whose_scores_differ_from_its_receipts_is_rejected_whatever_it_claims ... FAILED
+test the_registered_runner_executes_both_sides_alike_so_it_never_yields_a_candidate ... ok
+test the_node_quality_is_the_mean_of_the_scores_the_gate_recomputed ... FAILED
+
+failures:
+
+---- a_final_candidate_needs_a_valid_node_and_trusted_evidence stdout ----
+
+thread 'a_final_candidate_needs_a_valid_node_and_trusted_evidence' (20416) panicked at crates/evo-engine/tests/exploration_trust_v42.rs:3004:5:
+assertion `left == right` failed
+  left: "development_execution_outcome_unknown"
+ right: "candidate_observed"
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- a_recovered_step_carries_the_same_evidence_label_as_an_uninterrupted_one stdout ----
+
+thread 'a_recovered_step_carries_the_same_evidence_label_as_an_uninterrupted_one' (20421) panicked at crates/evo-engine/tests/exploration_trust_v42.rs:2790:9:
+assertion `left == right` failed
+  left: "development_execution_outcome_unknown"
+ right: "candidate_observed"
+
+---- legacy_trusted_nodes_stay_readable_but_cannot_drive_current_selection stdout ----
+
+thread 'legacy_trusted_nodes_stay_readable_but_cannot_drive_current_selection' (20702) panicked at crates/evo-engine/tests/exploration_trust_v42.rs:1881:10:
+called `Result::unwrap()` on an `Err` value: Conflict("selected node is not a valid observed candidate")
+
+---- projection_consumed_node_is_current_content_and_can_deepen_and_finalize stdout ----
+
+thread 'projection_consumed_node_is_current_content_and_can_deepen_and_finalize' (20768) panicked at crates/evo-engine/tests/exploration_trust_v42.rs:1640:5:
+assertion `left == right` failed
+  left: "development_execution_outcome_unknown"
+ right: "candidate_observed"
+
+---- a_report_whose_scores_differ_from_its_receipts_is_rejected_whatever_it_claims stdout ----
+
+thread 'a_report_whose_scores_differ_from_its_receipts_is_rejected_whatever_it_claims' (20551) panicked at crates/evo-engine/tests/exploration_trust_v42.rs:1969:5:
+assertion `left == right` failed
+  left: "development_execution_outcome_unknown"
+ right: "development_evidence_rejected"
+
+---- the_node_quality_is_the_mean_of_the_scores_the_gate_recomputed stdout ----
+
+thread 'the_node_quality_is_the_mean_of_the_scores_the_gate_recomputed' (20967) panicked at crates/evo-engine/tests/exploration_trust_v42.rs:2500:5:
+assertion `left == right` failed
+  left: "development_execution_outcome_unknown"
+ right: "candidate_observed"
+
+
+failures:
+    a_final_candidate_needs_a_valid_node_and_trusted_evidence
+    a_recovered_step_carries_the_same_evidence_label_as_an_uninterrupted_one
+    a_report_whose_scores_differ_from_its_receipts_is_rejected_whatever_it_claims
+    legacy_trusted_nodes_stay_readable_but_cannot_drive_current_selection
+    projection_consumed_node_is_current_content_and_can_deepen_and_finalize
+    the_node_quality_is_the_mean_of_the_scores_the_gate_recomputed
+
+test result: FAILED. 10 passed; 6 failed; 0 ignored; 0 measured; 0 filtered out; finished in 18.48s
+
+error: test failed, to rerun pass `-p evo-engine --test exploration_trust_v42`
+     Running tests/exploration_v41.rs (<target>/debug/deps/exploration_v41-63807abbcb8124ba)
+
+running 5 tests
+test intermediate_world_cannot_be_presented_as_final_candidate ... ok
+test history_is_persisted_bounded_and_hidden_feedback_is_rejected ... ok
+test persistent_world_reconnects_to_the_same_pure_decision ... ok
+test run_next_refuses_a_new_node_at_capacity_before_any_model_call ... ok
+test coordinator_calls_the_existing_optimization_consumer_before_observing ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 5.60s
+
+     Running tests/harness2_v121_v122.rs (<target>/debug/deps/harness2_v121_v122-b8ac1c2bdaacc16c)
+
+running 6 tests
+test v122b_c_g_hs02_cluster_disjointness_sibling_diversity_and_531_compilation ... ok
+test v121a_identity_only_rejected_as_skill_content_evidence_while_projection_consumed_passes ... FAILED
+test v122e_f_g_hs08_four_stage_budget_merge_exclusivity_and_complete_denominator ... ok
+test v122a_hs01_probe_compose_enable_disable_default_off_and_zero_index_coupling ... ok
+test v121b_c_d_projection_tamper_fixtures_sensitivity_and_active_isolation ... FAILED
+test v122d_g_hs03_hs04_observation_isolation_history_budget_and_revocation_closure ... FAILED
+
+failures:
+
+---- v121a_identity_only_rejected_as_skill_content_evidence_while_projection_consumed_passes stdout ----
+
+thread 'v121a_identity_only_rejected_as_skill_content_evidence_while_projection_consumed_passes' (21277) panicked at crates/evo-engine/tests/harness2_v121_v122.rs:372:52:
+called `Result::unwrap()` on an `Err` value: Invalid("config projection execution: owned configuration workspace: Unsupported(\"real/effective UID must match and be nonzero\")")
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- v121b_c_d_projection_tamper_fixtures_sensitivity_and_active_isolation stdout ----
+
+thread 'v121b_c_d_projection_tamper_fixtures_sensitivity_and_active_isolation' (21278) panicked at crates/evo-engine/tests/harness2_v121_v122.rs:372:52:
+called `Result::unwrap()` on an `Err` value: Invalid("config projection execution: owned configuration workspace: Unsupported(\"real/effective UID must match and be nonzero\")")
+
+---- v122d_g_hs03_hs04_observation_isolation_history_budget_and_revocation_closure stdout ----
+
+thread 'v122d_g_hs03_hs04_observation_isolation_history_budget_and_revocation_closure' (21285) panicked at crates/evo-engine/tests/harness2_v121_v122.rs:372:52:
+called `Result::unwrap()` on an `Err` value: Invalid("config projection execution: owned configuration workspace: Unsupported(\"real/effective UID must match and be nonzero\")")
+
+
+failures:
+    v121a_identity_only_rejected_as_skill_content_evidence_while_projection_consumed_passes
+    v121b_c_d_projection_tamper_fixtures_sensitivity_and_active_isolation
+    v122d_g_hs03_hs04_observation_isolation_history_budget_and_revocation_closure
+
+test result: FAILED. 3 passed; 3 failed; 0 ignored; 0 measured; 0 filtered out; finished in 5.94s
+
+error: test failed, to rerun pass `-p evo-engine --test harness2_v121_v122`
+     Running tests/independent_successor_stream_v45.rs (<target>/debug/deps/independent_successor_stream_v45-f791e73d7a41b954)
+
+running 11 tests
+test a_plan_sharing_holdout_clusters_across_streams_is_rejected ... ok
+test per_pair_formal_plan_rejects_the_stream_unit_and_old_units_keep_their_wire ... ok
+test preregistration_has_no_candidate_or_result_fields ... ok
+test d_i_is_the_equal_weight_holdout_mean_and_one_stream_counts_once ... ok
+test only_the_preregistered_endpoint_round_enters_d_i ... ok
+test preregistration_is_a_pure_recomputable_function_of_registered_clusters_and_seed ... ok
+test too_few_registered_clusters_refuses_instead_of_reusing ... ok
+test streams_get_disjoint_slices_and_holdout_comes_only_from_acceptance_clusters ... ok
+test same_s0_reused_trial_or_other_improver_pair_do_not_add_n ... ok
+test two_real_forked_trials_bind_as_two_streams ... ok
+test infeasible_stream_plan_reports_only_bounded_mechanism_reuse ... ok
+
+test result: ok. 11 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.52s
+
+     Running tests/late_stage_fact_redaction_v42.rs (<target>/debug/deps/late_stage_fact_redaction_v42-6ceaca6c87cfeb22)
+
+running 19 tests
+test a_response_observation_of_a_revoked_source_is_refused_or_stored_redacted ... ok
+test a_redacted_stage_fact_is_named_on_lookup_not_reported_as_internal ... ok
+test a_response_that_lands_while_the_cleanup_runs_leaves_no_output ... ok
+test a_redaction_made_at_write_time_is_the_one_the_cleanup_makes ... ok
+test a_stage_fact_body_that_is_neither_a_fact_nor_a_tombstone_stays_internal ... ok
+test a_response_that_lands_after_the_cleanup_completed_leaves_no_output ... ok
+test an_observation_of_every_model_stage_is_stored_redacted ... ok
+test an_observation_over_live_sources_is_stored_as_committed ... ok
+test a_revocation_that_is_not_one_of_the_steps_sources_redacts_nothing ... ok
+test an_observation_that_lands_after_the_cleanup_completed_is_stored_redacted ... ok
+test an_observation_that_lands_while_the_cleanup_runs_is_stored_redacted ... ok
+test only_the_tombstone_of_an_artifact_with_the_same_id_spares_a_run_observation ... ok
+test an_unreadable_tombstone_redacts_the_late_fact_of_a_step ... ok
+test the_cost_of_a_response_that_lands_after_the_cleanup_completed_stays_on_the_books ... ok
+test the_development_runners_scores_only_observation_is_left_as_it_is ... ok
+test a_step_over_live_sources_stores_every_fact_as_committed ... ok
+test the_revocation_of_an_unrelated_run_does_not_redact_an_observation ... ok
+test the_cost_of_a_response_that_lands_while_the_cleanup_runs_stays_on_the_books ... ok
+test a_replay_that_reads_a_redacted_stage_fact_ends_with_the_named_conflict ... ok
+
+test result: ok. 19 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.57s
+
+     Running tests/management_cancellation_v43.rs (<target>/debug/deps/management_cancellation_v43-2411495552bd7965)
+
+running 13 tests
+test cancel_after_control_commit_blocks_partial_and_skips_holdout ... ok
+test cancel_before_first_commit_has_no_business_side_effect ... ok
+test holdout_failure_keeps_actual_control_reference ... ok
+test closure_operations_are_claimed_while_a_draining_job_holds_the_dispatch_slot ... ok
+test draining_recovery_never_claims_or_reexecutes_request ... ok
+test lease_expiry_reconcile_then_restart_finishes_a_panicked_job ... ok
+test missing_or_foreign_fee_binding_never_becomes_known_none ... ok
+test repeated_cancel_of_running_job_is_logically_zero_write ... ok
+test partial_with_unknown_pending_stays_draining_before_blocked ... ok
+test transport_failure_then_reconcile_alone_finishes_the_job ... ok
+test output_contract_probe::p0_8_output_contract_cases ... ok
+test background_exit_closes_from_real_progress_within_bound has been running for over 60 seconds
+test startup_recovery_lets_a_crashed_draining_job_reach_its_pending_terminal_state ... ok
+test background_exit_closes_from_real_progress_within_bound ... ok
+
+test result: ok. 13 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 86.78s
+
+     Running tests/management_cleanup_v42.rs (<target>/debug/deps/management_cleanup_v42-2a1dc169b15c2010)
+
+running 22 tests
+test a_new_exploration_request_over_a_cleaned_run_is_refused_at_submit ... ok
+test a_new_replay_request_over_a_redacted_pool_is_refused_at_submit ... ok
+test a_queued_job_whose_input_was_redacted_fails_with_source_revoked_and_is_not_retried ... ok
+test a_request_submitted_between_begin_revoke_and_the_cleanup_is_refused_when_the_source_is_a_dependency ... ok
+test a_recovered_curriculum_step_fails_closed_once_its_source_is_revoked ... ok
+test a_new_curriculum_request_over_a_redacted_learner_state_is_refused_at_submit ... ok
+test an_input_that_is_not_a_tombstone_and_does_not_decode_still_fails_the_job_as_internal ... ok
+test an_unknown_job_schema_on_the_chain_of_a_real_management_job_fails_the_cleanup_closed ... ok
+test an_unknown_management_schema_or_object_kind_fails_the_cleanup_closed ... ok
+test a_running_job_with_an_expired_lease_fails_with_source_revoked_when_recovery_reruns_it ... ok
+test an_artifact_dependency_whose_source_is_only_marked_revoked_is_refused_at_submit ... ok
+test curriculum_replay_fails_closed_after_begin_revoke_and_after_the_cleanup ... ok
+test curriculum_step_job_and_private_input_reach_the_cleanup_closure ... ok
+test exploration_start_job_and_private_input_reach_the_cleanup_closure ... ok
+test replay_run_job_and_private_input_reach_the_cleanup_closure ... ok
+test revoking_a_run_no_management_request_reads_leaves_its_job_and_input_unchanged ... ok
+test the_management_cleanup_is_paged_and_resumes_after_a_restart ... ok
+test the_redaction_gate_names_one_state_and_passes_an_absent_input ... ok
+test every_curriculum_entry_point_names_a_redacted_learner_state ... ok
+test experiment_register_is_reached_through_a_run_derived_input_and_evaluation_jobs_are_not ... ok
+test the_shared_curriculum_read_names_any_redacted_record_kind_and_id ... ok
+test a_curriculum_body_that_is_not_a_tombstone_and_does_not_decode_stays_internal ... ok
+
+test result: ok. 22 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 13.18s
+
+     Running tests/management_job_versions_v43.rs (<target>/debug/deps/management_job_versions_v43-57d1831bac8a49be)
+
+running 8 tests
+test current_v2_rejects_step_cancel_suffix_and_bad_arrival ... ok
+test legacy_v1_terminal_bytes_and_suffix_map_without_rewrite ... ok
+test current_v2_cancel_arrival_is_absent_before_request ... ok
+test nonterminal_v1_resumes_as_v2_with_same_id_input_and_progress ... ok
+test versioned_job_decoder_rejects_unknown_schema_and_shape ... ok
+test legacy_control_commit_resumes_without_registering_control_again ... ok
+test same_business_key_returns_same_job_across_v1_v2 ... ok
+test replay_root_original_accepts_exact_v1_v2_job_bindings ... ok
+
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.31s
+
+     Running tests/management_registry_boundary_v43.rs (<target>/debug/deps/management_registry_boundary_v43-1e7d1a7f943c5560)
+
+running 12 tests
+test classify_projects_every_registered_dispatch_name_to_the_admin_surface ... ok
+test exactly_one_registered_operation_is_the_sync_readonly_view ... ok
+test formal_and_offline_names_never_enter_admin_ops_or_classify ... ok
+test import_operations_are_wired_to_their_real_handlers ... ok
+test model_tools_keep_their_surface_and_are_disjoint_from_the_catalog ... ok
+test budget_operations_are_wired_to_their_real_handlers ... ok
+test management_submit_distinguishes_unknown_other_plane_and_unwired ... ok
+test generic_submit_rejects_dedicated_routes_without_closing_their_consumers ... ok
+test the_old_seven_handlers_keep_their_real_role_guards ... ok
+test unbound_context_stays_forbidden_before_management_classification ... ok
+test registered_unwired_async_rejects_before_payload_or_first_session ... ok
+test submit_stays_fail_closed_with_zero_writes_for_registered_but_unimplemented_names ... ok
+
+test result: ok. 12 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.68s
+
+     Running tests/meta_inheritance_v42.rs (<target>/debug/deps/meta_inheritance_v42-1b8619e6a48d0934)
+
+running 15 tests
+test a_stop_decision_for_a_non_collecting_world_still_carries_the_digests ... ok
+test candidate_validation_rejects_flags_depth_no_change_and_bad_parent_digests ... ok
+test a_pre_e14_exploration_result_loads_fails_status_closed_and_never_blocks_recovery ... ok
+test every_pure_decision_carries_the_digests_of_the_policy_and_caps_it_used ... ok
+test exploration_start_result_carries_both_digests_and_status_rejects_tampering ... ok
+test a_new_dispatch_fact_is_v2_with_the_digests_and_a_v1_fact_is_refused_by_name ... ok
+test protected_fields_stay_outside_what_an_improver_may_write ... ok
+test each_real_dispatch_under_a_non_default_policy_yields_one_verified_record ... ok
+test revoked_sources_fail_the_usage_view_closed ... ok
+test the_replay_report_names_the_policy_by_the_same_digest_and_the_same_decide ... ok
+test a_tampered_or_dangling_fact_fails_the_whole_view ... ok
+test worlds_differing_only_in_policy_share_the_context_but_not_the_registration ... ok
+test uncertain_dispatches_count_and_claimed_ones_do_not ... ok
+test inheritance_is_shown_by_real_usage_of_the_approved_mechanism_only ... ok
+test the_policy_really_changes_the_dispatched_action ... FAILED
+
+failures:
+
+---- the_policy_really_changes_the_dispatched_action stdout ----
+
+thread 'the_policy_really_changes_the_dispatched_action' (23077) panicked at crates/evo-engine/tests/meta_inheritance_v42.rs:1505:9:
+assertion `left == right` failed
+  left: "development_execution_outcome_unknown"
+ right: "candidate_observed"
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    the_policy_really_changes_the_dispatched_action
+
+test result: FAILED. 14 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 8.44s
+
+error: test failed, to rerun pass `-p evo-engine --test meta_inheritance_v42`
+     Running tests/meta_trial_v42.rs (<target>/debug/deps/meta_trial_v42-61779b382b83a19b)
+
+running 29 tests
+test a_fork_makes_two_worlds_that_differ_only_in_id_and_policy ... ok
+test a_fork_enqueues_no_management_job_and_makes_no_paid_call ... ok
+test a_fork_interrupted_before_the_worlds_were_registered_converges_when_replayed ... ok
+test a_stream_request_id_is_pure_and_never_the_other_streams ... ok
+test a_trial_without_a_verified_usage_record_is_only_a_candidate_change ... ok
+test a_world_id_the_trial_derives_may_only_be_taken_by_exactly_that_stream_world ... ok
+test a_world_no_dispatch_started_in_must_still_carry_the_declared_counters ... ok
+test a_world_that_carries_the_other_streams_policy_or_another_one_is_a_conflict ... ok
+test a_revoked_source_blocks_the_trial_makes_no_model_call_and_its_cleanup_redacts_the_record ... ok
+test an_uncertain_call_of_one_stream_holds_the_roots_concurrency_slot_against_the_other ... ok
+test a_request_id_reused_across_streams_is_refused_by_the_budget_layer ... ok
+test before_any_call_the_billing_scope_is_only_the_trials_own_declaration ... ok
+test candidate_bytes_with_caps_or_a_simulation_never_become_improver_content ... ok
+test after_a_dispatch_replaying_the_fork_and_reading_the_trial_still_agree ... ok
+test calls_of_unrelated_dispatch_groups_under_another_scope_do_not_touch_the_trial ... ok
+test replaying_a_fork_converges_on_the_same_trial_and_writes_nothing ... ok
+test revoking_an_unrelated_run_leaves_the_trial_record_as_it_was ... ok
+test revoking_the_other_source_of_the_closure_redacts_the_trial_too ... ok
+test each_stream_reads_back_what_it_really_spent_and_stopping_one_does_not_stop_the_other ... ok
+test tampering_with_a_world_outside_its_policy_is_a_conflict ... ok
+test the_fork_refuses_what_is_not_a_built_in_s0_a_real_candidate_or_an_authorized_budget ... ok
+test one_stream_can_exhaust_the_shared_root_and_starve_the_other ... ok
+test the_request_has_no_field_that_could_differ_between_the_streams ... ok
+test the_same_trial_id_with_different_content_is_a_conflict_and_changes_nothing ... ok
+test the_scopes_of_a_dispatch_group_are_distinct_sorted_and_stay_inside_the_namespace ... ok
+test tampering_with_the_trial_record_is_a_conflict ... ok
+test a_stream_billed_outside_the_trials_billing_scope_makes_the_trial_unverifiable ... ok
+test the_longest_trial_id_still_yields_valid_world_node_and_request_ids ... ok
+test two_real_streams_share_no_journal_dispatch_node_history_or_cache_key ... ok
+
+test result: ok. 29 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 18.07s
+
+     Running tests/monitoring.rs (<target>/debug/deps/monitoring-99ca09d33ce7f81c)
+
+running 7 tests
+test hidden_formal_payloads_and_dependencies_never_enter_cycle_history ... ok
+test management_drift_keeps_historical_reason_and_unknown_quality ... ok
+test environment_drift_invalidates_old_scope_and_unknown_is_not_harmful ... ok
+test management_drift_preserves_original_environment_wire ... ok
+test second_source_revocation_blocks_claim_without_erasing_cycles ... ok
+test two_and_four_completed_cycles_have_one_stable_claim_per_generation ... ok
+test real_e03_no_change_and_zero_budget_paths_never_dispatch_or_write_active ... ok
+
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.63s
+
+     Running tests/monitoring_consolidation_v42.rs (<target>/debug/deps/monitoring_consolidation_v42-4ab02713adfa2d00)
+
+running 21 tests
+test a_proposal_the_terminal_record_does_not_name_is_not_stageable ... ok
+test a_report_that_repeats_a_task_or_has_no_results_is_invalid ... ok
+test a_candidate_outcome_freezes_a_proposal_with_its_fields_and_edges ... ok
+test a_candidate_staged_outside_the_bridge_keeps_the_reservation_of_its_proposal ... ok
+test a_stored_pair_class_must_still_equal_its_pass_fail_outcomes ... ok
+test a_proposal_is_staged_as_at_most_one_candidate ... ok
+test ag129_consolidation_propagates_broker_clock_refusal_without_claim_terminal ... ok
+test a_stored_proposal_field_its_evidence_does_not_yield_is_refused_at_staging ... ok
+test an_unknown_monitoring_schema_still_fails_the_cleanup_job_closed ... ok
+test contrast_keeps_its_meaning_a_score_only_change_is_still_a_contrast ... ok
+test a_reserved_candidate_id_is_completed_by_a_retry_and_never_wedges_the_proposal ... ok
+test pre_v2_cycle_records_are_refused_explicitly_when_read ... ok
+test an_environment_drift_makes_the_proposal_unstageable ... ok
+test revoking_a_source_cleans_the_monitoring_closure_to_complete ... ok
+test run_records_written_before_proposals_existed_still_deserialize ... ok
+test only_a_candidate_outcome_leaves_a_proposal ... ok
+test task_pairs_follow_pass_fail_transitions_and_never_the_score ... ok
+test re_entry_after_a_crash_between_proposal_and_terminal_record_reuses_the_proposal ... ok
+test a_terminal_fact_that_does_not_hold_the_candidate_writes_no_proposal ... ok
+test two_concurrent_stagings_of_one_proposal_leave_exactly_one_candidate ... ok
+test staging_writes_only_a_release_candidate_and_is_idempotent_and_conflict_checked ... ok
+
+test result: ok. 21 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 11.88s
+
+     Running tests/monitoring_evidence_binding_v42.rs (<target>/debug/deps/monitoring_evidence_binding_v42-45f0d5e69d459310)
+
+running 20 tests
+test actual_snapshot_other_text_fields_are_also_bound_before_ports ... ok
+test actual_manifest_task_order_is_rejected_before_any_port_or_write ... ok
+test actual_parent_skill_is_rejected_before_any_port_or_write ... ok
+test actual_manifest_task_input_is_rejected_before_any_port_or_write ... ok
+test cycle_identity_is_bound_to_both_the_lookup_key_and_report_scope ... ok
+test missing_ports_are_only_an_auxiliary_control_for_actual_content_binding ... ok
+test missing_results_and_environment_mismatch_remain_explicit_rejections ... ok
+test completed_runs_keep_the_original_historical_read_behavior ... ok
+test original_execution_state_stage_and_scope_errors_keep_priority ... ok
+test original_run_without_proposal_id_exports_actual_parent_golden ... ok
+test candidate_proposal_uses_the_full_terminal_binding_and_current_authority_in_its_session ... ok
+test original_cycle_schema_and_self_consistency_errors_keep_priority ... ok
+test original_report_fact_must_remain_present_typed_and_key_bound ... ok
+test report_derived_projections_cannot_be_replaced_by_cycle_declarations ... ok
+test self_consistent_pass_fail_pairs_must_still_equal_the_original_report ... ok
+test real_registered_pure_function_paths_export_actual_parent_golden ... ok
+test self_consistent_score_pairs_must_still_equal_the_original_report ... ok
+test running_claim_keeps_original_compiler_use_across_the_child_handoff ... ok
+test valid_fixture_paths_export_actual_parent_golden ... ok
+test real_receipt_cycles_preserve_report_pair_order_and_canonical_usage ... ok
+
+test result: ok. 20 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 9.31s
+
+     Running tests/monitoring_trusted_cycle_v42.rs (<target>/debug/deps/monitoring_trusted_cycle_v42-c4b9718bd1d90561)
+
+running 17 tests
+test a_fact_that_declares_itself_non_fixture_but_fails_the_e03_gate_is_refused_and_a_fixture_keeps_its_path ... ok
+test a_real_registered_runner_closes_two_trusted_cycles_and_the_second_triggers_a_no_contrast_claim ... ok
+test a_consolidation_refuses_a_runner_bound_to_another_root_and_the_right_one_runs_it ... ok
+test a_superseded_claim_that_never_ran_is_expired_and_its_run_is_refused ... ok
+test a_redacted_claim_still_keeps_its_consolidations_development_run_out_of_the_cycles ... ok
+test a_revocation_between_two_closes_rejects_the_second_cycle_and_keeps_the_first ... ok
+test a_claim_that_cannot_be_read_after_a_cycle_closes_leaves_the_cycle_and_reports_unavailable ... ok
+test after_a_real_revocation_cleanup_the_consolidations_development_run_is_still_no_cycle ... ok
+test legacy_proposal_labels_stay_non_authoritative_and_fixture_staging_keeps_its_scope ... ok
+test real_projection_cycles_keep_current_content_proposals_stageable ... FAILED
+test closing_four_cycles_without_the_trigger_still_terminates_generation_one ... ok
+test identity_contrast_cycles_cannot_start_a_consolidation ... ok
+test the_registered_runner_binds_to_the_root_of_its_control ... ok
+test concurrent_closes_of_one_generation_produce_exactly_one_claim ... ok
+test revoking_a_source_cleans_trusted_cycles_to_complete ... ok
+test the_development_run_of_a_consolidation_cannot_be_closed_as_a_new_cycle ... ok
+test the_trigger_claims_one_generation_per_two_cycles ... ok
+
+failures:
+
+---- real_projection_cycles_keep_current_content_proposals_stageable stdout ----
+
+thread 'real_projection_cycles_keep_current_content_proposals_stageable' (23698) panicked at crates/evo-engine/tests/monitoring_trusted_cycle_v42.rs:1517:63:
+called `Result::unwrap()` on an `Err` value: Invalid("config projection execution: owned configuration workspace: Unsupported(\"real/effective UID must match and be nonzero\")")
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    real_projection_cycles_keep_current_content_proposals_stageable
+
+test result: FAILED. 16 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 12.46s
+
+error: test failed, to rerun pass `-p evo-engine --test monitoring_trusted_cycle_v42`
+     Running tests/optimization.rs (<target>/debug/deps/optimization-80d0bcce16735fac)
+
+running 11 tests
+test development_selection_uses_same_complete_manifest_and_never_formal_types ... ok
+test host_source_authority_rejects_import_and_wrong_excerpt_range ... ok
+test legacy_run_is_explicitly_unsupported_and_never_overwritten ... ok
+test missing_model_port_is_an_explicit_gap ... ok
+test model_response_cannot_change_frozen_model_or_output_bytes ... ok
+test job_scope_reopen_reuses_claims_and_never_redispatches_unknown_work ... ok
+test current_fact_source_preflight_precedes_first_dml ... ok
+test store_journal_is_idempotent_conflict_detecting_and_reloadable ... ok
+test server_job_scope_rejects_group_or_request_substitution_before_claim ... ok
+test stage_v1_v2_history_preserves_original_ids_and_authority_split ... ok
+test g1_step_requires_journal_and_reaches_development_candidate_without_active_state ... ok
+
+test result: ok. 11 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 27.30s
+
+     Running tests/replay_redacted_reads_v42.rs (<target>/debug/deps/replay_redacted_reads_v42-4767a89f407bc0b9)
+
+running 10 tests
+test a_revoked_artifact_source_still_refuses_a_request_that_depends_on_that_artifact ... ok
+test a_revoked_run_still_refuses_a_request_that_depends_on_that_run ... ok
+test claimed_redacted_report_metadata_only_selects_a_closed_error_name ... ok
+test a_revoked_run_does_not_refuse_a_live_artifact_that_shares_its_id ... ok
+test an_unreadable_tombstone_fails_the_submit_check_closed ... ok
+test the_economic_coordinator_propagates_the_named_conflict_of_a_redacted_selection ... ok
+test a_replay_body_that_is_not_a_tombstone_and_does_not_decode_keeps_its_classification ... ok
+test unknown_redacted_report_metadata_never_leaks_or_grants_a_version ... ok
+test reads_of_a_cleaned_replay_chain_name_the_redacted_record ... ok
+test each_replay_read_point_names_the_record_that_was_redacted ... ok
+
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.55s
+
+     Running tests/replay_root_source_v43.rs (<target>/debug/deps/replay_root_source_v43-df6fb38d73d90bd6)
+
+running 9 tests
+test actual_baseline_source_cannot_cross_partition_even_with_identical_s0 ... ok
+test actual_collecting_seal_reopen_preserves_original_sources_and_full_binding ... ok
+test caller_role_and_s0_are_not_authority_and_seal_requires_an_actual_draft ... ok
+test actual_current_world_backup_restore_reuses_the_full_loader_in_a_new_store ... ok
+test actual_current_collecting_and_sealed_world_cleanup_removes_original_root_material ... ok
+test existing_observation_cannot_be_rewritten_or_appended_after_seal ... ok
+test missing_or_legacy_baseline_never_creates_a_world_or_consumed_fact ... ok
+test later_valid_original_keeps_the_existing_genuine_proof_choice ... ok
+test committed_root_slot_branch_and_action_identity_are_each_checked_before_append ... ok
+
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.63s
+
+     Running tests/replay_terminal_lineage_v43.rs (<target>/debug/deps/replay_terminal_lineage_v43-3ba1c31ef5b75587)
+
+running 15 tests
+test censored_and_usage_uncertain_each_count_once_without_a_score ... ok
+test historical_usage_overflow_is_typed_and_never_a_scored_report ... ok
+test invalid_input_precedes_revocation_and_revocation_precedes_any_probe ... ok
+test a_whole_batch_censored_precedes_missing_explicit_oos_and_the_budget_boundary ... ok
+test legacy_b2_n2_remains_healthy_but_does_not_acquire_proved_roots ... ok
+test missing_and_explicit_unsupported_records_never_count_as_real_probes ... ok
+test any_uncovered_revealed_node_precedes_an_exhausted_unused_root ... ok
+test diagnostic_first_hit_does_not_count_one_record_in_multiple_categories ... ok
+test proved_revealed_node_missing_record_uses_its_own_exhaustion_flag ... ok
+test qualified_current_b2_n2_remains_healthy_after_real_close_and_reopen ... ok
+test the_shared_core_typed_guards_reject_forged_duplicate_actions_and_bad_prefix ... ok
+test unknown_roots_do_not_become_complete_from_empty_catalog_exhaustion_or_depth ... ok
+test qualified_current_batch_censored_precedes_oos_after_real_close_and_reopen ... ok
+test proved_unused_roots_win_before_balance_and_recovery_exclusions ... ok
+test policy_stop_scores_only_when_every_proved_frontier_record_is_present_or_closed ... ok
+
+test result: ok. 15 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.89s
+
+     Running tests/restore_coverage_v42.rs (<target>/debug/deps/restore_coverage_v42-e71496e622684307)
+
+running 13 tests
+test a_backup_taken_after_the_redaction_restores_and_the_gate_verifies_it ... ok
+test a_claim_redacted_on_the_anchor_after_the_backup_isolates_the_restore ... ok
+test a_fact_created_and_redacted_after_the_backup_is_invisible_to_the_comparison ... ok
+test an_action_fact_that_advanced_on_the_anchor_isolates_the_backup ... ok
+test an_action_fact_the_anchor_advanced_after_the_restore_quarantines_the_directory ... ok
+test an_environment_drift_recorded_after_the_backup_isolates_the_restore ... ok
+test an_environment_drift_recorded_after_the_restore_quarantines_the_directory ... ok
+test equal_action_facts_restore_and_the_gate_admits_the_directory ... ok
+test the_action_schemas_are_listed_once_in_rust_and_in_the_restore_script ... ok
+test facts_outside_the_list_do_not_isolate_a_backup ... ok
+test the_script_and_the_reader_select_the_same_objects_in_a_database_holding_every_class ... ok
+test a_backup_older_than_the_anchor_on_any_action_fact_is_isolated ... ok
+test a_restored_directory_the_anchor_has_moved_past_is_quarantined_by_the_gate ... ok
+
+test result: ok. 13 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.64s
+
+     Running tests/skill_groups_v42.rs (<target>/debug/deps/skill_groups_v42-51b1617211b1589a)
+
+running 13 tests
+test ag129_two_groups_stop_on_real_broker_clock_refusal_before_second_group ... ok
+test an_invalid_job_is_refused_whole_before_any_model_or_runner_call ... ok
+test an_uncertain_group_is_never_retried_by_repeating_the_job ... ok
+test groups_that_share_a_request_id_would_reuse_the_brokers_call_id ... ok
+test a_marker_for_a_single_candidate_group_still_demands_the_full_rerun_and_acceptance ... ok
+test an_exhausted_root_budget_ends_the_affected_groups_in_a_terminal_state_and_keeps_finished_ones ... ok
+test one_job_owns_both_groups_and_direct_entry_cannot_bypass_limit ... ok
+test repeating_a_job_converges_through_the_journals_without_new_dispatch_or_spend ... ok
+test revoking_a_source_both_groups_read_invalidates_both_groups ... ok
+test revoking_a_source_only_one_group_read_redacts_that_groups_facts_and_keeps_the_others ... ok
+test job_terminal_requires_all_declared_groups_and_execution_close ... ok
+test two_groups_each_produce_a_candidate_with_disjoint_facts_and_an_order_independent_marker ... ok
+test a_group_that_fails_keeps_its_own_record_and_never_erases_the_other_groups_result ... ok
+
+test result: ok. 13 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 22.88s
+
+     Running tests/step_terminal_classes_v42.rs (<target>/debug/deps/step_terminal_classes_v42-7b2c6e3899f05389)
+
+running 20 tests
+test a_rejection_or_an_unknown_usage_is_reported_with_its_typed_kind_and_no_text ... ok
+test a_step_whose_terminal_fact_was_written_before_the_classes_still_answers_from_it ... ok
+test a_world_whose_closure_moved_while_the_step_ran_ends_uncertain_with_a_fixed_code ... ok
+test a_finished_step_answers_again_from_its_journal_without_reaching_a_port ... ok
+test a_rejected_model_response_keeps_its_typed_kind_and_never_its_words ... ok
+test ag129_exploration_keeps_dispatched_budget_on_clock_refusal_without_settlement ... ok
+test ag129_optimization_preserves_broker_clock_refusal_over_uncertain_terminal ... ok
+test an_answer_that_is_no_suggestion_list_is_refused_without_echoing_it ... ok
+test ag129_exploration_returns_initial_clock_refusal_without_new_node_or_round ... ok
+test bound_broker_cache_and_expired_refence_keep_exact_input_charge_and_no_resend ... ok
+test a_skill_group_reports_the_class_of_its_step_and_no_text_of_an_error_or_a_model ... ok
+test bound_transport_outcome_unknown_is_preserved_and_never_automatically_resent ... ok
+test bound_cache_and_dispatch_claim_observe_admin_pointer_change_without_run_watermark_change ... ok
+test an_accepted_candidate_is_recorded_as_it_always_was ... ok
+test consolidation::a_rejected_consolidation_keeps_only_a_fixed_code_before_and_after_its_sources_are_revoked ... ok
+test the_database_scan_finds_what_a_store_holds ... ok
+test consolidation::an_uncertain_consolidation_keeps_only_a_fixed_code_before_and_after_its_sources_are_revoked ... ok
+test nodes_and_dispatch_facts_written_before_the_classes_are_read_registered_and_served_as_before ... ok
+test the_node_and_the_dispatch_fact_of_each_terminal_class_are_recorded_apart ... ok
+test every_exit_of_a_step_ends_in_a_fixed_code_and_a_typed_class ... ok
+
+test result: ok. 20 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 28.33s
+
+     Running tests/system_snapshot_tools_v45.rs (<target>/debug/deps/system_snapshot_tools_v45-7bce33306f5c560a)
+
+running 11 tests
+test complete_authenticated_baseline_and_parent_reload_keep_full_originals ... ok
+test complete_authenticated_loaded_original_fingerprint_keeps_nested_source ... ok
+test complete_tool_contract_versions_have_unique_three_state_classification ... ok
+test actual_historical_run2_env1_constants_remain_readable_cleanable_and_linked ... ok
+test complete_formal_host_profile_and_final_command_are_bound ... ok
+test complete_prepare_checks_initial_two_caches_and_live_sources ... ok
+test environment_v3_derives_full_original_from_the_same_run ... ok
+test environment_v3_cycle_drift_and_claim_require_complete_live_sources ... ok
+test run_v3_reload_application_and_idempotency_bind_full_request ... ok
+test environment_v3_context_change_cannot_reuse_identity ... ok
+test complete_tool_original_redaction_drops_content_and_preserves_metadata ... ok
+
+test result: ok. 11 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.44s
+
+error: 9 targets failed:
+    `-p evo-engine --lib`
+    `-p evo-engine --test exploration_legal_actions_v42`
+    `-p evo-engine --test exploration_postpaid_v42`
+    `-p evo-engine --test exploration_recovery_counting_v42`
+    `-p evo-engine --test exploration_start_after_dispatch_v42`
+    `-p evo-engine --test exploration_trust_v42`
+    `-p evo-engine --test harness2_v121_v122`
+    `-p evo-engine --test meta_inheritance_v42`
+    `-p evo-engine --test monitoring_trusted_cycle_v42`
+exit=101

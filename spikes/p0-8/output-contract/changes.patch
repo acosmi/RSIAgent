@@ -1,0 +1,1012 @@
+diff --git a/crates/evo-engine/src/optimization.rs b/crates/evo-engine/src/optimization.rs
+index 63913a1..7e74cad 100644
+--- a/crates/evo-engine/src/optimization.rs
++++ b/crates/evo-engine/src/optimization.rs
+@@ -473,6 +473,31 @@ pub async fn run_development(
+     select_development(&request, &report)
+ }
+ 
++/// The fifth part of a candidate-generation request: the shape the answer must have.
++/// It states what `EditSuggestion` and the checks behind it accept; the text is frozen,
++/// so a change of wording takes a new constant name.
++pub const OUTPUT_CONTRACT_V1: &str = r#"Output contract.
++Reply with one JSON array and nothing else: no Markdown, no code fence, no text before or after the array, no wrapper object, no comments. Reply [] to propose no change.
++The array holds at most N objects, where N is max_suggestions in the part fixed-controls. Every object has exactly the keys listed here and no others.
++Suggestion object:
++- "id": string of 1 to 128 ASCII characters from A-Z a-z 0-9 - _ . : ; unique; start it with the evidence batch id and ":".
++- "hypothesis": non-blank string, at most 4096 bytes, without NUL.
++- "batch_ids": non-empty array of strings; each is the "id" of the evidence batch in this request.
++- "support": non-empty array of evidence references.
++- "counterexamples": array of evidence references, may be empty.
++- "dependencies": array of evidence references; it contains every reference used in "support" and "counterexamples".
++- "edit": one edit object.
++Evidence reference: {"id": string, "digest": string}, both copied unchanged from one entry of "source_closure" of the evidence batch.
++Edit object:
++- "field": "content", "applicability" or "counterexample": a field of the parent skill given in the part parent-skill.
++- "start", "end": non-negative integers, UTF-8 byte offsets into that field, start <= end <= byte length of the field, each on a character boundary.
++- "expected_text_digest": 64 lowercase hex characters, the SHA-256 of the field bytes from start to end.
++- "exact_anchor": null, or {"text": string} where the text occurs exactly once in the field and contains the range start to end.
++- "operation": {"op": "insert", "text": string} with start equal to end; or {"op": "replace", "text": string} with start below end; or {"op": "delete"} with start below end. "text" is non-empty and without NUL.
++To append to a field, use "insert" with start and end equal to the byte length of the field and "expected_text_digest" e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855.
++Removed plus inserted bytes of all edits together must not exceed 4096. Edits must not overlap each other.
++"#;
++
+ pub const OPTIMIZATION_STAGE_FACT_SCHEMA: &str = "rsia.optimization.stage_fact.v1";
+ pub const OPTIMIZATION_STAGE_FACT_SCHEMA_V2: &str = "rsia.optimization.stage_fact.v2";
+ 
+@@ -3133,6 +3158,11 @@ async fn run_optimization_step_inner(
+                         "max_suggestions={per_batch_limit};max_final_edits={MAX_FINAL_EDITS};preserve_all_sources_and_counterexamples=true"
+                     ),
+                 },
++                ModelInputPart {
++                    role: ModelInputRole::System,
++                    label: "output-contract".into(),
++                    content: OUTPUT_CONTRACT_V1.into(),
++                },
+             ],
+         )?;
+         commit_model_fact(
+diff --git a/crates/evo-engine/tests/management_cancellation_v43.rs b/crates/evo-engine/tests/management_cancellation_v43.rs
+index 63aeac3..ad63e35 100644
+--- a/crates/evo-engine/tests/management_cancellation_v43.rs
++++ b/crates/evo-engine/tests/management_cancellation_v43.rs
+@@ -884,6 +884,9 @@ struct Witness {
+     dispatch_id: String,
+     charge: UsageCharge,
+ }
++const PROBE_MODE: u8 = 100;
++#[path = "support/output_contract_probe.rs"]
++mod output_contract_probe;
+ #[derive(Clone)]
+ struct Gate {
+     mode: u8,
+@@ -914,7 +917,9 @@ impl ModelTransport for Gate {
+         dispatch_id: &str,
+     ) -> Result<TransportCompletion> {
+         self.calls.fetch_add(1, Ordering::SeqCst);
+-        let output = if self.mode == 0 {
++        let output = if self.mode >= PROBE_MODE {
++            output_contract_probe::answer(self.mode, request)?
++        } else if self.mode == 0 {
+             fixture_suggestion(request)?
+         } else {
+             "measured fixture work completed before link loss".into()
+@@ -934,7 +939,7 @@ impl ModelTransport for Gate {
+             charge: charge.clone(),
+         });
+         self.entered.notify_one();
+-        if self.mode != 0 {
++        if self.mode != 0 && self.mode < PROBE_MODE {
+             let permit = self.release.acquire().await.map_err(|_| Error::Internal)?;
+             permit.forget();
+             if self.mode == 2 {
+diff --git a/crates/evo-engine/tests/optimization.rs b/crates/evo-engine/tests/optimization.rs
+index 08045a6..ac6ab7a 100644
+--- a/crates/evo-engine/tests/optimization.rs
++++ b/crates/evo-engine/tests/optimization.rs
+@@ -1,3 +1,5 @@
++#[path = "support/output_contract_edits.rs"]
++mod output_contract_edits;
+ #[path = "support/trusted_compiler_inputs.rs"]
+ mod trusted_compiler_inputs;
+ use async_trait::async_trait;
+@@ -791,6 +793,8 @@ async fn g1_step_requires_journal_and_reaches_development_candidate_without_acti
+     exercise_late_revocation(&make_request).await;
+     exercise_terminal_outcomes(&make_request).await;
+     exercise_missing_watermark(&make_request).await;
++    exercise_resume_across_builds(&make_request).await;
++    output_contract_edits::exercise(&make_request).await;
+     current_store.close().await;
+ }
+ 
+@@ -953,6 +957,12 @@ impl OptimizationJournal for CrashJournal {
+         fact: StageFact,
+         inputs: &evo_engine::model::CurrentCompilerInputUse,
+     ) -> Result<bool> {
++        if self.kind == StageFactKind::DispatchPrepared && fact.stage == self.stage {
++            self.failed.store(true, std::sync::atomic::Ordering::SeqCst);
++            return Err(Error::Conflict(
++                "fixture crash before durable commit".into(),
++            ));
++        }
+         self.inner.claim_source_bound(fact, inputs).await
+     }
+ 
+@@ -1078,6 +1088,119 @@ async fn seed_authority_with_watermark(
+     session.commit().await.unwrap();
+ }
+ 
++/// plan2:P0-8 spike: a step begun by one build and resumed by another. Phase `write`
++/// leaves a database per interruption point under `P0_8_DIR`; phase `resume`
++/// reopens each one and runs the same request again. Without `P0_8_PHASE` this
++/// does nothing.
++async fn exercise_resume_across_builds<'a>(make_request: impl Fn() -> OptimizationStepRequest<'a>) {
++    use std::sync::atomic::Ordering::SeqCst;
++    let Ok(phase) = std::env::var("P0_8_PHASE") else {
++        return;
++    };
++    let root = std::path::PathBuf::from(std::env::var("P0_8_DIR").unwrap());
++    for (name, point) in [
++        (
++            "request_written_only",
++            Some((
++                StageFactKind::DispatchPrepared,
++                OptimizationJournalStage::ReflectFailure,
++            )),
++        ),
++        (
++            "dispatched_response_lost",
++            Some((
++                StageFactKind::DispatchObserved,
++                OptimizationJournalStage::ReflectFailure,
++            )),
++        ),
++        (
++            "response_saved",
++            Some((
++                StageFactKind::ResponseObserved,
++                OptimizationJournalStage::ReflectFailure,
++            )),
++        ),
++        (
++            "first_batch_done",
++            Some((
++                StageFactKind::RequestPrepared,
++                OptimizationJournalStage::ReflectSuccess,
++            )),
++        ),
++        ("step_completed", None),
++    ] {
++        let store = Store::open(&root.join(format!("{name}.sqlite3")))
++            .await
++            .unwrap();
++        let context = Context::new("tenant", "worker", Role::Worker).unwrap();
++        let plain =
++            StoreOptimizationJournal::new(store.clone(), context.clone(), "worker").unwrap();
++        let model = CountModel::default();
++        let runner = CountRunner::default();
++        let outcome = if phase == "write" {
++            seed_authority(&store, &make_request()).await;
++            match point {
++                Some((kind, stage)) => {
++                    let crash = CrashJournal {
++                        inner: StoreOptimizationJournal::new(
++                            store.clone(),
++                            context.clone(),
++                            "worker",
++                        )
++                        .unwrap(),
++                        kind,
++                        stage,
++                        failed: Default::default(),
++                    };
++                    run_optimization_step(Some(&model), Some(&runner), Some(&crash), make_request())
++                        .await
++                }
++                None => {
++                    run_optimization_step(Some(&model), Some(&runner), Some(&plain), make_request())
++                        .await
++                }
++            }
++        } else {
++            run_optimization_step(Some(&model), Some(&runner), Some(&plain), make_request()).await
++        };
++        let outcome = match outcome {
++            Ok(OptimizationStepOutcome::CurrentCandidate { .. }) => "candidate".to_string(),
++            Ok(other) => format!("{other:?}"),
++            Err(error) => format!("Err({error:?})"),
++        };
++        let mut session = store.session().await.unwrap();
++        let facts: Vec<serde_json::Value> = session.list(&context, "artifact").await.unwrap();
++        session.commit().await.unwrap();
++        let mut requests: Vec<usize> = facts
++            .iter()
++            .filter(|v| v["kind"] == "request_prepared")
++            .map(|v| v["payload"]["input"].as_array().unwrap().len())
++            .collect();
++        requests.sort();
++        if name == "step_completed" {
++            for fact in facts.iter().filter(|v| v["kind"] == "request_prepared") {
++                let parts: Vec<String> = fact["payload"]["input"]
++                    .as_array()
++                    .unwrap()
++                    .iter()
++                    .map(|p| format!("{}:{}", p["role"], p["label"]).replace('"', ""))
++                    .collect();
++                println!("{phase} parts {parts:?}");
++            }
++        }
++        let observed = facts
++            .iter()
++            .filter(|v| v["kind"] == "dispatch_observed")
++            .count();
++        let completed = facts.iter().any(|v| v["kind"] == "step_completed");
++        println!(
++            "{phase} {name}: outcome={outcome} model_calls={} request_parts={requests:?} dispatch_observed={observed} step_completed={completed}",
++            model.0.load(SeqCst),
++        );
++        store.close().await;
++    }
++}
++
+ async fn exercise_sqlite_recovery<'a>(make_request: impl Fn() -> OptimizationStepRequest<'a>) {
+     use std::sync::atomic::Ordering::SeqCst;
+     // Fail after all model responses, after Dev dispatch, or immediately before full terminal.
+diff --git a/crates/evo-engine/tests/support/output_contract_edits.rs b/crates/evo-engine/tests/support/output_contract_edits.rs
+new file mode 100644
+index 0000000..68dc9bf
+--- /dev/null
++++ b/crates/evo-engine/tests/support/output_contract_edits.rs
+@@ -0,0 +1,310 @@
++//! plan2:P0-8 spike: what the edit compiler does with well-formed answers on a
++//! non-empty parent skill, plus the controls line of a single batch and a ranking
++//! answer that is not JSON. Library path, software fixtures, no billing: the
++//! count reported is the number of model dispatches.
++use super::*;
++use std::sync::atomic::{AtomicUsize, Ordering::SeqCst};
++
++/// 12 characters of 3 bytes each: a character count is also a boundary.
++const TWELVE: &str = "先核对输入再执行保存结果";
++/// 10 characters of 3 bytes each: a character count is inside a character.
++const TEN: &str = "先核对输入再执行保存";
++
++#[derive(Clone, Copy, PartialEq)]
++enum Answer {
++    WrongDigest,
++    CharCountAppend,
++    BoundaryOffset,
++    OneIdTwoDigests,
++    Nothing,
++    RankNotJson,
++}
++
++struct Port {
++    answer: Answer,
++    calls: AtomicUsize,
++    controls: Mutex<Vec<String>>,
++}
++
++#[async_trait]
++impl ModelPort for Port {
++    async fn dispatch_bound(
++        &self,
++        request: evo_engine::model::BoundModelRequest,
++    ) -> evo_core::Result<ModelResponse> {
++        request.validate()?;
++        self.dispatch(request.request).await
++    }
++    async fn dispatch_compiler_bound(
++        &self,
++        request: evo_engine::model::ReadBoundModelRequest,
++    ) -> evo_core::Result<ModelResponse> {
++        request.validate()?;
++        self.dispatch(request.request.clone()).await
++    }
++    async fn dispatch(&self, request: ModelRequest) -> Result<ModelResponse> {
++        let call = self.calls.fetch_add(1, SeqCst);
++        let output = if request.stage == ModelStage::Rank {
++            "I would keep the first two.".to_string()
++        } else {
++            self.controls
++                .lock()
++                .unwrap()
++                .push(request.input[3].content.clone());
++            self.suggestions(&request)
++        };
++        Ok(ModelResponse::Completed {
++            request_id: request.request_id,
++            response_id: format!("edit-probe-{call}"),
++            actual_model_digest: request.model_digest,
++            input_digest: request.input_digest,
++            output_digest: hash(output.as_bytes()),
++            output,
++            execution_receipt: ModelExecutionReceipt {
++                call_id: format!("edit-probe-call-{call}"),
++                dispatch_id: format!("edit-probe-dispatch-{call}"),
++                root_budget_id: "fixture-budget".into(),
++                provider_request_id: format!("edit-probe-provider-{call}"),
++                usage_record_id: format!("edit-probe-usage-{call}"),
++                provenance: ModelExecutionProvenance::Fixture,
++            },
++        })
++    }
++}
++
++impl Port {
++    fn suggestions(&self, request: &ModelRequest) -> String {
++        if self.answer == Answer::Nothing {
++            return "[]".into();
++        }
++        let parent: SkillSnapshot = serde_json::from_str(&request.input[2].content).unwrap();
++        let source = request.source_closure[0].clone();
++        let batch = request.input[1].label.clone();
++        let chars = parent.content.chars().count();
++        let (start, end, operation) = match self.answer {
++            Answer::WrongDigest => (
++                0,
++                15,
++                TextEditOperation::Replace {
++                    text: "换掉".into(),
++                },
++            ),
++            Answer::CharCountAppend => (
++                chars,
++                chars,
++                TextEditOperation::Insert {
++                    text: "【追加】".into(),
++                },
++            ),
++            _ => (
++                3,
++                3,
++                TextEditOperation::Insert {
++                    text: "【插入】".into(),
++                },
++            ),
++        };
++        let digest = if self.answer == Answer::WrongDigest {
++            "0".repeat(64)
++        } else {
++            hash(b"")
++        };
++        let mut dependencies = vec![source.clone()];
++        if self.answer == Answer::OneIdTwoDigests {
++            dependencies.push(EvidenceRef {
++                id: source.id.clone(),
++                digest: hash(b"another"),
++            });
++        }
++        let item = |index: usize| EditSuggestion {
++            id: format!("{batch}:{index}"),
++            hypothesis: "edit probe".into(),
++            batch_ids: vec![batch.clone()],
++            support: vec![source.clone()],
++            counterexamples: vec![],
++            dependencies: dependencies.clone(),
++            edit: SkillTextEdit {
++                field: SkillTextField::Content,
++                start,
++                end,
++                expected_text_digest: digest.clone(),
++                exact_anchor: None,
++                operation: operation.clone(),
++            },
++        };
++        let count = if self.answer == Answer::RankNotJson {
++            3
++        } else {
++            1
++        };
++        serde_json::to_string(&(0..count).map(item).collect::<Vec<_>>()).unwrap()
++    }
++}
++
++struct Run<'a> {
++    name: &'a str,
++    content: &'a str,
++    answer: Answer,
++    single_batch: bool,
++    configured: usize,
++}
++
++async fn run<'a>(make_request: &impl Fn() -> OptimizationStepRequest<'a>, case: Run<'_>) {
++    let parent = SkillSnapshot {
++        content: case.content.into(),
++        applicability: "applies".into(),
++        counterexample: "counter".into(),
++        required_capabilities: vec![],
++        dependencies: vec![],
++    };
++    let mut request: OptimizationStepRequest<'_> = make_request();
++    request.parent_skill = &parent;
++    request.model_context.parent_skill_digest = skill_snapshot_digest(&parent).unwrap();
++    request.model_context.max_suggestions = case.configured;
++    request.edit_batch_template.input_digest = skill_snapshot_digest(&parent).unwrap();
++    request.allow_rank_call = case.answer == Answer::RankNotJson;
++    if case.single_batch {
++        // An incomplete trace enters no reflection batch.
++        request.traces[1].outcome = TraceOutcome::Incomplete;
++    }
++    let request = trusted_compiler_inputs::request(request);
++
++    let directory = tempfile::tempdir().unwrap();
++    let store = Store::open(&directory.path().join("edits.sqlite3"))
++        .await
++        .unwrap();
++    seed_authority(&store, &request).await;
++    let context = Context::new("tenant", "worker", Role::Worker).unwrap();
++    let journal = StoreOptimizationJournal::new(store.clone(), context.clone(), "worker").unwrap();
++    let port = Port {
++        answer: case.answer,
++        calls: Default::default(),
++        controls: Default::default(),
++    };
++    let runner = CountRunner::default();
++    let outcome = run_optimization_step(Some(&port), Some(&runner), Some(&journal), request)
++        .await
++        .unwrap();
++    let terminal = match &outcome {
++        OptimizationStepOutcome::NoChange { class } => format!("no_change/{}", class.code()),
++        OptimizationStepOutcome::Rejected { class } => format!("rejected/{}", class.code()),
++        OptimizationStepOutcome::Uncertain { class } => format!("uncertain/{}", class.code()),
++        _ => "candidate".into(),
++    };
++    let mut session = store.session().await.unwrap();
++    let facts: Vec<serde_json::Value> = session.list(&context, "artifact").await.unwrap();
++    session.commit().await.unwrap();
++    let compiled = facts
++        .iter()
++        .find(|v| v["kind"] == "edit_compiled")
++        .and_then(|v| v["payload"]["output"]["content"].as_str())
++        .map(str::to_string);
++    let calls = port.calls.load(SeqCst);
++    let controls = port.controls.lock().unwrap().clone();
++    let limit = controls[0].split(';').next().unwrap().to_string();
++    println!(
++        "EDIT {} parent={:?} chars={} bytes={} dispatches={calls} terminal={terminal} {limit} configured={} compiled_content={compiled:?}",
++        case.name,
++        case.content,
++        case.content.chars().count(),
++        case.content.len(),
++        case.configured,
++    );
++    let expected: (&str, usize, Option<String>) = match case.name {
++        "wrong_digest" => ("rejected/edit_compile_failed", 1, None),
++        "char_count_append_10" => ("rejected/edit_compile_failed", 1, None),
++        "char_count_append_12" => (
++            "candidate",
++            1,
++            Some("先核对输【追加】入再执行保存结果".into()),
++        ),
++        "boundary_offset_insert" => (
++            "candidate",
++            1,
++            Some("先【插入】核对输入再执行保存结果".into()),
++        ),
++        "one_id_two_digests" => ("rejected/step_error_conflict", 1, None),
++        "single_batch_configured_4" | "single_batch_configured_1" => {
++            ("no_change/no_edit_suggestions", 1, None)
++        }
++        "rank_answer_not_json" => ("rejected/step_error_invalid", 3, None),
++        _ => unreachable!(),
++    };
++    assert_eq!(
++        (terminal.as_str(), calls, compiled),
++        expected,
++        "{}",
++        case.name
++    );
++    if case.single_batch {
++        assert_eq!(limit, "max_suggestions=8", "{}", case.name);
++    }
++    store.close().await;
++}
++
++pub(super) async fn exercise<'a>(make_request: impl Fn() -> OptimizationStepRequest<'a>) {
++    for (name, content, answer, single_batch, configured) in [
++        ("wrong_digest", TWELVE, Answer::WrongDigest, true, 4),
++        (
++            "char_count_append_10",
++            TEN,
++            Answer::CharCountAppend,
++            true,
++            4,
++        ),
++        (
++            "char_count_append_12",
++            TWELVE,
++            Answer::CharCountAppend,
++            true,
++            4,
++        ),
++        (
++            "boundary_offset_insert",
++            TWELVE,
++            Answer::BoundaryOffset,
++            true,
++            4,
++        ),
++        (
++            "one_id_two_digests",
++            TWELVE,
++            Answer::OneIdTwoDigests,
++            true,
++            4,
++        ),
++        (
++            "single_batch_configured_4",
++            TWELVE,
++            Answer::Nothing,
++            true,
++            4,
++        ),
++        (
++            "single_batch_configured_1",
++            TWELVE,
++            Answer::Nothing,
++            true,
++            1,
++        ),
++        (
++            "rank_answer_not_json",
++            TWELVE,
++            Answer::RankNotJson,
++            false,
++            4,
++        ),
++    ] {
++        run(
++            &make_request,
++            Run {
++                name,
++                content,
++                answer,
++                single_batch,
++                configured,
++            },
++        )
++        .await;
++    }
++}
+diff --git a/crates/evo-engine/tests/support/output_contract_probe.rs b/crates/evo-engine/tests/support/output_contract_probe.rs
+new file mode 100644
+index 0000000..6b7e51f
+--- /dev/null
++++ b/crates/evo-engine/tests/support/output_contract_probe.rs
+@@ -0,0 +1,456 @@
++//! plan2:P0-8 spike: the candidate-generation output contract, driven through the
++//! management job, the persistent broker and a loopback transport. The
++//! accepted answer is written from the request parts alone.
++use super::*;
++use evo_engine::optimization::OUTPUT_CONTRACT_V1;
++
++const MARK: &str = "ZQMARK7";
++
++const CASES: &[&str] = &[
++    "compliant",
++    "missing_field",
++    "hypothesis_4097_bytes",
++    "not_json",
++    "id_129_bytes",
++    "insert_text_5000_bytes",
++    "output_over_256_kib",
++    "code_fence",
++    "prose_around_array",
++    "extra_key_suggestion",
++    "extra_key_edit",
++    "extra_key_delete_operation",
++    "five_items_over_batch_limit",
++    "wrapper_object",
++    "empty_array",
++    "same_id_in_both_batches",
++    "replace_on_empty_field",
++    "empty_support",
++    "dependencies_omit_support",
++    "exact_anchor_key_absent",
++    "blank_output",
++    "four_items_per_batch_setting_1",
++    "both_batches_insert_content_at_0",
++];
++
++fn part<'a>(request: &'a ModelRequest, label: &str) -> &'a str {
++    &request
++        .input
++        .iter()
++        .find(|p| p.label == label)
++        .unwrap()
++        .content
++}
++
++/// The terminal code and the number of transport calls each case was measured to
++/// end in; a drift fails the test.
++fn expected(case: &str) -> (&'static str, usize) {
++    match case {
++        "compliant" | "exact_anchor_key_absent" => ("keep_incumbent_not_improved", 2),
++        "insert_text_5000_bytes" | "extra_key_delete_operation" | "replace_on_empty_field" => {
++            ("edit_compile_failed", 2)
++        }
++        "hypothesis_4097_bytes" | "id_129_bytes" | "dependencies_omit_support" => {
++            ("step_error_invalid", 1)
++        }
++        "same_id_in_both_batches" => ("step_error_invalid", 2),
++        "both_batches_insert_content_at_0" => ("edit_compile_failed", 2),
++        "empty_support" => ("step_error_forbidden", 1),
++        "output_over_256_kib" | "blank_output" => ("model_rejected_provider_rejected", 1),
++        "empty_array" => ("no_edit_suggestions", 2),
++        "four_items_per_batch_setting_1" => ("suggestion_pool_unranked", 2),
++        _ => ("suggestion_shape_invalid", 1),
++    }
++}
++
++/// What a reader of the contract can write: the batch id and source closure from
++/// the evidence part, the field from the parent skill, the bound from the
++/// controls line. No engine type is used.
++fn compliant(request: &ModelRequest) -> Vec<Value> {
++    let batch: Value = serde_json::from_str(
++        &request
++            .input
++            .iter()
++            .find(|p| p.role == evo_core::optimization::ModelInputRole::Evidence)
++            .unwrap()
++            .content,
++    )
++    .unwrap();
++    let parent: Value = serde_json::from_str(part(request, "parent-skill")).unwrap();
++    let batch_id = batch["id"].as_str().unwrap();
++    let source = batch["source_closure"][0].clone();
++    let field = if batch_id == "reflection-failure" {
++        "content"
++    } else {
++        "applicability"
++    };
++    let end = parent[field].as_str().unwrap().len();
++    vec![json!({
++        "id": format!("{batch_id}:append"),
++        "hypothesis": format!("{MARK} append one clarifying rule"),
++        "batch_ids": [batch_id],
++        "support": [source],
++        "counterexamples": [],
++        "dependencies": [source],
++        "edit": {
++            "field": field,
++            "start": end,
++            "end": end,
++            "expected_text_digest":
++                "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
++            "exact_anchor": null,
++            "operation": {"op": "insert", "text": " [contract]"}
++        }
++    })]
++}
++
++pub(super) fn answer(mode: u8, request: &ModelRequest) -> Result<String> {
++    let case = CASES[usize::from(mode - PROBE_MODE)];
++    let mut items = compliant(request);
++    let text = |items: &Vec<Value>| serde_json::to_string(items).unwrap();
++    Ok(match case {
++        "compliant" => text(&items),
++        "missing_field" => {
++            items[0].as_object_mut().unwrap().remove("batch_ids");
++            text(&items)
++        }
++        "hypothesis_4097_bytes" => {
++            items[0]["hypothesis"] = json!(format!("{MARK}{}", "h".repeat(4097 - MARK.len())));
++            text(&items)
++        }
++        "not_json" => format!("{MARK} I would append a rule to the skill."),
++        "id_129_bytes" => {
++            items[0]["id"] = json!("i".repeat(129));
++            text(&items)
++        }
++        "insert_text_5000_bytes" => {
++            items[0]["edit"]["operation"]["text"] = json!("t".repeat(5000));
++            text(&items)
++        }
++        "output_over_256_kib" => {
++            items[0]["hypothesis"] = json!(format!("{MARK}{}", "h".repeat(256 * 1024)));
++            text(&items)
++        }
++        "code_fence" => format!("```json\n{}\n```", text(&items)),
++        "prose_around_array" => format!("Here are the edits:\n{}\nDone.", text(&items)),
++        "extra_key_suggestion" => {
++            items[0]["confidence"] = json!(0.9);
++            text(&items)
++        }
++        "extra_key_edit" => {
++            items[0]["edit"]["note"] = json!("why");
++            text(&items)
++        }
++        "extra_key_delete_operation" => {
++            let parent: Value = serde_json::from_str(part(request, "parent-skill")).unwrap();
++            let field = items[0]["edit"]["field"].as_str().unwrap().to_string();
++            let value = parent[&field].as_str().unwrap();
++            items[0]["edit"]["start"] = json!(0);
++            items[0]["edit"]["expected_text_digest"] = json!(hash(value.as_bytes()));
++            items[0]["edit"]["operation"] = json!({"op": "delete", "note": "why"});
++            text(&items)
++        }
++        "five_items_over_batch_limit" | "four_items_per_batch_setting_1" => {
++            let first = items[0].clone();
++            let count = if case.starts_with("five") { 5 } else { 4 };
++            let many: Vec<Value> = (0..count)
++                .map(|i| {
++                    let mut item = first.clone();
++                    item["id"] = json!(format!("{}-{i}", first["id"].as_str().unwrap()));
++                    item
++                })
++                .collect();
++            text(&many)
++        }
++        "wrapper_object" => json!({"suggestions": items}).to_string(),
++        "empty_array" => "[]".into(),
++        "same_id_in_both_batches" => {
++            items[0]["id"] = json!("same-id");
++            text(&items)
++        }
++        "replace_on_empty_field" => {
++            items[0]["edit"]["start"] = json!(0);
++            items[0]["edit"]["expected_text_digest"] = json!("0".repeat(64));
++            items[0]["edit"]["operation"] = json!({"op": "replace", "text": "new"});
++            text(&items)
++        }
++        "empty_support" => {
++            items[0]["support"] = json!([]);
++            text(&items)
++        }
++        "dependencies_omit_support" => {
++            items[0]["dependencies"] = json!([]);
++            text(&items)
++        }
++        "exact_anchor_key_absent" => {
++            items[0]["edit"]
++                .as_object_mut()
++                .unwrap()
++                .remove("exact_anchor");
++            text(&items)
++        }
++        "blank_output" => " ".into(),
++        "both_batches_insert_content_at_0" => {
++            items[0]["edit"]["field"] = json!("content");
++            items[0]["edit"]["start"] = json!(0);
++            items[0]["edit"]["end"] = json!(0);
++            text(&items)
++        }
++        _ => unreachable!(),
++    })
++}
++
++async fn artifacts(fx: &PaidFixture) -> Vec<Value> {
++    let mut s = fx.store.session().await.unwrap();
++    let values = s.list::<Value>(&fx.admin, "artifact").await.unwrap();
++    s.commit().await.unwrap();
++    values
++}
++
++async fn run_case(mode: u8, case: &str) {
++    let fx = paid_fixture(mode).await;
++    let record = fx
++        .dispatcher
++        .submit(&fx.admin, "optimization.step", fx.request.clone())
++        .await
++        .unwrap();
++    let id = record.identity().id.to_owned();
++    let started = Instant::now();
++    let job = loop {
++        let job = current(fx.dispatcher.status(&fx.admin, &id).await.unwrap());
++        if !matches!(
++            job.state,
++            ManagementJobState::Queued | ManagementJobState::Running | ManagementJobState::Draining
++        ) {
++            break job;
++        }
++        assert!(
++            started.elapsed() < Duration::from_secs(60),
++            "{case}: {job:?}"
++        );
++        tokio::time::sleep(Duration::from_millis(20)).await;
++    };
++    let calls = fx.gate.calls.load(Ordering::SeqCst);
++    let body = raw_record(&fx.store, &fx.admin, &id).await;
++    let all = artifacts(&fx).await;
++    let terminal = all
++        .iter()
++        .find(|v| v["kind"] == "step_completed")
++        .expect("step_completed");
++    let terminal_class = terminal["payload"]["class"]["class"]
++        .as_str()
++        .unwrap_or("-");
++    let error = terminal["payload"]["class"]["error"]
++        .as_str()
++        .unwrap_or("-");
++    let mut observed = 0;
++    let mut parsed = 0;
++    for fact in all.iter().filter(|v| v["kind"] == "response_observed") {
++        observed += 1;
++        parsed += fact["payload"]["Suggestions"]["items"]
++            .as_array()
++            .map_or(0, Vec::len);
++    }
++    let holding: BTreeSet<String> = all
++        .iter()
++        .filter(|v| v.to_string().contains(MARK))
++        .map(|v| {
++            v["kind"]
++                .as_str()
++                .or_else(|| v["schema_version"].as_str())
++                .unwrap_or("unnamed")
++                .to_string()
++        })
++        .collect();
++    let costs: Vec<String> = call_rows(&fx)
++        .await
++        .iter()
++        .map(|call| format!("{:?}:{:?}", call.state, call.actual_cost_micros))
++        .collect();
++    let ledger: Vec<String> = call_rows(&fx)
++        .await
++        .iter()
++        .filter_map(|call| call.response_artifact.as_ref())
++        .filter(|artifact| artifact.body.contains(MARK))
++        .map(|artifact| artifact.schema_version.clone())
++        .collect();
++    let stored: Value = serde_json::from_str(&body).unwrap();
++    let digests: Vec<String> = fx
++        .gate
++        .witnesses
++        .lock()
++        .unwrap()
++        .iter()
++        .filter_map(|w| w.charge.output_digest.clone())
++        .collect();
++    println!(
++        "  [{case}] error_code={} ledger_response_holding_mark={ledger:?} job_body_has_output_sha256={}",
++        stored["error_code"],
++        digests.iter().any(|d| body.contains(d.as_str())),
++    );
++    let database = [
++        fx.path.clone(),
++        PathBuf::from(format!("{}-wal", fx.path.display())),
++    ]
++    .iter()
++    .any(|file| {
++        std::fs::read(file)
++            .unwrap_or_default()
++            .windows(MARK.len())
++            .any(|w| w == MARK.as_bytes())
++    });
++    println!(
++        "CASE {case}\n  job={:?} terminal={}/{} class={terminal_class} error={error}\n  transport_calls={calls} response_observed={observed} parsed_suggestions={parsed} calls={costs:?}\n  mark_in_job_body={} mark_in_database={database} mark_in_artifacts={holding:?}",
++        job.state,
++        terminal["payload"]["status"].as_str().unwrap_or("-"),
++        terminal["payload"]["reason"].as_str().unwrap_or("-"),
++        body.contains(MARK),
++    );
++
++    let (code, transport) = expected(case);
++    assert_eq!(terminal["payload"]["reason"], code, "{case}");
++    assert_eq!(calls, transport, "{case}");
++    assert!(!body.contains(MARK), "{case}: model text in the job body");
++    assert_eq!(
++        costs.iter().filter(|c| *c == "Finalized:Some(10)").count(),
++        transport,
++        "{case}: {costs:?}"
++    );
++    if case == "compliant" {
++        assert_eq!(parsed, 2);
++    }
++
++    let witnessed: Vec<String> = fx
++        .gate
++        .witnesses
++        .lock()
++        .unwrap()
++        .iter()
++        .filter_map(|w| w.charge.output_digest.clone())
++        .collect();
++    let model_calls: Vec<&Value> = stored["optimization"]["calls"]
++        .as_array()
++        .unwrap()
++        .iter()
++        .filter(|call| call["producer"] == "model")
++        .collect();
++    assert_eq!(model_calls.len(), transport, "{case}");
++    let mut resolved = Vec::new();
++    for call in &model_calls {
++        let reference = stored["optimization"]["stages"]
++            .as_array()
++            .unwrap()
++            .iter()
++            .find(|s| s["kind"] == "dispatch_observed" && s["request_id"] == call["call_id"])
++            .unwrap_or_else(|| panic!("{case}: no observed stage for {call}"));
++        let mut session = fx.store.session().await.unwrap();
++        let row = session
++            .object_row(
++                &fx.admin,
++                "artifact",
++                reference["artifact_id"].as_str().unwrap(),
++            )
++            .await
++            .unwrap()
++            .unwrap()
++            .body;
++        session.commit().await.unwrap();
++        assert_eq!(reference["record_digest"], json!(hash(row.as_bytes())));
++        let fact: Value = serde_json::from_str(&row).unwrap();
++        if let Some(digest) = fact["payload"]["output_digest"].as_str() {
++            let output = fact["payload"]["output"].as_str().unwrap();
++            assert_eq!(digest, hash(output.as_bytes()), "{case}");
++            assert!(witnessed.iter().any(|w| w == digest), "{case}");
++            resolved.push(output.len());
++        }
++    }
++    // The ledger row of the same `call_id` carries the digest as well.
++    let rows = call_rows(&fx).await;
++    let ledger_digests = model_calls
++        .iter()
++        .filter(|call| {
++            rows.iter().any(|row| {
++                call["call_id"] == row.call_id.as_str()
++                    && row
++                        .output_digest
++                        .as_ref()
++                        .is_some_and(|d| witnessed.contains(d))
++            })
++        })
++        .count();
++    assert_eq!(ledger_digests, transport, "{case}");
++    println!(
++        "  [{case}] job_body_model_calls={} output_digest_in_stage_fact={} output_digest_in_ledger_row={ledger_digests} output_bytes={resolved:?}",
++        model_calls.len(),
++        resolved.len(),
++    );
++
++    // The same request again neither dispatches nor bills.
++    fx.dispatcher
++        .submit(&fx.admin, "optimization.step", fx.request.clone())
++        .await
++        .unwrap();
++    tokio::time::sleep(Duration::from_millis(100)).await;
++    assert_eq!(
++        fx.gate.calls.load(Ordering::SeqCst),
++        calls,
++        "{case}: replay"
++    );
++
++    if mode == PROBE_MODE {
++        println!("JOB_BODY {body}");
++        for fact in all.iter().filter(|v| v["kind"] == "request_prepared") {
++            let request: ModelRequest = serde_json::from_value(fact["payload"].clone()).unwrap();
++            let roles: Vec<String> = request
++                .input
++                .iter()
++                .map(|p| format!("{:?}:{}", p.role, p.label))
++                .collect();
++            let fifth = &request.input[4];
++            assert_eq!(request.input.len(), 5);
++            assert_eq!(fifth.content.as_bytes(), OUTPUT_CONTRACT_V1.as_bytes());
++            assert_eq!(fact["input_digest"], json!(request.input_digest));
++            assert_eq!(
++                request.input_digest,
++                fingerprint(&(&request.input, &request.source_closure)).unwrap()
++            );
++            assert_eq!(
++                fact["output_digest"],
++                json!(fingerprint(&fact["payload"]).unwrap()).clone()
++            );
++            let mut altered = request.input.clone();
++            altered[4].content.push('.');
++            assert_ne!(
++                request.input_digest,
++                fingerprint(&(&altered, &request.source_closure)).unwrap()
++            );
++            let sha = hash(OUTPUT_CONTRACT_V1.as_bytes());
++            println!("CONTROLS {}", request.input[3].content);
++            println!(
++                "PARTS {roles:?}\n  contract_bytes={} contract_sha256={sha}\n  sha256_literally_in_fact={} stage={}",
++                fifth.content.len(),
++                fact.to_string().contains(&sha),
++                fact["stage"],
++            );
++        }
++    }
++}
++
++#[test]
++fn p0_8_output_contract_cases() {
++    std::thread::Builder::new()
++        .stack_size(16 * 1024 * 1024)
++        .spawn(|| {
++            let runtime = tokio::runtime::Builder::new_current_thread()
++                .enable_all()
++                .build()
++                .unwrap();
++            runtime.block_on(async {
++                for (index, case) in CASES.iter().enumerate() {
++                    run_case(PROBE_MODE + index as u8, case).await;
++                }
++            });
++        })
++        .unwrap()
++        .join()
++        .unwrap();
++}
