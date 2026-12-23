@@ -568,6 +568,84 @@ condition = "优化作业缺少所需后端配置"
 interfaces = ["optimization.step"]
 
 [[codes]]
+code = "suggestion_shape_invalid"
+http_status = "none"
+condition = "建议输出不合结构约定"
+interfaces = ["optimization.step"]
+
+[[codes]]
+code = "suggestion_pool_unranked"
+http_status = "none"
+condition = "建议条数超出上限而未配置排序"
+interfaces = ["optimization.step"]
+
+[[codes]]
+code = "model_usage_unknown"
+http_status = "none"
+condition = "派发后用量不明"
+interfaces = ["optimization.step"]
+
+[[codes]]
+code = "model_dispatch_unrecorded"
+http_status = "none"
+condition = "派发后没有留下派发记录"
+interfaces = ["optimization.step"]
+
+[[codes]]
+code = "model_dispatch_concurrent"
+http_status = "none"
+condition = "同一调用被并发派发"
+interfaces = ["optimization.step"]
+
+[[codes]]
+code = "model_transport_outcome_unknown"
+http_status = "none"
+condition = "派发后传输结果不明"
+interfaces = ["optimization.step"]
+
+[[codes]]
+code = "model_rejected_unauthorized"
+http_status = "none"
+condition = "派发前因未授权被拒"
+interfaces = ["optimization.step"]
+
+[[codes]]
+code = "model_rejected_budget_unavailable"
+http_status = "none"
+condition = "派发前因预算不足被拒"
+interfaces = ["optimization.step"]
+
+[[codes]]
+code = "model_rejected_invalid_request"
+http_status = "none"
+condition = "派发前因请求无效被拒"
+interfaces = ["optimization.step"]
+
+[[codes]]
+code = "model_rejected_provider_rejected"
+http_status = "none"
+condition = "供应方拒绝了请求"
+interfaces = ["optimization.step"]
+
+[[codes]]
+code = "model_rejected_cancelled_before_dispatch"
+http_status = "none"
+condition = "派发前已取消"
+interfaces = ["optimization.step"]
+
+[[codes]]
+code = "model_rejected_cancelled_after_dispatch"
+http_status = "none"
+condition = "派发后已取消"
+interfaces = ["optimization.step"]
+
+[[codes]]
+code = "keep_incumbent_not_improved"
+http_status = "none"
+condition = "候选没有改进，保留现任"
+interfaces = ["optimization.step"]
+
+[[codes]]
 code = "development_runner_identity_only"
 http_status = "none"
 condition = "所选开发评测器不读候选内容"
@@ -582,9 +660,8 @@ interfaces = ["optimization.step"]
 [[codes]]
 code = "service_already_registered"
 http_status = "none"
-condition = "同名服务已登记"
+condition = "同名服务已登记，含已退役的"
 interfaces = ["service.register"]
-note = "退役后再登记的码见 n1-q9"
 
 [[codes]]
 code = "service_already_retired"

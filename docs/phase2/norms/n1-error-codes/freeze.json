@@ -11,7 +11,7 @@
     {
       "id": "n1-error-codes-table",
       "path": "error-codes.toml",
-      "sha256": "56b35cd310596c7dc8041152963905822bdb79c78b6076fa2a64c5d68fd9f486",
+      "sha256": "3d92527debd100c921fe897c88d4d3a4e31c7c0121a5ea194c6e3eaa2f07dafb",
       "anchors": [
         "plan2:D-107",
         "plan2:D-114",
@@ -187,8 +187,8 @@
         "入表，只收点名者",
         "入表，收源码枚举全量"
       ],
-      "handled_as": "暂不入表；model_rejected_* 共 6 个而只点名 2 个；候选名：suggestion_shape_invalid suggestion_pool_unranked model_usage_unknown model_dispatch_unrecorded model_dispatch_concurrent model_transport_outcome_unknown model_rejected_cancelled_before_dispatch model_rejected_unauthorized keep_incumbent_not_improved",
-      "resolution": "escalated"
+      "handled_as": "点名的 9 个与同族另外 4 个入表，落在作业 error_code",
+      "resolution": "determined"
     },
     {
       "id": "n1-q4",
@@ -268,8 +268,8 @@
         "同步 409 service_id_retired",
         "作业以 service_already_registered 结束"
       ],
-      "handled_as": "表内只收 service_already_registered 并加短注",
-      "resolution": "escalated"
+      "handled_as": "只收 service_already_registered，含已退役的",
+      "resolution": "determined"
     },
     {
       "id": "n1-q10",
@@ -281,8 +281,8 @@
         "入表，接口待指定",
         "不入表"
       ],
-      "handled_as": "未入表",
-      "resolution": "escalated"
+      "handled_as": "不入表：不在登记表的必收范围内",
+      "resolution": "determined"
     },
     {
       "id": "n1-q11",
@@ -297,5 +297,6 @@
       "handled_as": "列 pending：write_deadline_exceeded fragment_budget_exhausted development_projection_mismatch；前者已定不属于 ingest_trace",
       "resolution": "escalated"
     }
-  ]
+  ],
+  "scope_note": "冻结范围口径见 plan2:D-103；逐条看 scope"
 }
