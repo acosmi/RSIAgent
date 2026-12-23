@@ -1,0 +1,29 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "view.budget.summary.request",
+  "x-anchors": [
+    "plan2:AM-27",
+    "plan2:D-69",
+    "plan2:D-75",
+    "plan2:H1-04"
+  ],
+  "type": "object",
+  "properties": {
+    "page_size": {
+      "type": "integer",
+      "maximum": 100,
+      "default": 25,
+      "x-note": "下限见 OQ-02"
+    },
+    "cursor": {
+      "type": "string",
+      "maxLength": 512,
+      "x-maxBytes": 512
+    },
+    "billing_scope": {
+      "type": "string"
+    }
+  },
+  "x-maxBytes": 16384,
+  "x-note": "未知键处置见 OQ-01"
+}

@@ -1,0 +1,116 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "view.candidates.pending.response",
+  "x-anchors": [
+    "plan2:AM-27",
+    "plan2:D-69",
+    "plan2:D-75",
+    "plan2:H1-04",
+    "plan2:AM-05",
+    "plan2:H1-11",
+    "plan2:D-86"
+  ],
+  "type": "object",
+  "required": [
+    "items",
+    "next_cursor",
+    "as_of_ms"
+  ],
+  "properties": {
+    "items": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "x-maxBytes": 456704,
+        "anyOf": [
+          {
+            "type": "object",
+            "required": [
+              "candidate_id",
+              "parent_digest",
+              "bundle_digest",
+              "edit_manifest_digest",
+              "report_id",
+              "report_digest",
+              "profile_id",
+              "created_at_ms"
+            ],
+            "properties": {
+              "candidate_id": {
+                "type": "string"
+              },
+              "parent_digest": {
+                "type": "string",
+                "pattern": "^[0-9a-f]{64}$"
+              },
+              "bundle_digest": {
+                "type": "string",
+                "pattern": "^[0-9a-f]{64}$"
+              },
+              "edit_manifest_digest": {
+                "type": "string",
+                "pattern": "^[0-9a-f]{64}$"
+              },
+              "report_id": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "report_digest": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "pattern": "^[0-9a-f]{64}$"
+              },
+              "profile_id": {
+                "type": "string"
+              },
+              "proposer_actor": {
+                "type": "string",
+                "x-note": "是否必带见 OQ-05"
+              },
+              "created_at_ms": {
+                "type": "integer"
+              },
+              "item_truncated": {
+                "type": "boolean"
+              }
+            }
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "id",
+              "state"
+            ],
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "state": {
+                "const": "revoked"
+              }
+            }
+          }
+        ],
+        "x-note": "已撤判定依据见 OQ-26"
+      },
+      "maxItems": 100
+    },
+    "next_cursor": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "maxLength": 512,
+      "x-maxBytes": 512
+    },
+    "as_of_ms": {
+      "type": "integer"
+    }
+  },
+  "x-maxBytes": 458752
+}

@@ -1,0 +1,91 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "view.skills.list.response",
+  "x-anchors": [
+    "plan2:AM-27",
+    "plan2:D-69",
+    "plan2:D-75",
+    "plan2:H1-04",
+    "plan2:D-60",
+    "plan2:H1-10"
+  ],
+  "type": "object",
+  "required": [
+    "items",
+    "next_cursor",
+    "as_of_ms"
+  ],
+  "properties": {
+    "items": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "x-maxBytes": 456704,
+        "anyOf": [
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "skill_id",
+              "digest",
+              "content_bytes",
+              "content_prefix",
+              "applicability_prefix"
+            ],
+            "properties": {
+              "skill_id": {
+                "type": "string"
+              },
+              "digest": {
+                "type": "string"
+              },
+              "content_bytes": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "content_prefix": {
+                "type": "string",
+                "x-note": "上限见 OQ-23b"
+              },
+              "applicability_prefix": {
+                "type": "string",
+                "maxLength": 256,
+                "x-maxBytes": 256
+              }
+            }
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "id",
+              "state"
+            ],
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "state": {
+                "const": "revoked"
+              }
+            }
+          }
+        ],
+        "x-note": "已撤判定依据见 OQ-26"
+      },
+      "maxItems": 50
+    },
+    "next_cursor": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "maxLength": 512,
+      "x-maxBytes": 512
+    },
+    "as_of_ms": {
+      "type": "integer"
+    }
+  },
+  "x-maxBytes": 458752
+}

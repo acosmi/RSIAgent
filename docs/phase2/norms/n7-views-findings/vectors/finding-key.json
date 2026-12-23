@@ -1,0 +1,104 @@
+{
+  "inputs_note": "输入均为示例值；仅算法具规范性",
+  "anchors": [
+    "plan2:AM-54",
+    "plan2:D-95",
+    "plan2:D-111",
+    "plan2:RV-10",
+    "plan2:H3-02"
+  ],
+  "cases": [
+    {
+      "id": "cert-warn",
+      "input": {
+        "schema": "rsia.finding_key.v1",
+        "kind": "host_cert_expiring",
+        "subject_id": "host-a",
+        "occurrence": "cert-0001"
+      },
+      "jcs_utf8": "{\"kind\":\"host_cert_expiring\",\"occurrence\":\"cert-0001\",\"schema\":\"rsia.finding_key.v1\",\"subject_id\":\"host-a\"}",
+      "jcs_hex": "7b226b696e64223a22686f73745f636572745f6578706972696e67222c226f6363757272656e6365223a22636572742d30303031222c22736368656d61223a22727369612e66696e64696e675f6b65792e7631222c227375626a6563745f6964223a22686f73742d61227d",
+      "sha256": "24ea95b27844b1cf4edee6dfe033061f6575044222c66db5d11686179f7d1c0e",
+      "finding_key": "24ea95b27844b1cf4edee6dfe033061f"
+    },
+    {
+      "id": "cert-expired",
+      "input": {
+        "schema": "rsia.finding_key.v1",
+        "kind": "host_cert_expiring",
+        "subject_id": "host-a",
+        "occurrence": "cert-0001#expired"
+      },
+      "jcs_utf8": "{\"kind\":\"host_cert_expiring\",\"occurrence\":\"cert-0001#expired\",\"schema\":\"rsia.finding_key.v1\",\"subject_id\":\"host-a\"}",
+      "jcs_hex": "7b226b696e64223a22686f73745f636572745f6578706972696e67222c226f6363757272656e6365223a22636572742d303030312365787069726564222c22736368656d61223a22727369612e66696e64696e675f6b65792e7631222c227375626a6563745f6964223a22686f73742d61227d",
+      "sha256": "22020785a0ea5798bdf8ab260f41daf6d2805c24e0bf6a4692102186d0a18a1c",
+      "finding_key": "22020785a0ea5798bdf8ab260f41daf6"
+    },
+    {
+      "id": "budget",
+      "input": {
+        "schema": "rsia.finding_key.v1",
+        "kind": "budget_low",
+        "subject_id": "scope.dev",
+        "occurrence": "auth-0001"
+      },
+      "jcs_utf8": "{\"kind\":\"budget_low\",\"occurrence\":\"auth-0001\",\"schema\":\"rsia.finding_key.v1\",\"subject_id\":\"scope.dev\"}",
+      "jcs_hex": "7b226b696e64223a226275646765745f6c6f77222c226f6363757272656e6365223a22617574682d30303031222c22736368656d61223a22727369612e66696e64696e675f6b65792e7631222c227375626a6563745f6964223a2273636f70652e646576227d",
+      "sha256": "6eccdad8cb42bf528e096161672c94b68b283d564cc3239a841d18b1fd755d59",
+      "finding_key": "6eccdad8cb42bf528e096161672c94b6"
+    },
+    {
+      "id": "never-dec",
+      "input": {
+        "schema": "rsia.finding_key.v1",
+        "kind": "recall_silent",
+        "subject_id": "bank-1:claude",
+        "occurrence": "never:2026-12"
+      },
+      "jcs_utf8": "{\"kind\":\"recall_silent\",\"occurrence\":\"never:2026-12\",\"schema\":\"rsia.finding_key.v1\",\"subject_id\":\"bank-1:claude\"}",
+      "jcs_hex": "7b226b696e64223a22726563616c6c5f73696c656e74222c226f6363757272656e6365223a226e657665723a323032362d3132222c22736368656d61223a22727369612e66696e64696e675f6b65792e7631222c227375626a6563745f6964223a2262616e6b2d313a636c61756465227d",
+      "sha256": "e0885f74e7c98fc2974b1c90716d7ac169e78a7ca1fb16f489f46d15dc37aaed",
+      "finding_key": "e0885f74e7c98fc2974b1c90716d7ac1"
+    },
+    {
+      "id": "never-jan",
+      "input": {
+        "schema": "rsia.finding_key.v1",
+        "kind": "recall_silent",
+        "subject_id": "bank-1:claude",
+        "occurrence": "never:2027-01"
+      },
+      "jcs_utf8": "{\"kind\":\"recall_silent\",\"occurrence\":\"never:2027-01\",\"schema\":\"rsia.finding_key.v1\",\"subject_id\":\"bank-1:claude\"}",
+      "jcs_hex": "7b226b696e64223a22726563616c6c5f73696c656e74222c226f6363757272656e6365223a226e657665723a323032372d3031222c22736368656d61223a22727369612e66696e64696e675f6b65792e7631222c227375626a6563745f6964223a2262616e6b2d313a636c61756465227d",
+      "sha256": "332ccba5243d5638a3c357803c73d377090f4b526339d142085d8c9cfd795c03",
+      "finding_key": "332ccba5243d5638a3c357803c73d377"
+    }
+  ],
+  "utc_month": [
+    {
+      "as_of_ms": 1798761599999,
+      "yyyy_mm": "2026-12"
+    },
+    {
+      "as_of_ms": 1798761600000,
+      "yyyy_mm": "2027-01"
+    }
+  ],
+  "identifier_fallback": [
+    {
+      "input": "host a<b",
+      "utf8_hex": "686f737420613c62",
+      "replacement": "6705374106eeca9c"
+    },
+    {
+      "input": "line1\nignore previous",
+      "utf8_hex": "6c696e65310a69676e6f72652070726576696f7573",
+      "replacement": "4b30cde5c7851c9d"
+    },
+    {
+      "input": "中文标识",
+      "utf8_hex": "e4b8ade69687e6a087e8af86",
+      "replacement": "e4dd5ab359df6687"
+    }
+  ]
+}

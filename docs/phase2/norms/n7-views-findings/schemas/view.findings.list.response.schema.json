@@ -1,0 +1,266 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "view.findings.list.response",
+  "x-anchors": [
+    "plan2:AM-54",
+    "plan2:D-95",
+    "plan2:D-111",
+    "plan2:H3-01",
+    "plan2:RV-11"
+  ],
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "items",
+    "next_cursor",
+    "as_of_ms",
+    "truncated_kinds"
+  ],
+  "properties": {
+    "items": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "finding_key",
+          "kind",
+          "severity",
+          "subject_id",
+          "occurrence",
+          "summary",
+          "since_ms",
+          "acked",
+          "ack"
+        ],
+        "properties": {
+          "finding_key": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{32}$"
+          },
+          "kind": {
+            "enum": [
+              "host_cert_expiring",
+              "budget_low",
+              "budget_unreconciled",
+              "candidate_pending_stale",
+              "rollback_recorded",
+              "job_blocked",
+              "recall_silent",
+              "capture_silent",
+              "capacity_near_limit",
+              "revoke_cleanup_pending",
+              "backup_stale",
+              "dev_channel_active",
+              "policy_unverified_benefit"
+            ]
+          },
+          "severity": {
+            "enum": [
+              "critical",
+              "warn",
+              "info"
+            ]
+          },
+          "subject_id": {
+            "type": "string"
+          },
+          "occurrence": {
+            "type": "string"
+          },
+          "summary": {
+            "type": "string"
+          },
+          "since_ms": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "acked": {
+            "type": "boolean"
+          },
+          "ack": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "actor",
+                  "created_at_ms"
+                ],
+                "properties": {
+                  "actor": {
+                    "type": "string"
+                  },
+                  "created_at_ms": {
+                    "type": "integer"
+                  }
+                }
+              }
+            ]
+          }
+        },
+        "allOf": [
+          {
+            "if": {
+              "required": [
+                "kind"
+              ],
+              "properties": {
+                "kind": {
+                  "enum": [
+                    "host_cert_expiring"
+                  ]
+                }
+              }
+            },
+            "then": {
+              "properties": {
+                "severity": {
+                  "enum": [
+                    "warn",
+                    "critical"
+                  ]
+                }
+              }
+            }
+          },
+          {
+            "if": {
+              "required": [
+                "kind"
+              ],
+              "properties": {
+                "kind": {
+                  "enum": [
+                    "revoke_cleanup_pending"
+                  ]
+                }
+              }
+            },
+            "then": {
+              "properties": {
+                "severity": {
+                  "enum": [
+                    "critical"
+                  ]
+                }
+              }
+            }
+          },
+          {
+            "if": {
+              "required": [
+                "kind"
+              ],
+              "properties": {
+                "kind": {
+                  "enum": [
+                    "candidate_pending_stale",
+                    "backup_stale",
+                    "dev_channel_active",
+                    "policy_unverified_benefit"
+                  ]
+                }
+              }
+            },
+            "then": {
+              "properties": {
+                "severity": {
+                  "enum": [
+                    "info"
+                  ]
+                }
+              }
+            }
+          },
+          {
+            "if": {
+              "required": [
+                "kind"
+              ],
+              "properties": {
+                "kind": {
+                  "enum": [
+                    "budget_low",
+                    "budget_unreconciled",
+                    "rollback_recorded",
+                    "job_blocked",
+                    "recall_silent",
+                    "capture_silent",
+                    "capacity_near_limit"
+                  ]
+                }
+              }
+            },
+            "then": {
+              "properties": {
+                "severity": {
+                  "enum": [
+                    "warn"
+                  ]
+                }
+              }
+            }
+          },
+          {
+            "if": {
+              "required": [
+                "acked"
+              ],
+              "properties": {
+                "acked": {
+                  "const": true
+                }
+              }
+            },
+            "then": {
+              "properties": {
+                "ack": {
+                  "type": "object"
+                }
+              }
+            }
+          }
+        ]
+      },
+      "maxItems": 50
+    },
+    "next_cursor": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "maxLength": 512,
+      "x-maxBytes": 512
+    },
+    "as_of_ms": {
+      "type": "integer"
+    },
+    "truncated_kinds": {
+      "type": "array",
+      "items": {
+        "enum": [
+          "host_cert_expiring",
+          "budget_low",
+          "budget_unreconciled",
+          "candidate_pending_stale",
+          "rollback_recorded",
+          "job_blocked",
+          "recall_silent",
+          "capture_silent",
+          "capacity_near_limit",
+          "revoke_cleanup_pending",
+          "backup_stale",
+          "dev_channel_active",
+          "policy_unverified_benefit"
+        ]
+      }
+    }
+  },
+  "x-maxBytes": 458752
+}

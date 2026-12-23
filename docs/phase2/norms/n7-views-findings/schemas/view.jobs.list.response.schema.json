@@ -1,0 +1,90 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "view.jobs.list.response",
+  "x-anchors": [
+    "plan2:AM-27",
+    "plan2:D-69",
+    "plan2:D-75",
+    "plan2:H1-04",
+    "plan2:RV-55"
+  ],
+  "type": "object",
+  "required": [
+    "items",
+    "next_cursor",
+    "as_of_ms"
+  ],
+  "properties": {
+    "items": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "x-maxBytes": 456704,
+        "anyOf": [
+          {
+            "type": "object",
+            "required": [
+              "job_id",
+              "created_at"
+            ],
+            "properties": {
+              "job_id": {
+                "type": "string"
+              },
+              "error_code": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "created_at": {
+                "type": "integer"
+              },
+              "finished_at": {
+                "type": [
+                  "integer",
+                  "null"
+                ],
+                "x-note": "缺省时省略或 null 见 OQ-07"
+              },
+              "item_truncated": {
+                "type": "boolean"
+              }
+            },
+            "x-note": "操作名、actor、状态的键名见 OQ-08"
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "id",
+              "state"
+            ],
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "state": {
+                "const": "revoked"
+              }
+            }
+          }
+        ],
+        "x-note": "已撤判定依据见 OQ-26"
+      },
+      "maxItems": 100
+    },
+    "next_cursor": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "maxLength": 512,
+      "x-maxBytes": 512
+    },
+    "as_of_ms": {
+      "type": "integer"
+    }
+  },
+  "x-maxBytes": 458752
+}

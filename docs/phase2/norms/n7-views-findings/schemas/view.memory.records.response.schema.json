@@ -1,0 +1,184 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "view.memory.records.response",
+  "x-anchors": [
+    "plan2:AM-27",
+    "plan2:D-69",
+    "plan2:D-75",
+    "plan2:H1-04",
+    "plan2:A2-17"
+  ],
+  "type": "object",
+  "required": [
+    "items",
+    "next_cursor",
+    "as_of_ms",
+    "as_of_seq"
+  ],
+  "properties": {
+    "items": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "x-maxBytes": 456704,
+        "anyOf": [
+          {
+            "type": "object",
+            "required": [
+              "record_id"
+            ],
+            "properties": {
+              "record_id": {
+                "type": "string"
+              },
+              "bank_id": {
+                "type": "string"
+              },
+              "lineage_id": {
+                "type": "string"
+              },
+              "signal_sha256": {
+                "type": "string",
+                "pattern": "^[0-9a-f]{64}$"
+              },
+              "parent_record_id": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "scope_id": {
+                "type": "string"
+              },
+              "kind": {
+                "const": "working_fact"
+              },
+              "origin": {
+                "enum": [
+                  "extracted",
+                  "human"
+                ]
+              },
+              "state": {
+                "enum": [
+                  "active",
+                  "superseded",
+                  "archived",
+                  "revoked"
+                ]
+              },
+              "narrative_summary": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "own_details": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "inherited_details_block": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "content_sha256": {
+                "type": "string",
+                "pattern": "^[0-9a-f]{64}$"
+              },
+              "run_id": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "ingest_id": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "promoted_from": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "promotion_intent_id": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "commit_seq": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "ended_seq": {
+                "type": [
+                  "integer",
+                  "null"
+                ]
+              },
+              "created_at_ms": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "item_truncated": {
+                "type": "boolean"
+              }
+            },
+            "x-note": "各列是否必带见 OQ-09b",
+            "not": {
+              "required": [
+                "state"
+              ],
+              "properties": {
+                "state": {
+                  "const": "revoked"
+                }
+              }
+            }
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "id",
+              "state"
+            ],
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "state": {
+                "const": "revoked"
+              }
+            }
+          }
+        ],
+        "x-note": "已撤记录只能取占位形态"
+      },
+      "maxItems": 50
+    },
+    "next_cursor": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "maxLength": 512,
+      "x-maxBytes": 512
+    },
+    "as_of_ms": {
+      "type": "integer"
+    },
+    "as_of_seq": {
+      "type": "integer",
+      "x-note": "取值口径见 OQ-04"
+    }
+  },
+  "x-maxBytes": 458752
+}
