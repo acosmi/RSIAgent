@@ -11,7 +11,7 @@
     {
       "id": "n1-error-codes-table",
       "path": "error-codes.toml",
-      "sha256": "2fdbcb8d497bebe88fbaff319185a3ceb93277e2425c3d43a05ee5367df11f72",
+      "sha256": "56b35cd310596c7dc8041152963905822bdb79c78b6076fa2a64c5d68fd9f486",
       "anchors": [
         "plan2:D-107",
         "plan2:D-114",

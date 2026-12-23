@@ -621,3 +621,9 @@ code = "serve_unreachable"
 http_status = "none"
 condition = "桥无法连到引擎服务"
 interfaces = ["rsia mcp-bridge"]
+
+[[codes]]
+code = "not_active"
+http_status = "none"
+condition = "批量归档时某条记录未处于活动状态"
+interfaces = ["memory.records.archive"]
