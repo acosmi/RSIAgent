@@ -201,7 +201,7 @@
     {
       "id": "n6-operations",
       "path": "operations.json",
-      "sha256": "777232f89008b068600e531ad870f9ff37a1e5c1c9e0e39f8f4c55d9b7549a96",
+      "sha256": "c1e8411b574a34cf264cd25086b2e4e057cad4707badb74f9622424a355809ce",
       "anchors": [
         "plan2:AM-28",
         "plan2:AM-29",
@@ -354,8 +354,8 @@
         "不入表",
         "入表"
       ],
-      "handled_as": "记作业终态类，不改错误码表",
-      "resolution": "escalated"
+      "handled_as": "入表；落在作业 error_code，状态 Blocked",
+      "resolution": "determined"
     },
     {
       "id": "n6-q2",
@@ -383,8 +383,8 @@
         "409 service_id_retired",
         "作业 service_already_registered"
       ],
-      "handled_as": "只列后者，不冻结结论",
-      "resolution": "escalated"
+      "handled_as": "作业以 service_already_registered 结束",
+      "resolution": "determined"
     },
     {
       "id": "n6-q4",
@@ -637,8 +637,8 @@
         "适用",
         "只对非回环"
       ],
-      "handled_as": "按条文字面列步骤并标注",
-      "resolution": "escalated"
+      "handled_as": "三项前置校验对回环同样适用",
+      "resolution": "determined"
     },
     {
       "id": "n6-q16",
@@ -650,8 +650,8 @@
         "当前命名空间",
         "父授权值"
       ],
-      "handled_as": "字段清单不补",
-      "resolution": "escalated"
+      "handled_as": "取当前命名空间",
+      "resolution": "determined"
     },
     {
       "id": "n6-q17",

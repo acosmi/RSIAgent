@@ -204,7 +204,7 @@
             ]
           ],
           "loopback": "write_revision_1_and_finish",
-          "x-note": "回环是否做成本校验见 n6-q15"
+          "applies_to_loopback": true
         },
         {
           "step": "1",
@@ -241,6 +241,7 @@
           "fields": {
             "billing_scope": "smoke_scope",
             "root_budget_id": "smoke_scope",
+            "authorizing_namespace": "current_namespace",
             "allowed_namespaces": "[current_namespace]",
             "currency": "USD",
             "pricing_version": "single_service_price_digest",
@@ -476,9 +477,9 @@
         {
           "code": "suggestion_shape_invalid",
           "landing": "job",
-          "job_field": "terminal_class",
+          "job_field": "error_code",
           "outcome": "rejected",
-          "open_question": "n6-q1"
+          "job_state": "Blocked"
         }
       ],
       "scope": "indexed",
