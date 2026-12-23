@@ -20,7 +20,11 @@
         "plan2:RV-64"
       ],
       "target_path": "governance/error-codes.toml",
-      "status": "candidate"
+      "status": "candidate",
+      "scope": "dependency",
+      "needed_by": [
+        "plan2:D-107"
+      ]
     },
     {
       "id": "n1-error-codes-schema",
@@ -32,7 +36,11 @@
         "plan2:RV-62"
       ],
       "target_path": "governance/error-codes.schema.json",
-      "status": "candidate"
+      "status": "candidate",
+      "scope": "dependency",
+      "needed_by": [
+        "plan2:D-107"
+      ]
     }
   ],
   "pending": [
