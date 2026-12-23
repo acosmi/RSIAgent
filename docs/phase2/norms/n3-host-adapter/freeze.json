@@ -17,7 +17,8 @@
         "plan2:RV-72"
       ],
       "target_path": "conformance-vectors/host-adapter/manifests/expected-results.json",
-      "status": "candidate"
+      "status": "candidate",
+      "scope": "indexed"
     },
     {
       "id": "n3-manifest-full",
@@ -29,7 +30,8 @@
         "plan2:A2-28"
       ],
       "target_path": "conformance-vectors/host-adapter/manifests/manifest-full.json",
-      "status": "pending"
+      "status": "pending",
+      "scope": "indexed"
     },
     {
       "id": "n3-manifest-recall-only",
@@ -41,7 +43,8 @@
         "plan2:A2-28"
       ],
       "target_path": "conformance-vectors/host-adapter/manifests/manifest-recall-only.json",
-      "status": "pending"
+      "status": "pending",
+      "scope": "indexed"
     },
     {
       "id": "n3-capture-status-line",
@@ -52,7 +55,8 @@
         "plan2:AM-55"
       ],
       "target_path": "conformance-vectors/host-adapter/schemas/capture-status-line.schema.json",
-      "status": "candidate"
+      "status": "candidate",
+      "scope": "indexed"
     },
     {
       "id": "n3-recall-status-line",
@@ -63,7 +67,8 @@
         "plan2:AM-55"
       ],
       "target_path": "conformance-vectors/host-adapter/schemas/recall-status-line.schema.json",
-      "status": "candidate"
+      "status": "candidate",
+      "scope": "indexed"
     },
     {
       "id": "n3-rsia.hook_event.v1",
@@ -78,7 +83,8 @@
         "plan2:A2-28"
       ],
       "target_path": "conformance-vectors/host-adapter/schemas/rsia.hook_event.v1.schema.json",
-      "status": "candidate"
+      "status": "candidate",
+      "scope": "indexed"
     },
     {
       "id": "n3-rsia.hook_input.v1",
@@ -91,7 +97,8 @@
         "plan2:A2-28"
       ],
       "target_path": "conformance-vectors/host-adapter/schemas/rsia.hook_input.v1.schema.json",
-      "status": "candidate"
+      "status": "candidate",
+      "scope": "indexed"
     },
     {
       "id": "n3-rsia.host_adapter_manifest.v1",
@@ -103,7 +110,8 @@
         "plan2:A2-28"
       ],
       "target_path": "conformance-vectors/host-adapter/schemas/rsia.host_adapter_manifest.v1.schema.json",
-      "status": "candidate"
+      "status": "candidate",
+      "scope": "indexed"
     },
     {
       "id": "n3-01-bridge-handshake",
@@ -117,7 +125,8 @@
         "plan2:A2-28"
       ],
       "target_path": "conformance-vectors/host-adapter/01-bridge-handshake.json",
-      "status": "candidate"
+      "status": "candidate",
+      "scope": "indexed"
     },
     {
       "id": "n3-02-memory-recall",
@@ -132,7 +141,8 @@
         "plan2:ER-15"
       ],
       "target_path": "conformance-vectors/host-adapter/02-memory-recall.json",
-      "status": "candidate"
+      "status": "candidate",
+      "scope": "indexed"
     },
     {
       "id": "n3-03-trace-ingest",
@@ -147,7 +157,8 @@
         "plan2:RV-77"
       ],
       "target_path": "conformance-vectors/host-adapter/03-trace-ingest.json",
-      "status": "candidate"
+      "status": "candidate",
+      "scope": "indexed"
     },
     {
       "id": "n3-04-serve-unreachable",
@@ -161,7 +172,8 @@
         "plan2:A2-28"
       ],
       "target_path": "conformance-vectors/host-adapter/04-serve-unreachable.json",
-      "status": "candidate"
+      "status": "candidate",
+      "scope": "indexed"
     },
     {
       "id": "n3-05-invalid-input",
@@ -175,7 +187,8 @@
         "plan2:A2-28"
       ],
       "target_path": "conformance-vectors/host-adapter/05-invalid-input.json",
-      "status": "candidate"
+      "status": "candidate",
+      "scope": "indexed"
     },
     {
       "id": "n3-06-never-exit-2",
@@ -190,7 +203,8 @@
         "plan2:D-106"
       ],
       "target_path": "conformance-vectors/host-adapter/06-never-exit-2.json",
-      "status": "candidate"
+      "status": "candidate",
+      "scope": "indexed"
     }
   ],
   "pending": [
@@ -251,14 +265,15 @@
     {
       "id": "n3-Q04",
       "anchors": [
-        "plan2:AM-55"
+        "plan2:AM-55",
+        "plan2:A2-28"
       ],
       "question": "两种输入各键是否必带，可否省略",
       "readings": [
         "示例键全部必带",
         "可空键可省"
       ],
-      "handled_as": "示例键必带；payload 按条件",
+      "handled_as": "示例以 null 写出可空键，按必带；payload 按条件",
       "resolution": "determined"
     },
     {
