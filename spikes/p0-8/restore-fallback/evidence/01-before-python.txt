@@ -1,0 +1,120 @@
+$ python3.12 -m unittest scripts.test_restore_backup.AnchorSupersetTests   # baseline product code + repro.patch
+FF.F.FFF...FF
+======================================================================
+FAIL: test_anchor_with_ninth_and_tenth_migration_is_accepted (scripts.test_restore_backup.AnchorSupersetTests.test_anchor_with_ninth_and_tenth_migration_is_accepted)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "$ROOT/scripts/test_restore_backup.py", line 1820, in test_anchor_with_ninth_and_tenth_migration_is_accepted
+    self._accepts(*self._case(extra=(9, 10)))
+  File "$ROOT/scripts/test_restore_backup.py", line 1802, in _accepts
+    RestoreTests.assert_restored(self, dest, result, events, applied)
+  File "$ROOT/scripts/test_restore_backup.py", line 420, in assert_restored
+    self.assertEqual(result.returncode, 0, result.stderr)
+AssertionError: 1 != 0 : ISOLATE database migration checksums differ from current code; not mounting
+
+
+======================================================================
+FAIL: test_anchor_with_ninth_migration_is_accepted (scripts.test_restore_backup.AnchorSupersetTests.test_anchor_with_ninth_migration_is_accepted)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "$ROOT/scripts/test_restore_backup.py", line 1817, in test_anchor_with_ninth_migration_is_accepted
+    self._accepts(*self._case())
+  File "$ROOT/scripts/test_restore_backup.py", line 1802, in _accepts
+    RestoreTests.assert_restored(self, dest, result, events, applied)
+  File "$ROOT/scripts/test_restore_backup.py", line 420, in assert_restored
+    self.assertEqual(result.returncode, 0, result.stderr)
+AssertionError: 1 != 0 : ISOLATE database migration checksums differ from current code; not mounting
+
+
+======================================================================
+FAIL: test_newer_anchor_failing_integrity_check_is_refused (scripts.test_restore_backup.AnchorSupersetTests.test_newer_anchor_failing_integrity_check_is_refused)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "$ROOT/scripts/test_restore_backup.py", line 1875, in test_newer_anchor_failing_integrity_check_is_refused
+    self._refuses(scenario, backup, anchor, "database integrity failed")
+  File "$ROOT/scripts/test_restore_backup.py", line 1813, in _refuses
+    RestoreTests.assert_isolated(self, scenario, dest, result, reason)
+  File "$ROOT/scripts/test_restore_backup.py", line 433, in assert_isolated
+    self.assertEqual(result.stderr, f"ISOLATE {reason}; not mounting\n")
+AssertionError: 'ISOLATE database migration checksums differ from current code; not mounting\n' != 'ISOLATE database integrity failed; not mounting\n'
+- ISOLATE database migration checksums differ from current code; not mounting
++ ISOLATE database integrity failed; not mounting
+
+
+======================================================================
+FAIL: test_newer_anchor_revocation_delta_is_replayed (scripts.test_restore_backup.AnchorSupersetTests.test_newer_anchor_revocation_delta_is_replayed)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "$ROOT/scripts/test_restore_backup.py", line 1837, in test_newer_anchor_revocation_delta_is_replayed
+    dest = self._accepts(scenario, backup, anchor, events=1,
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "$ROOT/scripts/test_restore_backup.py", line 1802, in _accepts
+    RestoreTests.assert_restored(self, dest, result, events, applied)
+  File "$ROOT/scripts/test_restore_backup.py", line 420, in assert_restored
+    self.assertEqual(result.returncode, 0, result.stderr)
+AssertionError: 1 != 0 : ISOLATE database migration checksums differ from current code; not mounting
+
+
+======================================================================
+FAIL: test_newer_anchor_with_a_later_management_job_is_refused (scripts.test_restore_backup.AnchorSupersetTests.test_newer_anchor_with_a_later_management_job_is_refused)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "$ROOT/scripts/test_restore_backup.py", line 1898, in test_newer_anchor_with_a_later_management_job_is_refused
+    self._refuses(scenario, backup, anchor, FACT_CHANGED)
+  File "$ROOT/scripts/test_restore_backup.py", line 1813, in _refuses
+    RestoreTests.assert_isolated(self, scenario, dest, result, reason)
+  File "$ROOT/scripts/test_restore_backup.py", line 433, in assert_isolated
+    self.assertEqual(result.stderr, f"ISOLATE {reason}; not mounting\n")
+AssertionError: 'ISOLATE database migration checksums differ from [24 chars]ng\n' != 'ISOLATE consumed query/alpha/dispatch/accounting [46 chars]ng\n'
+- ISOLATE database migration checksums differ from current code; not mounting
++ ISOLATE consumed query/alpha/dispatch/accounting facts changed; make a fresh backup; not mounting
+
+
+======================================================================
+FAIL: test_newer_anchor_with_a_later_spend_is_refused (scripts.test_restore_backup.AnchorSupersetTests.test_newer_anchor_with_a_later_spend_is_refused)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "$ROOT/scripts/test_restore_backup.py", line 1903, in test_newer_anchor_with_a_later_spend_is_refused
+    self._refuses(scenario, backup, anchor, FACT_CHANGED)
+  File "$ROOT/scripts/test_restore_backup.py", line 1813, in _refuses
+    RestoreTests.assert_isolated(self, scenario, dest, result, reason)
+  File "$ROOT/scripts/test_restore_backup.py", line 433, in assert_isolated
+    self.assertEqual(result.stderr, f"ISOLATE {reason}; not mounting\n")
+AssertionError: 'ISOLATE database migration checksums differ from [24 chars]ng\n' != 'ISOLATE consumed query/alpha/dispatch/accounting [46 chars]ng\n'
+- ISOLATE database migration checksums differ from current code; not mounting
++ ISOLATE consumed query/alpha/dispatch/accounting facts changed; make a fresh backup; not mounting
+
+
+======================================================================
+FAIL: test_prefix_backup_with_newer_anchor_is_upgraded_and_accepted (scripts.test_restore_backup.AnchorSupersetTests.test_prefix_backup_with_newer_anchor_is_upgraded_and_accepted)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "$ROOT/scripts/test_restore_backup.py", line 1823, in test_prefix_backup_with_newer_anchor_is_upgraded_and_accepted
+    self._accepts(*self._case(versions=[1, 2, 4, 5, 6]), applied="7,8")
+  File "$ROOT/scripts/test_restore_backup.py", line 1802, in _accepts
+    RestoreTests.assert_restored(self, dest, result, events, applied)
+  File "$ROOT/scripts/test_restore_backup.py", line 420, in assert_restored
+    self.assertEqual(result.returncode, 0, result.stderr)
+AssertionError: 1 != 0 : ISOLATE database migration checksums differ from current code; not mounting
+
+
+======================================================================
+FAIL: test_the_job_that_made_the_backup_closes_the_window_once_it_finishes (scripts.test_restore_backup.AnchorSupersetTests.test_the_job_that_made_the_backup_closes_the_window_once_it_finishes)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "$ROOT/scripts/test_restore_backup.py", line 1912, in test_the_job_that_made_the_backup_closes_the_window_once_it_finishes
+    self._refuses(scenario, backup, anchor, FACT_CHANGED)
+  File "$ROOT/scripts/test_restore_backup.py", line 1813, in _refuses
+    RestoreTests.assert_isolated(self, scenario, dest, result, reason)
+  File "$ROOT/scripts/test_restore_backup.py", line 433, in assert_isolated
+    self.assertEqual(result.stderr, f"ISOLATE {reason}; not mounting\n")
+AssertionError: 'ISOLATE database migration checksums differ from [24 chars]ng\n' != 'ISOLATE consumed query/alpha/dispatch/accounting [46 chars]ng\n'
+- ISOLATE database migration checksums differ from current code; not mounting
++ ISOLATE consumed query/alpha/dispatch/accounting facts changed; make a fresh backup; not mounting
+
+
+----------------------------------------------------------------------
+Ran 13 tests in 3.135s
+
+FAILED (failures=8)
+exit=1

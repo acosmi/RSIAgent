@@ -1,0 +1,75 @@
+$ cargo test --locked -p evo-engine --test startup_gate_v42
+     Running tests/startup_gate_v42.rs (target/debug/deps/startup_gate_v42-93b64783b02c04eb)
+
+running 30 tests
+test a_crash_before_admission_is_reverified_without_writing_anything ... ok
+test a_direct_backup_with_level_zero_watermark_restores_against_a_newer_anchor ... ok
+test a_migration_checksum_change_in_either_database_is_quarantined ... ok
+test a_level_zero_row_only_in_the_backup_copy_is_refused_by_script_and_gate ... ok
+test a_new_level_zero_namespace_in_the_anchor_passes_the_script_but_not_the_gate ... ok
+test a_restored_directory_without_an_anchor_is_quarantined_untouched ... ok
+test a_newer_migration_is_tolerated_in_the_anchor_only ... ok
+test a_newer_anchor_is_still_compared_and_bounded ... ok
+test a_verified_restore_is_admitted_once_and_then_needs_no_anchor ... ok
+test an_admission_record_that_does_not_match_the_receipt_quarantines_the_directory ... ok
+test an_anchor_is_rejected_unless_the_directory_is_restored_and_unadmitted ... ok
+test a_restored_directory_altered_after_the_restore_is_quarantined ... ok
+test an_anchor_directory_locked_by_a_running_rsia_process_is_refused ... ok
+test an_anchor_must_be_independent_of_the_data_directory ... ok
+test an_anchor_that_advanced_since_the_restore_quarantines_the_directory ... ok
+test an_anchor_that_consumed_more_exposure_is_quarantined ... ok
+test an_anchor_with_a_namespace_the_restore_never_saw_is_quarantined ... ok
+test an_ordinary_directory_is_normal_and_the_gate_writes_nothing ... ok
+test an_anchor_that_spent_more_of_the_root_budget_is_quarantined ... ok
+test every_posture_reports_code_execution_disabled_and_no_sandbox ... ok
+test current_limitation_a_job_in_a_namespace_without_any_watermark_row_is_admitted ... ok
+test probe_helper ... ignored, end-to-end probe helper
+test protected_fact_selectors_match_restore_backup_py ... ok
+test an_independent_copy_of_the_live_database_is_an_acceptable_anchor ... ok
+test the_relaxed_anchor_reader_has_a_single_caller ... ok
+test restore_admission_is_created_0600_with_original_receipt_binding ... ok
+test without_a_receipt_the_directory_is_normal_even_beside_an_admission_record ... ok
+test failure_paths_leave_the_data_directory_byte_identical ... ok
+test malformed_restore_receipts_are_quarantined ... ok
+test the_script_and_the_gate_agree_on_migration_ledgers ... ok
+
+test result: ok. 29 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 5.27s
+
+exit=0
+
+$ cargo test --locked -p evo-storage --test control_plane_facts
+     Running tests/control_plane_facts.rs (target/debug/deps/control_plane_facts-811438969b199178)
+
+running 18 tests
+test a_live_store_can_be_read_while_it_is_open ... ok
+test a_wal_left_behind_by_a_writer_is_honoured ... ok
+test a_database_that_is_not_the_compiled_migration_set_is_refused ... ok
+test current_version_table_classifies_legacy_invalid_unknown_and_lineage ... ok
+test a_corrupt_or_foreign_database_is_refused ... ok
+test equal_states_give_equal_facts_and_any_consumption_changes_them ... ok
+test current_and_legacy_consolidation_bodies_remain_protected_and_cleanable ... ok
+test facts_cover_watermarks_tombstones_protected_objects_and_root_budget_rows ... ok
+test current_host_restore_precision_fault_is_zero_write ... ok
+test known_compiler_content_is_redacted_while_binding_metadata_and_facts_survive ... ok
+test practice_v2_and_stage_v2_are_protected_and_cleanable ... ok
+test strict_json_rejects_duplicate_keys_at_any_depth_and_trailing_content ... ok
+test the_exported_selectors_are_the_restore_scripts ... ok
+test reading_never_writes_and_never_creates_a_file ... ok
+test unreadable_object_bodies_are_refused_like_the_restore_script ... ok
+test future_compiler_record_versions_fail_closed_without_rewriting_their_bodies ... ok
+test known_formal_history_is_cleanable_without_resetting_spend ... ok
+test unknown_inner_judgment_version_is_left_in_quarantine ... ok
+
+test result: ok. 18 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 8.62s
+
+exit=0
+
+$ cargo test --locked -p evo-engine --test management_backup_v45 -- restored_snapshot_running_backup_job_never_reexecutes
+     Running tests/management_backup_v45.rs (target/debug/deps/management_backup_v45-a400607a3ccf90a1)
+
+running 1 test
+test restored_snapshot_running_backup_job_never_reexecutes ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 5 filtered out; finished in 0.53s
+
+exit=0

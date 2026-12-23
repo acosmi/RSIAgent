@@ -1,0 +1,62 @@
+$ cargo test --locked -p evo-engine --test startup_gate_v42   # baseline product code + repro.patch
+     Running tests/startup_gate_v42.rs (target/debug/deps/startup_gate_v42-93b64783b02c04eb)
+
+running 28 tests
+test a_direct_backup_with_level_zero_watermark_restores_against_a_newer_anchor ... FAILED
+test a_crash_before_admission_is_reverified_without_writing_anything ... ok
+test a_migration_checksum_change_in_either_database_is_quarantined ... ok
+test a_level_zero_row_only_in_the_backup_copy_is_refused_by_script_and_gate ... ok
+test a_newer_anchor_is_still_compared_and_bounded ... FAILED
+test a_new_level_zero_namespace_in_the_anchor_passes_the_script_but_not_the_gate ... ok
+test a_newer_migration_is_tolerated_in_the_anchor_only ... FAILED
+test a_restored_directory_without_an_anchor_is_quarantined_untouched ... ok
+test a_verified_restore_is_admitted_once_and_then_needs_no_anchor ... ok
+test an_anchor_directory_locked_by_a_running_rsia_process_is_refused ... ok
+test an_admission_record_that_does_not_match_the_receipt_quarantines_the_directory ... ok
+test a_restored_directory_altered_after_the_restore_is_quarantined ... ok
+test an_anchor_is_rejected_unless_the_directory_is_restored_and_unadmitted ... ok
+test an_anchor_must_be_independent_of_the_data_directory ... ok
+test an_anchor_that_consumed_more_exposure_is_quarantined ... ok
+test an_anchor_that_advanced_since_the_restore_quarantines_the_directory ... ok
+test an_ordinary_directory_is_normal_and_the_gate_writes_nothing ... ok
+test an_anchor_with_a_namespace_the_restore_never_saw_is_quarantined ... ok
+test an_independent_copy_of_the_live_database_is_an_acceptable_anchor ... ok
+test current_limitation_a_job_in_a_namespace_without_any_watermark_row_is_admitted ... ok
+test an_anchor_that_spent_more_of_the_root_budget_is_quarantined ... ok
+test probe_helper ... ignored, end-to-end probe helper
+test protected_fact_selectors_match_restore_backup_py ... ok
+test every_posture_reports_code_execution_disabled_and_no_sandbox ... ok
+test restore_admission_is_created_0600_with_original_receipt_binding ... ok
+test without_a_receipt_the_directory_is_normal_even_beside_an_admission_record ... ok
+test failure_paths_leave_the_data_directory_byte_identical ... ok
+test malformed_restore_receipts_are_quarantined ... ok
+
+failures:
+
+---- a_direct_backup_with_level_zero_watermark_restores_against_a_newer_anchor stdout ----
+
+thread 'a_direct_backup_with_level_zero_watermark_restores_against_a_newer_anchor' (3773) panicked at crates/evo-engine/tests/startup_gate_v42.rs:1921:5:
+ISOLATE database migration checksums differ from current code; not mounting
+
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- a_newer_anchor_is_still_compared_and_bounded stdout ----
+
+thread 'a_newer_anchor_is_still_compared_and_bounded' (3824) panicked at crates/evo-engine/tests/startup_gate_v42.rs:297:5:
+"consumed accounting facts differ" not in "recovery_quarantine: trusted anchor database: migration set is not the compiled-in set (backup migration checksums differ from current code); not mounting"
+
+---- a_newer_migration_is_tolerated_in_the_anchor_only stdout ----
+
+thread 'a_newer_migration_is_tolerated_in_the_anchor_only' (3850) panicked at crates/evo-engine/tests/startup_gate_v42.rs:1753:70:
+called `Result::unwrap()` on an `Err` value: Quarantine("trusted anchor database: migration set is not the compiled-in set (backup migration checksums differ from current code)")
+
+
+failures:
+    a_direct_backup_with_level_zero_watermark_restores_against_a_newer_anchor
+    a_newer_anchor_is_still_compared_and_bounded
+    a_newer_migration_is_tolerated_in_the_anchor_only
+
+test result: FAILED. 24 passed; 3 failed; 1 ignored; 0 measured; 0 filtered out; finished in 4.48s
+
+error: test failed, to rerun pass `-p evo-engine --test startup_gate_v42`
+exit=101

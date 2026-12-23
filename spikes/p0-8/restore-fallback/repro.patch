@@ -1,0 +1,566 @@
+diff --git a/crates/evo-engine/tests/startup_gate_v42.rs b/crates/evo-engine/tests/startup_gate_v42.rs
+index 9a5be07..7797649 100644
+--- a/crates/evo-engine/tests/startup_gate_v42.rs
++++ b/crates/evo-engine/tests/startup_gate_v42.rs
+@@ -16,8 +16,9 @@ use evo_engine::startup_gate::{
+ };
+ use evo_storage::Store;
+ use evo_storage::lifecycle::{
+-    BackupManifest, LifecycleStore, PROTECTED_ACTION_SCHEMA_VERSIONS, PROTECTED_OBJECT_KINDS,
+-    PROTECTED_SCHEMA_VERSIONS, ROOT_BUDGET_TABLE_QUERY, RevokeTombstone, TypedObjectRef,
++    BackupManifest, BackupName, LifecycleStore, PROTECTED_ACTION_SCHEMA_VERSIONS,
++    PROTECTED_OBJECT_KINDS, PROTECTED_SCHEMA_VERSIONS, ROOT_BUDGET_TABLE_QUERY, RevokeTombstone,
++    TypedObjectRef,
+ };
+ use serde_json::{Value, json};
+ use std::collections::BTreeMap;
+@@ -1725,3 +1726,389 @@ async fn restore_admission_is_created_0600_with_original_receipt_binding() {
+     );
+     no_admission_temp_files(&fixture.restored);
+ }
++
++// ---------------------------------------------------------------------------
++// P0-8 (c) probe: a trusted anchor that carries newer migrations
++// ---------------------------------------------------------------------------
++fn add_migration(database: &Path, version: i64, success: i64) {
++    sql(
++        database,
++        &format!(
++            "INSERT INTO _sqlx_migrations(version,description,success,checksum,execution_time) \
++             VALUES({version},'synthetic',{success},zeroblob(48),0)"
++        ),
++    );
++}
++
++const MIGRATIONS_DIFFER: &str = "trusted anchor database: migration set is not the compiled-in set";
++
++#[tokio::test]
++async fn a_newer_migration_is_tolerated_in_the_anchor_only() {
++    let fixture = Fixture::new().await;
++    for (name, extra) in [("nine", &[9][..]), ("nine-ten", &[9, 10][..])] {
++        let anchor = fixture.independent_anchor(name);
++        for version in extra {
++            add_migration(&anchor, *version, 1);
++        }
++        let decision = fixture.with_anchor(&anchor).evaluate().await.unwrap();
++        assert_eq!(decision.posture(), RecoveryPosture::RestoredVerified);
++    }
++    add_migration(&fixture.data, 9, 1);
++    expect_quarantine(
++        &fixture.anchored(),
++        &fixture.restored,
++        "data directory database: migration set is not the compiled-in set",
++    )
++    .await;
++}
++
++#[tokio::test]
++async fn a_newer_anchor_is_still_compared_and_bounded() {
++    let fixture = Fixture::new().await;
++    let facts: [(&str, &str, &str); 3] = [
++        (
++            "job",
++            "INSERT INTO objects(namespace,kind,id,owner,body) VALUES('n','job','later','admin',\
++             '{\"id\":\"later\",\"schema_version\":\"rsia.management_job.v2\"}')",
++            "consumed accounting facts differ",
++        ),
++        (
++            "spend",
++            "UPDATE root_budgets SET spent_micros=spent_micros+1",
++            "root budget tables differ",
++        ),
++        (
++            "tombstone",
++            "INSERT INTO objects(namespace,kind,id,owner,body) VALUES('n','tombstone','run-1','admin',\
++             '{\"id\":\"run-1\"}')",
++            "revocation tombstones differ",
++        ),
++    ];
++    for (name, change, needle) in facts {
++        let anchor = fixture.independent_anchor(name);
++        add_migration(&anchor, 9, 1);
++        sql(&anchor, change);
++        expect_quarantine(&fixture.with_anchor(&anchor), &fixture.restored, needle).await;
++    }
++    let ledgers: [(&str, &[(i64, i64)]); 4] = [
++        ("unsuccessful", &[(9, 0)]),
++        ("number-three", &[(3, 1)]),
++        ("over-the-limit", &[(9, 1), (10, 1), (11, 1)]),
++        ("ten-without-nine", &[(10, 1)]),
++    ];
++    for (name, rows) in ledgers {
++        let anchor = fixture.independent_anchor(name);
++        for (version, success) in rows {
++            add_migration(&anchor, *version, *success);
++        }
++        expect_quarantine(
++            &fixture.with_anchor(&anchor),
++            &fixture.restored,
++            MIGRATIONS_DIFFER,
++        )
++        .await;
++    }
++}
++
++/// A namespace that was never revoked from gets a level-0 watermark before the
++/// snapshot; the direct `Store::backup` (no management job) then restores against
++/// a newer anchor, blob included.
++#[tokio::test]
++async fn a_direct_backup_with_level_zero_watermark_restores_against_a_newer_anchor() {
++    const ZERO: &str = "0000000000000000000000000000000000000000000000000000000000000000";
++    let guard = private_tempdir();
++    let root = guard.path().canonicalize().unwrap();
++    let live = root.join("rsia.sqlite3");
++    std::fs::OpenOptions::new()
++        .write(true)
++        .create_new(true)
++        .mode(0o600)
++        .open(&live)
++        .unwrap();
++    let admin = ctx("admin", Role::Admin);
++    let host = ctx("host", Role::Host);
++    let store = Store::open(&live).await.unwrap();
++    let mut session = store.session().await.unwrap();
++    session
++        .put(
++            &host,
++            "run",
++            "run-1",
++            host.actor(),
++            &json!({"id":"run-1","schema_version":"rsia.optimization.source.v1","body":"run-1"}),
++        )
++        .await
++        .unwrap();
++    session.commit().await.unwrap();
++    let blob = store.put_blob(&host, b"probe blob").await.unwrap();
++    let name = || BackupName::parse("backup").unwrap();
++    let refused = store.backup(&admin, name()).unwrap().complete().await;
++    assert!(format!("{}", refused.unwrap_err()).contains("namespace lacks revoke watermark"));
++    store.close().await;
++    sql(
++        &live,
++        &format!("INSERT INTO revoke_watermark(namespace,seq,digest) VALUES('n',0,'{ZERO}')"),
++    );
++
++    let store = Store::open(&live).await.unwrap();
++    store
++        .backup(&admin, name())
++        .unwrap()
++        .complete()
++        .await
++        .unwrap();
++    let revoked = LifecycleStore::begin_revoke(
++        &admin,
++        &store,
++        TypedObjectRef {
++            kind: "run".into(),
++            id: "run-1".into(),
++        },
++        "revoked after the backup",
++        9,
++    )
++    .await
++    .unwrap();
++    assert_eq!(revoked.watermark_seq, 1);
++    let mut session = store.session().await.unwrap();
++    let tombstone: RevokeTombstone = session.need(&admin, "tombstone", "run-1").await.unwrap();
++    session.commit().await.unwrap();
++    store.close().await;
++    add_migration(&live, 9, 1);
++
++    let backup = root.join("backups/backup");
++    let manifest_bytes = std::fs::read(backup.join("backup-manifest.json")).unwrap();
++    let manifest: BackupManifest = serde_json::from_slice(&manifest_bytes).unwrap();
++    assert_eq!(manifest.watermarks.len(), 1);
++    assert_eq!(manifest.watermarks[0].seq, 0);
++    assert_eq!(manifest.blobs.len(), 1);
++    let delta = root.join("delta.json");
++    std::fs::write(
++        &delta,
++        serde_json::to_vec(&json!({
++            "schema_version":"rsia.revoke_delta.v1",
++            "base_manifest_sha256":hash(&manifest_bytes),
++            "namespaces":[{
++                "namespace":"n","base_seq":0,"base_digest":ZERO,
++                "events":[{
++                    "seq":1,"previous_digest":ZERO,"digest":revoked.watermark_digest,
++                    "source_kind":"run","source_id":"run-1",
++                    "tombstone_digest":hash(&serde_json::to_vec(&tombstone).unwrap()),
++                    "reason":"revoked after the backup","created_at":9,
++                }],
++                "latest_seq":1,"latest_digest":revoked.watermark_digest,
++            }],
++        }))
++        .unwrap(),
++    )
++    .unwrap();
++    let restored = root.join("restored");
++    let output = Command::new("python3")
++        .env("PYTHONDONTWRITEBYTECODE", "1")
++        .arg(RESTORE_SCRIPT)
++        .args([
++            "--backup".as_ref(),
++            backup.as_os_str(),
++            "--dest".as_ref(),
++            restored.as_os_str(),
++            "--revoke-delta".as_ref(),
++            delta.as_os_str(),
++            "--trusted-revocations-db".as_ref(),
++            live.as_os_str(),
++        ])
++        .output()
++        .unwrap();
++    assert!(
++        String::from_utf8_lossy(&output.stdout).contains("RESTORE_OK events=1"),
++        "{}",
++        String::from_utf8_lossy(&output.stderr)
++    );
++    let data = restored.join("rsia.sqlite3");
++    let decision = StartupGate::new(&data, Some(&live))
++        .evaluate()
++        .await
++        .unwrap();
++    assert_eq!(decision.posture(), RecoveryPosture::RestoredVerified);
++    let reopened = Store::open(&data).await.unwrap();
++    decision.admit().unwrap();
++    assert_eq!(
++        reopened.read_blob(&host, &blob, 1024).await.unwrap(),
++        b"probe blob"
++    );
++    reopened.close().await;
++}
++
++/// Spike helper for the end-to-end probe: seed a stopped instance, or take the
++/// direct `Store::backup` of it. Driven by environment variables; not a check.
++#[tokio::test]
++#[ignore = "end-to-end probe helper"]
++async fn probe_helper() {
++    let database = PathBuf::from(std::env::var_os("RSIA_PROBE_DB").expect("RSIA_PROBE_DB"));
++    let admin = Context::new("default", "service-admin", Role::Admin).unwrap();
++    let host = Context::new("default", "probe-host", Role::Host).unwrap();
++    let store = Store::open(&database).await.unwrap();
++    match std::env::var("RSIA_PROBE_STEP").unwrap().as_str() {
++        "seed" => {
++            let mut session = store.session().await.unwrap();
++            session
++                .put(
++                    &host,
++                    "run",
++                    "probe-run",
++                    host.actor(),
++                    &json!({"id":"probe-run","schema_version":"rsia.optimization.source.v1","body":"x"}),
++                )
++                .await
++                .unwrap();
++            session.commit().await.unwrap();
++            store.put_blob(&host, b"probe blob").await.unwrap();
++        }
++        "backup" => {
++            store
++                .backup(&admin, BackupName::parse("direct").unwrap())
++                .unwrap()
++                .complete()
++                .await
++                .unwrap();
++        }
++        other => panic!("unknown step {other}"),
++    }
++    store.close().await;
++}
++
++// ---------------------------------------------------------------------------
++// P0-8 (c): how the kernel treats level-0 watermark rows and missing rows today
++// ---------------------------------------------------------------------------
++const LEVEL_ZERO: &str = "0000000000000000000000000000000000000000000000000000000000000000";
++
++fn add_level_zero_row(database: &Path, namespace: &str) {
++    sql(
++        database,
++        &format!(
++            "INSERT INTO revoke_watermark(namespace,seq,digest) VALUES('{namespace}',0,'{LEVEL_ZERO}')"
++        ),
++    );
++}
++
++fn run_restore(backup: &Path, dest: &Path, delta: &Path, anchor: &Path) -> (bool, String) {
++    let output = Command::new("python3")
++        .env("PYTHONDONTWRITEBYTECODE", "1")
++        .arg(RESTORE_SCRIPT)
++        .arg("--backup")
++        .arg(backup)
++        .arg("--dest")
++        .arg(dest)
++        .arg("--revoke-delta")
++        .arg(delta)
++        .arg("--trusted-revocations-db")
++        .arg(anchor)
++        .output()
++        .unwrap();
++    (
++        output.status.success(),
++        format!(
++            "{}{}",
++            String::from_utf8_lossy(&output.stdout),
++            String::from_utf8_lossy(&output.stderr)
++        ),
++    )
++}
++
++/// CURRENT LIMITATION, not wanted behaviour: a namespace with no watermark row on
++/// either side has its protected objects left out of the comparison, so a
++/// management job that only the anchor holds goes unnoticed.
++#[tokio::test]
++async fn current_limitation_a_job_in_a_namespace_without_any_watermark_row_is_admitted() {
++    let fixture = Fixture::new().await;
++    let anchor = fixture.independent_anchor("rowless");
++    sql(
++        &anchor,
++        "INSERT INTO objects(namespace,kind,id,owner,body) VALUES('ghost','job','later','admin',\
++         '{\"id\":\"later\",\"schema_version\":\"rsia.management_job.v2\"}')",
++    );
++    let decision = fixture.with_anchor(&anchor).evaluate().await.unwrap();
++    assert_eq!(decision.posture(), RecoveryPosture::RestoredVerified);
++}
++
++#[tokio::test]
++async fn a_new_level_zero_namespace_in_the_anchor_passes_the_script_but_not_the_gate() {
++    let fixture = Fixture::new().await;
++    let anchor = fixture.independent_anchor("new-row");
++    add_level_zero_row(&anchor, "ghost");
++    let (ok, output) = run_restore(
++        &fixture.root.join("backups/backup"),
++        &fixture.root.join("restored-again"),
++        &fixture.root.join("delta.json"),
++        &anchor,
++    );
++    assert!(ok && output.contains("RESTORE_OK events=1"), "{output}");
++    expect_quarantine(
++        &fixture.with_anchor(&anchor),
++        &fixture.restored,
++        "trusted anchor advanced since restore (new namespace(s): ghost)",
++    )
++    .await;
++}
++
++#[tokio::test]
++async fn a_level_zero_row_only_in_the_backup_copy_is_refused_by_script_and_gate() {
++    let fixture = Fixture::new().await;
++    // A copy of the backup gets the row; the live database does not.
++    let backup = fixture.root.join("backup-with-row");
++    let mut builder = std::fs::DirBuilder::new();
++    #[cfg(unix)]
++    builder.mode(0o700);
++    builder.create(&backup).unwrap();
++    for file in ["rsia.sqlite3", "backup-manifest.json"] {
++        std::fs::copy(
++            fixture.root.join("backups/backup").join(file),
++            backup.join(file),
++        )
++        .unwrap();
++    }
++    add_level_zero_row(&backup.join("rsia.sqlite3"), "ghost");
++    let database = std::fs::read(backup.join("rsia.sqlite3")).unwrap();
++    let manifest_path = backup.join("backup-manifest.json");
++    let mut manifest: serde_json::Value =
++        serde_json::from_slice(&std::fs::read(&manifest_path).unwrap()).unwrap();
++    manifest["database"]["sha256"] = json!(hash(&database));
++    manifest["database"]["bytes"] = json!(database.len());
++    manifest["watermarks"]
++        .as_array_mut()
++        .unwrap()
++        .push(json!({"namespace":"ghost","seq":0,"digest":LEVEL_ZERO}));
++    let manifest_bytes = serde_json::to_vec(&manifest).unwrap();
++    std::fs::write(&manifest_path, &manifest_bytes).unwrap();
++    let delta_path = fixture.root.join("delta-with-row.json");
++    let mut delta: serde_json::Value =
++        serde_json::from_slice(&std::fs::read(fixture.root.join("delta.json")).unwrap()).unwrap();
++    delta["base_manifest_sha256"] = json!(hash(&manifest_bytes));
++    delta["namespaces"].as_array_mut().unwrap().push(json!({
++        "namespace":"ghost","base_seq":0,"base_digest":LEVEL_ZERO,"events":[],
++        "latest_seq":0,"latest_digest":LEVEL_ZERO,
++    }));
++    std::fs::write(&delta_path, serde_json::to_vec(&delta).unwrap()).unwrap();
++
++    let dest = fixture.root.join("refused");
++    let (ok, output) = run_restore(&backup, &dest, &delta_path, &fixture.live);
++    assert!(
++        !ok && output.contains("ISOLATE missing or stale trusted revocation anchor"),
++        "{output}"
++    );
++    assert!(!dest.exists());
++
++    // The script never yields such a directory against the live database. To see
++    // the gate, restore against a copy that has the row, then anchor on the live one.
++    let with_row = fixture.independent_anchor("with-row");
++    add_level_zero_row(&with_row, "ghost");
++    let dest = fixture.root.join("restored-with-row");
++    let (ok, output) = run_restore(&backup, &dest, &delta_path, &with_row);
++    assert!(ok, "{output}");
++    let data = dest.join("rsia.sqlite3");
++    expect_quarantine(
++        &StartupGate::new(&data, Some(&fixture.live)),
++        &dest,
++        "data directory has namespace(s) the trusted anchor does not know: ghost",
++    )
++    .await;
++}
+diff --git a/scripts/test_restore_backup.py b/scripts/test_restore_backup.py
+index 2b4a327..65a7284 100644
+--- a/scripts/test_restore_backup.py
++++ b/scripts/test_restore_backup.py
+@@ -1762,5 +1762,155 @@ VALUES('scope','call','legacy-a','optimization',{seq},'{self.PLAN_DIGEST}',NULL,
+         )
+         con.close()
+ 
++
++FACT_CHANGED = "consumed query/alpha/dispatch/accounting facts changed; make a fresh backup"
++ANCHOR_DIFFERS = "database migration checksums differ from current code"
++
++
++def add_synthetic_migration(path, version, *, success=1):
++    """A ledger row plus an empty table standing in for a migration this code does not carry."""
++    con = connect(path)
++    con.execute(f"CREATE TABLE synthetic_migration_{version}(id TEXT PRIMARY KEY)")
++    con.execute(
++        "INSERT INTO _sqlx_migrations(version,description,success,checksum,execution_time) VALUES(?,?,?,?,-1)",
++        (version, f"synthetic {version}", success, hashlib.sha384(f"synthetic-{version}".encode()).digest()),
++    )
++    con.close()
++
++
++class AnchorSupersetTests(unittest.TestCase):
++    """P0-8 (c) probe: the trusted revocation database carries newer migrations.
++
++    These are spike cases, not the A0A-15 acceptance suite."""
++
++    def _case(self, extra=(9,), versions=CURRENT):
++        scenario = Scenario(self, versions)
++        backup = scenario.backup()
++        anchor = scenario.anchor()
++        for version in extra:
++            add_synthetic_migration(anchor, version)
++        return scenario, backup, anchor
++
++    def _sql(self, path, sql):
++        con = connect(path)
++        con.executescript(sql)
++        con.close()
++
++    def _accepts(self, scenario, backup, anchor, events=0, applied="none", delta=None):
++        before = _permission_image(anchor.parent)
++        dest, result = scenario.restore(backup, anchor, delta=delta)
++        RestoreTests.assert_restored(self, dest, result, events, applied)
++        self.assertEqual(_permission_image(anchor.parent), before)
++        con = sqlite3.connect(dest / "rsia.sqlite3")
++        self.assertEqual([v for (v,) in con.execute("SELECT version FROM _sqlx_migrations ORDER BY version")], CURRENT)
++        self.assertEqual(con.execute("SELECT count(*) FROM sqlite_master WHERE name LIKE 'synthetic%'").fetchone(), (0,))
++        con.close()
++        return dest
++
++    def _refuses(self, scenario, backup, anchor, reason):
++        before = _permission_image(anchor.parent)
++        dest, result = scenario.restore(backup, anchor)
++        RestoreTests.assert_isolated(self, scenario, dest, result, reason)
++        self.assertEqual(_permission_image(anchor.parent), before)
++
++    def test_anchor_with_ninth_migration_is_accepted(self):
++        self._accepts(*self._case())
++
++    def test_anchor_with_ninth_and_tenth_migration_is_accepted(self):
++        self._accepts(*self._case(extra=(9, 10)))
++
++    def test_prefix_backup_with_newer_anchor_is_upgraded_and_accepted(self):
++        self._accepts(*self._case(versions=[1, 2, 4, 5, 6]), applied="7,8")
++
++    def test_newer_anchor_revocation_delta_is_replayed(self):
++        scenario, backup, anchor = self._case()
++        base_seq, base_digest = WATERMARKS["legacy-a"]
++        latest = sha256_text("legacy-a-4")
++        body = json.dumps(tombstone("run-1", base_seq + 1, latest, "revoked after the backup", 9))
++        con = connect(anchor)
++        con.execute("INSERT INTO objects(namespace,kind,id,owner,body) VALUES('legacy-a','tombstone','run-1','admin',?)", (body,))
++        con.execute("UPDATE revoke_watermark SET seq=?,digest=? WHERE namespace='legacy-a'", (base_seq + 1, latest))
++        con.close()
++        event = {"seq": base_seq + 1, "previous_digest": base_digest, "digest": latest, "source_kind": "run",
++                 "source_id": "run-1", "tombstone_digest": sha256_text(body),
++                 "reason": "revoked after the backup", "created_at": 9}
++        dest = self._accepts(scenario, backup, anchor, events=1,
++                             delta=scenario.delta(backup, [event], (base_seq + 1, latest)))
++        con = sqlite3.connect(dest / "rsia.sqlite3")
++        self.assertEqual(con.execute("SELECT seq,digest FROM revoke_watermark WHERE namespace='legacy-a'").fetchone(), (base_seq + 1, latest))
++        self.assertEqual(con.execute("SELECT source_id,state FROM revoke_cleanup_jobs WHERE source_id='run-1'").fetchall(), [("run-1", "pending")])
++        con.close()
++
++    def test_newer_anchor_with_changed_known_checksum_is_refused(self):
++        for version in CURRENT:
++            with self.subTest(version=version):
++                scenario, backup, anchor = self._case()
++                self._sql(anchor, f"UPDATE _sqlx_migrations SET checksum=zeroblob(48) WHERE version={version}")
++                self._refuses(scenario, backup, anchor, ANCHOR_DIFFERS)
++
++    def test_newer_anchor_missing_a_known_migration_is_refused(self):
++        for version in (1, 5, 8):
++            with self.subTest(version=version):
++                scenario, backup, anchor = self._case()
++                self._sql(anchor, f"DELETE FROM _sqlx_migrations WHERE version={version}")
++                self._refuses(scenario, backup, anchor, ANCHOR_DIFFERS)
++
++    def test_newer_anchor_with_unsuccessful_extra_migration_is_refused(self):
++        scenario, backup, anchor = self._case(extra=())
++        add_synthetic_migration(anchor, 9, success=0)
++        self._refuses(scenario, backup, anchor, ANCHOR_DIFFERS)
++
++    def test_extra_migrations_other_than_a_leading_run_of_the_listed_ones_are_refused(self):
++        for extra in ((0,), (3,), (10,), (11,), (9, 11), (9, 10, 11)):
++            with self.subTest(extra=extra):
++                scenario, backup, anchor = self._case(extra=extra)
++                self._refuses(scenario, backup, anchor, ANCHOR_DIFFERS)
++
++    def test_newer_anchor_failing_integrity_check_is_refused(self):
++        scenario, backup, anchor = self._case()
++        # An index redeclared over another column: its stored entries no longer match the table.
++        self._sql(anchor, "CREATE TABLE synthetic_bad(a,b); CREATE INDEX synthetic_bad_i ON synthetic_bad(a);"
++                          "INSERT INTO synthetic_bad VALUES(1,2); PRAGMA writable_schema=ON;"
++                          "UPDATE sqlite_master SET sql='CREATE INDEX synthetic_bad_i ON synthetic_bad(b)' WHERE name='synthetic_bad_i';")
++        self._refuses(scenario, backup, anchor, "database integrity failed")
++
++    def test_newer_database_is_still_refused_as_restore_target(self):
++        scenario = Scenario(self, CURRENT)
++        anchor = scenario.anchor()
++        add_synthetic_migration(anchor, 9)
++        con = restore.readonly(anchor)
++        with self.assertRaisesRegex(restore.IsolationError, f"^{ANCHOR_DIFFERS}$"):
++            restore.verify_db_schema(con, restore.current_migrations())
++        con.close()
++        add_synthetic_migration(scenario.history, 9)
++        dest, result = scenario.restore(scenario.backup("listed"), anchor, "restored-listed")
++        RestoreTests.assert_isolated(self, scenario, dest, result, NOT_A_PREFIX)
++        hidden = scenario.backup("hidden", manifest=lambda m: m["migrations"].pop())
++        dest, result = scenario.restore(hidden, anchor, "restored-hidden")
++        RestoreTests.assert_isolated(self, scenario, dest, result, "backup database migrations differ from its manifest")
++
++    def test_newer_anchor_with_a_later_management_job_is_refused(self):
++        scenario, backup, anchor = self._case()
++        con = connect(anchor)
++        con.execute("INSERT INTO objects(namespace,kind,id,owner,body) VALUES('legacy-a','job','later','admin',?)",
++                    (json.dumps({"id": "later", "schema_version": "rsia.management_job.v2", "state": "succeeded"}),))
++        con.close()
++        self._refuses(scenario, backup, anchor, FACT_CHANGED)
++
++    def test_newer_anchor_with_a_later_spend_is_refused(self):
++        scenario, backup, anchor = self._case()
++        self._sql(anchor, "UPDATE root_budgets SET spent_micros=spent_micros+1 WHERE billing_scope='scope'")
++        self._refuses(scenario, backup, anchor, FACT_CHANGED)
++
++    def test_the_job_that_made_the_backup_closes_the_window_once_it_finishes(self):
++        scenario = Scenario(self, CURRENT)
++        ident, _ = ManagementJobVersionProtectionTests.fixture_running_backup_job(self, scenario)
++        backup = scenario.backup()
++        anchor = scenario.anchor()
++        self._sql(anchor, f"UPDATE objects SET body=json_set(body,'$.state','succeeded') WHERE id='{ident}'")
++        add_synthetic_migration(anchor, 9)
++        self._refuses(scenario, backup, anchor, FACT_CHANGED)
++
++
+ if __name__ == "__main__":
+     unittest.main()
