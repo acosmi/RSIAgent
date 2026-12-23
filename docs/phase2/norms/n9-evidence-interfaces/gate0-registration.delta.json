@@ -165,7 +165,7 @@
       ],
       "note": "仅 Schema 按字符数；校验器已按字节",
       "scope": "extra",
-      "blocked_by": "scope ruling"
+      "blocked_by": "plan2:D-103"
     }
   ],
   "template_changes": [
@@ -399,7 +399,7 @@
       "file": "eval/gate0/rsia-gate0-validate.py",
       "source": [],
       "current": "无此类",
-      "required": "新类 R-18：钩子配置摘要、三文件、臂名、移出清单",
+      "required": "新类 R-18：配置摘要、恰三文件、臂名、移出清单",
       "status": "required",
       "anchors": [
         "plan2:D-85",
@@ -408,6 +408,9 @@
       "scope": "dependency",
       "needed_by": [
         "plan2:RV-113"
+      ],
+      "rulings": [
+        "E20"
       ]
     },
     {
@@ -437,26 +440,41 @@
         "plan2:RV-109"
       ],
       "scope": "extra",
-      "blocked_by": "scope ruling"
+      "blocked_by": "plan2:D-103"
     },
     {
       "id": "V-07",
       "file": "eval/gate0/rsia-gate0-validate.py",
       "source": [],
-      "current": "无探针请求体长度核对",
+      "current": "无探针集文件核对",
       "required": {
-        "check": "canary body_bytes",
-        "limit": {
+        "class": "R-20",
+        "class_range": "R-1..R-20",
+        "reject_when": [
+          "file_sha256_differs_from_registration",
+          "probe_count_not_20",
+          "any_request_body_over_limit",
+          "any_request_has_cache_marker"
+        ],
+        "body_limit": {
           "see": "plan2:RV-98"
         },
-        "class": "see_OQ-10"
+        "pending": [
+          "probe_file_format",
+          "measured_byte_string",
+          "cache_marker_definition"
+        ],
+        "vectors": "n9-evidence-interfaces/vectors/canary-probe-set.json"
       },
       "status": "required",
       "anchors": [
         "plan2:D-105",
         "plan2:RV-98"
       ],
-      "scope": "indexed"
+      "scope": "indexed",
+      "rulings": [
+        "E04"
+      ]
     },
     {
       "id": "V-08",
@@ -535,6 +553,8 @@
       ],
       "current": "规范路径无续签后缀",
       "required": {
+        "fixed_filename_lines": "同一序列第 2 份起加 -s<authorization_seq>",
+        "registration_id_path_lines": "只有同一登记的续签加后缀",
         "x-see": "n9-evidence-interfaces/vectors/budget-authorization.json"
       },
       "status": "required",
@@ -542,7 +562,10 @@
         "plan2:D-116",
         "plan2:RV-95"
       ],
-      "scope": "indexed"
+      "scope": "indexed",
+      "rulings": [
+        "E21"
+      ]
     },
     {
       "id": "B-05t",
@@ -636,7 +659,7 @@
         "plan2:D-105"
       ],
       "scope": "extra",
-      "blocked_by": "scope ruling"
+      "blocked_by": "plan2:D-103"
     },
     {
       "id": "G-04",
@@ -683,6 +706,29 @@
         "plan2:RV-107"
       ],
       "scope": "indexed"
+    },
+    {
+      "id": "R-02",
+      "file": "eval/runner/",
+      "source": [],
+      "current": "目录不存在",
+      "required": {
+        "outcome_row_key_add": "host_config_paths_sha256",
+        "same_value_all_rows": true,
+        "x-see": "n9-evidence-interfaces/schemas/outcome-row.schema.json"
+      },
+      "status": "required",
+      "anchors": [
+        "plan2:D-96",
+        "plan2:RV-101"
+      ],
+      "scope": "dependency",
+      "needed_by": [
+        "plan2:RV-101"
+      ],
+      "rulings": [
+        "E22"
+      ]
     },
     {
       "id": "C-01",

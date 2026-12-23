@@ -7,33 +7,73 @@
     "plan2:RV-101"
   ],
   "type": "array",
-  "minItems": 1,
-  "items": {
-    "type": "object",
-    "additionalProperties": false,
-    "required": [
-      "path",
-      "sha256"
-    ],
-    "properties": {
-      "path": {
-        "type": "string",
-        "x-note": "路径写法见 OQ-11"
-      },
-      "sha256": {
-        "type": "string",
-        "x-note": "摘要写法见 OQ-11"
+  "minItems": 3,
+  "maxItems": 3,
+  "prefixItems": [
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "path",
+        "sha256"
+      ],
+      "properties": {
+        "path": {
+          "const": "hooks.json"
+        },
+        "sha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        }
+      }
+    },
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "path",
+        "sha256"
+      ],
+      "properties": {
+        "path": {
+          "const": "mcp.json"
+        },
+        "sha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        }
+      }
+    },
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "path",
+        "sha256"
+      ],
+      "properties": {
+        "path": {
+          "const": "moved-paths.json"
+        },
+        "sha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        }
       }
     }
-  },
-  "x-order": "path 升序",
+  ],
+  "items": false,
+  "x-order": "path 按 UTF-8 字节序升序",
   "x-derive": "hex(SHA-256(JCS(array)))",
   "x-dir": "eval/runner/host-config/<registration_id>/",
-  "x-gate0-required-files": [
+  "x-required-files": [
     "hooks.json",
     "mcp.json",
     "moved-paths.json"
   ],
+  "x-path": "目录内相对名，不带前导 ./",
+  "x-sha256": "文件字节的 SHA-256",
+  "x-reject-class": "R-18",
   "x-registration-field": "exec_profile.harness.hook_config_sha256",
   "x-forbidden": "任一文件中出现臂名"
 }

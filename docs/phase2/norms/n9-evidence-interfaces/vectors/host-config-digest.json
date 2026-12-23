@@ -40,5 +40,97 @@
         }
       ]
     }
+  ],
+  "rejects": [
+    {
+      "name": "extra_file",
+      "input": [
+        {
+          "path": "hooks.json",
+          "sha256": "835ebdaad11cf79db45900077122021ff66145ffd446ee5b45f21aec9b7d9ce2"
+        },
+        {
+          "path": "mcp.json",
+          "sha256": "e93fc8db2b1bd77107fe6c758bca9545fa864cf7cce8ab93a7b2b93a1d566a7b"
+        },
+        {
+          "path": "moved-paths.json",
+          "sha256": "2d27838de931f9b725389fba601ac86879aa3794f0bcb8ab3e3e663cf66cda42"
+        },
+        {
+          "path": "z.json",
+          "sha256": "c865f6c5ab8d1b0bcd383a5e1e3879d22681c96bf462c269b7581d523fbe70ab"
+        }
+      ],
+      "expected_class": "R-18"
+    },
+    {
+      "name": "missing_file",
+      "input": [
+        {
+          "path": "hooks.json",
+          "sha256": "835ebdaad11cf79db45900077122021ff66145ffd446ee5b45f21aec9b7d9ce2"
+        },
+        {
+          "path": "mcp.json",
+          "sha256": "e93fc8db2b1bd77107fe6c758bca9545fa864cf7cce8ab93a7b2b93a1d566a7b"
+        }
+      ],
+      "expected_class": "R-18"
+    },
+    {
+      "name": "dot_slash_prefix",
+      "input": [
+        {
+          "path": "./hooks.json",
+          "sha256": "835ebdaad11cf79db45900077122021ff66145ffd446ee5b45f21aec9b7d9ce2"
+        },
+        {
+          "path": "./mcp.json",
+          "sha256": "e93fc8db2b1bd77107fe6c758bca9545fa864cf7cce8ab93a7b2b93a1d566a7b"
+        },
+        {
+          "path": "./moved-paths.json",
+          "sha256": "2d27838de931f9b725389fba601ac86879aa3794f0bcb8ab3e3e663cf66cda42"
+        }
+      ],
+      "expected": "not_canonical_preimage"
+    },
+    {
+      "name": "uppercase_digest",
+      "input": [
+        {
+          "path": "hooks.json",
+          "sha256": "835EBDAAD11CF79DB45900077122021FF66145FFD446EE5B45F21AEC9B7D9CE2"
+        },
+        {
+          "path": "mcp.json",
+          "sha256": "e93fc8db2b1bd77107fe6c758bca9545fa864cf7cce8ab93a7b2b93a1d566a7b"
+        },
+        {
+          "path": "moved-paths.json",
+          "sha256": "2d27838de931f9b725389fba601ac86879aa3794f0bcb8ab3e3e663cf66cda42"
+        }
+      ],
+      "expected": "not_canonical_preimage"
+    },
+    {
+      "name": "reversed_order",
+      "input": [
+        {
+          "path": "moved-paths.json",
+          "sha256": "2d27838de931f9b725389fba601ac86879aa3794f0bcb8ab3e3e663cf66cda42"
+        },
+        {
+          "path": "mcp.json",
+          "sha256": "e93fc8db2b1bd77107fe6c758bca9545fa864cf7cce8ab93a7b2b93a1d566a7b"
+        },
+        {
+          "path": "hooks.json",
+          "sha256": "835ebdaad11cf79db45900077122021ff66145ffd446ee5b45f21aec9b7d9ce2"
+        }
+      ],
+      "expected": "not_canonical_preimage"
+    }
   ]
 }

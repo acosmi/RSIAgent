@@ -1,6 +1,7 @@
 {
   "task": "n9-evidence-interfaces",
   "scope_note": "标 extra 的文件与条目只是草稿，本次不冻结",
+  "ruling_note": "ruled 表示条文未写明，按授权裁决定稿，尚未并入规范",
   "source": {
     "spec_sha256": [
       "30adae9a948263c5f86773cd4a5b0e35ce96819486636477e7fba85294f65e6c",
@@ -25,7 +26,7 @@
     {
       "id": "N9-gate0-registration-delta",
       "path": "gate0-registration.delta.json",
-      "sha256": "2d39193624db11828b0d600530156ad65a2a8051709f350fc30d55dae1b34ab3",
+      "sha256": "e1aec64530f6ae4dca151249f23552d77abc759ddc139822c446daeec6fba6fa",
       "anchors": [
         "plan2:D-105",
         "plan2:D-116",
@@ -39,7 +40,14 @@
       "pending_parts": [
         "G-03",
         "S-05",
-        "V-06"
+        "V-06",
+        "V-07 的探针集文件格式、计长字节串、缓存标记判定"
+      ],
+      "rulings": [
+        "E04",
+        "E20",
+        "E21",
+        "E22"
       ]
     },
     {
@@ -168,26 +176,28 @@
       "target_path": "eval/runner/schema/gate0-result.schema.json",
       "status": "pending",
       "scope": "extra",
-      "blocked_by": "scope ruling"
+      "blocked_by": "plan2:D-103"
     },
     {
       "id": "N9-host-config-manifest-schema",
       "path": "schemas/host-config-manifest.schema.json",
-      "sha256": "84b4c02fa640b12cc798e6316560cc61d8b4c67318a9d167d7e9534a47f825d6",
+      "sha256": "760e967aa1101b1c18563150e8cd82ec11edc17147c798fb984bc685fd9d0838",
       "anchors": [
         "plan2:D-85",
         "plan2:D-96",
         "plan2:RV-101"
       ],
       "target_path": "eval/runner/schema/host-config-manifest.schema.json",
-      "status": "pending",
+      "status": "candidate",
       "scope": "indexed",
-      "blocked_by": "OQ-11"
+      "rulings": [
+        "E20"
+      ]
     },
     {
       "id": "N9-outcome-row-l1l2-schema",
       "path": "schemas/outcome-row-l1l2.schema.json",
-      "sha256": "8e01463c12483d98a9c63d2c6e4253b1475ceb1f4bebdbdcd0d5b2e577095652",
+      "sha256": "ea5891786e993d808a23ed8abd17fa0842f697b089531d6e0699e05bc2fed20f",
       "anchors": [
         "plan2:RV-101",
         "plan2:D-105"
@@ -195,12 +205,15 @@
       "target_path": "eval/runner/schema/outcome-row-l1l2.schema.json",
       "status": "pending",
       "scope": "extra",
-      "blocked_by": "scope ruling"
+      "blocked_by": "plan2:D-103",
+      "rulings": [
+        "E22"
+      ]
     },
     {
       "id": "N9-outcome-row-schema",
       "path": "schemas/outcome-row.schema.json",
-      "sha256": "998a9317a484221349cec35be8b7ec3570a66ecae05c7d983b4048c4148c65fe",
+      "sha256": "7f4ab99695d93f78abf54065dcec563d61e23ac7eefdfdf529407f92e6d2a2f1",
       "anchors": [
         "plan2:D-116",
         "plan2:D-105",
@@ -214,15 +227,17 @@
         "plan2:RV-101"
       ],
       "pending_parts": [
-        "表头清单摘要（OQ-22）",
         "usage_by_category 形状（OQ-06）",
         "子任务与移出清单字段类型（OQ-07）"
+      ],
+      "rulings": [
+        "E22"
       ]
     },
     {
       "id": "N9-registration-delta-schema",
       "path": "schemas/registration-delta.schema.json",
-      "sha256": "216130c56d30681e188917699b3d8d26cd6c78593ff5732441cb6a76cfc7c3ab",
+      "sha256": "c4e335ede2b0d44ea9bc236d45cb7807b126ef72fe3d66c23e3fd1f0c1f0e7b3",
       "anchors": [
         "plan2:D-116"
       ],
@@ -270,14 +285,34 @@
     {
       "id": "N9-budget-authorization-v",
       "path": "vectors/budget-authorization.json",
-      "sha256": "977d595218d98038091f80321d8c74bc826ccb695fcd622f1be5a4782b54174d",
+      "sha256": "6db182879ee15a723cecbe07d5b999b4fc2fc08243c399438e96fea819103743",
       "anchors": [
         "plan2:D-116",
         "plan2:RV-95"
       ],
       "target_path": "conformance-vectors/p0-9/evidence/budget-authorization.json",
       "status": "candidate",
-      "scope": "indexed"
+      "scope": "indexed",
+      "rulings": [
+        "E21"
+      ]
+    },
+    {
+      "id": "N9-canary-probe-set-v",
+      "path": "vectors/canary-probe-set.json",
+      "sha256": "d70670c1486c84a3af407c2e94ddc2f1874b4e6bfa7b47e7f3b227c3ebf3249b",
+      "anchors": [
+        "plan2:RV-98"
+      ],
+      "target_path": "conformance-vectors/p0-9/evidence/canary-probe-set.json",
+      "status": "candidate",
+      "scope": "indexed",
+      "rulings": [
+        "E04"
+      ],
+      "pending_parts": [
+        "探针集文件格式、计长字节串、缓存标记判定"
+      ]
     },
     {
       "id": "N9-dst-selection-v",
@@ -306,15 +341,17 @@
     {
       "id": "N9-host-config-digest-v",
       "path": "vectors/host-config-digest.json",
-      "sha256": "a0f81d607c4cc8d6690d10dc19438b3165cf4eb07653d704d81d0408d8b713fe",
+      "sha256": "a8abcd6cd5848829c83474baa8812bd68c2a59b93e50a7159a7b0b335e2e18fe",
       "anchors": [
         "plan2:D-85",
         "plan2:RV-101"
       ],
       "target_path": "conformance-vectors/p0-9/evidence/host-config-digest.json",
-      "status": "pending",
+      "status": "candidate",
       "scope": "indexed",
-      "blocked_by": "OQ-11"
+      "rulings": [
+        "E20"
+      ]
     },
     {
       "id": "N9-metering-v",
@@ -345,19 +382,9 @@
   ],
   "pending": [
     {
-      "id": "P-03",
-      "reason": "固定文件名预算行的续签与重登命名",
-      "blocked_by": "OQ-19"
-    },
-    {
       "id": "P-04",
       "reason": "派发行封闭性与部分字段取值",
       "blocked_by": "OQ-03b, OQ-04, OQ-05b"
-    },
-    {
-      "id": "P-06",
-      "reason": "配置目录摘要原像",
-      "blocked_by": "OQ-11"
     },
     {
       "id": "P-07",
@@ -365,19 +392,19 @@
       "blocked_by": "plan2:D-112"
     },
     {
-      "id": "P-08",
-      "reason": "结局表表头的清单摘要",
-      "blocked_by": "OQ-22"
-    },
-    {
       "id": "P-09",
       "reason": "rsia.gate0_caps.v1（caps.json）未写定义",
-      "blocked_by": "scope ruling",
+      "blocked_by": "plan2:D-103",
       "scope": "extra",
       "anchors": [
         "plan2:D-116",
         "plan2:RV-106"
       ]
+    },
+    {
+      "id": "P-10",
+      "reason": "探针集文件格式、计长字节串、缓存标记判定",
+      "blocked_by": "ruling pending"
     }
   ],
   "open_questions": [
@@ -540,8 +567,9 @@
         "新增类",
         "运行器预检"
       ],
-      "handled_as": "差异清单只列核对，不出反例",
-      "resolution": "escalated"
+      "handled_as": "归 R-20；文件格式、计长与缓存标记待定",
+      "resolution": "ruled",
+      "ruling": "E04"
     },
     {
       "id": "OQ-11",
@@ -553,8 +581,9 @@
         "目录内相对名",
         "仓库相对路径"
       ],
-      "handled_as": "原像与向量列 pending",
-      "resolution": "escalated"
+      "handled_as": "目录内相对名、字节序升序、小写摘要、恰三文件",
+      "resolution": "ruled",
+      "ruling": "E20"
     },
     {
       "id": "OQ-12",
@@ -676,8 +705,9 @@
         "分目录",
         "文件名带登记号"
       ],
-      "handled_as": "向量只覆盖按登记号分目录的行",
-      "resolution": "escalated"
+      "handled_as": "固定名行第 2 份起一律加序号后缀",
+      "resolution": "ruled",
+      "ruling": "E21"
     },
     {
       "id": "OQ-20",
@@ -690,7 +720,7 @@
         "第 2 份起都加",
         "只有同一登记的续签加"
       ],
-      "handled_as": "按后一读法（较新裁决）",
+      "handled_as": "按登记分目录的行照此；固定名行见 OQ-19",
       "resolution": "determined"
     },
     {
@@ -719,8 +749,9 @@
         "另文件",
         "首行表头"
       ],
-      "handled_as": "不编码，列 pending",
-      "resolution": "escalated"
+      "handled_as": "结局行每行带 host_config_paths_sha256",
+      "resolution": "ruled",
+      "ruling": "E22"
     }
   ]
 }

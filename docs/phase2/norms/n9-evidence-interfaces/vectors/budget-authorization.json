@@ -3,12 +3,13 @@
     "plan2:D-116",
     "plan2:RV-95"
   ],
-  "note": "金额为合成值",
+  "note": "路径用例；标识为合成占位",
   "filename": [
     {
       "name": "first",
       "input": {
         "base_path": "eval/gate0/g0-synthetic-a/budget-auth-gate0-g0-synthetic-a.json",
+        "path_has_registration_id": true,
         "authorization_seq": 1,
         "same_registration_renewal": false
       },
@@ -18,6 +19,7 @@
       "name": "renewal_2",
       "input": {
         "base_path": "eval/gate0/g0-synthetic-a/budget-auth-gate0-g0-synthetic-a.json",
+        "path_has_registration_id": true,
         "authorization_seq": 2,
         "same_registration_renewal": true
       },
@@ -27,6 +29,7 @@
       "name": "renewal_3",
       "input": {
         "base_path": "eval/gate0/g0-synthetic-a/budget-auth-gate0-g0-synthetic-a.json",
+        "path_has_registration_id": true,
         "authorization_seq": 3,
         "same_registration_renewal": true
       },
@@ -36,10 +39,61 @@
       "name": "reregistration_no_suffix",
       "input": {
         "base_path": "eval/gate0/g0-synthetic-b/budget-auth-gate0-g0-synthetic-b.json",
+        "path_has_registration_id": true,
         "authorization_seq": 2,
         "same_registration_renewal": false
       },
       "expected": "eval/gate0/g0-synthetic-b/budget-auth-gate0-g0-synthetic-b.json"
+    },
+    {
+      "name": "fixed_first",
+      "input": {
+        "base_path": "eval/budget/budget-auth-a2-l1.json",
+        "path_has_registration_id": false,
+        "authorization_seq": 1,
+        "same_registration_renewal": false
+      },
+      "expected": "eval/budget/budget-auth-a2-l1.json"
+    },
+    {
+      "name": "fixed_renewal_2",
+      "input": {
+        "base_path": "eval/budget/budget-auth-a2-l1.json",
+        "path_has_registration_id": false,
+        "authorization_seq": 2,
+        "same_registration_renewal": true
+      },
+      "expected": "eval/budget/budget-auth-a2-l1-s2.json"
+    },
+    {
+      "name": "fixed_reregistration_2",
+      "input": {
+        "base_path": "eval/budget/budget-auth-a2-l1.json",
+        "path_has_registration_id": false,
+        "authorization_seq": 2,
+        "same_registration_renewal": false
+      },
+      "expected": "eval/budget/budget-auth-a2-l1-s2.json"
+    },
+    {
+      "name": "fixed_third",
+      "input": {
+        "base_path": "eval/budget/budget-auth-a2-l1.json",
+        "path_has_registration_id": false,
+        "authorization_seq": 3,
+        "same_registration_renewal": false
+      },
+      "expected": "eval/budget/budget-auth-a2-l1-s3.json"
+    },
+    {
+      "name": "fixed_no_registration_id_2",
+      "input": {
+        "base_path": "eval/budget/budget-auth-a1-gold.json",
+        "path_has_registration_id": false,
+        "authorization_seq": 2,
+        "same_registration_renewal": false
+      },
+      "expected": "eval/budget/budget-auth-a1-gold-s2.json"
     }
   ]
 }

@@ -26,7 +26,8 @@
     "part",
     "subtasks",
     "moved_paths",
-    "candidate_id"
+    "candidate_id",
+    "host_config_paths_sha256"
   ],
   "properties": {
     "repo": {},
@@ -55,7 +56,12 @@
     "part": {},
     "subtasks": {},
     "moved_paths": {},
-    "candidate_id": {}
+    "candidate_id": {},
+    "host_config_paths_sha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$",
+      "x-note": "同一张表各行相同；无效行同样带"
+    }
   },
   "if": {
     "properties": {
