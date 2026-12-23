@@ -1,0 +1,165 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "host-surface-register.request.schema.json",
+  "title": "rsia.host_surface_register.v1",
+  "$defs": {
+    "source_envelope": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "schema_version",
+        "source_kind",
+        "source_schema",
+        "extractor_version",
+        "original_utf8"
+      ],
+      "x-source": "crates/evo-core/src/contract.rs:2390,2538@df5fc78",
+      "properties": {
+        "schema_version": {
+          "const": "rsia.host_source_envelope.v1"
+        },
+        "source_kind": {
+          "const": "reviewed_fixture"
+        },
+        "source_schema": {
+          "const": "rsia.host_reviewed_declarations.v1"
+        },
+        "extractor_version": {
+          "const": "rsia.host_reviewed_declarations.extractor.v1"
+        },
+        "original_utf8": {
+          "type": "string"
+        }
+      }
+    }
+  },
+  "type": "object",
+  "required": [
+    "schema",
+    "request_key",
+    "surface_id",
+    "source",
+    "registration"
+  ],
+  "x-note": "未定处见 n6-q6、n6-q9、n6-q10",
+  "properties": {
+    "schema": {
+      "const": "rsia.host_surface_register.v1"
+    },
+    "request_key": {
+      "type": "string"
+    },
+    "surface_id": {
+      "type": "string"
+    },
+    "source": {
+      "x-note": "对象或 JSON 字符串未定，见 n6-q10"
+    },
+    "registration": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "adapter_version",
+        "classifications",
+        "retired"
+      ],
+      "x-source": "crates/evo-core/src/contract.rs:3131-3157@df5fc78",
+      "properties": {
+        "adapter_version": {
+          "type": "string"
+        },
+        "classifications": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "name",
+              "coverage",
+              "reason"
+            ],
+            "properties": {
+              "name": {
+                "type": "string"
+              },
+              "coverage": {
+                "enum": [
+                  "supported",
+                  "runtime_owned",
+                  "unsupported"
+                ]
+              },
+              "mapped_field": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "consumer": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "reason": {
+                "type": "string"
+              },
+              "renamed_from": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "test_ref": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "capability": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            }
+          }
+        },
+        "retired": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "name",
+              "reason"
+            ],
+            "properties": {
+              "name": {
+                "type": "string"
+              },
+              "reason": {
+                "type": "string"
+              }
+            }
+          }
+        }
+      }
+    },
+    "predecessor_surface_id": {
+      "type": "string"
+    },
+    "certification": {
+      "type": "object",
+      "x-note": "记录体见认证 schema；请求内暂不约束",
+      "properties": {
+        "renewal_of": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,157 @@
+{
+  "note": "输入为示例",
+  "schema": "rsia.norms.derivation_vectors.v1",
+  "canonicalization": "RFC 8785",
+  "groups": [
+    {
+      "id": "policy_digest",
+      "algorithm": "sha256(JCS(policy))",
+      "anchors": [
+        "plan2:RV-139"
+      ],
+      "cases": [
+        {
+          "name": "two_services",
+          "input": {
+            "schema": "rsia.model_routing_policy.v1",
+            "namespace": "default",
+            "sampling_profile": "vendor_default_v1",
+            "stages": {
+              "history_collection": {
+                "mode": "none"
+              },
+              "reflection": {
+                "mode": "service",
+                "service_id": "svc-a"
+              },
+              "merge": {
+                "mode": "none"
+              },
+              "ranking": {
+                "mode": "service",
+                "service_id": "svc-b"
+              },
+              "development_execution": {
+                "mode": "none"
+              },
+              "development_scoring": {
+                "mode": "none"
+              },
+              "practice": {
+                "mode": "none"
+              },
+              "consolidation": {
+                "mode": "none"
+              },
+              "guidance": {
+                "mode": "none"
+              },
+              "curriculum": {
+                "mode": "none"
+              },
+              "candidate_generation": {
+                "mode": "none"
+              }
+            }
+          },
+          "jcs": "{\"namespace\":\"default\",\"sampling_profile\":\"vendor_default_v1\",\"schema\":\"rsia.model_routing_policy.v1\",\"stages\":{\"candidate_generation\":{\"mode\":\"none\"},\"consolidation\":{\"mode\":\"none\"},\"curriculum\":{\"mode\":\"none\"},\"development_execution\":{\"mode\":\"none\"},\"development_scoring\":{\"mode\":\"none\"},\"guidance\":{\"mode\":\"none\"},\"history_collection\":{\"mode\":\"none\"},\"merge\":{\"mode\":\"none\"},\"practice\":{\"mode\":\"none\"},\"ranking\":{\"mode\":\"service\",\"service_id\":\"svc-b\"},\"reflection\":{\"mode\":\"service\",\"service_id\":\"svc-a\"}}}",
+          "jcs_hex": "7b226e616d657370616365223a2264656661756c74222c2273616d706c696e675f70726f66696c65223a2276656e646f725f64656661756c745f7631222c22736368656d61223a22727369612e6d6f64656c5f726f7574696e675f706f6c6963792e7631222c22737461676573223a7b2263616e6469646174655f67656e65726174696f6e223a7b226d6f6465223a226e6f6e65227d2c22636f6e736f6c69646174696f6e223a7b226d6f6465223a226e6f6e65227d2c22637572726963756c756d223a7b226d6f6465223a226e6f6e65227d2c22646576656c6f706d656e745f657865637574696f6e223a7b226d6f6465223a226e6f6e65227d2c22646576656c6f706d656e745f73636f72696e67223a7b226d6f6465223a226e6f6e65227d2c2267756964616e6365223a7b226d6f6465223a226e6f6e65227d2c22686973746f72795f636f6c6c656374696f6e223a7b226d6f6465223a226e6f6e65227d2c226d65726765223a7b226d6f6465223a226e6f6e65227d2c227072616374696365223a7b226d6f6465223a226e6f6e65227d2c2272616e6b696e67223a7b226d6f6465223a2273657276696365222c22736572766963655f6964223a227376632d62227d2c227265666c656374696f6e223a7b226d6f6465223a2273657276696365222c22736572766963655f6964223a227376632d61227d7d7d",
+          "sha256": "fc0f48738d7b6bf36a9d62081f8e8305fb3333c40e071e91263ed339ed2e92cf"
+        }
+      ]
+    },
+    {
+      "id": "routing_component_sha256",
+      "algorithm": "sha256(JCS({policy_digest,services sorted by service_id}))",
+      "anchors": [
+        "plan2:RV-139"
+      ],
+      "cases": [
+        {
+          "name": "two_services",
+          "input": {
+            "policy_digest": "fc0f48738d7b6bf36a9d62081f8e8305fb3333c40e071e91263ed339ed2e92cf",
+            "services": [
+              {
+                "service_id": "svc-b",
+                "registration_digest": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+                "model_digest": "2222222222222222222222222222222222222222222222222222222222222222"
+              },
+              {
+                "service_id": "svc-a",
+                "registration_digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                "model_digest": "1111111111111111111111111111111111111111111111111111111111111111"
+              }
+            ]
+          },
+          "jcs": "{\"policy_digest\":\"fc0f48738d7b6bf36a9d62081f8e8305fb3333c40e071e91263ed339ed2e92cf\",\"services\":[{\"registration_digest\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"service_id\":\"svc-a\"},{\"registration_digest\":\"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",\"service_id\":\"svc-b\"}]}",
+          "jcs_hex": "7b22706f6c6963795f646967657374223a2266633066343837333864376236626633366139643632303831663865383330356662333333336334306530373165393132363365643333396564326539326366222c227365727669636573223a5b7b22726567697374726174696f6e5f646967657374223a2261616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161222c22736572766963655f6964223a227376632d61227d2c7b22726567697374726174696f6e5f646967657374223a2262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262222c22736572766963655f6964223a227376632d62227d5d7d",
+          "sha256": "b3beafe8f99bb2a0805ca01b98adb09f851f1217a75c930099671c53d5908cd3"
+        }
+      ]
+    },
+    {
+      "id": "routing_model_digest",
+      "algorithm": "sha256(JCS([stage,service_id,model_digest] sorted by stage))",
+      "anchors": [
+        "plan2:RV-139"
+      ],
+      "cases": [
+        {
+          "name": "two_services",
+          "input": {
+            "policy": {
+              "schema": "rsia.model_routing_policy.v1",
+              "namespace": "default",
+              "sampling_profile": "vendor_default_v1",
+              "stages": {
+                "history_collection": {
+                  "mode": "none"
+                },
+                "reflection": {
+                  "mode": "service",
+                  "service_id": "svc-a"
+                },
+                "merge": {
+                  "mode": "none"
+                },
+                "ranking": {
+                  "mode": "service",
+                  "service_id": "svc-b"
+                },
+                "development_execution": {
+                  "mode": "none"
+                },
+                "development_scoring": {
+                  "mode": "none"
+                },
+                "practice": {
+                  "mode": "none"
+                },
+                "consolidation": {
+                  "mode": "none"
+                },
+                "guidance": {
+                  "mode": "none"
+                },
+                "curriculum": {
+                  "mode": "none"
+                },
+                "candidate_generation": {
+                  "mode": "none"
+                }
+              }
+            },
+            "model_digests": {
+              "svc-b": "2222222222222222222222222222222222222222222222222222222222222222",
+              "svc-a": "1111111111111111111111111111111111111111111111111111111111111111"
+            }
+          },
+          "jcs": "[{\"model_digest\":\"2222222222222222222222222222222222222222222222222222222222222222\",\"service_id\":\"svc-b\",\"stage\":\"ranking\"},{\"model_digest\":\"1111111111111111111111111111111111111111111111111111111111111111\",\"service_id\":\"svc-a\",\"stage\":\"reflection\"}]",
+          "jcs_hex": "5b7b226d6f64656c5f646967657374223a2232323232323232323232323232323232323232323232323232323232323232323232323232323232323232323232323232323232323232323232323232323232222c22736572766963655f6964223a227376632d62222c227374616765223a2272616e6b696e67227d2c7b226d6f64656c5f646967657374223a2231313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131222c22736572766963655f6964223a227376632d61222c227374616765223a227265666c656374696f6e227d5d",
+          "sha256": "33ab5bcbbdf1992c84b9f0181eb6c0604d8a674965bb38d26392653461c06f8d"
+        }
+      ]
+    }
+  ]
+}

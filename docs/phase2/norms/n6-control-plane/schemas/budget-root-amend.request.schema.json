@@ -1,0 +1,57 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "budget-root-amend.request.schema.json",
+  "title": "budget.root.amend 请求",
+  "type": "object",
+  "required": [
+    "request_key",
+    "billing_scope",
+    "reason"
+  ],
+  "x-note": "未定细节见 n6-q6、n6-q7",
+  "x-errors": {
+    "mixed_forms": "invalid_budget_amend_payload"
+  },
+  "properties": {
+    "request_key": {
+      "type": "string"
+    },
+    "billing_scope": {
+      "type": "string"
+    },
+    "reason": {
+      "type": "string"
+    },
+    "new_total_limit_micros": {
+      "type": "integer"
+    },
+    "new_per_call_cap_micros": {
+      "type": "integer"
+    },
+    "stop": {
+      "type": "boolean"
+    }
+  },
+  "not": {
+    "required": [
+      "stop"
+    ],
+    "properties": {
+      "stop": {
+        "const": true
+      }
+    },
+    "anyOf": [
+      {
+        "required": [
+          "new_total_limit_micros"
+        ]
+      },
+      {
+        "required": [
+          "new_per_call_cap_micros"
+        ]
+      }
+    ]
+  }
+}

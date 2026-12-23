@@ -1,0 +1,137 @@
+{
+  "note": "输入为示例",
+  "schema": "rsia.norms.derivation_vectors.v1",
+  "canonicalization": "RFC 8785",
+  "groups": [
+    {
+      "id": "routing_price_set",
+      "algorithm": "sha256(JCS(price set; distinct services of configured slots, sorted by service_id))",
+      "anchors": [
+        "plan2:H2-03"
+      ],
+      "cases": [
+        {
+          "name": "two_services",
+          "input": {
+            "policy": {
+              "schema": "rsia.model_routing_policy.v1",
+              "namespace": "default",
+              "sampling_profile": "vendor_default_v1",
+              "stages": {
+                "history_collection": {
+                  "mode": "none"
+                },
+                "reflection": {
+                  "mode": "service",
+                  "service_id": "svc-a"
+                },
+                "merge": {
+                  "mode": "none"
+                },
+                "ranking": {
+                  "mode": "service",
+                  "service_id": "svc-b"
+                },
+                "development_execution": {
+                  "mode": "none"
+                },
+                "development_scoring": {
+                  "mode": "none"
+                },
+                "practice": {
+                  "mode": "none"
+                },
+                "consolidation": {
+                  "mode": "none"
+                },
+                "guidance": {
+                  "mode": "none"
+                },
+                "curriculum": {
+                  "mode": "none"
+                },
+                "candidate_generation": {
+                  "mode": "none"
+                }
+              }
+            },
+            "prices": {
+              "svc-b": {
+                "input_micros_per_mtok": 2222222,
+                "output_micros_per_mtok": 3333333
+              },
+              "svc-a": {
+                "input_micros_per_mtok": 1234567,
+                "output_micros_per_mtok": 7654321
+              }
+            }
+          },
+          "jcs": "{\"schema\":\"rsia.routing_price_set.v1\",\"services\":[{\"input_micros_per_mtok\":1234567,\"output_micros_per_mtok\":7654321,\"service_id\":\"svc-a\"},{\"input_micros_per_mtok\":2222222,\"output_micros_per_mtok\":3333333,\"service_id\":\"svc-b\"}]}",
+          "jcs_hex": "7b22736368656d61223a22727369612e726f7574696e675f70726963655f7365742e7631222c227365727669636573223a5b7b22696e7075745f6d6963726f735f7065725f6d746f6b223a313233343536372c226f75747075745f6d6963726f735f7065725f6d746f6b223a373635343332312c22736572766963655f6964223a227376632d61227d2c7b22696e7075745f6d6963726f735f7065725f6d746f6b223a323232323232322c226f75747075745f6d6963726f735f7065725f6d746f6b223a333333333333332c22736572766963655f6964223a227376632d62227d5d7d",
+          "sha256": "87ce218591a11620c9570a628592c16be4a7e33c79f31ac18d06524c5b29f803"
+        },
+        {
+          "name": "shared_service_counted_once",
+          "input": {
+            "policy": {
+              "schema": "rsia.model_routing_policy.v1",
+              "namespace": "default",
+              "sampling_profile": "vendor_default_v1",
+              "stages": {
+                "history_collection": {
+                  "mode": "none"
+                },
+                "reflection": {
+                  "mode": "service",
+                  "service_id": "svc-a"
+                },
+                "merge": {
+                  "mode": "service",
+                  "service_id": "svc-a"
+                },
+                "ranking": {
+                  "mode": "service",
+                  "service_id": "svc-b"
+                },
+                "development_execution": {
+                  "mode": "none"
+                },
+                "development_scoring": {
+                  "mode": "none"
+                },
+                "practice": {
+                  "mode": "none"
+                },
+                "consolidation": {
+                  "mode": "none"
+                },
+                "guidance": {
+                  "mode": "none"
+                },
+                "curriculum": {
+                  "mode": "none"
+                },
+                "candidate_generation": {
+                  "mode": "none"
+                }
+              }
+            },
+            "prices": {
+              "svc-b": {
+                "input_micros_per_mtok": 2222222,
+                "output_micros_per_mtok": 3333333
+              },
+              "svc-a": {
+                "input_micros_per_mtok": 1234567,
+                "output_micros_per_mtok": 7654321
+              }
+            }
+          },
+          "jcs": "{\"schema\":\"rsia.routing_price_set.v1\",\"services\":[{\"input_micros_per_mtok\":1234567,\"output_micros_per_mtok\":7654321,\"service_id\":\"svc-a\"},{\"input_micros_per_mtok\":2222222,\"output_micros_per_mtok\":3333333,\"service_id\":\"svc-b\"}]}",
+          "jcs_hex": "7b22736368656d61223a22727369612e726f7574696e675f70726963655f7365742e7631222c227365727669636573223a5b7b22696e7075745f6d6963726f735f7065725f6d746f6b223a313233343536372c226f75747075745f6d6963726f735f7065725f6d746f6b223a373635343332312c22736572766963655f6964223a227376632d61227d2c7b22696e7075745f6d6963726f735f7065725f6d746f6b223a323232323232322c226f75747075745f6d6963726f735f7065725f6d746f6b223a333333333333332c22736572766963655f6964223a227376632d62227d5d7d",
+          "sha256": "87ce218591a11620c9570a628592c16be4a7e33c79f31ac18d06524c5b29f803"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,525 @@
+{
+  "schema": "rsia.norms.operations.v1",
+  "operations": [
+    {
+      "name": "service.routing.bind",
+      "plane": "Dispatch",
+      "principals": [
+        "Admin"
+      ],
+      "execution": "SyncCommand",
+      "paid_policy": "Never",
+      "family": 10,
+      "registered_in_source": false,
+      "request_schema": "schemas/service-routing-bind.request.schema.json",
+      "response_schema": "schemas/service-routing-bind.response.schema.json",
+      "anchors": [
+        "plan2:AM-29",
+        "plan2:AM-38"
+      ],
+      "order": [
+        "idempotency_by_bound_by_and_request_key",
+        "validate_policy_and_services",
+        "compare_binding_seq",
+        "check_capacity",
+        "write_policy_binding_audit"
+      ],
+      "transaction": "single_write",
+      "capacity_limits": {
+        "routing_policies": 1000,
+        "routing_bindings": 10000,
+        "active_services": 1000
+      },
+      "errors": [
+        {
+          "code": "routing_stage_missing",
+          "landing": "http",
+          "http_status": 400
+        },
+        {
+          "code": "stage_not_routable",
+          "landing": "http",
+          "http_status": 400
+        },
+        {
+          "code": "invalid_routing_policy",
+          "landing": "http",
+          "http_status": 400
+        },
+        {
+          "code": "routing_service_invalid",
+          "landing": "http",
+          "http_status": 400
+        },
+        {
+          "code": "sampling_profile_unsupported",
+          "landing": "http",
+          "http_status": 400
+        },
+        {
+          "code": "routing_stage_unimplemented",
+          "landing": "http",
+          "http_status": 400
+        },
+        {
+          "code": "request_key_payload_mismatch",
+          "landing": "http",
+          "http_status": 409
+        },
+        {
+          "code": "routing_binding_conflict",
+          "landing": "http",
+          "http_status": 409
+        },
+        {
+          "code": "routing_capacity_exceeded",
+          "landing": "http",
+          "http_status": 409
+        }
+      ],
+      "service_requirements": {
+        "state": "active",
+        "protocol": "chat_completions_nonstream_v1",
+        "credential_kind": "allowed",
+        "endpoint": "https_or_loopback",
+        "sampling_support": "contains_policy_sampling_profile"
+      },
+      "scope": "extra"
+    },
+    {
+      "name": "budget.root.amend",
+      "plane": "Dispatch",
+      "principals": [
+        "Admin"
+      ],
+      "execution": "SyncCommand",
+      "paid_policy": "Never",
+      "family": 9,
+      "registered_in_source": false,
+      "request_schema": "schemas/budget-root-amend.request.schema.json",
+      "response_schema": "schemas/budget-root-amend.response.schema.json",
+      "anchors": [
+        "plan2:AM-28",
+        "plan2:AM-37",
+        "plan2:RV-132"
+      ],
+      "order": [
+        "billing_scope_exists",
+        "idempotency_by_actor_and_request_key",
+        "reject_if_stopped",
+        "stop_branch",
+        "limit_amend_count_below_100",
+        "strictly_tighter_and_bounds",
+        "write_event_and_update"
+      ],
+      "idempotency": {
+        "event_kinds": [
+          "limit_amend",
+          "stop_amend"
+        ],
+        "details_origin": "budget.root.amend",
+        "compare": "request_sha256"
+      },
+      "stop": {
+        "events": [
+          "stop_amend",
+          "root_stopped"
+        ],
+        "counts_toward_limit": false
+      },
+      "max_limit_amend": 100,
+      "errors": [
+        {
+          "code": "invalid_budget_amend_payload",
+          "landing": "http",
+          "http_status": 400
+        },
+        {
+          "code": "not_found",
+          "landing": "http",
+          "http_status": 404
+        },
+        {
+          "code": "request_key_payload_mismatch",
+          "landing": "http",
+          "http_status": 409
+        },
+        {
+          "code": "root_budget_stopped",
+          "landing": "http",
+          "http_status": 409
+        },
+        {
+          "code": "budget_amend_limit_exceeded",
+          "landing": "http",
+          "http_status": 409
+        }
+      ],
+      "scope": "extra"
+    },
+    {
+      "name": "service.register",
+      "plane": "Dispatch",
+      "principals": [
+        "Admin"
+      ],
+      "execution": "AsyncJob",
+      "paid_policy": "Conditional(non_loopback_smoke)",
+      "registered_in_source": true,
+      "source": "crates/evo-core/src/management_registry.rs:724-733@df5fc78",
+      "request_schema": "schemas/service-register.request.schema.json",
+      "anchors": [
+        "plan2:AM-38",
+        "plan2:D-70",
+        "plan2:RV-130",
+        "plan2:RV-131",
+        "plan2:RV-132",
+        "plan2:RV-133",
+        "plan2:RV-134",
+        "plan2:RV-135",
+        "plan2:RV-141"
+      ],
+      "idempotency": "same_actor_and_request_key_returns_existing_job",
+      "sequence": [
+        {
+          "step": "0",
+          "transaction": 1,
+          "action": "prechecks_in_order",
+          "checks": [
+            [
+              "service_id_unused_in_namespace",
+              "service_already_registered"
+            ],
+            [
+              "active_services_below_1000",
+              "routing_capacity_exceeded"
+            ],
+            [
+              "smoke_cost_within_cap",
+              "smoke_budget_refused"
+            ]
+          ],
+          "loopback": "write_revision_1_and_finish",
+          "x-note": "回环是否做成本校验见 n6-q15"
+        },
+        {
+          "step": "1",
+          "transaction": 1,
+          "action": "read_parent_root_budget",
+          "require": [
+            "exists",
+            "not_stopped",
+            "currency_usd",
+            "namespace_allowed"
+          ],
+          "on_fail": "smoke_parent_exhausted"
+        },
+        {
+          "step": "2",
+          "transaction": 1,
+          "action": "tighten_parent",
+          "new_total": "total_limit_micros - cost",
+          "fail_if": [
+            "new_total < 1",
+            "new_total < spent + reserved",
+            "limit_amend_count >= 100"
+          ],
+          "on_fail": "smoke_parent_exhausted",
+          "also_tighten_per_call_cap_if_new_total_below_it": true,
+          "event": "limit_amend",
+          "details_schema": "schemas/service-register.limit-amend-details.schema.json"
+        },
+        {
+          "step": "3",
+          "transaction": 1,
+          "action": "create_child_root_budget",
+          "on_scope_exists": "conflict",
+          "fields": {
+            "billing_scope": "smoke_scope",
+            "root_budget_id": "smoke_scope",
+            "allowed_namespaces": "[current_namespace]",
+            "currency": "USD",
+            "pricing_version": "single_service_price_digest",
+            "total_limit_micros": "cost",
+            "per_call_cap_micros": "cost",
+            "payment_subject": "from_parent",
+            "authorization_receipt_digest": "from_parent",
+            "created_at": "trusted_clock_seconds"
+          }
+        },
+        {
+          "step": "4a",
+          "transaction": null,
+          "action": "dispatch_smoke_after_commit",
+          "budget_stage": "development_execution",
+          "input_tokens_max": 200,
+          "max_tokens": 16,
+          "verify": [
+            "response_id",
+            "model",
+            "input_output_usage"
+          ]
+        },
+        {
+          "step": "4b",
+          "transaction": 2,
+          "action": "settle_and_stop_child",
+          "stop_reason": "smoke_complete",
+          "on_pass": "write_revision_1",
+          "on_fail": "smoke_failed",
+          "on_unknown": "smoke_uncertain"
+        }
+      ],
+      "rollback_on_error_in_transaction_1": true,
+      "cost_formula": "max(1, ceil((200 * input_micros_per_mtok + 16 * output_micros_per_mtok) / 1000000))",
+      "retire": {
+        "writes": "revision_2",
+        "copy_from_revision_1": [
+          "registration_json",
+          "registration_digest"
+        ],
+        "paid": false,
+        "capacity_exempt": true
+      },
+      "errors": [
+        {
+          "code": "invalid_input",
+          "landing": "http",
+          "http_status": 400,
+          "phase": "submit",
+          "when": [
+            "closure_rule",
+            "unknown_key",
+            "field_rule"
+          ]
+        },
+        {
+          "code": "credential_kind_forbidden",
+          "landing": "http",
+          "http_status": 400,
+          "phase": "submit",
+          "when": [
+            "out_of_enum"
+          ],
+          "anchors": [
+            "plan2:H2-02"
+          ]
+        },
+        {
+          "code": "service_already_registered",
+          "landing": "job",
+          "job_field": "error_code",
+          "job_state": "failed"
+        },
+        {
+          "code": "routing_capacity_exceeded",
+          "landing": "job",
+          "job_field": "error_code",
+          "job_state": "failed"
+        },
+        {
+          "code": "smoke_budget_refused",
+          "landing": "job",
+          "job_field": "error_code",
+          "job_state": "failed"
+        },
+        {
+          "code": "smoke_parent_exhausted",
+          "landing": "job",
+          "job_field": "error_code",
+          "job_state": "failed"
+        },
+        {
+          "code": "conflict",
+          "landing": "job",
+          "job_field": "error_code",
+          "job_state": "failed"
+        },
+        {
+          "code": "smoke_failed",
+          "landing": "job",
+          "job_field": "error_code",
+          "job_state": "failed"
+        },
+        {
+          "code": "smoke_uncertain",
+          "landing": "job",
+          "job_field": "error_code",
+          "job_state": "failed"
+        },
+        {
+          "code": "not_found",
+          "landing": "job",
+          "job_field": "error_code",
+          "job_state": "failed"
+        },
+        {
+          "code": "service_already_retired",
+          "landing": "job",
+          "job_field": "error_code",
+          "job_state": "failed"
+        }
+      ],
+      "scope": "indexed"
+    },
+    {
+      "name": "host_surface.register",
+      "plane": "Dispatch",
+      "principals": [
+        "Admin"
+      ],
+      "execution": "AsyncJob",
+      "paid_policy": "Never",
+      "registered_in_source": true,
+      "source": "crates/evo-core/src/management_registry.rs:434-443@df5fc78",
+      "request_schema": "schemas/host-surface-register.request.schema.json",
+      "anchors": [
+        "plan2:D-57",
+        "plan2:AM-41",
+        "plan2:H2-10"
+      ],
+      "branches": [
+        {
+          "when": "no_certification",
+          "call": "register_reviewed_host_surface_json"
+        },
+        {
+          "when": "certification",
+          "call": "register_certified_host_surface_json",
+          "atomic": [
+            "certification_record",
+            "host_surface_record"
+          ]
+        }
+      ],
+      "records": [
+        "schemas/host-certification.v1.schema.json"
+      ],
+      "errors": [
+        {
+          "code": "host_surface_rejected",
+          "landing": "unresolved",
+          "open_question": "n6-q2"
+        },
+        {
+          "code": "host_certification_invalid",
+          "landing": "unresolved",
+          "open_question": "n6-q2"
+        }
+      ],
+      "scope": "extra"
+    },
+    {
+      "name": "development.control.register",
+      "plane": "Dispatch",
+      "principals": [
+        "AdminNotExecutorOrGrader"
+      ],
+      "execution": null,
+      "registered_in_source": true,
+      "source": "crates/evo-core/src/management_registry.rs:267@df5fc78",
+      "partial": true,
+      "see": "dev-evaluators.json",
+      "errors": [],
+      "scope": "indexed"
+    },
+    {
+      "name": "optimization.step",
+      "plane": "Dispatch",
+      "principals": null,
+      "execution": "AsyncJob",
+      "registered_in_source": true,
+      "source": "crates/evo-core/src/management_registry.rs:229@df5fc78",
+      "partial": true,
+      "anchors": [
+        "plan2:D-97",
+        "plan2:RV-36"
+      ],
+      "output_schema": "schemas/edit-suggestions.output.schema.json",
+      "errors": [
+        {
+          "code": "optimization_backend_unconfigured",
+          "landing": "job",
+          "job_field": "error_code",
+          "job_state": "Blocked",
+          "when": [
+            "no_active_binding",
+            "reflection_none",
+            "no_evaluator_identity",
+            "development_control_missing",
+            "evaluator_needs_model_and_development_execution_none"
+          ],
+          "model_calls": 0,
+          "open_question": "n6-q14",
+          "scope": "extra"
+        },
+        {
+          "code": "development_runner_identity_only",
+          "landing": "job",
+          "job_field": "error_code",
+          "job_state": "Blocked"
+        },
+        {
+          "code": "routing_service_retired",
+          "landing": "job",
+          "job_field": "error_code",
+          "job_state": "failed"
+        },
+        {
+          "code": "suggestion_shape_invalid",
+          "landing": "job",
+          "job_field": "terminal_class",
+          "outcome": "rejected",
+          "open_question": "n6-q1"
+        }
+      ],
+      "scope": "indexed"
+    }
+  ],
+  "records": [
+    {
+      "schema": "rsia.environment_signature.v1",
+      "scope": "indexed",
+      "definition": "schemas/environment-signature.v1.schema.json",
+      "producer": "formal_report_finalize",
+      "status": "candidate",
+      "effective": "after_plan2:D-113",
+      "pending_parts": [
+        "harness.name",
+        "harness.version",
+        "harness.launch_args_sha256",
+        "effort",
+        "execution_profile_sha256"
+      ],
+      "write_once": {
+        "same_content": "success_no_write",
+        "different_content": "conflict"
+      },
+      "anchors": [
+        "plan2:D-87",
+        "plan2:AM-52",
+        "plan2:RV-143"
+      ]
+    }
+  ],
+  "output_contract": {
+    "scope": "indexed",
+    "message_label": "output-contract",
+    "role": "system",
+    "position": 5,
+    "text_constant": "OUTPUT_CONTRACT_V1",
+    "digest_bound_to": "StageFact",
+    "on_change": "rename_constant",
+    "retry": false,
+    "raw_output_in_job_body": false,
+    "recorded": [
+      "output_sha256",
+      "output_bytes"
+    ],
+    "anchors": [
+      "plan2:D-97",
+      "plan2:RV-36",
+      "plan2:H2-13"
+    ]
+  }
+}

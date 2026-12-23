@@ -1,0 +1,27 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "service-routing-bind.request.schema.json",
+  "title": "service.routing.bind 请求",
+  "type": "object",
+  "required": [
+    "request_key",
+    "expected_current_binding_seq",
+    "policy"
+  ],
+  "x-note": "未知键处置见 n6-q6",
+  "properties": {
+    "request_key": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128,
+      "x-note": "长度取自表列，按字符计"
+    },
+    "expected_current_binding_seq": {
+      "type": "integer",
+      "x-note": "无绑定时为 0"
+    },
+    "policy": {
+      "$ref": "model-routing-policy.v1.schema.json"
+    }
+  }
+}

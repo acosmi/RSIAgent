@@ -1,0 +1,36 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "budget-root-amend.response.schema.json",
+  "title": "budget.root.amend 响应",
+  "type": "object",
+  "required": [
+    "billing_scope",
+    "total_limit_micros",
+    "per_call_cap_micros",
+    "stopped",
+    "limit_amend_count",
+    "replayed"
+  ],
+  "properties": {
+    "billing_scope": {
+      "type": "string"
+    },
+    "total_limit_micros": {
+      "type": "integer"
+    },
+    "per_call_cap_micros": {
+      "type": "integer"
+    },
+    "stopped": {
+      "x-note": "JSON 类型未写明，见 n6-q7"
+    },
+    "limit_amend_count": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 100
+    },
+    "replayed": {
+      "type": "boolean"
+    }
+  }
+}
