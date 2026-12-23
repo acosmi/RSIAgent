@@ -1,0 +1,442 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:rsia:schema:rsia.resolved_bundle.v4",
+  "title": "rsia.resolved_bundle.v4",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "compiler_version",
+    "profile_id",
+    "parent_digest",
+    "baseline_digest",
+    "skill",
+    "improver",
+    "memory_policy",
+    "origins",
+    "digest"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "rsia.resolved_bundle.v4"
+    },
+    "compiler_version": {
+      "const": "rsia.bundle_compiler.v4"
+    },
+    "profile_id": {
+      "$ref": "#/$defs/identifier"
+    },
+    "parent_digest": {
+      "$ref": "#/$defs/digest"
+    },
+    "baseline_digest": {
+      "$ref": "#/$defs/digest"
+    },
+    "skill": {
+      "$ref": "#/$defs/skillSnapshot"
+    },
+    "improver": {
+      "$ref": "#/$defs/strategy"
+    },
+    "memory_policy": {
+      "oneOf": [
+        {
+          "type": "null"
+        },
+        {
+          "$ref": "#/$defs/memoryPolicy"
+        }
+      ]
+    },
+    "origins": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/valueOrigin"
+      },
+      "minItems": 9,
+      "maxItems": 9,
+      "allOf": [
+        {
+          "contains": {
+            "type": "object",
+            "required": [
+              "field"
+            ],
+            "properties": {
+              "field": {
+                "const": "skill.content"
+              }
+            }
+          },
+          "minContains": 1,
+          "maxContains": 1
+        },
+        {
+          "contains": {
+            "type": "object",
+            "required": [
+              "field"
+            ],
+            "properties": {
+              "field": {
+                "const": "skill.applicability"
+              }
+            }
+          },
+          "minContains": 1,
+          "maxContains": 1
+        },
+        {
+          "contains": {
+            "type": "object",
+            "required": [
+              "field"
+            ],
+            "properties": {
+              "field": {
+                "const": "skill.counterexample"
+              }
+            }
+          },
+          "minContains": 1,
+          "maxContains": 1
+        },
+        {
+          "contains": {
+            "type": "object",
+            "required": [
+              "field"
+            ],
+            "properties": {
+              "field": {
+                "const": "skill.required_capabilities"
+              }
+            }
+          },
+          "minContains": 1,
+          "maxContains": 1
+        },
+        {
+          "contains": {
+            "type": "object",
+            "required": [
+              "field"
+            ],
+            "properties": {
+              "field": {
+                "const": "skill.dependencies"
+              }
+            }
+          },
+          "minContains": 1,
+          "maxContains": 1
+        },
+        {
+          "contains": {
+            "type": "object",
+            "required": [
+              "field"
+            ],
+            "properties": {
+              "field": {
+                "const": "improver.instruction"
+              }
+            }
+          },
+          "minContains": 1,
+          "maxContains": 1
+        },
+        {
+          "contains": {
+            "type": "object",
+            "required": [
+              "field"
+            ],
+            "properties": {
+              "field": {
+                "const": "improver.max_candidates"
+              }
+            }
+          },
+          "minContains": 1,
+          "maxContains": 1
+        },
+        {
+          "contains": {
+            "type": "object",
+            "required": [
+              "field"
+            ],
+            "properties": {
+              "field": {
+                "const": "improver.max_rounds"
+              }
+            }
+          },
+          "minContains": 1,
+          "maxContains": 1
+        },
+        {
+          "contains": {
+            "type": "object",
+            "required": [
+              "field"
+            ],
+            "properties": {
+              "field": {
+                "const": "memory_policy"
+              }
+            }
+          },
+          "minContains": 1,
+          "maxContains": 1
+        }
+      ]
+    },
+    "digest": {
+      "$ref": "#/$defs/digest"
+    }
+  },
+  "x-constraints": [
+    "origins holds exactly nine entries whose field values are distinct and cover the eight v3 leaves plus memory_policy",
+    "Replay order of origins: the eight v3 leaves in v3 order, then memory_policy",
+    "layer/op/source_digest pairs: parent+inherit+parent_digest; baseline+reset_to_baseline+baseline_digest; explicit+set+explicit source digest",
+    "Explicit source digest: canonical_fingerprint of {domain, schema_version, bundle_schema_version, compiler_version, field, op, value}, with v4 constants for all nine",
+    "value_digest of the eight v3 leaves: fingerprint(value)",
+    "value_digest of memory_policy: fingerprint(null) when null, else SHA-256 over JCS(policy)",
+    "digest: fingerprint of the whole object with digest set to empty string; key order as listed in properties",
+    "memory_policy key is always present; null is written explicitly",
+    "A v4 parent with a v3 child is rejected at staging: invalid_input, no writes",
+    "parent_digest follows the rule of the parent's own schema_version",
+    "Missing or extra origin: invalid_input (400); repeated field: conflict (409)"
+  ],
+  "$defs": {
+    "identifier": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9_.:-]+$",
+      "maxLength": 128,
+      "x-maxBytes": 128
+    },
+    "digest": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "skillSnapshot": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "content",
+        "applicability",
+        "counterexample",
+        "required_capabilities",
+        "dependencies"
+      ],
+      "properties": {
+        "content": {
+          "type": "string",
+          "maxLength": 16384,
+          "x-maxBytes": 16384,
+          "pattern": "^$|^[^\\u0000]*[^\\s\\u0000][^\\u0000]*$"
+        },
+        "applicability": {
+          "type": "string",
+          "maxLength": 4096,
+          "x-maxBytes": 4096,
+          "pattern": "^$|^[^\\u0000]*[^\\s\\u0000][^\\u0000]*$"
+        },
+        "counterexample": {
+          "type": "string",
+          "maxLength": 4096,
+          "x-maxBytes": 4096,
+          "pattern": "^$|^[^\\u0000]*[^\\s\\u0000][^\\u0000]*$"
+        },
+        "required_capabilities": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/identifier"
+          },
+          "maxItems": 32
+        },
+        "dependencies": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/identifier"
+          },
+          "maxItems": 32
+        }
+      }
+    },
+    "strategy": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "schema_version",
+        "instruction",
+        "max_candidates",
+        "max_rounds",
+        "require_counterexample"
+      ],
+      "properties": {
+        "schema_version": {
+          "const": "evo.strategy.v1"
+        },
+        "instruction": {
+          "type": "string",
+          "maxLength": 8192,
+          "x-maxBytes": 8192,
+          "pattern": "^[^\\u0000]*[^\\s\\u0000][^\\u0000]*$"
+        },
+        "max_candidates": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 4
+        },
+        "max_rounds": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 3
+        },
+        "require_counterexample": {
+          "type": "boolean"
+        }
+      }
+    },
+    "memoryPolicy": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "schema",
+        "bm25plus",
+        "max_delivered",
+        "max_context_bytes"
+      ],
+      "properties": {
+        "schema": {
+          "const": "rsia.memory_policy.v1"
+        },
+        "bm25plus": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "k1_milli",
+            "b_milli",
+            "delta_milli"
+          ],
+          "properties": {
+            "k1_milli": {
+              "type": "integer",
+              "minimum": 500,
+              "maximum": 2000
+            },
+            "b_milli": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 1000
+            },
+            "delta_milli": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 2000
+            }
+          }
+        },
+        "max_delivered": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 5
+        },
+        "max_context_bytes": {
+          "type": "integer",
+          "minimum": 512,
+          "maximum": 4096
+        }
+      }
+    },
+    "valueOrigin": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "field",
+        "layer",
+        "source_digest",
+        "op",
+        "value_digest"
+      ],
+      "properties": {
+        "field": {
+          "type": "string"
+        },
+        "layer": {
+          "enum": [
+            "parent",
+            "baseline",
+            "explicit"
+          ]
+        },
+        "source_digest": {
+          "$ref": "#/$defs/digest"
+        },
+        "op": {
+          "enum": [
+            "inherit",
+            "reset_to_baseline",
+            "set"
+          ]
+        },
+        "value_digest": {
+          "$ref": "#/$defs/digest"
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "layer": {
+                "const": "parent"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "op": {
+                "const": "inherit"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "layer": {
+                "const": "baseline"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "op": {
+                "const": "reset_to_baseline"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "layer": {
+                "const": "explicit"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "op": {
+                "const": "set"
+              }
+            }
+          }
+        }
+      ]
+    }
+  }
+}

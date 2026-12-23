@@ -1,0 +1,384 @@
+{
+  "task": "N2",
+  "source": {
+    "spec_sha256": [
+      "30adae9a948263c5f86773cd4a5b0e35ce96819486636477e7fba85294f65e6c",
+      "5685d41409912ce4bffbeefe109072b21808b88336653c847ca9c6eb1a831431"
+    ],
+    "code_baseline": "df5fc783d9df03d0ef5385b7b27ff0e0de2e5af6"
+  },
+  "items": [
+    {
+      "id": "authenticated-bundle.v4",
+      "path": "schemas/authenticated-bundle.v4.schema.json",
+      "sha256": "0834b1735072b79d6aaa5b7a388d14058a1121542e5ad72ac76a4be586e6de04",
+      "anchors": [
+        "plan2:D-81",
+        "plan2:RV-45",
+        "plan2:AM-48"
+      ],
+      "target_path": "conformance-vectors/resolved-bundle/schema/authenticated-bundle.v4.schema.json",
+      "status": "candidate"
+    },
+    {
+      "id": "memory-policy-patch.v1",
+      "path": "schemas/memory-policy-patch.v1.schema.json",
+      "sha256": "4aef45eb76055fcfaef0108086def108bb01387ae7df864d92be33fec0879ff5",
+      "anchors": [
+        "plan2:AM-48",
+        "plan2:D-107",
+        "plan2:RV-44",
+        "plan2:A1-18"
+      ],
+      "target_path": "conformance-vectors/resolved-bundle/schema/memory-policy-patch.v1.schema.json",
+      "status": "candidate"
+    },
+    {
+      "id": "memory-policy.v1",
+      "path": "schemas/memory-policy.v1.schema.json",
+      "sha256": "1015ad49427f8d686af507428779d062dcc7e5dc3d334af79e7db7018529854e",
+      "anchors": [
+        "plan2:AM-48",
+        "plan2:D-107",
+        "plan2:RV-44",
+        "plan2:A1-18"
+      ],
+      "target_path": "conformance-vectors/resolved-bundle/schema/memory-policy.v1.schema.json",
+      "status": "candidate"
+    },
+    {
+      "id": "release-candidate.v3",
+      "path": "schemas/release-candidate.v3.schema.json",
+      "sha256": "7a69fa523b64ec9f08517cec7c30ee2bacb55b485fcdfe5c0d29d36106957979",
+      "anchors": [
+        "plan2:D-81",
+        "plan2:RV-45",
+        "plan2:AM-48"
+      ],
+      "target_path": "conformance-vectors/resolved-bundle/schema/release-candidate.v3.schema.json",
+      "status": "candidate"
+    },
+    {
+      "id": "resolved-bundle.v4",
+      "path": "schemas/resolved-bundle.v4.schema.json",
+      "sha256": "bf3cb8fdd42ef941a09522ef6a48bf176ac485d55c5bbc117e07514a6c422008",
+      "anchors": [
+        "plan2:AM-48",
+        "plan2:D-107",
+        "plan2:RV-44",
+        "plan2:A1-18"
+      ],
+      "target_path": "conformance-vectors/resolved-bundle/schema/resolved-bundle.v4.schema.json",
+      "status": "candidate"
+    },
+    {
+      "id": "g1-v3-replay",
+      "path": "vectors/g1-v3-replay.json",
+      "sha256": "8f377c76280e260314ea512fd30c3b040d498078ae2302043145a3d849d72c52",
+      "anchors": [
+        "plan2:AM-48",
+        "plan2:D-107",
+        "plan2:RV-44",
+        "plan2:A1-18"
+      ],
+      "target_path": "conformance-vectors/resolved-bundle/g1-v3-replay.json",
+      "status": "candidate"
+    },
+    {
+      "id": "g2-v4-null-policy",
+      "path": "vectors/g2-v4-null-policy.json",
+      "sha256": "b8a14541b0977d938e19aed355b91c45897c6b13f074fee154cf412400fef96a",
+      "anchors": [
+        "plan2:AM-48",
+        "plan2:D-107",
+        "plan2:RV-44",
+        "plan2:A1-18"
+      ],
+      "target_path": "conformance-vectors/resolved-bundle/g2-v4-null-policy.json",
+      "status": "candidate"
+    },
+    {
+      "id": "g3-v4-with-policy",
+      "path": "vectors/g3-v4-with-policy.json",
+      "sha256": "e0cd4164368eb30c7952dca126b8097c4305c1878ad7d699f36e16791732101d",
+      "anchors": [
+        "plan2:AM-48",
+        "plan2:D-107",
+        "plan2:RV-44",
+        "plan2:A1-18"
+      ],
+      "target_path": "conformance-vectors/resolved-bundle/g3-v4-with-policy.json",
+      "status": "pending"
+    },
+    {
+      "id": "g4-v4-missing-ninth-origin",
+      "path": "vectors/g4-v4-missing-ninth-origin.json",
+      "sha256": "7637406ba46da476040da0d6f485795187a5f358d10939dc4aa533bd032c9ff0",
+      "anchors": [
+        "plan2:AM-48",
+        "plan2:D-107",
+        "plan2:RV-44",
+        "plan2:A1-18"
+      ],
+      "target_path": "conformance-vectors/resolved-bundle/g4-v4-missing-ninth-origin.json",
+      "status": "candidate"
+    },
+    {
+      "id": "g5-v4-parent-v3-child",
+      "path": "vectors/g5-v4-parent-v3-child.json",
+      "sha256": "52da3b9fd5607f7948114b27d9c85466c5b726c21f77d64b6a256a481b297a0e",
+      "anchors": [
+        "plan2:D-81",
+        "plan2:RV-45",
+        "plan2:A1-18"
+      ],
+      "target_path": "conformance-vectors/resolved-bundle/g5-v4-parent-v3-child.json",
+      "status": "candidate"
+    },
+    {
+      "id": "g6-v4-parent-v4-child",
+      "path": "vectors/g6-v4-parent-v4-child.json",
+      "sha256": "fc221b8c21981fefb88d575b93edd10237fef5eb860ef6548c55db3a8f1a1435",
+      "anchors": [
+        "plan2:D-81",
+        "plan2:RV-45",
+        "plan2:A1-18"
+      ],
+      "target_path": "conformance-vectors/resolved-bundle/g6-v4-parent-v4-child.json",
+      "status": "candidate"
+    },
+    {
+      "id": "g7-ninth-inherit",
+      "path": "vectors/g7-ninth-inherit.json",
+      "sha256": "af4ba1625428e58532ab767407c368de0bb1dea79306ebb6fb5226dc09724b14",
+      "anchors": [
+        "plan2:AM-48",
+        "plan2:D-107",
+        "plan2:RV-44",
+        "plan2:A1-18"
+      ],
+      "target_path": "conformance-vectors/resolved-bundle/g7-ninth-inherit.json",
+      "status": "pending"
+    },
+    {
+      "id": "g7-ninth-reset-to-baseline",
+      "path": "vectors/g7-ninth-reset-to-baseline.json",
+      "sha256": "85bda38d0a37af620a9b1d80e7e54190616a7ffc8176dcb2b9c531b6513449f5",
+      "anchors": [
+        "plan2:AM-48",
+        "plan2:D-107",
+        "plan2:RV-44",
+        "plan2:A1-18"
+      ],
+      "target_path": "conformance-vectors/resolved-bundle/g7-ninth-reset-to-baseline.json",
+      "status": "pending"
+    },
+    {
+      "id": "g7-ninth-set-null",
+      "path": "vectors/g7-ninth-set-null.json",
+      "sha256": "4d18e950bbc4577903dfc0acd1ae8dd242f4868b228fa96dde4ad558f1b806cb",
+      "anchors": [
+        "plan2:AM-48",
+        "plan2:D-107",
+        "plan2:RV-44",
+        "plan2:A1-18"
+      ],
+      "target_path": "conformance-vectors/resolved-bundle/g7-ninth-set-null.json",
+      "status": "pending"
+    },
+    {
+      "id": "g7-ninth-set-policy",
+      "path": "vectors/g7-ninth-set-policy.json",
+      "sha256": "8c7bd68fd0a02189053a1d2dae6898ec85e02a17eaa85875dde9e26af8e0e7c0",
+      "anchors": [
+        "plan2:AM-48",
+        "plan2:D-107",
+        "plan2:RV-44",
+        "plan2:A1-18"
+      ],
+      "target_path": "conformance-vectors/resolved-bundle/g7-ninth-set-policy.json",
+      "status": "pending"
+    },
+    {
+      "id": "x1-v3-parent-v4-child",
+      "path": "vectors/x1-v3-parent-v4-child.json",
+      "sha256": "86cddaf8a18d1a4bf36632f8eefe30db6e0bbe7dfa3a06795b9d9859790552a4",
+      "anchors": [
+        "plan2:D-81",
+        "plan2:RV-45",
+        "plan2:A1-18"
+      ],
+      "target_path": "conformance-vectors/resolved-bundle/x1-v3-parent-v4-child.json",
+      "status": "candidate"
+    },
+    {
+      "id": "x2-v3-bytes-stable",
+      "path": "vectors/x2-v3-bytes-stable.json",
+      "sha256": "e6219649dec13f13307d356fdfdb2eead35c7f88fbfd87000e656d517ebf0ff6",
+      "anchors": [
+        "plan2:D-81",
+        "plan2:RV-45",
+        "plan2:A1-18"
+      ],
+      "target_path": "conformance-vectors/resolved-bundle/x2-v3-bytes-stable.json",
+      "status": "candidate"
+    },
+    {
+      "id": "x3-v4-strict-and-origin-set",
+      "path": "vectors/x3-v4-strict-and-origin-set.json",
+      "sha256": "c326d661fba8f6db5e9b2cb77702e1813b7f521b0693006c4c113f39f550746e",
+      "anchors": [
+        "plan2:AM-48",
+        "plan2:D-107",
+        "plan2:RV-44",
+        "plan2:A1-18"
+      ],
+      "target_path": "conformance-vectors/resolved-bundle/x3-v4-strict-and-origin-set.json",
+      "status": "candidate"
+    }
+  ],
+  "pending": [
+    {
+      "id": "g3-v4-with-policy",
+      "reason": "摘要依赖策略对象在包原像中的键次序",
+      "blocked_by": [
+        "OQ-1"
+      ]
+    },
+    {
+      "id": "g7-ninth-inherit",
+      "reason": "摘要依赖策略对象在包原像中的键次序",
+      "blocked_by": [
+        "OQ-1"
+      ]
+    },
+    {
+      "id": "g7-ninth-reset-to-baseline",
+      "reason": "摘要依赖策略对象在包原像中的键次序",
+      "blocked_by": [
+        "OQ-1"
+      ]
+    },
+    {
+      "id": "g7-ninth-set-null",
+      "reason": "摘要依赖策略对象在包原像中的键次序",
+      "blocked_by": [
+        "OQ-1"
+      ]
+    },
+    {
+      "id": "g7-ninth-set-policy",
+      "reason": "摘要依赖策略对象在包原像中的键次序",
+      "blocked_by": [
+        "OQ-1"
+      ]
+    },
+    {
+      "id": "authenticated-bundle-v4-replay-vector",
+      "reason": "编译凭证序列化与重放向量未生成；归 A-1 验收，不属本包入库要求",
+      "blocked_by": [
+        "凭证 v4 实现"
+      ]
+    },
+    {
+      "id": "outer-record-vectors",
+      "reason": "两种外层记录只给结构，无实例向量",
+      "blocked_by": [
+        "外层记录实现"
+      ]
+    },
+    {
+      "id": "staging-execution",
+      "reason": "g5 拒绝与 x1 暂存成功只给输入与期望，未经实现执行",
+      "blocked_by": [
+        "V4 暂存实现"
+      ]
+    }
+  ],
+  "open_questions": [
+    {
+      "id": "OQ-1",
+      "anchors": [
+        "plan2:D-107",
+        "plan2:RV-44"
+      ],
+      "question": "策略对象内部键次序未写明",
+      "readings": [
+        "按策略示例的声明次序",
+        "按键名排序"
+      ],
+      "resolution": "escalated",
+      "handled_as": "摘要按读法 A 保留；5 个向量维持 pending"
+    },
+    {
+      "id": "OQ-2",
+      "anchors": [
+        "plan2:RV-44",
+        "plan2:D-107"
+      ],
+      "question": "显式来源的摘要函数未点名",
+      "readings": [
+        "canonical_fingerprint（与现行代码一致）",
+        "fingerprint"
+      ],
+      "resolution": "determined",
+      "handled_as": "用 canonical_fingerprint"
+    },
+    {
+      "id": "OQ-3",
+      "anchors": [
+        "plan2:D-107",
+        "plan2:A1-18"
+      ],
+      "question": "未知键、缺键、策略越界的错误码未写明",
+      "readings": [
+        "400 invalid_input",
+        "另行指定"
+      ],
+      "resolution": "not_frozen",
+      "handled_as": "错误码不约束，用例只断言被拒"
+    },
+    {
+      "id": "OQ-4",
+      "anchors": [
+        "plan2:AM-48",
+        "plan2:RV-45",
+        "plan2:D-81"
+      ],
+      "question": "补丁对象是否单独持久化",
+      "readings": [
+        "只由 origins 反推",
+        "随编译输入持久化"
+      ],
+      "resolution": "determined",
+      "handled_as": "不加补丁字段；登记归属另报勘误"
+    },
+    {
+      "id": "OQ-5",
+      "anchors": [
+        "plan2:AM-48",
+        "plan2:D-81"
+      ],
+      "question": "基线内容是否新增策略键",
+      "readings": [
+        "不加键，读作空",
+        "加可省略的可选键"
+      ],
+      "resolution": "determined",
+      "handled_as": "序列化不出现该键，基线与空根摘要不变"
+    },
+    {
+      "id": "OQ-6",
+      "anchors": [
+        "plan2:A1-18"
+      ],
+      "question": "缺第 9 项的用例是否重算包摘要",
+      "readings": [
+        "重算，得 invalid_input",
+        "不重算，现行次序先报 conflict"
+      ],
+      "resolution": "determined",
+      "handled_as": "重算包摘要"
+    }
+  ]
+}
