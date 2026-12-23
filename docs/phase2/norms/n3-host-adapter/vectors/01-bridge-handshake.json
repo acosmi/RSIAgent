@@ -1,0 +1,60 @@
+{
+  "id": "host-adapter-01-bridge-handshake",
+  "sequence": 1,
+  "anchors": [
+    "plan2:AM-55",
+    "plan2:D-96",
+    "plan2:D-115",
+    "plan2:RV-72",
+    "plan2:A2-28"
+  ],
+  "applicability": {
+    "manifest_field": "mcp_client",
+    "applicable_when": "equals",
+    "value": true,
+    "otherwise": "not_applicable"
+  },
+  "env": [
+    "RSIA_ENDPOINT",
+    "RSIA_AGENT_TOKEN_FILE",
+    "RSIA_HOST_TOKEN_FILE",
+    "RSIA_STATE_DIR"
+  ],
+  "suite": {
+    "order_by": "sequence",
+    "state_dir": "shared"
+  },
+  "preconditions": [
+    "回环实例须在运行，零付费",
+    "Agent 身份与令牌文件已就绪"
+  ],
+  "steps": [
+    {
+      "step": 1,
+      "actor": "runner",
+      "action": "mcp_handshake_and_list_tools",
+      "bridge_command_from": [
+        "rsia",
+        "mcp-config",
+        "--tool",
+        "generic",
+        "--part",
+        "mcp"
+      ],
+      "bridge_command_from_is_prefix": true,
+      "runner_appends_options": [
+        "--endpoint",
+        "--token-file"
+      ],
+      "expect": {
+        "tools": [
+          "evo_prepare",
+          "evo_feedback",
+          "evo_propose",
+          "evo_inspect"
+        ],
+        "tool_count": 4
+      }
+    }
+  ]
+}

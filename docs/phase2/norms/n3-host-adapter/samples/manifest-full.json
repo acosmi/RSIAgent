@@ -1,0 +1,13 @@
+{
+  "schema": "rsia.host_adapter_manifest.v1",
+  "adapter_name": "sample-adapter-full",
+  "recall_command": [
+    "sample-adapter-full",
+    "recall"
+  ],
+  "capture_command": [
+    "sample-adapter-full",
+    "capture"
+  ],
+  "mcp_client": true
+}

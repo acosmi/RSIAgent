@@ -1,0 +1,114 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "rsia.hook_event.v1",
+  "$comment": "plan2:AM-55 plan2:D-96 plan2:D-115 plan2:RV-72 plan2:RV-77 plan2:A2-28",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "schema": {
+      "const": "rsia.hook_event.v1"
+    },
+    "session_id": {
+      "type": "string",
+      "description": "宿主会话标识原值"
+    },
+    "event": {
+      "enum": [
+        "session_start",
+        "tool_result",
+        "assistant_turn",
+        "pre_compact",
+        "session_end"
+      ]
+    },
+    "cwd": {
+      "type": "string",
+      "pattern": "^/",
+      "description": "绝对路径"
+    },
+    "payload": {}
+  },
+  "required": [
+    "schema",
+    "session_id",
+    "event",
+    "cwd"
+  ],
+  "x-maxBytes": 1048576,
+  "if": {
+    "properties": {
+      "event": {
+        "const": "tool_result"
+      }
+    },
+    "required": [
+      "event"
+    ]
+  },
+  "then": {
+    "required": [
+      "payload"
+    ],
+    "properties": {
+      "payload": {
+        "$ref": "#/$defs/tool_payload"
+      }
+    }
+  },
+  "$defs": {
+    "tool_payload": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "tool_class": {
+          "enum": [
+            "exec",
+            "read",
+            "search",
+            "edit",
+            "other"
+          ]
+        },
+        "call_id": {
+          "type": "string"
+        },
+        "command": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "path": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "outcome": {
+          "enum": [
+            "ok",
+            "error"
+          ]
+        },
+        "exit_code": {
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "content": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "tool_class",
+        "call_id",
+        "command",
+        "path",
+        "outcome",
+        "exit_code",
+        "content"
+      ]
+    }
+  }
+}

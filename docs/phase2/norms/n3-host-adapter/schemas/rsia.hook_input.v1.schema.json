@@ -1,0 +1,60 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "rsia.hook_input.v1",
+  "$comment": "plan2:AM-55 plan2:D-96 plan2:RV-72 plan2:A2-28",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "schema": {
+      "const": "rsia.hook_input.v1"
+    },
+    "session_id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 256,
+      "x-maxBytes": 256,
+      "description": "宿主会话标识原值"
+    },
+    "prompt": {
+      "type": "string"
+    },
+    "event": {
+      "enum": [
+        "session_start",
+        "user_prompt",
+        "post_compact"
+      ]
+    },
+    "cwd": {
+      "type": "string",
+      "pattern": "^/",
+      "description": "绝对路径"
+    },
+    "host_model": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "maxLength": 128,
+      "x-maxBytes": 128
+    },
+    "host_version": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "maxLength": 64,
+      "x-maxBytes": 64
+    }
+  },
+  "required": [
+    "schema",
+    "session_id",
+    "prompt",
+    "event",
+    "cwd",
+    "host_model",
+    "host_version"
+  ],
+  "x-maxBytes": 1048576
+}
