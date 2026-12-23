@@ -27,6 +27,7 @@ if str(SCRIPTS_DIR) not in sys.path:
 
 import check_support_scope as css
 import verify_v101_release as v101
+from test_signer_registry import signer_entry, write_registry
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 TAG_NAME = v101.DEFAULT_TAG
@@ -81,14 +82,8 @@ class VerifyV101ReleaseTests(unittest.TestCase):
 
         cls.trusted_key = cls._base_dir / "trusted_ed25519"
         cls.untrusted_key = cls._base_dir / "untrusted_ed25519"
-        trusted_pub = _generate_ssh_key(cls.trusted_key)
+        _generate_ssh_key(cls.trusted_key)
         _generate_ssh_key(cls.untrusted_key)
-
-        cls.allowed_signers = cls._base_dir / "allowed_signers"
-        cls.allowed_signers.write_text(
-            f'release-signer@example.test namespaces="git" {trusted_pub}\n',
-            encoding="utf-8",
-        )
 
         # Build reusable template repository with commit S, signed tag on S, and valid completion commit S'.
         cls.template_repo = cls._base_dir / "template-repo"
@@ -101,7 +96,8 @@ class VerifyV101ReleaseTests(unittest.TestCase):
         _git(cls.template_repo, "config", "gpg.format", "ssh")
         _git(cls.template_repo, "config", "gpg.ssh.program", cls.ssh_keygen)
         _git(cls.template_repo, "config", "user.signingkey", str(cls.trusted_key))
-        _git(cls.template_repo, "config", "gpg.ssh.allowedSignersFile", str(cls.allowed_signers))
+        # The tag is signed at the current time, so the window opens in the past.
+        write_registry(cls.template_repo, signer_entry(cls.trusted_key, valid_from="2020-01-01T00:00:00Z"))
 
         # Copy workspace manifests, real support-scope.json, real evidence-missing.json, and stub test targets.
         shutil.copyfile(REPO_ROOT / "Cargo.toml", cls.template_repo / "Cargo.toml")
@@ -469,6 +465,23 @@ class VerifyV101ReleaseTests(unittest.TestCase):
         )
         self.assertFalse(report.valid)
         self.assertTrue(any("does not match ref name" in e for e in report.errors), report.errors)
+
+    def test_phase_tag_reads_the_signer_registry_from_the_tagged_commit(self) -> None:
+        repo, assets, ci_json, _ = self._clone_fixture()
+        _git(repo, "checkout", "-q", self.commit_s)
+        _git(repo, "rm", "-q", "governance/signers.toml")
+        _git(repo, "commit", "-q", "-m", "Commit without a signer registry")
+        _git(repo, "tag", "-f", "-s", TAG_NAME, "-m", self.valid_annotation, "HEAD")
+        # A registry in the working tree is not the tagged commit's registry.
+        write_registry(repo, signer_entry(self.trusted_key, valid_from="2020-01-01T00:00:00Z"))
+        report = v101.verify_release(
+            phase="tag", repo_root=repo, tag=TAG_NAME, ci_run_json=ci_json, release_assets_dir=assets
+        )
+        self.assertFalse(report.valid)
+        self.assertTrue(any("signer_registry_missing" in e for e in report.errors), report.errors)
+
+    def test_default_github_repository_is_the_canonical_one(self) -> None:
+        self.assertEqual(v101.DEFAULT_GITHUB_REPO, "openwrok/RSIAgent")
 
     def test_phase_tag_fails_on_ci_run_mismatches_and_failed_gates(self) -> None:
         # 1. Annotation ci_run head_sha != S

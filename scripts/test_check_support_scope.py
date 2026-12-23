@@ -639,7 +639,7 @@ class ControllerFalseAcceptanceTests(unittest.TestCase):
         record.pop("pr_state")
         record["merged_sha"] = hashlib.sha1(b"fabricated merge of pr47").hexdigest()
         self.assertIn("differs from the reviewed PR merge", self._errors(manifest)[0])
-        record["merged_sha"] = css.reviewed_merge_facts(REAL_ROOT)[int(record["pr"].rsplit("/", 1)[1])]
+        record["merged_sha"] = css.reviewed_merge_facts(REAL_ROOT)[("acosmi", int(record["pr"].rsplit("/", 1)[1]))]
         # Dropping pr_state rewrites a historical record: the reviewed digest pin rejects it, re-pinned it is structurally valid.
         self.assertIn(f"{record['id']}: historical record differs from its pinned digest", self._errors(manifest)[0])
         with _repinned(manifest):
@@ -992,7 +992,7 @@ class HonestMachineFieldTests(unittest.TestCase):
         e13 = manifest["e_scopes"]["E13"]
         record = _fresh_record(e13["verified_subscopes"][0], "E13", "ag102_fixture", "e13-ag102")
         record["pr"] = f"https://github.com/acosmi/RSIAgent/pull/{pr}"
-        record["merged_sha"] = css.reviewed_merge_facts(REAL_ROOT).get(pr)
+        record["merged_sha"] = css.reviewed_merge_facts(REAL_ROOT).get(("acosmi", pr))
         record.update(overrides)
         e13["verified_subscopes"].append(record)
         return manifest, record
@@ -1064,7 +1064,7 @@ class HonestMachineFieldTests(unittest.TestCase):
 
     def test_execution_stays_optional_up_to_pr_141(self):
         self.assertEqual(css.EXECUTION_REQUIRED_ABOVE_PR, 141)
-        css.validate_execution({}, "E13.boundary_only", 141)  # unit boundary, no manifest/PR acceptance claim
+        css.validate_execution({}, "E13.boundary_only", ("acosmi", 141))  # unit boundary, no manifest/PR acceptance claim
         manifest, record = self._with_fresh_record(140)
         del record["execution"]
         self._assert_valid(manifest)
@@ -1372,7 +1372,7 @@ class V45RebindTests(unittest.TestCase):
         self.assertTrue(all(r["id"] not in css.V46_REGISTERED_IDS and r["plan_recheck"] == "not_affected" for r in current))
         rerun = self._record(manifest, "E10.ag211_replay_terminal_semantics")
         self.assertEqual((rerun["plan_version"], rerun["plan_recheck"]), ("v4.6", "not_affected"))
-        self.assertEqual((rerun["merged_sha"], rerun.get("pr_state")), (css.reviewed_merge_facts(REAL_ROOT)[263], "merged"))
+        self.assertEqual((rerun["merged_sha"], rerun.get("pr_state")), (css.reviewed_merge_facts(REAL_ROOT)[("acosmi", 263)], "merged"))
         v45 = [r for r in records if r["plan_version"] == "v4.5" and r["id"] in css.V45_RECORD_DIGESTS]
         self.assertEqual(len(v45), 111)
         ag182 = [r for r in v45 if r["pr"].endswith("/pull/200")]
@@ -1969,10 +1969,10 @@ class V45RebindTests(unittest.TestCase):
 
     def test_stage8_gate_scripts_are_registered_runners_and_coverage_spans_v123(self):
         for runner in ("ctrl_verify_v43.sh", "ctrl_verify_v45.sh", "ctrl_verify_v46.sh", "ctrl_verify_v47.sh"):
-            css.validate_execution({"execution": _valid_execution(runner=runner)}, "E13.runner_fixture", 200)
+            css.validate_execution({"execution": _valid_execution(runner=runner)}, "E13.runner_fixture", ("acosmi", 200))
         for runner in ("ctrl_verify_v44.sh", "codex-r7-ctrl_verify.sh"):
             with self.subTest(runner=runner), self.assertRaises(css.CheckerError):
-                css.validate_execution({"execution": _valid_execution(runner=runner)}, "E13.runner_fixture", 200)
+                css.validate_execution({"execution": _valid_execution(runner=runner)}, "E13.runner_fixture", ("acosmi", 200))
         for task, rng in (("E16.6", "HSP01"), ("E16.6", "HS01–HS08"), ("E00", "V087–V123"), ("E00", "HSF01–HSF16")):
             with self.subTest(task=task, range=rng):
                 manifest = _valid_manifest_dict()
@@ -2462,21 +2462,21 @@ class IndexOwnershipAndMergeFactsTests(unittest.TestCase):
         facts = css.reviewed_merge_facts(REAL_ROOT)
         self.assertEqual(len(facts), 184)
         # The AG-182 rebind PR, unmerged when its records were registered; AG-200 backfilled its merge.
-        self.assertEqual(facts[200], "02a135aa918fce5dd2ea0c1c8eafc287318f10d2")
+        self.assertEqual(facts[("acosmi", 200)], "02a135aa918fce5dd2ea0c1c8eafc287318f10d2")
         # AG-223 must backfill PR #263 before first pinning the AG-211 record.
-        self.assertEqual(facts[263], "8d34d552a823db06c9cca0a133f3fe19f98ba618")
-        self.assertEqual(facts[265], "23addf6006104a9d84b5aeb3bcaafdc322d9d35d")
-        self.assertEqual(facts[269], "4014e6658a3e21e4cea452138a5cd81466fb58b1")
-        self.assertEqual(facts[270], "dd66a96c5a88c3554f64775c2e2863249f50fed6")
-        self.assertEqual(facts[271], "4f4dc6a2bd6a202e527b51bd5de3d629cca41b4b")
-        self.assertEqual(facts[272], "d8849117c9c22f92bf7e3230600a176e55584046")
-        self.assertEqual(facts[273], "b88367b6a6e4c7fe8ab3feb05f27c0b7835c8207")
-        self.assertEqual(facts[274], "dd5907f2d824e132c4348ec388bf47a87b69050a")
-        self.assertEqual(facts[275], "1d3e466051f8524b0cf8fcaebed6dd1c74d27a70")
+        self.assertEqual(facts[("acosmi", 263)], "8d34d552a823db06c9cca0a133f3fe19f98ba618")
+        self.assertEqual(facts[("acosmi", 265)], "23addf6006104a9d84b5aeb3bcaafdc322d9d35d")
+        self.assertEqual(facts[("acosmi", 269)], "4014e6658a3e21e4cea452138a5cd81466fb58b1")
+        self.assertEqual(facts[("acosmi", 270)], "dd66a96c5a88c3554f64775c2e2863249f50fed6")
+        self.assertEqual(facts[("acosmi", 271)], "4f4dc6a2bd6a202e527b51bd5de3d629cca41b4b")
+        self.assertEqual(facts[("acosmi", 272)], "d8849117c9c22f92bf7e3230600a176e55584046")
+        self.assertEqual(facts[("acosmi", 273)], "b88367b6a6e4c7fe8ab3feb05f27c0b7835c8207")
+        self.assertEqual(facts[("acosmi", 274)], "dd5907f2d824e132c4348ec388bf47a87b69050a")
+        self.assertEqual(facts[("acosmi", 275)], "1d3e466051f8524b0cf8fcaebed6dd1c74d27a70")
         self.assertEqual({number for number, merged in facts.items() if merged is None}, set())
         records = [record for scope in _valid_manifest_dict()["e_scopes"].values() for record in scope["verified_subscopes"]]
         for record in records:
-            self.assertEqual(record["merged_sha"], facts[int(record["pr"].rsplit("/", 1)[1])])
+            self.assertEqual(record["merged_sha"], facts[("acosmi", int(record["pr"].rsplit("/", 1)[1]))])
             self.assertNotEqual(record["source_sha"], record["merged_sha"])
 
     def test_pr1_ag212_ag213_ag214_rebound_and_hs07_linked(self):
@@ -2537,6 +2537,78 @@ class IndexOwnershipAndMergeFactsTests(unittest.TestCase):
             code, report = _run_cli(["--repo-root", str(repo.root), "--manifest", "reports/support-scope.json", "--structure-only"])
             self.assertEqual(code, 1)
             self.assertFalse(report["structure_valid"])
+
+    def _canonical_record(self, number: int = 70, **overrides) -> tuple[dict, dict]:
+        manifest = _valid_manifest_dict()
+        record = _fresh_record(manifest["e_scopes"]["E13"]["verified_subscopes"][0], "E13", "a0a13_canonical", "a0a13")
+        record.update(pr=f"https://github.com/openwrok/RSIAgent/pull/{number}", merged_sha=None, pr_state="draft")
+        record.update(overrides)
+        manifest["e_scopes"]["E13"]["verified_subscopes"].append(record)
+        return manifest, record
+
+    def _review_canonical(self, repo: FixtureRepo, *numbers: int) -> None:
+        path = repo.root / "crates/evo-core/tests/support_scope.rs"
+        source = path.read_text(encoding="utf-8")
+        empty = '    Err(format!("no reviewed merge status for openwrok PR {pr}"))\n'
+        self.assertEqual(source.count(empty), 1)
+        arms = "".join(f"        {number} => None,\n" for number in numbers)
+        filled = f'    Ok(match pr {{\n{arms}        _ => return Err(format!("no reviewed merge status for openwrok PR {{pr}}")),\n    }})\n'
+        path.write_text(source.replace(empty, filled), encoding="utf-8")
+
+    def _canonical_report(self, manifest: dict, *numbers: int) -> css.CheckReport:
+        with tempfile.TemporaryDirectory() as tmp:
+            repo = FixtureRepo(Path(tmp), manifest)
+            if numbers:
+                self._review_canonical(repo, *numbers)
+            return _structure_check(repo.root)
+
+    def test_pull_request_urls_accept_both_reviewed_owners_and_no_other(self):
+        for owner in ("acosmi", "openwrok"):
+            self.assertEqual(css.pr_ref(css.PR_RE.fullmatch(f"https://github.com/{owner}/RSIAgent/pull/7")), (owner, 7))
+        manifest, _ = self._canonical_record()
+        report = self._canonical_report(manifest, 70)
+        self.assertTrue(report.structure_valid, report.errors)
+        for url in (
+            "https://github.com/someone/RSIAgent/pull/70",
+            "https://github.com/openwork/RSIAgent/pull/70",
+            "https://github.com/openwrok/Other/pull/70",
+            "https://github.com/openwrok/RSIAgent/pull/70/",
+        ):
+            with self.subTest(url=url):
+                manifest, _ = self._canonical_record(pr=url)
+                report = self._canonical_report(manifest, 70)
+                self.assertFalse(report.structure_valid)
+                self.assertIn("PR URL is invalid", report.errors[0])
+
+    def test_canonical_number_never_borrows_the_historical_facts(self):
+        # acosmi#70 has a reviewed merge; openwrok#70 has none until the canonical table says so.
+        self.assertIn(("acosmi", 70), css.reviewed_merge_facts(REAL_ROOT))
+        self.assertNotIn(("openwrok", 70), css.reviewed_merge_facts(REAL_ROOT))
+        manifest, _ = self._canonical_record()
+        report = self._canonical_report(manifest)
+        self.assertFalse(report.structure_valid)
+        self.assertIn("no reviewed merge status for openwrok PR 70", report.errors[0])
+        manifest, _ = self._canonical_record(merged_sha=css.reviewed_merge_facts(REAL_ROOT)[("acosmi", 70)], pr_state="merged")
+        report = self._canonical_report(manifest, 70)
+        self.assertFalse(report.structure_valid)
+
+    def test_canonical_record_requires_execution_whatever_its_number(self):
+        for number in (1, 70, 141):
+            with self.subTest(number=number):
+                manifest, record = self._canonical_record(number)
+                del record["execution"]
+                report = self._canonical_report(manifest, number)
+                self.assertFalse(report.structure_valid)
+                self.assertIn(f"PR openwrok#{number} is later than acosmi#141", report.errors[0])
+
+    def test_canonical_withdrawal_never_matches_a_historical_tuple(self):
+        manifest = _valid_manifest_dict()
+        entry = manifest["withdrawn_records"][0]
+        number = int(entry["withdrawn_in_pr"].rsplit("/", 1)[1])
+        entry["withdrawn_in_pr"] = f"https://github.com/openwrok/RSIAgent/pull/{number}"
+        report = self._canonical_report(manifest, number)
+        self.assertFalse(report.structure_valid)
+        self.assertIn("differs from the reviewed tuple", report.errors[0])
 
     def test_self_merge_and_same_pr_shared_forgery_are_rejected(self):
         manifest = _valid_manifest_dict()

@@ -17,6 +17,7 @@ from unittest.mock import patch
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 import validate_budget_authorization as vba
+from test_signer_registry import signer_entry, write_registry
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 HEX_A = "a" * 64
@@ -1082,13 +1083,12 @@ class BudgetAuthorizationValidatorTests(unittest.TestCase):
             stdin=subprocess.DEVNULL,
             capture_output=True,
         )
-        pub_key = (self.root / "test_signing_key.pub").read_text(encoding="utf-8").strip()
-        allowed = self.root / "allowed_signers"
-        allowed.write_text(f"signer@example.test {pub_key}\n", encoding="utf-8")
+        write_registry(repo, signer_entry(key_path))
+        self._git(repo, "add", "governance/signers.toml")
 
         self._git(repo, "config", "gpg.format", "ssh")
         self._git(repo, "config", "user.signingkey", str(key_path))
-        self._git(repo, "config", "gpg.ssh.allowedSignersFile", str(allowed))
+        self._git(repo, "config", "gpg.ssh.program", "ssh-keygen")
         return repo
 
     def test_verify_git_commit_signed_timestamp_drift_unsigned_and_env_isolation(self) -> None:
@@ -1239,6 +1239,23 @@ class BudgetAuthorizationValidatorTests(unittest.TestCase):
             "git_working_tree_drift",
             error_codes(json.loads(stdout)["files"][0]["errors"]),
         )
+
+    def test_verify_git_commit_trusts_only_the_registry_committed_with_the_commit(self) -> None:
+        repo = self._init_ssh_signed_repo()
+        self._git(repo, "rm", "-q", "--cached", "governance/signers.toml")
+        auth_rel = vba.canonical_relative_path("B-05")
+        write_json(repo / auth_rel, make_valid_doc("B-05", authorized_at_utc="2027-06-01T00:00:00Z"))
+        self._git(repo, "add", auth_rel)
+        when = {"GIT_AUTHOR_DATE": "2027-06-01T00:00:00Z", "GIT_COMMITTER_DATE": "2027-06-01T00:00:00Z"}
+        self._git(repo, "commit", "-S", "-m", "Authorization without a signer registry", env_extra=when)
+
+        # The registry still sits in the working tree, which is not evidence.
+        self.assertTrue((repo / "governance/signers.toml").is_file())
+        code, stdout, _ = self.run_cli("--repo-root", str(repo), "--verify-git-commit")
+        self.assertEqual(code, 1)
+        entry = json.loads(stdout)["files"][0]
+        self.assertIn("signer_registry_missing", error_codes(entry["errors"]))
+        self.assertFalse(entry["git_commit"]["signature_verified"])
 
     def test_additional_edge_cases_paths_snapshots_and_malformed_parts(self) -> None:
         # Canonical path helper covers all 12 lines accurately and rejects B-11.
