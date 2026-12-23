@@ -410,5 +410,6 @@
       "resolution": "determined",
       "handled_as": "重算包摘要"
     }
-  ]
+  ],
+  "scope_note": "冻结范围口径见 plan2:D-103；逐条看 scope"
 }
