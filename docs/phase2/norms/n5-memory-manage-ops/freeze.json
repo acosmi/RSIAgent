@@ -26,7 +26,7 @@
     {
       "id": "N5-def-operations",
       "path": "operations.json",
-      "sha256": "1b4dd76c476e3c69a338136a3c9efbf05393e825556091dde38e497ba46b6b79",
+      "sha256": "0405b380097a31e8b3a85262957a42e4ee1bec0d47bda94ee8d621e19f7d1fd5",
       "anchors": [
         "plan2:AM-16",
         "plan2:D-107"
@@ -142,7 +142,7 @@
     {
       "id": "N5-schema-memory-bank-configure.request",
       "path": "schemas/memory-bank-configure.request.schema.json",
-      "sha256": "3e758af9d72b49f0b0cc8f50e4605b59353c36030724e2527bded08c1817e647",
+      "sha256": "055ca77499016cf1c4c5fa81844efdb4b8877bc73f57097e88b6ade9986f25e0",
       "anchors": [
         "plan2:AM-16"
       ],
@@ -669,15 +669,16 @@
     {
       "id": "N5-Q07a",
       "anchors": [
-        "plan2:AM-50"
+        "plan2:AM-50",
+        "plan2:A1-17"
       ],
       "question": "归档容量码在提交时返回还是记在作业",
       "readings": [
         "提交即返回",
         "作业结果"
       ],
-      "handled_as": "landing 记 unspecified",
-      "resolution": "escalated",
+      "handled_as": "提交时返 409，不建作业",
+      "resolution": "determined",
       "scope": "extra"
     },
     {
@@ -838,8 +839,8 @@
         "布尔",
         "整数 0/1"
       ],
-      "handled_as": "两个开关不设类型",
-      "resolution": "escalated"
+      "handled_as": "取 JSON 布尔",
+      "resolution": "determined"
     },
     {
       "id": "N5-Q19",

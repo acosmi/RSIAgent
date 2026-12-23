@@ -21,10 +21,10 @@
       "x-see": "n4-http-routes/schemas/common.schema.json"
     },
     "allow_host_scope_promotion": {
-      "x-note": "布尔或 0/1 见 N5-Q18"
+      "type": "boolean"
     },
     "extraction_enabled": {
-      "x-note": "布尔或 0/1 见 N5-Q18"
+      "type": "boolean"
     }
   },
   "x-note": "未知键处置见 N5-Q01"
