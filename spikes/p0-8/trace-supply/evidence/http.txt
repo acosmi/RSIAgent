@@ -1,6 +1,16 @@
 $ cargo test --locked -p evo-http --test p0_8_trace_supply -- --nocapture --test-threads=1
 
-running 4 tests
+running 5 tests
+test p08_a_header_line_outside_the_excerpt_over_http ... submit strace-p08-a excerpt_start=190 body=234 bytes: 200 OK {"id":"strace-p08-a","stored":true}
+submit strace-p08-b excerpt_start=190 body=234 bytes: 200 OK {"id":"strace-p08-b","stored":true}
+stored excerpt equals body[excerpt_start..]; digest covers the header line
+  independent_clusters={"rsia-capture-sessions"}
+  batch reflection-success runs=["strace-p08-a"] families={"rsia-capture-sessions"}
+  excluded=["strace-p08-b"]
+replay unchanged: 200 OK
+same id, one header byte changed, digest recomputed: 409 Conflict {"error":{"code":"conflict"}}
+same id, one header byte changed, old digest: 403 Forbidden {"error":{"code":"forbidden"}}
+ok
 test p08_g_destination_of_each_outcome_over_http ... submit t-success: 200 OK {"id":"t-success","stored":true}
 submit t-failure-undiagnosed: 200 OK {"id":"t-failure-undiagnosed","stored":true}
 submit t-incomplete: 200 OK {"id":"t-incomplete","stored":true}
@@ -42,6 +52,6 @@ same id other payload 409 Conflict {"error":{"code":"conflict"}} (run,event)=(2,
 second source 200 OK (run,event)=(3, 0)
 ok
 
-test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.33s
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.48s
 
 exit code: 0

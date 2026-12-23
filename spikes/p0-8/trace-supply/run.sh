@@ -16,6 +16,29 @@ run() {
   "$@" 2>&1 | tee "$work/out.txt"
   grep -q "^running $expected test" "$work/out.txt"
 }
-run 4 cargo test --locked -p evo-http --test p0_8_trace_supply -- --nocapture --test-threads=1
+run 5 cargo test --locked -p evo-http --test p0_8_trace_supply -- --nocapture --test-threads=1
 run 1 cargo test --locked -p evo-engine --test management_cancellation_v43 -- p08_step --nocapture
 run 1 cargo test --locked -p evo-engine --test optimization -- p08_ --nocapture
+
+# One database: written over HTTP, then read by a real optimization.step job.
+export P08_DB="$work/chain.sqlite3"
+run 1 cargo test --locked -p evo-http --test p0_8_trace_supply -- p08_a_ --nocapture
+run 1 cargo test --locked -p evo-engine --test management_cancellation_v43 -- p08_a_ --ignored --nocapture
+unset P08_DB
+
+# Temporary entry rejection. A clean commit in a throwaway clone, because the
+# trace exporter refuses to run from a dirty build.
+git clone -q "$repo" "$work/entry"
+cd "$work/entry"
+git checkout -q "$base"
+git apply "$here/entry-reject.patch"
+git -c user.name=spike -c user.email=spike.invalid commit -qam temporary
+cargo test --locked -p evo-engine -p evo-http --no-fail-fast --test service \
+  --test trace_export_v45 --test trace_export_management_v45 --test candidate_review --test health_v1
+git apply "$here/changes.patch"
+if cargo test --locked -p evo-http --test p0_8_trace_supply -- p08_g_ p08_h_rejected --test-threads=1 >"$work/out.txt" 2>&1; then
+  echo "entry rejection had no effect" >&2
+  exit 1
+fi
+grep -q "0 passed; 2 failed" "$work/out.txt"
+echo "all evidence commands behaved as recorded"

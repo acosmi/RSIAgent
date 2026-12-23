@@ -1,11 +1,12 @@
-$ cargo test --locked -p evo-engine --test management_cancellation_v43 --test optimization   # 含新增测试的两个文件全量，确认夹具改写未影响原有用例
+$ cargo test --locked -p evo-engine --test management_cancellation_v43 --test optimization   # 含新增测试的两个文件全量
 
-running 13 tests
+running 14 tests
 test cancel_after_control_commit_blocks_partial_and_skips_holdout ... ok
 test cancel_before_first_commit_has_no_business_side_effect ... ok
 test holdout_failure_keeps_actual_control_reference ... ok
 test closure_operations_are_claimed_while_a_draining_job_holds_the_dispatch_slot ... ok
 test draining_recovery_never_claims_or_reexecutes_request ... ok
+test p08_a_real_job_over_http_submitted_sources ... ignored, needs P08_DB written by the evo-http test
 test p08_step_outcomes_by_source_mix ... ok
 test lease_expiry_reconcile_then_restart_finishes_a_panicked_job ... ok
 test repeated_cancel_of_running_job_is_logically_zero_write ... ok
@@ -16,7 +17,7 @@ test background_exit_closes_from_real_progress_within_bound has been running for
 test startup_recovery_lets_a_crashed_draining_job_reach_its_pending_terminal_state ... ok
 test background_exit_closes_from_real_progress_within_bound ... ok
 
-test result: ok. 13 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 86.24s
+test result: ok. 13 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 86.72s
 
 running 12 tests
 test development_selection_uses_same_complete_manifest_and_never_formal_types ... ok
@@ -28,10 +29,10 @@ test p08_success_only_sources_reach_a_development_candidate ... ok
 test job_scope_reopen_reuses_claims_and_never_redispatches_unknown_work ... ok
 test current_fact_source_preflight_precedes_first_dml ... ok
 test store_journal_is_idempotent_conflict_detecting_and_reloadable ... ok
-test server_job_scope_rejects_group_or_request_substitution_before_claim ... ok
 test stage_v1_v2_history_preserves_original_ids_and_authority_split ... ok
+test server_job_scope_rejects_group_or_request_substitution_before_claim ... ok
 test g1_step_requires_journal_and_reaches_development_candidate_without_active_state ... ok
 
-test result: ok. 12 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 26.20s
+test result: ok. 12 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 23.78s
 
 exit code: 0

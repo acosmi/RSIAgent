@@ -1,8 +1,27 @@
 diff --git a/crates/evo-engine/tests/management_cancellation_v43.rs b/crates/evo-engine/tests/management_cancellation_v43.rs
-index 63aeac3..b5d805b 100644
+index 63aeac3..1e6e49f 100644
 --- a/crates/evo-engine/tests/management_cancellation_v43.rs
 +++ b/crates/evo-engine/tests/management_cancellation_v43.rs
-@@ -1018,6 +1018,20 @@ struct PaidFixture {
+@@ -914,6 +914,10 @@ impl ModelTransport for Gate {
+         dispatch_id: &str,
+     ) -> Result<TransportCompletion> {
+         self.calls.fetch_add(1, Ordering::SeqCst);
++        P08_REQUESTS
++            .lock()
++            .unwrap()
++            .push(serde_json::to_string(request).map_err(|_| Error::Internal)?);
+         let output = if self.mode == 0 {
+             fixture_suggestion(request)?
+         } else {
+@@ -954,6 +958,7 @@ impl ModelTransport for Gate {
+         })
+     }
+ }
++static P08_REQUESTS: Mutex<Vec<String>> = Mutex::new(Vec::new());
+ fn fixture_suggestion(request: &ModelRequest) -> Result<String> {
+     let source = request
+         .source_closure
+@@ -1018,8 +1023,31 @@ struct PaidFixture {
      request: Value,
  }
  async fn paid_fixture(mode: u8) -> PaidFixture {
@@ -20,10 +39,22 @@ index 63aeac3..b5d805b 100644
 +    mode: u8,
 +    sources: Vec<(String, String, TraceOutcome, bool)>,
 +) -> PaidFixture {
++    paid_fixture_at(mode, sources, None).await
++}
++// With `existing`, the sources are already in that database and are not written here.
++async fn paid_fixture_at(
++    mode: u8,
++    sources: Vec<(String, String, TraceOutcome, bool)>,
++    existing: Option<PathBuf>,
++) -> PaidFixture {
      let dir = tempfile::tempdir().unwrap();
-     let path = dir.path().join("paid.sqlite3");
+-    let path = dir.path().join("paid.sqlite3");
++    let reuse = existing.is_some();
++    let path = existing.unwrap_or_else(|| dir.path().join("paid.sqlite3"));
      let store = Store::open(&path).await.unwrap();
-@@ -1058,17 +1072,15 @@ async fn paid_fixture(mode: u8) -> PaidFixture {
+     let admin = Context::new("n", "admin", Role::Admin).unwrap();
+     let host = Context::new("n", "host", Role::Host).unwrap();
+@@ -1058,17 +1086,15 @@ async fn paid_fixture(mode: u8) -> PaidFixture {
          purpose: Purpose::Development,
          revoke_watermark: 1,
      };
@@ -31,7 +62,7 @@ index 63aeac3..b5d805b 100644
 -        ("run-failure", "family-a", TraceOutcome::TaskFailure),
 -        ("run-success", "family-b", TraceOutcome::Success),
 -    ] {
-+    for (id, family, outcome, diagnosed) in &sources {
++    for (id, family, outcome, diagnosed) in sources.iter().filter(|_| !reuse) {
 +        let (id, family, outcome) = (id.as_str(), family.as_str(), *outcome);
          let trace = OptimizationTrace {
              run_id: id.into(),
@@ -44,7 +75,7 @@ index 63aeac3..b5d805b 100644
                  kind: SkillFailureKind::SkillDefect,
                  skill_id: "skill-a".into(),
                  bundle_digest: compiler.profile.parent_digest.clone(),
-@@ -1105,9 +1117,11 @@ async fn paid_fixture(mode: u8) -> PaidFixture {
+@@ -1105,9 +1131,11 @@ async fn paid_fixture(mode: u8) -> PaidFixture {
          .await
          .unwrap();
      }
@@ -57,7 +88,7 @@ index 63aeac3..b5d805b 100644
          purpose: Purpose::Development,
          allow_model_excerpts: true,
      };
-@@ -1209,7 +1223,7 @@ async fn paid_fixture(mode: u8) -> PaidFixture {
+@@ -1209,7 +1237,7 @@ async fn paid_fixture(mode: u8) -> PaidFixture {
          runner_digest: registered_runner_digest().unwrap(),
          rules_digest: hash(b"rules"),
          tools_digest: hash(b"tools"),
@@ -66,14 +97,16 @@ index 63aeac3..b5d805b 100644
          evidence_scope: DevelopmentEvidenceScope::RegisteredPureFunctionExecution,
          created_at_unix_seconds: 1,
      };
-@@ -2587,3 +2601,80 @@ async fn lease_expiry_reconcile_then_restart_finishes_a_panicked_job() {
+@@ -2587,3 +2615,133 @@ async fn lease_expiry_reconcile_then_restart_finishes_a_panicked_job() {
      assert_eq!((root.reserved_micros, root.spent_micros), (0, 10));
      assert_eq!(fx.gate.calls.load(Ordering::SeqCst), 1);
  }
 +
 +// P0-8 spike: what one real `optimization.step` job does with each source mix.
 +async fn p08_run(label: &str, sources: Vec<(String, String, TraceOutcome, bool)>) {
-+    let fx = paid_fixture_with(0, sources).await;
++    p08_job(label, &paid_fixture_with(0, sources).await).await;
++}
++async fn p08_job(label: &str, fx: &PaidFixture) -> ManagementJobV2 {
 +    let accepted = fx
 +        .dispatcher
 +        .submit(&fx.admin, "optimization.step", fx.request.clone())
@@ -106,6 +139,7 @@ index 63aeac3..b5d805b 100644
 +        job.error_code,
 +        fx.gate.calls.load(Ordering::SeqCst)
 +    );
++    job
 +}
 +fn p08_sources(
 +    prefix: &str,
@@ -146,6 +180,56 @@ index 63aeac3..b5d805b 100644
 +    let mut over = p08_sources("ok", 8, Success, false);
 +    over.extend(p08_sources("fail", 57, TaskFailure, false));
 +    p08_run("65 sources (8 success + 57 undiagnosed)", over).await;
++}
++// P0-8 spike: a real job over the sources another process submitted over HTTP.
++#[tokio::test]
++#[ignore = "needs P08_DB written by the evo-http test"]
++async fn p08_a_real_job_over_http_submitted_sources() {
++    let db = PathBuf::from(std::env::var_os("P08_DB").expect("P08_DB"));
++    let source = |id: &str, outcome| {
++        (
++            id.to_string(),
++            "rsia-capture-sessions".to_string(),
++            outcome,
++            false,
++        )
++    };
++    let fx = paid_fixture_at(
++        0,
++        vec![
++            source("strace-p08-a", TraceOutcome::Success),
++            source("strace-p08-b", TraceOutcome::TaskFailure),
++        ],
++        Some(db),
++    )
++    .await;
++    let job = p08_job("session sources submitted over HTTP", &fx).await;
++    assert_eq!(
++        job.error_code.as_deref(),
++        Some("keep_incumbent_not_improved")
++    );
++    let requests = P08_REQUESTS.lock().unwrap();
++    assert_eq!(requests.len(), 1);
++    for request in requests.iter() {
++        assert!(request.contains("strace-p08-a"));
++        assert!(request.contains("tool_result"));
++        assert!(request.contains("rsia-capture-sessions"));
++        for marker in [
++            "prepare-run-marker-9d1c",
++            "session-marker-51be",
++            "424242",
++            "tool-marker-7f3a",
++            "scope-marker-c04e",
++            "rsia.capture_source_header",
++        ] {
++            assert!(!request.contains(marker), "{marker} reached the model");
++        }
++    }
++    println!(
++        "model requests={} bytes={} header markers found=0",
++        requests.len(),
++        requests[0].len()
++    );
 +}
 diff --git a/crates/evo-engine/tests/optimization.rs b/crates/evo-engine/tests/optimization.rs
 index 08045a6..2fd97c4 100644
@@ -321,10 +405,10 @@ index 08045a6..2fd97c4 100644
 +}
 diff --git a/crates/evo-http/tests/p0_8_trace_supply.rs b/crates/evo-http/tests/p0_8_trace_supply.rs
 new file mode 100644
-index 0000000..d194b3f
+index 0000000..49e4769
 --- /dev/null
 +++ b/crates/evo-http/tests/p0_8_trace_supply.rs
-@@ -0,0 +1,470 @@
+@@ -0,0 +1,681 @@
 +//! P0-8 spike: trusted trace submission, source selection and batching.
 +use evo_core::capacity::CapacityItem;
 +use evo_core::contract::{CapabilityLevel, HostCapabilities, SurfaceCoverage, SystemSnapshot};
@@ -794,4 +878,215 @@ index 0000000..d194b3f
 +    assert_eq!(conflict, first);
 +    assert_eq!((second.0 - first.0, second.1 - first.1), (1, 0));
 +    task.abort();
++}
++
++const FAMILY: &str = "rsia-capture-sessions";
++const HEADER_MARKERS: [&str; 5] = [
++    "prepare-run-marker-9d1c",
++    "session-marker-51be",
++    "424242",
++    "tool-marker-7f3a",
++    "scope-marker-c04e",
++];
++
++async fn state_at(db: &std::path::Path, auth: AuthRegistry) -> HttpState {
++    {
++        use std::os::unix::fs::OpenOptionsExt;
++        std::fs::OpenOptions::new()
++            .write(true)
++            .create_new(true)
++            .mode(0o600)
++            .open(db)
++            .unwrap();
++    }
++    let store = Store::open(&db)
++        .await
++        .unwrap();
++    let host = Context::new("n", "host", Role::Host).unwrap();
++    let admin = Context::new("n", "admin", Role::Admin).unwrap();
++    let source = evo_core::contract::ReviewedHostSourceEnvelopeV1 {
++        schema_version: "rsia.host_source_envelope.v1".into(),
++        source_kind: "reviewed_fixture".into(),
++        source_schema: "rsia.host_reviewed_declarations.v1".into(),
++        extractor_version: "rsia.host_reviewed_declarations.extractor.v1".into(),
++        original_utf8: r#"{"schema_version":"rsia.host_reviewed_declarations.v1","host":"reference-host","host_version":"1.0.0","declarations":[{"name":"model","value_type":"string","enum_values":[],"default":{"kind":"value","value":"disabled"}}]}"#.into(),
++    };
++    let raw = serde_json::to_string(&source).unwrap();
++    evo_engine::hosts::register_reviewed_host_surface_json(
++        &admin,
++        &store,
++        "reference-surface",
++        &raw,
++        evo_core::contract::HostSurfaceRegistrationV2 {
++            adapter_version: "1.0.0".into(),
++            retired: vec![],
++            classifications: vec![evo_core::contract::HostSurfaceClassificationV2 {
++                name: "model".into(),
++                coverage: SurfaceCoverage::RuntimeOwned,
++                mapped_field: None,
++                consumer: None,
++                reason: "ToolOnly protocol fixture has no native model slot".into(),
++                renamed_from: None,
++                test_ref: None,
++                capability: None,
++            }],
++        },
++        None,
++    )
++    .await
++    .unwrap();
++    let prepare_config = HostPrepareConfig {
++        profile_id: "profile-a".into(),
++        system_snapshot: SystemSnapshot {
++            schema_version: "rsia.system_snapshot.v2".into(),
++            profile_id: "profile-a".into(),
++            host_id: "reference-host".into(),
++            host_version: "1.0.0".into(),
++            model_id: "disabled".into(),
++            tools: vec![],
++            mandatory_context_digest: d("mandatory"),
++        },
++        host_surface_id: "reference-surface".into(),
++        host_capabilities: HostCapabilities {
++            available: BTreeSet::new(),
++            granted: BTreeSet::new(),
++        },
++        evolution_enabled: true,
++        capability_level: CapabilityLevel::ToolOnly,
++    };
++    let prepare_config = CompleteHostPrepareConfig::from_producer(
++        &prepare_config,
++        typed_route_tool_source().unwrap(),
++    )
++    .unwrap();
++    let service = HostService::new(store, host).unwrap();
++    let management = evo_engine::dispatch::ManagementDispatcher::new(
++        service.store().clone(),
++        auth.management_contexts().unwrap(),
++    )
++    .unwrap();
++    HttpState {
++        service,
++        prepare_config,
++        auth,
++        management,
++    }
++}
++
++
++fn headed(id: &str, outcome: TraceOutcome, session: &str) -> StoredTraceAuthority {
++    let header = format!(
++        "{{\"schema\":\"rsia.capture_source_header.v1\",\"run_id\":\"{}\",\"session_id\":\"{session}\",\"batch\":{},\"tool\":\"{}\",\"project_scope\":\"{}\"}}\n",
++        HEADER_MARKERS[0], HEADER_MARKERS[2], HEADER_MARKERS[3], HEADER_MARKERS[4]
++    );
++    let events = format!("{{\"event\":\"tool_result\",\"of\":\"{id}\"}}\n");
++    let body = format!("{header}{events}");
++    let mut value = authority(id, FAMILY, outcome, false);
++    value.record.body = body.clone().into_bytes();
++    value.trace.source_digest = hash(body.as_bytes());
++    value.trace.excerpt = events;
++    value.excerpt_start = header.len();
++    value.excerpt_end = body.len();
++    value
++}
++
++/// Writes the two session sources through the real route. With P08_DB set the
++/// database is kept for the management-job test in evo-engine.
++#[tokio::test]
++async fn p08_a_header_line_outside_the_excerpt_over_http() {
++    let dir = tempfile::Builder::new()
++        .permissions(<std::fs::Permissions as std::os::unix::fs::PermissionsExt>::from_mode(0o700))
++        .tempdir()
++        .unwrap();
++    let db = std::env::var_os("P08_DB")
++        .map(std::path::PathBuf::from)
++        .unwrap_or_else(|| dir.path().canonicalize().unwrap().join("chain.sqlite3"));
++    let auth = AuthRegistry::from_plaintext(vec![
++        (
++            HOST_TOKEN.into(),
++            AuthIdentity::new("n", "host", Role::Host).unwrap(),
++        ),
++        (
++            ADMIN_TOKEN.into(),
++            AuthIdentity::new("n", "admin", Role::Admin).unwrap(),
++        ),
++    ])
++    .unwrap();
++    let state = state_at(&db, auth).await;
++    let store = state.service.store().clone();
++    let (base, task) = spawn(state).await;
++    let client = reqwest::Client::new();
++    let host = Context::new("n", "host", Role::Host).unwrap();
++    let values = [
++        headed("strace-p08-a", TraceOutcome::Success, HEADER_MARKERS[1]),
++        headed("strace-p08-b", TraceOutcome::TaskFailure, HEADER_MARKERS[1]),
++    ];
++    for value in &values {
++        let (status, body) = submit(&client, &base, HOST_TOKEN, value).await;
++        println!(
++            "submit {} excerpt_start={} body={} bytes: {status} {body}",
++            value.record.id,
++            value.excerpt_start,
++            value.record.body.len()
++        );
++        assert_eq!(status, StatusCode::OK);
++    }
++    let selection = SourceSelection {
++        roots: vec![],
++        run_ids: vec!["strace-p08-a".into(), "strace-p08-b".into()],
++        purpose: Purpose::Development,
++        allow_model_excerpts: true,
++    };
++    store_source_selection(&store, &host, &selection)
++        .await
++        .unwrap();
++    let (mut records, mut bindings, mut traces) = (vec![], vec![], vec![]);
++    let mut session = store.session().await.unwrap();
++    for (id, sent) in selection.run_ids.iter().zip(&values) {
++        let original = load_stored_source(&mut session, &host, id).await.unwrap();
++        let tail = &original.record.body[sent.excerpt_start..];
++        assert_eq!(original.trace.excerpt.as_bytes(), tail);
++        assert_eq!(original.trace.source_digest, hash(&original.record.body));
++        assert_ne!(original.trace.source_digest, hash(tail));
++        for marker in HEADER_MARKERS {
++            assert!(!original.trace.excerpt.contains(marker));
++        }
++        bindings.push(TrustedSourceBinding {
++            source_id: original.record.id.clone(),
++            source_digest: original.trace.source_digest.clone(),
++            parent_family: original.record.parent_family.clone(),
++        });
++        traces.push(original.trace);
++        records.push(original.record);
++    }
++    drop(session);
++    println!("stored excerpt equals body[excerpt_start..]; digest covers the header line");
++    let evidence = ingest_trusted_run_records(&selection, &records).unwrap();
++    println!("  independent_clusters={:?}", evidence.independent_clusters);
++    let build = build_reflection_batches(&evidence, &bindings, traces).unwrap();
++    show(&build);
++    assert_eq!(build.batches.len(), 1);
++    let payload = serde_json::to_string(&build.batches[0]).unwrap();
++    for marker in HEADER_MARKERS {
++        assert!(!payload.contains(marker), "{marker}");
++    }
++
++    // Same id, same bytes; then only one header byte differs.
++    let (status, _) = submit(&client, &base, HOST_TOKEN, &values[0]).await;
++    println!("replay unchanged: {status}");
++    assert_eq!(status, StatusCode::OK);
++    let changed = headed("strace-p08-a", TraceOutcome::Success, "session-marker-51bf");
++    assert_eq!(changed.trace.excerpt, values[0].trace.excerpt);
++    assert_eq!(changed.excerpt_start, values[0].excerpt_start);
++    assert_ne!(changed.trace.source_digest, values[0].trace.source_digest);
++    let (status, body) = submit(&client, &base, HOST_TOKEN, &changed).await;
++    println!("same id, one header byte changed, digest recomputed: {status} {body}");
++    assert_eq!(status, StatusCode::CONFLICT);
++    let mut stale = changed.clone();
++    stale.trace.source_digest = values[0].trace.source_digest.clone();
++    let (status, body) = submit(&client, &base, HOST_TOKEN, &stale).await;
++    println!("same id, one header byte changed, old digest: {status} {body}");
++    assert_eq!(status, StatusCode::FORBIDDEN);
++    task.abort();
++    store.close().await;
 +}
