@@ -5,6 +5,7 @@
     "plan2:D-107"
   ],
   "type": "object",
+  "additionalProperties": false,
   "required": [
     "request_key",
     "patch"
@@ -17,6 +18,5 @@
     "patch": {
       "$ref": "urn:rsia:n5:improver-patch"
     }
-  },
-  "x-note": "未知键处置见 N5-Q01"
+  }
 }

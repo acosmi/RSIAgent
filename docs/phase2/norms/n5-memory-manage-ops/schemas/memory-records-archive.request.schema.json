@@ -6,6 +6,7 @@
     "plan2:D-84"
   ],
   "type": "object",
+  "additionalProperties": false,
   "required": [
     "request_key",
     "bank_id",
@@ -32,6 +33,5 @@
       },
       "x-note": "重复元素见 N5-Q04a"
     }
-  },
-  "x-note": "未知键处置见 N5-Q01"
+  }
 }

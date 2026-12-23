@@ -5,6 +5,7 @@
     "plan2:AM-16"
   ],
   "type": "object",
+  "additionalProperties": false,
   "required": [
     "request_key",
     "bank_id"
@@ -26,6 +27,5 @@
     "extraction_enabled": {
       "type": "boolean"
     }
-  },
-  "x-note": "未知键处置见 N5-Q01"
+  }
 }

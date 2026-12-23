@@ -5,6 +5,7 @@
     "plan2:RV-71"
   ],
   "type": "object",
+  "additionalProperties": false,
   "required": [
     "request_key",
     "bank_id",
@@ -23,6 +24,7 @@
     },
     "source": {
       "type": "object",
+      "additionalProperties": false,
       "required": [
         "kind",
         "id"
@@ -41,12 +43,7 @@
       }
     },
     "cursor": {
-      "type": [
-        "string",
-        "null"
-      ],
-      "x-note": "显式 null 见 N5-Q01"
+      "type": "string"
     }
-  },
-  "x-note": "未知键处置见 N5-Q01"
+  }
 }

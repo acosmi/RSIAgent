@@ -7,6 +7,7 @@
     "plan2:D-93"
   ],
   "type": "object",
+  "additionalProperties": false,
   "required": [
     "request_key",
     "pointer",
@@ -30,18 +31,10 @@
       "type": "string"
     },
     "unverified_benefit": {
-      "type": [
-        "boolean",
-        "null"
-      ],
-      "x-note": "表中只写 true；false 见 N5-Q01c"
+      "const": true
     },
     "unverified_host_class": {
-      "type": [
-        "boolean",
-        "null"
-      ],
-      "x-note": "表中只写 true；false 见 N5-Q01c"
+      "const": true
     }
   },
   "oneOf": [
@@ -65,6 +58,5 @@
         ]
       }
     }
-  ],
-  "x-note": "未知键处置见 N5-Q01"
+  ]
 }

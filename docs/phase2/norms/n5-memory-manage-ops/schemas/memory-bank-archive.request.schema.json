@@ -5,6 +5,7 @@
     "plan2:AM-16"
   ],
   "type": "object",
+  "additionalProperties": false,
   "required": [
     "request_key",
     "bank_id"
@@ -20,6 +21,5 @@
       "maxLength": 128,
       "x-see": "n4-http-routes/schemas/common.schema.json"
     }
-  },
-  "x-note": "未知键处置见 N5-Q01"
+  }
 }

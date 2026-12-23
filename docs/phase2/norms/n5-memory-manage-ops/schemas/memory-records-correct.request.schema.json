@@ -6,6 +6,7 @@
     "plan2:AM-16"
   ],
   "type": "object",
+  "additionalProperties": false,
   "required": [
     "request_key",
     "bank_id",
@@ -33,11 +34,8 @@
       "x-note": "超长处置见 N5-Q03"
     },
     "own_details": {
-      "type": [
-        "string",
-        "null"
-      ],
-      "x-note": "超长与 null 见 N5-Q03、Q01"
+      "type": "string",
+      "x-note": "超长处置见 N5-Q03"
     },
     "reason": {
       "type": "string",
@@ -46,7 +44,6 @@
       "x-maxBytes": 512
     }
   },
-  "x-note": "未知键处置见 N5-Q01",
   "x-semantic-checks": [
     "vectors/echo-stripping.json#correction_body"
   ]

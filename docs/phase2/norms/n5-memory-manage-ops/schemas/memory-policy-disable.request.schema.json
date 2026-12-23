@@ -5,6 +5,7 @@
     "plan2:AM-51"
   ],
   "type": "object",
+  "additionalProperties": false,
   "required": [
     "request_key",
     "pointer",
@@ -24,6 +25,5 @@
       "maxLength": 512,
       "x-maxBytes": 512
     }
-  },
-  "x-note": "未知键处置见 N5-Q01"
+  }
 }

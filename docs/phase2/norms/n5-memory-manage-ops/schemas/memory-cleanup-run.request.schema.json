@@ -7,6 +7,7 @@
     "plan2:D-84"
   ],
   "type": "object",
+  "additionalProperties": false,
   "required": [
     "request_key",
     "bank_id",
@@ -28,29 +29,16 @@
       "minimum": 30
     },
     "run_archive_after_days": {
-      "type": [
-        "integer",
-        "null"
-      ],
-      "x-note": "显式 null 见 N5-Q01",
+      "type": "integer",
       "minimum": 30
     },
     "session_archive_after_days": {
-      "type": [
-        "integer",
-        "null"
-      ],
-      "x-note": "显式 null 见 N5-Q01",
+      "type": "integer",
       "minimum": 1
     },
     "idle_archive_after_days": {
-      "type": [
-        "integer",
-        "null"
-      ],
-      "x-note": "显式 null 见 N5-Q01",
+      "type": "integer",
       "minimum": 1
     }
-  },
-  "x-note": "未知键处置见 N5-Q01"
+  }
 }

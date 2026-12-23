@@ -6,6 +6,7 @@
     "plan2:RV-26"
   ],
   "type": "object",
+  "additionalProperties": false,
   "required": [
     "request_key",
     "template"
@@ -18,6 +19,5 @@
     "template": {
       "$ref": "urn:rsia:n5:skill-edit-batch"
     }
-  },
-  "x-note": "未知键处置见 N5-Q01"
+  }
 }

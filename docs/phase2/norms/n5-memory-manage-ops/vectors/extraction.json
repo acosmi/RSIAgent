@@ -506,5 +506,6 @@
         "candidates_truncated:4"
       ]
     }
-  ]
+  ],
+  "x-note_shorthand": "省略的键视同 null，仅为向量简写"
 }

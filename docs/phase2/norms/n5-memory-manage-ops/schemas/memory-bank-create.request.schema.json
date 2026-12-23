@@ -6,6 +6,7 @@
     "plan2:D-91"
   ],
   "type": "object",
+  "additionalProperties": false,
   "required": [
     "request_key",
     "repo_id",
@@ -36,6 +37,5 @@
         "ephemeral_eval"
       ]
     }
-  },
-  "x-note": "未知键处置见 N5-Q01"
+  }
 }

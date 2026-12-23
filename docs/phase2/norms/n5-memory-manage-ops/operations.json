@@ -31,6 +31,11 @@
           "code": "memory_capacity_exceeded",
           "http_status": 409,
           "landing": "http"
+        },
+        {
+          "code": "write_deadline_exceeded",
+          "http_status": 503,
+          "landing": "http"
         }
       ],
       "scope": "dependency",
@@ -59,6 +64,11 @@
           "code": "bank_archived",
           "http_status": 409,
           "landing": "http"
+        },
+        {
+          "code": "write_deadline_exceeded",
+          "http_status": 503,
+          "landing": "http"
         }
       ],
       "scope": "dependency",
@@ -82,6 +92,11 @@
           "code": "not_found",
           "http_status": 404,
           "landing": "http"
+        },
+        {
+          "code": "write_deadline_exceeded",
+          "http_status": 503,
+          "landing": "http"
         }
       ],
       "irreversible": true,
@@ -92,7 +107,7 @@
       ],
       "scope": "extra",
       "status": "pending",
-      "blocked_by": "scope ruling"
+      "blocked_by": "plan2:D-103"
     },
     {
       "name": "memory.records.archive",
@@ -110,7 +125,7 @@
       ],
       "scope": "extra",
       "status": "pending",
-      "blocked_by": "scope ruling"
+      "blocked_by": "plan2:D-103"
     },
     {
       "name": "memory.cleanup.run",
@@ -182,6 +197,11 @@
           "code": "memory_capacity_exceeded",
           "http_status": 409,
           "landing": "http"
+        },
+        {
+          "code": "write_deadline_exceeded",
+          "http_status": 503,
+          "landing": "http"
         }
       ],
       "record_schema": "schemas/memory-policy-enablement.v1.schema.json",
@@ -212,6 +232,11 @@
         {
           "code": "policy_not_enabled",
           "http_status": 409,
+          "landing": "http"
+        },
+        {
+          "code": "write_deadline_exceeded",
+          "http_status": 503,
           "landing": "http"
         }
       ],
@@ -255,13 +280,18 @@
           "code": "memory_closure_limit",
           "http_status": 409,
           "landing": "http"
+        },
+        {
+          "code": "write_deadline_exceeded",
+          "http_status": 503,
+          "landing": "http"
         }
       ],
       "paid_policy": "Never",
       "family": 7,
       "scope": "extra",
       "status": "pending",
-      "blocked_by": "scope ruling"
+      "blocked_by": "plan2:D-103"
     },
     {
       "name": "memory.taint.trace",
@@ -290,7 +320,7 @@
       "family": 8,
       "scope": "extra",
       "status": "pending",
-      "blocked_by": "scope ruling"
+      "blocked_by": "plan2:D-103"
     },
     {
       "name": "development.edit_template.register",

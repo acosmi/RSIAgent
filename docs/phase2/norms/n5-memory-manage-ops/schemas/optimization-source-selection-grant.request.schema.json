@@ -7,6 +7,7 @@
     "plan2:RV-114"
   ],
   "type": "object",
+  "additionalProperties": false,
   "required": [
     "request_key",
     "selection"
@@ -19,6 +20,5 @@
     "selection": {
       "$ref": "urn:rsia:n5:source-selection"
     }
-  },
-  "x-note": "未知键处置见 N5-Q01"
+  }
 }
