@@ -4,7 +4,7 @@
   ],
   "algorithm": "sha256(compact JSON in struct field order)",
   "x-source": "crates/evo-core/src/lib.rs:125-127@df5fc78",
-  "x-note": "input 是解析后的类型值",
+  "x-note": "input 是解析后的类型值；只冻结摘要算法",
   "groups": [
     {
       "id": "edit_template",

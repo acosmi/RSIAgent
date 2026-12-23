@@ -138,9 +138,11 @@
       "vectors": [
         "vectors/record-archive.json"
       ],
-      "scope": "dependency",
-      "needed_by": [
-        "plan2:D-84"
+      "scope": "mixed",
+      "status": "candidate",
+      "indexed_parts": [
+        "session_archive_after_days",
+        "idle_archive_after_days"
       ]
     },
     {
