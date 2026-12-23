@@ -1,0 +1,42 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "cal1 抽样单位原像",
+  "x-anchors": [
+    "plan2:RV-101",
+    "plan2:AM-20"
+  ],
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "purpose",
+    "candidate_id",
+    "cluster_id"
+  ],
+  "properties": {
+    "schema": {
+      "const": "rsia.sample_unit.v1"
+    },
+    "purpose": {
+      "const": "cal1"
+    },
+    "candidate_id": {
+      "type": "string"
+    },
+    "cluster_id": {
+      "type": "string"
+    }
+  },
+  "x-derive": "hex(SHA-256(JCS(obj)))",
+  "x-unit-id-by-purpose": {
+    "draw_clusters": "cluster_id",
+    "regrade": "arm_run_id",
+    "cal2": "arm_run_id",
+    "cal1-order": "arm_run_id",
+    "cal1": "derived"
+  },
+  "x-unit-id-bytes": {
+    "min": 1,
+    "max": 128
+  }
+}

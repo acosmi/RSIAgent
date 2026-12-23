@@ -1,0 +1,45 @@
+{
+  "anchors": [
+    "plan2:D-116",
+    "plan2:RV-95"
+  ],
+  "note": "金额为合成值",
+  "filename": [
+    {
+      "name": "first",
+      "input": {
+        "base_path": "eval/gate0/g0-synthetic-a/budget-auth-gate0-g0-synthetic-a.json",
+        "authorization_seq": 1,
+        "same_registration_renewal": false
+      },
+      "expected": "eval/gate0/g0-synthetic-a/budget-auth-gate0-g0-synthetic-a.json"
+    },
+    {
+      "name": "renewal_2",
+      "input": {
+        "base_path": "eval/gate0/g0-synthetic-a/budget-auth-gate0-g0-synthetic-a.json",
+        "authorization_seq": 2,
+        "same_registration_renewal": true
+      },
+      "expected": "eval/gate0/g0-synthetic-a/budget-auth-gate0-g0-synthetic-a-s2.json"
+    },
+    {
+      "name": "renewal_3",
+      "input": {
+        "base_path": "eval/gate0/g0-synthetic-a/budget-auth-gate0-g0-synthetic-a.json",
+        "authorization_seq": 3,
+        "same_registration_renewal": true
+      },
+      "expected": "eval/gate0/g0-synthetic-a/budget-auth-gate0-g0-synthetic-a-s3.json"
+    },
+    {
+      "name": "reregistration_no_suffix",
+      "input": {
+        "base_path": "eval/gate0/g0-synthetic-b/budget-auth-gate0-g0-synthetic-b.json",
+        "authorization_seq": 2,
+        "same_registration_renewal": false
+      },
+      "expected": "eval/gate0/g0-synthetic-b/budget-auth-gate0-g0-synthetic-b.json"
+    }
+  ]
+}

@@ -1,0 +1,202 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "L1、L2 逐臂次结局行变体",
+  "x-anchors": [
+    "plan2:RV-101",
+    "plan2:D-105"
+  ],
+  "type": "object",
+  "required": [
+    "repo",
+    "cluster_id",
+    "arm",
+    "run_index",
+    "arm_run_id",
+    "y",
+    "truncation_reason",
+    "token_cap_exceeded",
+    "usage_incomplete_requests",
+    "input_tokens",
+    "output_tokens",
+    "usage_by_category",
+    "cost_usd_micros",
+    "latency_ms",
+    "invalid_reason",
+    "budget_line",
+    "part",
+    "subtasks",
+    "moved_paths",
+    "candidate_id"
+  ],
+  "properties": {
+    "repo": {},
+    "cluster_id": {},
+    "arm": {},
+    "run_index": {},
+    "arm_run_id": {},
+    "y": {},
+    "truncation_reason": {},
+    "token_cap_exceeded": {},
+    "usage_incomplete_requests": {},
+    "input_tokens": {},
+    "output_tokens": {},
+    "usage_by_category": {},
+    "cost_usd_micros": {},
+    "latency_ms": {},
+    "invalid_reason": {
+      "enum": [
+        "",
+        "infra_failure",
+        "model_mismatch",
+        "budget_stopped"
+      ]
+    },
+    "budget_line": {},
+    "part": {},
+    "subtasks": {},
+    "moved_paths": {},
+    "candidate_id": {}
+  },
+  "if": {
+    "properties": {
+      "invalid_reason": {
+        "const": ""
+      }
+    },
+    "required": [
+      "invalid_reason"
+    ]
+  },
+  "then": {
+    "properties": {
+      "repo": {
+        "type": "string",
+        "minLength": 1
+      },
+      "cluster_id": {
+        "type": "string"
+      },
+      "arm": {
+        "type": "string",
+        "x-note": "取登记的臂字面值"
+      },
+      "run_index": {
+        "type": "integer",
+        "minimum": 0
+      },
+      "arm_run_id": {
+        "type": "string"
+      },
+      "y": {
+        "enum": [
+          0,
+          1
+        ]
+      },
+      "truncation_reason": {
+        "enum": [
+          "none",
+          "truncated_pilot",
+          "truncated_main",
+          "truncated_cost_cap",
+          "truncated_wall_clock"
+        ]
+      },
+      "token_cap_exceeded": {
+        "type": "boolean"
+      },
+      "usage_incomplete_requests": {
+        "type": "integer",
+        "minimum": 0
+      },
+      "input_tokens": {
+        "type": "integer",
+        "minimum": 0
+      },
+      "output_tokens": {
+        "type": "integer",
+        "minimum": 0
+      },
+      "usage_by_category": {
+        "x-note": "形状与键名见 OQ-06"
+      },
+      "cost_usd_micros": {
+        "type": "integer",
+        "minimum": 0
+      },
+      "latency_ms": {
+        "type": "integer",
+        "minimum": 0
+      },
+      "budget_line": {
+        "enum": [
+          "B-01",
+          "B-02",
+          "B-03",
+          "B-04",
+          "B-05",
+          "B-06",
+          "B-07",
+          "B-08",
+          "B-09",
+          "B-10",
+          "B-12",
+          "B-13",
+          "B-14"
+        ]
+      },
+      "part": {
+        "enum": [
+          "smoke",
+          "pilot",
+          "canary",
+          "main",
+          "a0b",
+          "m2",
+          "arms",
+          null
+        ]
+      },
+      "subtasks": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "subtask_id": {
+              "type": "string"
+            },
+            "passed": {
+              "x-note": "类型未写"
+            },
+            "delivered_items": {
+              "x-note": "类型见 OQ-07"
+            },
+            "delivered_bytes": {
+              "x-note": "类型未写"
+            }
+          }
+        }
+      },
+      "moved_paths": {
+        "x-note": "类型未写"
+      },
+      "candidate_id": {
+        "type": [
+          "string",
+          "null"
+        ]
+      }
+    }
+  },
+  "x-unique": [
+    "cluster_id",
+    "arm",
+    "run_index",
+    "candidate_id"
+  ],
+  "x-note": "未知键不拒收",
+  "x-candidate-id": {
+    "l1": "required_string",
+    "l2": null
+  }
+}

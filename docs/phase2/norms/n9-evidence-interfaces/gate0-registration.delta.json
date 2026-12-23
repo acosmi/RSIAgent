@@ -1,0 +1,703 @@
+{
+  "anchors": [
+    "plan2:D-105",
+    "plan2:D-116",
+    "plan2:RV-94",
+    "plan2:RV-99",
+    "plan2:RV-113"
+  ],
+  "code_baseline": "df5fc783d9df03d0ef5385b7b27ff0e0de2e5af6",
+  "schema_changes": [
+    {
+      "id": "S-01",
+      "file": "eval/gate0/schema/rsia.gate0_registration.v1.json",
+      "pointer": "/properties/exec_profile/properties/harness",
+      "current": {
+        "additionalProperties": false,
+        "required": [
+          "name",
+          "version_exact"
+        ],
+        "property_names": [
+          "name",
+          "version_exact"
+        ]
+      },
+      "required": {
+        "required_add": [
+          "hook_config_sha256"
+        ],
+        "properties_add": {
+          "hook_config_sha256": {
+            "type": "string",
+            "x-see": "n9-evidence-interfaces/schemas/host-config-manifest.schema.json"
+          }
+        }
+      },
+      "status": "required",
+      "anchors": [
+        "plan2:D-85",
+        "plan2:RV-113"
+      ],
+      "source": "eval/gate0/schema/rsia.gate0_registration.v1.json:77@df5fc78",
+      "note": "摘要字符集见 OQ-17",
+      "scope": "indexed"
+    },
+    {
+      "id": "S-02",
+      "file": "eval/gate0/schema/rsia.gate0_registration.v1.json",
+      "pointer": "/properties/cost_metric/properties/price_snapshot/oneOf/1/properties/other_categories/items",
+      "current": {
+        "additionalProperties": false,
+        "required": [
+          "usage_field",
+          "kind",
+          "micros_per_mtok"
+        ],
+        "property_names": [
+          "usage_field",
+          "kind",
+          "micros_per_mtok"
+        ]
+      },
+      "required": {
+        "required_add": [
+          "category"
+        ],
+        "properties_add": {
+          "category": {
+            "enum": [
+              "cache_write_5m",
+              "cache_write_1h",
+              "cache_read",
+              "other"
+            ]
+          }
+        }
+      },
+      "status": "required",
+      "anchors": [
+        "plan2:D-79",
+        "plan2:RV-113"
+      ],
+      "source": "eval/gate0/schema/rsia.gate0_registration.v1.json:300@df5fc78",
+      "scope": "indexed"
+    },
+    {
+      "id": "S-03",
+      "file": "eval/gate0/schema/rsia.gate0_registration.v1.json",
+      "pointer": "/properties/cost_metric/properties/price_snapshot/oneOf/1/properties/other_categories",
+      "current": {
+        "type": "array",
+        "contains": null
+      },
+      "required": {
+        "when": {
+          "cost_metric.kind": "usd"
+        },
+        "exactly_one_each": [
+          "cache_write_5m",
+          "cache_write_1h",
+          "cache_read"
+        ],
+        "kind_of_each": "input",
+        "enforced_by": "validator R-19"
+      },
+      "status": "required",
+      "anchors": [
+        "plan2:D-79",
+        "plan2:RV-113"
+      ],
+      "source": "eval/gate0/schema/rsia.gate0_registration.v1.json:300@df5fc78",
+      "scope": "dependency",
+      "needed_by": [
+        "plan2:RV-113"
+      ]
+    },
+    {
+      "id": "S-04",
+      "file": "eval/gate0/schema/rsia.gate0_registration.v1.json",
+      "pointer": "/properties/pilot_caps/properties/input_tokens",
+      "current": {
+        "type": "integer",
+        "minimum": 1,
+        "maximum": {
+          "redacted": true
+        }
+      },
+      "required": {
+        "maximum": {
+          "changed": true,
+          "see": "plan2:D-105"
+        }
+      },
+      "status": "required",
+      "anchors": [
+        "plan2:D-116",
+        "plan2:RV-113"
+      ],
+      "source": "eval/gate0/schema/rsia.gate0_registration.v1.json:486@df5fc78",
+      "scope": "indexed"
+    },
+    {
+      "id": "S-05",
+      "file": "eval/gate0/schema/rsia.gate0_registration.v1.json",
+      "pointer": "/properties/exec_profile/properties/effort",
+      "current": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 32
+      },
+      "required": {
+        "x-maxBytes": 32,
+        "allowed": [
+          "vendor_default",
+          "供应商公开档位名"
+        ]
+      },
+      "status": "check",
+      "anchors": [
+        "plan2:G0-01"
+      ],
+      "source": [
+        "eval/gate0/schema/rsia.gate0_registration.v1.json:114@df5fc78",
+        "eval/gate0/rsia-gate0-validate.py:1354@df5fc78"
+      ],
+      "note": "仅 Schema 按字符数；校验器已按字节",
+      "scope": "extra",
+      "blocked_by": "scope ruling"
+    }
+  ],
+  "template_changes": [
+    {
+      "id": "T-01",
+      "file": "eval/gate0/schema/template.registration.json",
+      "pointer": "/exec_profile/model_version_string",
+      "current": {
+        "redacted": true
+      },
+      "required": {
+        "see": "plan2:D-105",
+        "rule": "与 decision_config 同值"
+      },
+      "status": "required",
+      "anchors": [
+        "plan2:D-105",
+        "plan2:RV-113"
+      ],
+      "source": "eval/gate0/schema/template.registration.json:14@df5fc78",
+      "note": "不写模型名称",
+      "scope": "indexed"
+    },
+    {
+      "id": "T-02",
+      "file": "eval/gate0/schema/template.registration.json",
+      "pointer": "/decision_config/model_version_string",
+      "current": {
+        "redacted": true
+      },
+      "required": {
+        "see": "plan2:D-105",
+        "rule": "与 exec_profile 同值"
+      },
+      "status": "required",
+      "anchors": [
+        "plan2:D-105",
+        "plan2:RV-113"
+      ],
+      "source": "eval/gate0/schema/template.registration.json:34@df5fc78",
+      "scope": "indexed"
+    },
+    {
+      "id": "T-03",
+      "file": "eval/gate0/schema/template.registration.json",
+      "pointer": "/cost_metric/price_snapshot/input_micros_per_mtok",
+      "current": {
+        "redacted": true
+      },
+      "required": {
+        "see": "plan2:D-79"
+      },
+      "status": "required",
+      "anchors": [
+        "plan2:D-79",
+        "plan2:RV-113"
+      ],
+      "source": "eval/gate0/schema/template.registration.json:42@df5fc78",
+      "scope": "indexed"
+    },
+    {
+      "id": "T-04",
+      "file": "eval/gate0/schema/template.registration.json",
+      "pointer": "/cost_metric/price_snapshot/output_micros_per_mtok",
+      "current": {
+        "redacted": true
+      },
+      "required": {
+        "see": "plan2:D-79"
+      },
+      "status": "required",
+      "anchors": [
+        "plan2:D-79",
+        "plan2:RV-113"
+      ],
+      "source": "eval/gate0/schema/template.registration.json:43@df5fc78",
+      "scope": "indexed"
+    },
+    {
+      "id": "T-05",
+      "file": "eval/gate0/schema/template.registration.json",
+      "pointer": "/cost_metric/price_snapshot/other_categories",
+      "current": [
+        {
+          "usage_field": "cache_read_input_tokens",
+          "kind": "input",
+          "micros_per_mtok": {
+            "redacted": true
+          }
+        }
+      ],
+      "required": [
+        {
+          "usage_field": "cache_creation.ephemeral_5m_input_tokens",
+          "kind": "input",
+          "category": "cache_write_5m",
+          "micros_per_mtok": {
+            "see": "plan2:D-79"
+          }
+        },
+        {
+          "usage_field": "cache_creation.ephemeral_1h_input_tokens",
+          "kind": "input",
+          "category": "cache_write_1h",
+          "micros_per_mtok": {
+            "see": "plan2:D-79"
+          }
+        },
+        {
+          "usage_field": "cache_read_input_tokens",
+          "kind": "input",
+          "category": "cache_read",
+          "micros_per_mtok": {
+            "see": "plan2:D-79"
+          }
+        }
+      ],
+      "status": "required",
+      "anchors": [
+        "plan2:D-79",
+        "plan2:RV-113"
+      ],
+      "source": "eval/gate0/schema/template.registration.json:48@df5fc78",
+      "scope": "indexed"
+    },
+    {
+      "id": "T-06",
+      "file": "eval/gate0/schema/template.registration.json",
+      "pointer": "/cost_metric/price_snapshot/subset_fields",
+      "current": [],
+      "required": [
+        "cache_creation_input_tokens",
+        "output_tokens_details.thinking_tokens"
+      ],
+      "status": "required",
+      "anchors": [
+        "plan2:RV-113"
+      ],
+      "source": "eval/gate0/schema/template.registration.json:55@df5fc78",
+      "scope": "indexed"
+    },
+    {
+      "id": "T-07",
+      "file": "eval/gate0/schema/template.registration.json",
+      "pointer": "/exec_profile/harness",
+      "current": {
+        "property_names": [
+          "name",
+          "version_exact"
+        ]
+      },
+      "required": {
+        "property_add": "hook_config_sha256",
+        "value": "执行器配置目录摘要"
+      },
+      "status": "required",
+      "anchors": [
+        "plan2:D-85",
+        "plan2:RV-113"
+      ],
+      "scope": "indexed"
+    },
+    {
+      "id": "T-08",
+      "file": "eval/gate0/schema/template.registration.json",
+      "pointer": "/pilot_caps/input_tokens",
+      "current": {
+        "redacted": true
+      },
+      "required": {
+        "see": "plan2:D-105"
+      },
+      "status": "required",
+      "anchors": [
+        "plan2:D-116"
+      ],
+      "source": "eval/gate0/schema/template.registration.json:121@df5fc78",
+      "scope": "indexed"
+    }
+  ],
+  "tool_changes": [
+    {
+      "id": "V-01",
+      "file": "eval/gate0/rsia-gate0-validate.py",
+      "source": [
+        "eval/gate0/rsia-gate0-validate.py:125@df5fc78"
+      ],
+      "current": "HARNESS_KEYS 两键",
+      "required": "加 hook_config_sha256",
+      "status": "required",
+      "anchors": [
+        "plan2:D-105",
+        "plan2:RV-113"
+      ],
+      "scope": "indexed"
+    },
+    {
+      "id": "V-02",
+      "file": "eval/gate0/rsia-gate0-validate.py",
+      "source": [
+        "eval/gate0/rsia-gate0-validate.py:151@df5fc78"
+      ],
+      "current": "OTHER_CATEGORY_KEYS 三键",
+      "required": "加 category",
+      "status": "required",
+      "anchors": [
+        "plan2:D-79",
+        "plan2:RV-113"
+      ],
+      "scope": "indexed"
+    },
+    {
+      "id": "V-03",
+      "file": "eval/gate0/rsia-gate0-validate.py",
+      "source": [
+        "eval/gate0/rsia-gate0-validate.py:55@df5fc78"
+      ],
+      "current": "输入 token 初值常量为旧值",
+      "required": {
+        "see": "plan2:D-105"
+      },
+      "status": "required",
+      "anchors": [
+        "plan2:D-105",
+        "plan2:D-116"
+      ],
+      "scope": "indexed"
+    },
+    {
+      "id": "V-04",
+      "file": "eval/gate0/rsia-gate0-validate.py",
+      "source": [],
+      "current": "无此类",
+      "required": "新类 R-18：钩子配置摘要、三文件、臂名、移出清单",
+      "status": "required",
+      "anchors": [
+        "plan2:D-85",
+        "plan2:D-96"
+      ],
+      "scope": "dependency",
+      "needed_by": [
+        "plan2:RV-113"
+      ]
+    },
+    {
+      "id": "V-05",
+      "file": "eval/gate0/rsia-gate0-validate.py",
+      "source": [],
+      "current": "无此类",
+      "required": "新类 R-19：三个缓存类别各恰一项且为 input",
+      "status": "required",
+      "anchors": [
+        "plan2:D-79",
+        "plan2:RV-113"
+      ],
+      "scope": "dependency",
+      "needed_by": [
+        "plan2:RV-113"
+      ]
+    },
+    {
+      "id": "V-06",
+      "file": "eval/gate0/rsia-gate0-validate.py",
+      "source": [],
+      "current": "R-9 不核 attempt_index 与 main 标签数",
+      "required": "R-9 加该核对",
+      "status": "required",
+      "anchors": [
+        "plan2:RV-109"
+      ],
+      "scope": "extra",
+      "blocked_by": "scope ruling"
+    },
+    {
+      "id": "V-07",
+      "file": "eval/gate0/rsia-gate0-validate.py",
+      "source": [],
+      "current": "无探针请求体长度核对",
+      "required": {
+        "check": "canary body_bytes",
+        "limit": {
+          "see": "plan2:RV-98"
+        },
+        "class": "see_OQ-10"
+      },
+      "status": "required",
+      "anchors": [
+        "plan2:D-105",
+        "plan2:RV-98"
+      ],
+      "scope": "indexed"
+    },
+    {
+      "id": "V-08",
+      "file": "eval/gate0/rsia-gate0-validate.py",
+      "source": [
+        "eval/gate0/rsia-gate0-validate.py:2629@df5fc78"
+      ],
+      "current": "R-14 只认无后缀路径",
+      "required": "接受本登记目录下链完整的任一份",
+      "status": "required",
+      "anchors": [
+        "plan2:D-116",
+        "plan2:RV-95"
+      ],
+      "scope": "indexed"
+    },
+    {
+      "id": "B-01t",
+      "file": "scripts/validate_budget_authorization.py",
+      "source": [
+        "scripts/validate_budget_authorization.py:28@df5fc78"
+      ],
+      "current": "顶层键缺新增字段",
+      "required": [
+        "authorization_seq",
+        "supersedes_authorization_sha256",
+        "prior_settled_usd_micros",
+        "prior_open_reserve_usd_micros",
+        "billing_scopes"
+      ],
+      "status": "required",
+      "anchors": [
+        "plan2:D-116",
+        "plan2:RV-95"
+      ],
+      "scope": "indexed"
+    },
+    {
+      "id": "B-02t",
+      "file": "scripts/validate_budget_authorization.py",
+      "source": [
+        "scripts/validate_budget_authorization.py:932@df5fc78"
+      ],
+      "current": "按预算行判重",
+      "required": "按 (budget_line, attempt, authorization_seq) 判重",
+      "status": "required",
+      "anchors": [
+        "plan2:D-79",
+        "plan2:RV-95"
+      ],
+      "scope": "indexed"
+    },
+    {
+      "id": "B-03t",
+      "file": "scripts/validate_budget_authorization.py",
+      "source": [
+        "scripts/validate_budget_authorization.py:944@df5fc78",
+        "scripts/validate_budget_authorization.py:969@df5fc78"
+      ],
+      "current": "registration_id 与 attempt 判重不含序号",
+      "required": "两处判重含授权序号",
+      "status": "required",
+      "anchors": [
+        "plan2:D-116",
+        "plan2:RV-95"
+      ],
+      "scope": "indexed"
+    },
+    {
+      "id": "B-04t",
+      "file": "scripts/validate_budget_authorization.py",
+      "source": [
+        "scripts/validate_budget_authorization.py:386@df5fc78",
+        "scripts/validate_budget_authorization.py:399@df5fc78",
+        "scripts/validate_budget_authorization.py:1528@df5fc78"
+      ],
+      "current": "规范路径无续签后缀",
+      "required": {
+        "x-see": "n9-evidence-interfaces/vectors/budget-authorization.json"
+      },
+      "status": "required",
+      "anchors": [
+        "plan2:D-116",
+        "plan2:RV-95"
+      ],
+      "scope": "indexed"
+    },
+    {
+      "id": "B-05t",
+      "file": "scripts/validate_budget_authorization.py",
+      "source": [
+        "scripts/validate_budget_authorization.py:106@df5fc78"
+      ],
+      "current": "行上限单值常量",
+      "required": {
+        "by_price_tier": true,
+        "tier_from": "price_snapshot (p_in,p_out)",
+        "flagship_enabled_by": "governance/plan2-manifest.json#budget_flagship_lines",
+        "values": {
+          "see": "plan2:D-79"
+        }
+      },
+      "status": "required",
+      "anchors": [
+        "plan2:RV-97"
+      ],
+      "scope": "indexed"
+    },
+    {
+      "id": "B-06t",
+      "file": "scripts/validate_budget_authorization.py",
+      "source": [
+        "scripts/validate_budget_authorization.py:106@df5fc78"
+      ],
+      "current": "分项只查不超过上限；缺一预算行",
+      "required": {
+        "parts": "等于公式值",
+        "add_line": "B-14",
+        "price_snapshot_required": true
+      },
+      "status": "required",
+      "anchors": [
+        "plan2:D-79",
+        "plan2:D-105"
+      ],
+      "scope": "indexed"
+    },
+    {
+      "id": "G-01",
+      "file": "scripts/signflip_descriptive.py",
+      "source": [
+        "scripts/signflip_descriptive.py:59@df5fc78",
+        "scripts/signflip_descriptive.py:60@df5fc78"
+      ],
+      "current": "截断枚举缺 truncated_wall_clock",
+      "required": {
+        "truncation_reason": [
+          "none",
+          "truncated_pilot",
+          "truncated_main",
+          "truncated_cost_cap",
+          "truncated_wall_clock"
+        ]
+      },
+      "status": "required",
+      "anchors": [
+        "plan2:D-116",
+        "plan2:RV-94"
+      ],
+      "scope": "indexed"
+    },
+    {
+      "id": "G-02",
+      "file": "scripts/signflip_descriptive.py",
+      "source": [],
+      "current": "无换算函数",
+      "required": {
+        "function": "pilot_sigma_d_for_k3",
+        "x-see": "n9-evidence-interfaces/vectors/f1-variance.json"
+      },
+      "status": "required",
+      "anchors": [
+        "plan2:D-105"
+      ],
+      "scope": "indexed"
+    },
+    {
+      "id": "G-03",
+      "file": "scripts/signflip_descriptive.py",
+      "source": [
+        "scripts/signflip_descriptive.py:1124@df5fc78"
+      ],
+      "current": "判重键无候选字段",
+      "required": "判重键加候选字段",
+      "status": "required",
+      "anchors": [
+        "plan2:D-105"
+      ],
+      "scope": "extra",
+      "blocked_by": "scope ruling"
+    },
+    {
+      "id": "G-04",
+      "file": "scripts/signflip_descriptive.py",
+      "source": [
+        "scripts/signflip_descriptive.py:1162@df5fc78"
+      ],
+      "current": "无效簇剔除范围跨候选",
+      "required": "一个候选的无效簇不从全部候选剔除",
+      "status": "required",
+      "anchors": [
+        "plan2:D-116"
+      ],
+      "scope": "indexed"
+    },
+    {
+      "id": "V-09",
+      "file": "eval/gate0/rsia-gate0-validate.py",
+      "source": [
+        "eval/gate0/rsia-gate0-validate.py:2504@df5fc78",
+        "eval/gate0/rsia-gate0-validate.py:2527@df5fc78"
+      ],
+      "current": "R-12 比较簇与仓的 base_commit",
+      "required": "预案启用时不做该比较",
+      "status": "conditional",
+      "anchors": [
+        "plan2:D-109",
+        "plan2:UV-30"
+      ],
+      "scope": "indexed"
+    },
+    {
+      "id": "R-01",
+      "file": "eval/runner/",
+      "source": [],
+      "current": "目录不存在",
+      "required": {
+        "result_enum_in": "n9-evidence-interfaces/schemas/gate0-result.schema.json",
+        "canary_oversize_in": "runner_and_report"
+      },
+      "status": "required",
+      "anchors": [
+        "plan2:D-116",
+        "plan2:RV-107"
+      ],
+      "scope": "indexed"
+    },
+    {
+      "id": "C-01",
+      "file": "governance/host-config-paths.txt",
+      "source": [],
+      "current": "文件不存在",
+      "required": "新增清单",
+      "status": "required",
+      "anchors": [
+        "plan2:D-96"
+      ],
+      "scope": "dependency",
+      "needed_by": [
+        "plan2:RV-113"
+      ]
+    }
+  ]
+}

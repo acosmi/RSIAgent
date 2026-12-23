@@ -1,0 +1,44 @@
+{
+  "anchors": [
+    "plan2:D-85",
+    "plan2:RV-101"
+  ],
+  "note": "文件内容为合成占位",
+  "cases": [
+    {
+      "name": "three_files",
+      "input": [
+        {
+          "path": "hooks.json",
+          "sha256": "835ebdaad11cf79db45900077122021ff66145ffd446ee5b45f21aec9b7d9ce2"
+        },
+        {
+          "path": "mcp.json",
+          "sha256": "e93fc8db2b1bd77107fe6c758bca9545fa864cf7cce8ab93a7b2b93a1d566a7b"
+        },
+        {
+          "path": "moved-paths.json",
+          "sha256": "2d27838de931f9b725389fba601ac86879aa3794f0bcb8ab3e3e663cf66cda42"
+        }
+      ],
+      "canonical_utf8": "[{\"path\":\"hooks.json\",\"sha256\":\"835ebdaad11cf79db45900077122021ff66145ffd446ee5b45f21aec9b7d9ce2\"},{\"path\":\"mcp.json\",\"sha256\":\"e93fc8db2b1bd77107fe6c758bca9545fa864cf7cce8ab93a7b2b93a1d566a7b\"},{\"path\":\"moved-paths.json\",\"sha256\":\"2d27838de931f9b725389fba601ac86879aa3794f0bcb8ab3e3e663cf66cda42\"}]",
+      "canonical_hex": "5b7b2270617468223a22686f6f6b732e6a736f6e222c22736861323536223a2238333565626461616431316366373964623435393030303737313232303231666636363134356666643434366565356234356632316165633962376439636532227d2c7b2270617468223a226d63702e6a736f6e222c22736861323536223a2265393366633864623262316264373731303766653663373538626361393534356661383634636637636365386162393361376232623933613164353636613762227d2c7b2270617468223a226d6f7665642d70617468732e6a736f6e222c22736861323536223a2232643237383338646539333166396237323533383966626136303161633836383739616133373934663062636238616233653365363633636636366364613432227d5d",
+      "sha256": "48b974c609ba4ffd76b398431bc9af8a5aa7b5f54e657cb4625de2e70af22ad1",
+      "expected": "48b974c609ba4ffd76b398431bc9af8a5aa7b5f54e657cb4625de2e70af22ad1",
+      "files": [
+        {
+          "path": "mcp.json",
+          "content_hex": "7b226d637053657276657273223a7b7d7d0a"
+        },
+        {
+          "path": "hooks.json",
+          "content_hex": "7b22686f6f6b73223a7b7d7d0a"
+        },
+        {
+          "path": "moved-paths.json",
+          "content_hex": "5b222e73796e2f225d0a"
+        }
+      ]
+    }
+  ]
+}

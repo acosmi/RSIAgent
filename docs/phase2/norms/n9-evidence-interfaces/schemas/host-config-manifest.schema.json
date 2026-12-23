@@ -1,0 +1,39 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "执行器配置目录摘要原像",
+  "x-anchors": [
+    "plan2:D-85",
+    "plan2:D-96",
+    "plan2:RV-101"
+  ],
+  "type": "array",
+  "minItems": 1,
+  "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "path",
+      "sha256"
+    ],
+    "properties": {
+      "path": {
+        "type": "string",
+        "x-note": "路径写法见 OQ-11"
+      },
+      "sha256": {
+        "type": "string",
+        "x-note": "摘要写法见 OQ-11"
+      }
+    }
+  },
+  "x-order": "path 升序",
+  "x-derive": "hex(SHA-256(JCS(array)))",
+  "x-dir": "eval/runner/host-config/<registration_id>/",
+  "x-gate0-required-files": [
+    "hooks.json",
+    "mcp.json",
+    "moved-paths.json"
+  ],
+  "x-registration-field": "exec_profile.harness.hook_config_sha256",
+  "x-forbidden": "任一文件中出现臂名"
+}

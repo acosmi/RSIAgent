@@ -1,0 +1,161 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "授权文件的新增字段",
+  "x-anchors": [
+    "plan2:D-79",
+    "plan2:D-116",
+    "plan2:RV-95",
+    "plan2:RV-97"
+  ],
+  "type": "object",
+  "required": [
+    "budget_line",
+    "authorization_seq",
+    "supersedes_authorization_sha256",
+    "prior_settled_usd_micros",
+    "prior_open_reserve_usd_micros",
+    "billing_scopes"
+  ],
+  "properties": {
+    "budget_line": {
+      "enum": [
+        "B-01",
+        "B-02",
+        "B-03",
+        "B-04",
+        "B-05",
+        "B-06",
+        "B-07",
+        "B-08",
+        "B-09",
+        "B-10",
+        "B-12",
+        "B-13",
+        "B-14"
+      ]
+    },
+    "authorization_seq": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "supersedes_authorization_sha256": {
+      "oneOf": [
+        {
+          "type": "null"
+        },
+        {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$",
+          "x-note": "小写十六进制取现行工具惯例"
+        }
+      ]
+    },
+    "prior_settled_usd_micros": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "prior_open_reserve_usd_micros": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "billing_scopes": {
+      "oneOf": [
+        {
+          "type": "null"
+        },
+        {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/scope"
+          }
+        }
+      ]
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "budget_line": {
+            "const": "B-14"
+          }
+        },
+        "required": [
+          "budget_line"
+        ]
+      },
+      "then": {
+        "properties": {
+          "billing_scopes": {
+            "type": "array"
+          }
+        }
+      },
+      "else": {
+        "properties": {
+          "billing_scopes": {
+            "type": "null"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "authorization_seq": {
+            "const": 1
+          }
+        },
+        "required": [
+          "authorization_seq"
+        ]
+      },
+      "then": {
+        "properties": {
+          "supersedes_authorization_sha256": {
+            "type": "null"
+          },
+          "prior_settled_usd_micros": {
+            "const": 0
+          },
+          "prior_open_reserve_usd_micros": {
+            "const": 0
+          }
+        }
+      },
+      "else": {
+        "properties": {
+          "supersedes_authorization_sha256": {
+            "type": "string"
+          }
+        }
+      }
+    }
+  ],
+  "$defs": {
+    "scope": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "part",
+        "stream",
+        "group",
+        "billing_scope",
+        "limit_usd_micros"
+      ],
+      "properties": {
+        "part": {},
+        "stream": {},
+        "group": {},
+        "billing_scope": {},
+        "limit_usd_micros": {}
+      },
+      "x-note": "封闭键集取现行条目惯例"
+    }
+  },
+  "x-scope": "只约束新增字段；其余顶层键见现行校验器",
+  "x-pending": "条目数量与分项细分见 plan2:D-112",
+  "x-limit-caps": {
+    "see": "plan2:D-79"
+  }
+}

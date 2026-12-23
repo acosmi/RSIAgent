@@ -1,0 +1,64 @@
+{
+  "anchors": [
+    "plan2:RV-112"
+  ],
+  "note": "seed 以十进制字符串给出",
+  "cases": [
+    {
+      "seed": "0",
+      "expected": {
+        "capacity": "standard",
+        "memory_policy": "initial"
+      }
+    },
+    {
+      "seed": "1",
+      "expected": {
+        "capacity": "standard",
+        "memory_policy": "random"
+      }
+    },
+    {
+      "seed": "2",
+      "expected": {
+        "capacity": "standard",
+        "memory_policy": "initial"
+      }
+    },
+    {
+      "seed": "3",
+      "expected": {
+        "capacity": "reduced",
+        "memory_policy": "random"
+      }
+    },
+    {
+      "seed": "7",
+      "expected": {
+        "capacity": "reduced",
+        "memory_policy": "random"
+      }
+    },
+    {
+      "seed": "999",
+      "expected": {
+        "capacity": "reduced",
+        "memory_policy": "random"
+      }
+    },
+    {
+      "seed": "9999",
+      "expected": {
+        "capacity": "reduced",
+        "memory_policy": "random"
+      }
+    },
+    {
+      "seed": "18446744073709551615",
+      "expected": {
+        "capacity": "reduced",
+        "memory_policy": "random"
+      }
+    }
+  ]
+}

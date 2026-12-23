@@ -1,0 +1,59 @@
+{
+  "anchors": [
+    "plan2:D-85",
+    "plan2:D-115",
+    "plan2:RV-101"
+  ],
+  "rule": {
+    "same_bytes_all_arms": true,
+    "arm_name_in_files": false,
+    "loopback_port": "fixed",
+    "token_file_path": "fixed",
+    "arms_run": "serial"
+  },
+  "l1_l2": {
+    "hooks": [
+      {
+        "command": "rsia recall",
+        "args": [
+          "--part",
+          "all",
+          "--scope",
+          "eval-cluster"
+        ],
+        "absent_args": [
+          "--bank-id"
+        ],
+        "entries": 1
+      },
+      {
+        "command": "rsia capture",
+        "phases": [
+          "start",
+          "event",
+          "compact"
+        ],
+        "network": false
+      }
+    ],
+    "absent_capture_phases": [
+      "flush",
+      "end"
+    ],
+    "mcp_servers": [
+      "rsia mcp-bridge"
+    ],
+    "serve_args": [
+      "--findings-notice",
+      "off"
+    ]
+  },
+  "gate0": {
+    "mcp": "eval/memmin/ 自带 stdio 代理",
+    "prompt_hook": "eval/memmin/hook_recall.py",
+    "hooks_json_entries": [
+      "memory",
+      "skills"
+    ]
+  }
+}

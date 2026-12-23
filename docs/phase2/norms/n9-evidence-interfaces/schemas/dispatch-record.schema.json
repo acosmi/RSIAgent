@@ -1,0 +1,49 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "dispatches.jsonl 单行",
+  "x-anchors": [
+    "plan2:D-116",
+    "plan2:RV-101"
+  ],
+  "type": "object",
+  "properties": {
+    "arm_run_id": {
+      "x-note": "无臂次调用的填法见 OQ-05b"
+    },
+    "attempt_no": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "request_seq": {
+      "type": "integer"
+    },
+    "part": {
+      "enum": [
+        "smoke",
+        "pilot",
+        "canary",
+        "main",
+        "a0b",
+        "m2",
+        "arms"
+      ]
+    },
+    "settled_usd_micros": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "settled_by": {
+      "enum": [
+        "usage",
+        "reserve"
+      ]
+    },
+    "terminal_reason": {
+      "x-note": "取值与类型见 OQ-04"
+    }
+  },
+  "x-file": "dispatches.jsonl",
+  "x-dir": "reports/gate0/<registration_id>/",
+  "x-note": "键的必带与未知键处置见 OQ-03b",
+  "x-coverage": "含烟测与金丝雀在内的全部派发"
+}
