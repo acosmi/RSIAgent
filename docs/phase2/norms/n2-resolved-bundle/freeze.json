@@ -18,7 +18,11 @@
         "plan2:AM-48"
       ],
       "target_path": "conformance-vectors/resolved-bundle/schema/authenticated-bundle.v4.schema.json",
-      "status": "candidate"
+      "status": "candidate",
+      "scope": "dependency",
+      "needed_by": [
+        "plan2:AM-48"
+      ]
     },
     {
       "id": "memory-policy-patch.v1",
@@ -31,7 +35,11 @@
         "plan2:A1-18"
       ],
       "target_path": "conformance-vectors/resolved-bundle/schema/memory-policy-patch.v1.schema.json",
-      "status": "candidate"
+      "status": "candidate",
+      "scope": "dependency",
+      "needed_by": [
+        "plan2:AM-48"
+      ]
     },
     {
       "id": "memory-policy.v1",
@@ -44,7 +52,11 @@
         "plan2:A1-18"
       ],
       "target_path": "conformance-vectors/resolved-bundle/schema/memory-policy.v1.schema.json",
-      "status": "candidate"
+      "status": "candidate",
+      "scope": "dependency",
+      "needed_by": [
+        "plan2:AM-48"
+      ]
     },
     {
       "id": "release-candidate.v3",
@@ -56,7 +68,11 @@
         "plan2:AM-48"
       ],
       "target_path": "conformance-vectors/resolved-bundle/schema/release-candidate.v3.schema.json",
-      "status": "candidate"
+      "status": "candidate",
+      "scope": "dependency",
+      "needed_by": [
+        "plan2:AM-48"
+      ]
     },
     {
       "id": "resolved-bundle.v4",
@@ -69,7 +85,8 @@
         "plan2:A1-18"
       ],
       "target_path": "conformance-vectors/resolved-bundle/schema/resolved-bundle.v4.schema.json",
-      "status": "candidate"
+      "status": "candidate",
+      "scope": "indexed"
     },
     {
       "id": "g1-v3-replay",
@@ -82,7 +99,8 @@
         "plan2:A1-18"
       ],
       "target_path": "conformance-vectors/resolved-bundle/g1-v3-replay.json",
-      "status": "candidate"
+      "status": "candidate",
+      "scope": "indexed"
     },
     {
       "id": "g2-v4-null-policy",
@@ -95,7 +113,8 @@
         "plan2:A1-18"
       ],
       "target_path": "conformance-vectors/resolved-bundle/g2-v4-null-policy.json",
-      "status": "candidate"
+      "status": "candidate",
+      "scope": "indexed"
     },
     {
       "id": "g3-v4-with-policy",
@@ -108,7 +127,8 @@
         "plan2:A1-18"
       ],
       "target_path": "conformance-vectors/resolved-bundle/g3-v4-with-policy.json",
-      "status": "pending"
+      "status": "pending",
+      "scope": "indexed"
     },
     {
       "id": "g4-v4-missing-ninth-origin",
@@ -121,7 +141,8 @@
         "plan2:A1-18"
       ],
       "target_path": "conformance-vectors/resolved-bundle/g4-v4-missing-ninth-origin.json",
-      "status": "candidate"
+      "status": "candidate",
+      "scope": "indexed"
     },
     {
       "id": "g5-v4-parent-v3-child",
@@ -133,7 +154,8 @@
         "plan2:A1-18"
       ],
       "target_path": "conformance-vectors/resolved-bundle/g5-v4-parent-v3-child.json",
-      "status": "candidate"
+      "status": "candidate",
+      "scope": "indexed"
     },
     {
       "id": "g6-v4-parent-v4-child",
@@ -145,7 +167,8 @@
         "plan2:A1-18"
       ],
       "target_path": "conformance-vectors/resolved-bundle/g6-v4-parent-v4-child.json",
-      "status": "candidate"
+      "status": "candidate",
+      "scope": "indexed"
     },
     {
       "id": "g7-ninth-inherit",
@@ -158,7 +181,8 @@
         "plan2:A1-18"
       ],
       "target_path": "conformance-vectors/resolved-bundle/g7-ninth-inherit.json",
-      "status": "pending"
+      "status": "pending",
+      "scope": "indexed"
     },
     {
       "id": "g7-ninth-reset-to-baseline",
@@ -171,7 +195,8 @@
         "plan2:A1-18"
       ],
       "target_path": "conformance-vectors/resolved-bundle/g7-ninth-reset-to-baseline.json",
-      "status": "pending"
+      "status": "pending",
+      "scope": "indexed"
     },
     {
       "id": "g7-ninth-set-null",
@@ -184,7 +209,8 @@
         "plan2:A1-18"
       ],
       "target_path": "conformance-vectors/resolved-bundle/g7-ninth-set-null.json",
-      "status": "pending"
+      "status": "pending",
+      "scope": "indexed"
     },
     {
       "id": "g7-ninth-set-policy",
@@ -197,7 +223,8 @@
         "plan2:A1-18"
       ],
       "target_path": "conformance-vectors/resolved-bundle/g7-ninth-set-policy.json",
-      "status": "pending"
+      "status": "pending",
+      "scope": "indexed"
     },
     {
       "id": "x1-v3-parent-v4-child",
@@ -209,7 +236,8 @@
         "plan2:A1-18"
       ],
       "target_path": "conformance-vectors/resolved-bundle/x1-v3-parent-v4-child.json",
-      "status": "candidate"
+      "status": "candidate",
+      "scope": "indexed"
     },
     {
       "id": "x2-v3-bytes-stable",
@@ -221,7 +249,8 @@
         "plan2:A1-18"
       ],
       "target_path": "conformance-vectors/resolved-bundle/x2-v3-bytes-stable.json",
-      "status": "candidate"
+      "status": "candidate",
+      "scope": "indexed"
     },
     {
       "id": "x3-v4-strict-and-origin-set",
@@ -234,7 +263,8 @@
         "plan2:A1-18"
       ],
       "target_path": "conformance-vectors/resolved-bundle/x3-v4-strict-and-origin-set.json",
-      "status": "candidate"
+      "status": "candidate",
+      "scope": "indexed"
     }
   ],
   "pending": [
