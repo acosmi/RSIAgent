@@ -39,7 +39,7 @@ Do not clone with `--depth`, `--shallow-since`, `--shallow-exclude` or `--no-tag
 python3 scripts/check_support_scope.py --repo-root . --verify-git-ancestry HEAD
 ```
 
-It checks every record's `merged_sha` against git (A0A-03a) and refuses a shallow clone with `shallow_clone_not_supported`. A record that fails needs a matching entry in `reports/support-scope-ancestry-exceptions.json`; an entry for a record that passes is refused too (A0A-04). Both `scripts/check_support_scope.py` and `crates/evo-core/tests/support_scope.rs` pin the SHA-256 of that file.
+It checks every record's `merged_sha` against git (A0A-03a) and refuses a shallow clone with `shallow_clone_not_supported`. A record that fails needs a matching entry in `reports/support-scope-ancestry-exceptions.json`; an entry for a record that passes is refused too (A0A-04). Both `scripts/check_support_scope.py` and `crates/evo-core/tests/support_scope.rs` pin the SHA-256 of that file. A clone that holds extra objects fetched from another repository can fail the check (a source commit recorded as missing is then present); this is expected.
 
 To move `checked_at_sha`, set `P` to the `main` commit the pull request is based on (its parent), then:
 

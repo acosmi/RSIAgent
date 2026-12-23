@@ -1852,6 +1852,18 @@ class TrustedRevocationSourceTests(unittest.TestCase):
                 dest, result = scenario.restore(backup, anchor, f"restored-{name}")
                 RestoreTests.assert_isolated(self, scenario, dest, result, self.CHECKSUMS)
 
+    def test_an_extra_migration_at_or_below_the_newest_expected_one_is_refused(self):
+        scenario = Scenario(self, CURRENT)
+        backup = scenario.backup()
+        gaps = sorted(set(range(1, max(CURRENT))) - set(CURRENT))
+        self.assertEqual(gaps, [3])
+        for index, version in enumerate([0, -1, *gaps, 8.5, "later"]):
+            with self.subTest(version=version):
+                anchor = self.upgraded(scenario, f"extra-{index}")
+                self.change(anchor, "UPDATE _sqlx_migrations SET version=? WHERE version=10", (version,))
+                dest, result = scenario.restore(backup, anchor, f"restored-{index}")
+                RestoreTests.assert_isolated(self, scenario, dest, result, self.CHECKSUMS)
+
     def test_one_more_management_job_or_spend_is_refused(self):
         scenario = Scenario(self, CURRENT)
         backup = scenario.backup()

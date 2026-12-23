@@ -526,11 +526,14 @@ def current_migrations():
 
 def verify_db_schema(con, expected, *, revocation_source=False):
     """Strict by default: exactly `expected`. Only the trusted revocation source, which is
-    read and never restored, may also hold further migrations on top of every expected one."""
+    read and never restored, may also hold further migrations, each with an integer version above
+    every expected one."""
     rows = con.execute("SELECT version,checksum,success FROM _sqlx_migrations ORDER BY version").fetchall()
     found = {v: bytes(c).hex() for v,c,ok in rows if ok==1}
     if revocation_source:
-        differs = any(found.get(version)!=checksum for version,checksum in expected.items())
+        newest = max(expected)
+        differs = (any(found.get(version)!=checksum for version,checksum in expected.items())
+            or any(type(version) is not int or version<newest for version in set(found)-set(expected)))
     else:
         differs = found != expected
     if differs or len(rows)!=len(found):

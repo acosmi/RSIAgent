@@ -2116,10 +2116,11 @@ R24_MERGES = frozenset((
 
 
 def _ancestry_git(repo_root: Path, *args: str, stdin: str = "", ok: tuple[int, ...] = (0,)) -> subprocess.CompletedProcess[str]:
-    """One read-only git call that neither inherits GIT_* nor honours replace refs or fetches objects."""
+    """One read-only git call that neither inherits GIT_* nor fetches objects, and reads parents from the commit objects
+    themselves: replace refs, the graft file and the commit-graph are all ignored."""
     env = {key: value for key, value in os.environ.items() if not key.startswith("GIT_")}
-    env.update(GIT_NO_REPLACE_OBJECTS="1", GIT_NO_LAZY_FETCH="1", GIT_OPTIONAL_LOCKS="0", GIT_TERMINAL_PROMPT="0")
-    result = subprocess.run(["git", "-C", str(repo_root), *args], input=stdin, env=env, capture_output=True, text=True, check=False)
+    env.update(GIT_NO_REPLACE_OBJECTS="1", GIT_GRAFT_FILE=os.devnull, GIT_NO_LAZY_FETCH="1", GIT_OPTIONAL_LOCKS="0", GIT_TERMINAL_PROMPT="0")
+    result = subprocess.run(["git", "-C", str(repo_root), "-c", "core.commitGraph=false", *args], input=stdin, env=env, capture_output=True, text=True, check=False)
     if result.returncode not in ok:
         raise CheckerError(f"git {args[0]} failed: {result.stderr.strip() or result.returncode}")
     return result
@@ -2227,13 +2228,13 @@ def load_ancestry_exceptions(repo_root: Path, pin: str) -> dict[str, dict[str, A
     return exceptions
 
 
-def verify_git_ancestry(repo_root: Path, commit: str, manifest_rel: str, pin: str = ANCESTRY_EXCEPTIONS_SHA256) -> dict[str, Any]:
+def verify_git_ancestry(repo_root: Path, commit: str, manifest_rel: str, pin: str | None = None) -> dict[str, Any]:
     """Check every merged_sha against git; a failing record needs a matching pinned exception, a passing one none."""
     refuse_shallow_clone(repo_root)
     resolved = _ancestry_git(repo_root, "rev-parse", "--verify", "--end-of-options", f"{commit}^{{commit}}").stdout.strip()
     manifest = load_json_strict(inspect_relative(repo_root, manifest_rel, "manifest", True).read_text(encoding="utf-8"))
     records = _ancestry_records(manifest)
-    exceptions = load_ancestry_exceptions(repo_root, pin)
+    exceptions = load_ancestry_exceptions(repo_root, ANCESTRY_EXCEPTIONS_SHA256 if pin is None else pin)
     judged = ancestry_predicates(repo_root, resolved, records)
     errors, applied = [], []
     for identifier, predicates in judged.items():

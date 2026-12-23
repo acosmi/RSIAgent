@@ -2977,6 +2977,65 @@ class GitAncestryTests(unittest.TestCase):
         self.repo.git("replace", self.repo.good, forged)
         self.assert_one_error(self.verify([record]), '"source_is_ancestor": false')
 
+    def test_a_graft_file_does_not_change_the_answer(self) -> None:
+        record, _ = self.failures()["not_ancestor"]
+        _write(self.repo.root / ".git/info/grafts", f"{self.repo.good} {self.repo.stray} {self.repo.source}\n")
+        self.assert_one_error(self.verify([record]), '"source_is_ancestor": false')
+
+    def test_a_forged_commit_graph_does_not_change_the_answer(self) -> None:
+        """A commit-graph that names `nested` as the first parent of the tip would put a side merge on the chain."""
+        repo = self.repo
+        repo.git("commit-graph", "write", "--reachable")
+        path = repo.root / ".git/objects/info/commit-graph"
+        raw = bytearray(path.read_bytes())
+        chunks = {bytes(raw[at:at + 4]): int.from_bytes(raw[at + 4:at + 12], "big") for at in range(8, 8 + 12 * raw[6], 12)}
+        count = int.from_bytes(raw[chunks[b"OIDF"] + 255 * 4:chunks[b"OIDF"] + 256 * 4], "big")
+        oids = [raw[chunks[b"OIDL"] + 20 * i:chunks[b"OIDL"] + 20 * (i + 1)].hex() for i in range(count)]
+        first_parent = chunks[b"CDAT"] + 36 * oids.index(repo.latest) + 20
+        raw[first_parent:first_parent + 4] = oids.index(repo.nested).to_bytes(4, "big")
+        raw[-20:] = hashlib.sha1(raw[:-20]).digest()
+        path.chmod(0o600)
+        path.write_bytes(raw)
+        self.assertIn(repo.nested, repo.git("-c", "core.commitGraph=true", "rev-list", "--first-parent", "HEAD"), "the forgery must be effective")
+        self.assert_one_error(self.verify([repo.record("side_merge", repo.source, repo.nested)]), '"is_first_parent_merge": false')
+
+    def test_inherited_git_variables_do_not_change_the_answer(self) -> None:
+        other = self.temp / "other"
+        other.mkdir()
+        _AncestryRepo(other).git("commit-graph", "write", "--reachable")
+        record = self.repo.record("good", self.repo.source, self.repo.good)
+        own = self.repo.commit("only here", self.repo.latest)
+        self.repo.git("update-ref", "refs/heads/main", own)
+        with mock.patch.dict(os.environ, {"GIT_DIR": str(other / ".git"), "GIT_OBJECT_DIRECTORY": str(other / ".git/objects")}):
+            result = self.verify([record])
+        self.assertEqual((result["errors"], result["commit"]), ([], own))
+
+    def test_a_record_without_a_merged_sha_key_is_refused(self) -> None:
+        record = self.repo.record("keyless", self.repo.source, None)
+        del record["merged_sha"]
+        with self.assertRaisesRegex(css.CheckerError, "merged_sha is absent"):
+            self.verify([record])
+
+    def test_the_exit_code_reports_every_kind_of_failing_record(self) -> None:
+        repo = self.repo
+        good = repo.record("good", repo.source, repo.good)
+        failing, truthful = self.failures()["not_ancestor"]
+        stale = repo.exception(good, "source_not_ancestor_of_merge", present=True, missing=False, merge=True, ancestor=False)
+        for name, records, exceptions, expected, text in (
+            ("passing", [good], [], 0, None),
+            ("excused", [failing], [truthful], 0, None),
+            ("no_exception", [failing], [], 1, "no exception is registered"),
+            ("stale_exception", [good], [stale], 1, "stale ancestry exception"),
+            ("wrong_kind", [failing], [{**truthful, "kind": "source_object_missing"}], 1, "does not match"),
+        ):
+            with self.subTest(name=name), mock.patch.object(css, "ANCESTRY_EXCEPTIONS_SHA256", repo.write(records, exceptions)):
+                code, report = _run_cli(["--repo-root", str(repo.root), "--verify-git-ancestry", "HEAD"])
+                self.assertEqual(code, expected, report)
+                if text is None:
+                    self.assertEqual(report["errors"], [])
+                else:
+                    self.assertIn(text, report["errors"][0])
+
     def test_a_shallow_clone_is_refused(self) -> None:
         self.repo.write([self.repo.record("good", self.repo.source, self.repo.good)], [])
         clone = self.temp / "shallow"
@@ -2995,9 +3054,14 @@ class GitAncestryTests(unittest.TestCase):
 
 
 class RepositoryAncestryTests(unittest.TestCase):
-    """The real index on the real history; needs a full clone."""
+    """The real index on the real history: judged on a full clone, refused on a shallow one (the Non-Rust delivery job)."""
 
     def test_head_passes_with_exactly_the_five_exceptions_and_the_r24_set_is_intact(self) -> None:
+        shallow = subprocess.run(["git", "-C", str(REAL_ROOT), "rev-parse", "--is-shallow-repository"], capture_output=True, text=True, check=True)
+        if shallow.stdout.strip() == "true":
+            with self.assertRaisesRegex(css.CheckerError, "^shallow_clone_not_supported"):
+                css.verify_git_ancestry(REAL_ROOT, "HEAD", "reports/support-scope.json")
+            return
         code, result = _run_cli(["--repo-root", str(REAL_ROOT), "--verify-git-ancestry", "HEAD"])
         self.assertEqual((code, result["errors"]), (0, []))
         self.assertEqual((result["r24_records"], result["r24_with_supersedes"]), (24, 17))

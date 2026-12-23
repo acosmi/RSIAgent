@@ -9739,4 +9739,12 @@ fn ancestry_exceptions_are_the_pinned_five() {
                 .contains("pinned SHA-256")
         );
     }
+    let id = "E13.ag081_local_scoped_acceptance";
+    let mut changed = records.clone();
+    changed.get_mut(id).unwrap().1["merged_sha"] = Value::Null;
+    let error = validate_ancestry_exceptions(ANCESTRY_EXCEPTIONS, &changed).unwrap_err();
+    assert!(error.contains("exception merged_sha differs"), "{error}");
+    changed.remove(id);
+    let error = validate_ancestry_exceptions(ANCESTRY_EXCEPTIONS, &changed).unwrap_err();
+    assert!(error.contains("names no current record"), "{error}");
 }
