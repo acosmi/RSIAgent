@@ -229,16 +229,18 @@ REVIEWED_STEPS = {
         '1b86e0ef8f61be6ebe37844d1836a2e85b6184aac7429c41b87ceec7319cd397',
         '1cfb979f6108b756bd90c703527fdd93f0b2f5b3846e2f47d02aaa9c275ed26f',
         '250ffb8c8b68e74748d829e24545eebb8faeca1cdc28f55e96a27742704b8074',
+        '2f08779ae5f3515bed374e39453bbc58d4d00295d90c75c3a7fb489b7207a49c',
         '483f544e1f470761204097a0457ca004c309516d2cb87fa72dd50616c19cd8bd',
         '50c3901dd8979bd533772017d91c14501e39dd61d885163aead5c533748e667f',
         '52e84492baaad095b9d64104a36498c519623b784b500aaba1e012d037380fd6',
         '548ee70b55eea29f7d3ea41cb34fc210820265e3bdca162431292018ca13e4ce',
+        '5d5ce2682e76c26e9a992e2c0a2f79918a1d2215347e6e33ebb1af8410490ec6',
         '693467b8ec5ee7b087bfbe85468ad611be5dbad1863912861438b6accf0e9e09',
         '6f929a372c6f48e98aa3a7ec031ec1b3d0c59118bbc72f112197ce12dec9ce2d',
         '74afa132755d81e2f1a04a41cd9b69cfbee3a6bf3e10284bf849dad8a3106515',
         '758f2f3b3ebae29ef6818d2aa9b0eb006d0b015d0e3d32d2212f45be89e87f21',
-        '8016fd60d63382c51e05a4a61d9114741f6a4f88a60aef51ed1fa55537f21126',
         '8b982ad2e5049c5ba521e6eb2d20f2c59cd048a001d5abb6cf6b1b889860f81d',
+        '8e14847468c7bd1b168d715a7f6a0eebc0a5cd182cfca932b282d73108eab5fb',
         'a9b6c103140046e27ec459a17606ef0bec0ec5a9c778495d2a28dd58ca1b0f28',
         'ab0d944ad33e647d4fa88001ec991a830a66e7829c60fbee431374d76524a231',
         'be7fca0a63238911dc4902147243d5e805472f14dbc0d011a11bcab0eaa21ea8',
@@ -246,7 +248,6 @@ REVIEWED_STEPS = {
         'd19ea2d815f0cb9f555f1ab099977595a2100facade10fac36cccd598ab796c6',
         'ddf38305ea4a215feddb6646e136aec5f74e93ec761f71f90f6d5070508a430f',
         'ec4df22d439ddaa8b5ec35ee753434bd5baa5a8a10df33865f8d507c93c63026',
-        'f5a004bcd710de40a1805e0cff5e7a0b29037f5cb27c4fc8fef44bf95d912e5c',
         'fc5a7074a7f127d88a251e9c3821823eb8aa7b427e33c5ae59dcb4832a3d9d66',
     )),
     'dependency-audit.yml': frozenset((
@@ -290,8 +291,13 @@ REQUIRED_CI_GATES = (
     ('Harness2 V123 check', '548ee70b55eea29f7d3ea41cb34fc210820265e3bdca162431292018ca13e4ce'),
     ('Ledger drift check', '1cfb979f6108b756bd90c703527fdd93f0b2f5b3846e2f47d02aaa9c275ed26f'),
     ('README badge check', '130087fde4b31a01ab16603bc2382f1c734973dcd546bbdcc7e794a5eb1a696e'),
-    ('Quality gate', '8016fd60d63382c51e05a4a61d9114741f6a4f88a60aef51ed1fa55537f21126'),
+    ('Ancestry check', '5d5ce2682e76c26e9a992e2c0a2f79918a1d2215347e6e33ebb1af8410490ec6'),
+    ('Quality gate', '2f08779ae5f3515bed374e39453bbc58d4d00295d90c75c3a7fb489b7207a49c'),
 )
+
+# Only ci.yml verifies git ancestry, so only its first step fetches full history,
+# in exactly this form (D-62); the other build workflows keep the plain checkout.
+CHECKOUT_WITH = {'ci.yml': {'fetch-depth': '0'}}
 
 # All build workflows keep the dependency input gate after the original five,
 # then the reviewed locked fetch, then complete primary evidence.
@@ -340,8 +346,11 @@ def _workflow_errors(name: str, text: str) -> list[str]:
     if name in BUILD_WORKFLOWS:
         if jobs != [dict(zip(BUILD_WORKFLOWS, ("verify", "audit", "kit")))[name]]:
             errors.append(f"{name}: unsupported job structure")
+        checkout: dict[str, object] = {"uses": "actions/checkout@" + ACTIONS["actions/checkout"]}
+        if name in CHECKOUT_WITH:
+            checkout["with"] = CHECKOUT_WITH[name]
         prefix = [
-            {"uses": "actions/checkout@" + ACTIONS["actions/checkout"]},
+            checkout,
             {"name": "Require committed lock", "run": LOCK_GATE},
             {"uses": "actions/setup-python@" + ACTIONS["actions/setup-python"], "with": {"python-version": "3.12"}},
             {"name": "Build input contract", "id": "build_inputs", "run": INPUT_GATE},
