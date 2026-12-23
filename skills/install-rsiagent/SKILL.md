@@ -5,7 +5,7 @@ description: End-to-end installation, configuration, verification, and safe dail
 
 # Install & Run RSIAgent (`rsia-v1.0-kernel`)
 
-> **One-URL Canonical Skill**: `https://raw.githubusercontent.com/acosmi/RSIAgent/main/skills/install-rsiagent/SKILL.md`  
+> **One-URL Canonical Skill**: `https://raw.githubusercontent.com/openwrok/RSIAgent/main/skills/install-rsiagent/SKILL.md`  
 > **Target Release Tag**: `rsia-v1.0-kernel` (`97d4c050f0537155b3e6c55b1736b23a7fc17a01`)  
 > **License**: `source_available_personal_noncommercial_free` — Source-Available (Non-Commercial); see root `LICENSE`. Personal learning, academic research, educational use, benchmarking, and internal non-commercial evaluation are free; commercial production or revenue-generating use requires prior written authorization from Acosmi.  
 > **Honest Scope Declarations**:
@@ -67,7 +67,7 @@ Clone into a dedicated source directory (default `~/src/RSIAgent`; ask the user 
 ```bash
 install -d -m 0755 "$HOME/src"
 # Set RSIA_REPO_URL to an approved mirror (e.g. your acosmi.com mirror) if GitHub is slow/unreachable:
-RSIA_REPO_URL="${RSIA_REPO_URL:-https://github.com/acosmi/RSIAgent.git}"
+RSIA_REPO_URL="${RSIA_REPO_URL:-https://github.com/openwrok/RSIAgent.git}"
 git clone "$RSIA_REPO_URL" "$HOME/src/RSIAgent"
 cd "$HOME/src/RSIAgent"
 git checkout --detach rsia-v1.0-kernel

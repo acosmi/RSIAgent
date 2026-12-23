@@ -22,6 +22,11 @@ import sys
 from types import MappingProxyType
 from typing import Any, Mapping, Sequence
 
+try:
+    import signer_registry
+except ImportError:  # pragma: no cover - when imported as scripts.validate_budget_authorization
+    from scripts import signer_registry
+
 SCHEMA_VERSION = "rsia.budget_authorization.v1"
 RESULT_SCHEMA_VERSION = "rsia.budget_authorization_validation.v1"
 
@@ -1353,26 +1358,26 @@ def verify_file_git_commit(
         )
         return None, errors
 
-    verify_mod = _run_git(git_root, ["verify-commit", modifying_commit], env=env)
-    if verify_mod.returncode != 0:
-        errors.append(
-            _error(
-                "git_commit_signature_invalid",
-                f"git verify-commit failed for modifying commit {modifying_commit}",
-                source=source,
-            )
-        )
-
+    signed_commits = [("modifying", modifying_commit)]
     if explicit_commit and target_commit != modifying_commit:
-        verify_target = _run_git(git_root, ["verify-commit", target_commit], env=env)
-        if verify_target.returncode != 0:
-            errors.append(
+        signed_commits.append(("target", target_commit))
+    signature_errors = []
+    for label, sha in signed_commits:
+        # Each commit is judged by the signer registry that commit itself holds.
+        try:
+            verified = signer_registry.verify_signature(git_root, ["verify-commit", sha], sha)
+        except signer_registry.SignerRegistryError as exc:
+            signature_errors.append(_error(exc.code, f"{label} commit {sha}: {exc.message}", source=source))
+            continue
+        if verified.returncode != 0:
+            signature_errors.append(
                 _error(
                     "git_commit_signature_invalid",
-                    f"git verify-commit failed for target commit {target_commit}",
+                    f"git verify-commit failed for {label} commit {sha}",
                     source=source,
                 )
             )
+    errors.extend(signature_errors)
 
     committer_dt = datetime.fromtimestamp(committer_unix, tz=timezone.utc)
     committer_iso = committer_dt.strftime("%Y-%m-%dT%H:%M:%SZ")
@@ -1390,9 +1395,7 @@ def verify_file_git_commit(
         "target_commit": target_commit,
         "modifying_commit": modifying_commit,
         "committer_timestamp_utc": committer_iso,
-        "signature_verified": not any(
-            err["code"] == "git_commit_signature_invalid" for err in errors
-        ),
+        "signature_verified": not signature_errors,
     }
     return git_info, errors
 
