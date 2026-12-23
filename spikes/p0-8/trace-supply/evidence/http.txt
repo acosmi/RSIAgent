@@ -1,0 +1,47 @@
+$ cargo test --locked -p evo-http --test p0_8_trace_supply -- --nocapture --test-threads=1
+
+running 4 tests
+test p08_g_destination_of_each_outcome_over_http ... submit t-success: 200 OK {"id":"t-success","stored":true}
+submit t-failure-undiagnosed: 200 OK {"id":"t-failure-undiagnosed","stored":true}
+submit t-incomplete: 200 OK {"id":"t-incomplete","stored":true}
+submit t-failure-host-diagnosed: 200 OK {"id":"t-failure-host-diagnosed","stored":true}
+  independent_clusters={"family-x"}
+  batch reflection-failure runs=["t-failure-host-diagnosed"] families={"family-x"}
+  batch reflection-success runs=["t-success"] families={"family-x"}
+  excluded=["t-failure-undiagnosed", "t-incomplete"]
+ok
+test p08_h_rejected_values ... reject empty: 400 Bad Request {"error":{"code":"invalid_input"}}
+reject slash: 400 Bad Request {"error":{"code":"invalid_input"}}
+reject space: 400 Bad Request {"error":{"code":"invalid_input"}}
+reject non-ascii: 400 Bad Request {"error":{"code":"invalid_input"}}
+reject len-129: 400 Bad Request {"error":{"code":"invalid_input"}}
+reject record/trace mismatch: 403 Forbidden {"error":{"code":"forbidden"}}
+agent token: 403 Forbidden {"error":{"code":"forbidden"}}
+submit good (excerpt 18 bytes): 200 OK {"id":"good","stored":true}
+submit blank (excerpt 0 bytes): 200 OK {"id":"blank","stored":true}
+  independent_clusters={"family-a"}
+batch with blank excerpt: invalid input: trace excerpt: expected nonempty text <= 16384 bytes
+ok
+test p08_h_rule_profile_id_from_run_snapshot_zero_skill ... prepare response keys=Keys { iter: ["limitations", "run", "skills"] }
+snapshot profile_id="profile-a" release_id=null bundle_digest=null
+submit strace-ok parent_family=profile-a: 200 OK {"id":"strace-ok","stored":true}
+submit strace-err parent_family=profile-a: 200 OK {"id":"strace-err","stored":true}
+  independent_clusters={"profile-a"}
+  batch reflection-success runs=["strace-ok"] families={"profile-a"}
+  excluded=["strace-err"]
+submit parent_family len=128: 200 OK
+  independent_clusters={"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb.x:y-z_w"}
+  batch reflection-success runs=["strace-long"] families={"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb.x:y-z_w"}
+  excluded=[]
+ok
+test p08_slot_usage_per_submission ... empty (run,event)=(0, 0)
+after prepare (run,event)=(1, 0)
+first submit 200 OK (run,event)=(2, 0)
+same id same payload 200 OK (run,event)=(2, 0)
+same id other payload 409 Conflict {"error":{"code":"conflict"}} (run,event)=(2, 0)
+second source 200 OK (run,event)=(3, 0)
+ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.33s
+
+exit code: 0

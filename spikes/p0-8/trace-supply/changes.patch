@@ -1,0 +1,797 @@
+diff --git a/crates/evo-engine/tests/management_cancellation_v43.rs b/crates/evo-engine/tests/management_cancellation_v43.rs
+index 63aeac3..b5d805b 100644
+--- a/crates/evo-engine/tests/management_cancellation_v43.rs
++++ b/crates/evo-engine/tests/management_cancellation_v43.rs
+@@ -1018,6 +1018,20 @@ struct PaidFixture {
+     request: Value,
+ }
+ async fn paid_fixture(mode: u8) -> PaidFixture {
++    paid_fixture_with(
++        mode,
++        vec![
++            ("run-failure".into(), "family-a".into(), TraceOutcome::TaskFailure, true),
++            ("run-success".into(), "family-b".into(), TraceOutcome::Success, false),
++        ],
++    )
++    .await
++}
++// P0-8 spike: (id, parent_family, outcome, diagnosed) per source.
++async fn paid_fixture_with(
++    mode: u8,
++    sources: Vec<(String, String, TraceOutcome, bool)>,
++) -> PaidFixture {
+     let dir = tempfile::tempdir().unwrap();
+     let path = dir.path().join("paid.sqlite3");
+     let store = Store::open(&path).await.unwrap();
+@@ -1058,17 +1072,15 @@ async fn paid_fixture(mode: u8) -> PaidFixture {
+         purpose: Purpose::Development,
+         revoke_watermark: 1,
+     };
+-    for (id, family, outcome) in [
+-        ("run-failure", "family-a", TraceOutcome::TaskFailure),
+-        ("run-success", "family-b", TraceOutcome::Success),
+-    ] {
++    for (id, family, outcome, diagnosed) in &sources {
++        let (id, family, outcome) = (id.as_str(), family.as_str(), *outcome);
+         let trace = OptimizationTrace {
+             run_id: id.into(),
+             parent_family: family.into(),
+             source_digest: hash(id.as_bytes()),
+             purpose: Purpose::Development,
+             outcome,
+-            diagnosis: (outcome == TraceOutcome::TaskFailure).then(|| SkillFailureDiagnosis {
++            diagnosis: diagnosed.then(|| SkillFailureDiagnosis {
+                 kind: SkillFailureKind::SkillDefect,
+                 skill_id: "skill-a".into(),
+                 bundle_digest: compiler.profile.parent_digest.clone(),
+@@ -1105,9 +1117,11 @@ async fn paid_fixture(mode: u8) -> PaidFixture {
+         .await
+         .unwrap();
+     }
++    let mut sources = sources;
++    sources.sort_by(|a, b| a.0.cmp(&b.0));
+     let selection = SourceSelection {
+         roots: vec![],
+-        run_ids: vec!["run-failure".into(), "run-success".into()],
++        run_ids: sources.iter().map(|s| s.0.clone()).collect(),
+         purpose: Purpose::Development,
+         allow_model_excerpts: true,
+     };
+@@ -1209,7 +1223,7 @@ async fn paid_fixture(mode: u8) -> PaidFixture {
+         runner_digest: registered_runner_digest().unwrap(),
+         rules_digest: hash(b"rules"),
+         tools_digest: hash(b"tools"),
+-        source_ids: vec!["run-failure".into(), "run-success".into()],
++        source_ids: sources.iter().map(|s| s.0.clone()).collect(),
+         evidence_scope: DevelopmentEvidenceScope::RegisteredPureFunctionExecution,
+         created_at_unix_seconds: 1,
+     };
+@@ -2587,3 +2601,80 @@ async fn lease_expiry_reconcile_then_restart_finishes_a_panicked_job() {
+     assert_eq!((root.reserved_micros, root.spent_micros), (0, 10));
+     assert_eq!(fx.gate.calls.load(Ordering::SeqCst), 1);
+ }
++
++// P0-8 spike: what one real `optimization.step` job does with each source mix.
++async fn p08_run(label: &str, sources: Vec<(String, String, TraceOutcome, bool)>) {
++    let fx = paid_fixture_with(0, sources).await;
++    let accepted = fx
++        .dispatcher
++        .submit(&fx.admin, "optimization.step", fx.request.clone())
++        .await
++        .unwrap();
++    let id = accepted.identity().id.to_owned();
++    let start = Instant::now();
++    let job = loop {
++        let job = current(fx.dispatcher.status(&fx.admin, &id).await.unwrap());
++        if !matches!(
++            job.state,
++            ManagementJobState::Queued
++                | ManagementJobState::Running
++                | ManagementJobState::Draining
++        ) {
++            break job;
++        }
++        assert!(start.elapsed() < Duration::from_secs(90), "not terminal: {job:?}");
++        tokio::time::sleep(Duration::from_millis(20)).await;
++    };
++    let stages: Vec<String> = job
++        .optimization
++        .as_ref()
++        .map(|p| p.stages.iter().map(|s| s.kind.clone()).collect())
++        .unwrap_or_default();
++    println!(
++        "{label}: state={:?} step={} error_code={:?} model_calls={} stages={stages:?}",
++        job.state,
++        job.step,
++        job.error_code,
++        fx.gate.calls.load(Ordering::SeqCst)
++    );
++}
++fn p08_sources(
++    prefix: &str,
++    n: usize,
++    outcome: TraceOutcome,
++    diagnosed: bool,
++) -> Vec<(String, String, TraceOutcome, bool)> {
++    (0..n)
++        .map(|i| {
++            (
++                format!("{prefix}-{i:02}"),
++                "management-profile".to_string(),
++                outcome,
++                diagnosed,
++            )
++        })
++        .collect()
++}
++#[tokio::test]
++async fn p08_step_outcomes_by_source_mix() {
++    use TraceOutcome::{Incomplete, Success, TaskFailure};
++    let undiagnosed = p08_sources("fail", 2, TaskFailure, false);
++    p08_run("2 undiagnosed task_failure", undiagnosed.clone()).await;
++    p08_run("2 incomplete", p08_sources("inc", 2, Incomplete, false)).await;
++    p08_run("1 success", p08_sources("ok", 1, Success, false)).await;
++    let mut mixed = p08_sources("ok", 1, Success, false);
++    mixed.extend(undiagnosed.clone());
++    p08_run("1 success + 2 undiagnosed", mixed).await;
++    p08_run("8 success", p08_sources("ok", 8, Success, false)).await;
++    p08_run("9 success", p08_sources("ok", 9, Success, false)).await;
++    p08_run("9 diagnosed failure", p08_sources("bad", 9, TaskFailure, true)).await;
++    let mut wide = p08_sources("ok", 8, Success, false);
++    wide.extend(p08_sources("fail", 56, TaskFailure, false));
++    p08_run("8 success + 56 undiagnosed (64 sources)", wide).await;
++    let mut both = p08_sources("ok", 8, Success, false);
++    both.extend(p08_sources("bad", 8, TaskFailure, true));
++    p08_run("8 success + 8 diagnosed", both).await;
++    let mut over = p08_sources("ok", 8, Success, false);
++    over.extend(p08_sources("fail", 57, TaskFailure, false));
++    p08_run("65 sources (8 success + 57 undiagnosed)", over).await;
++}
+diff --git a/crates/evo-engine/tests/optimization.rs b/crates/evo-engine/tests/optimization.rs
+index 08045a6..2fd97c4 100644
+--- a/crates/evo-engine/tests/optimization.rs
++++ b/crates/evo-engine/tests/optimization.rs
+@@ -2626,3 +2626,167 @@ async fn ag138_finish_source_cleanup(store: &Store, admin: &Context) {
+     }
+     assert_eq!(status.state, CleanupState::Complete, "{status:?}");
+ }
++
++#[tokio::test]
++async fn p08_success_only_sources_reach_a_development_candidate() {
++    let evidence = EvidenceSet::build(
++        "evidence-set",
++        vec![EvidenceMember {
++            source_id: "run-success".into(),
++            content_digest: hash(b"run-success"),
++            task_origin: TaskOrigin::TrustedRun,
++            execution_attestation: ExecutionAttestation::TrustedHost,
++            purpose: Purpose::Development,
++        }],
++        SourceCoverage {
++            discovery_exhausted: true,
++            files_known: true,
++            parsed_ok: 1,
++            bytes_read: 11,
++            ..SourceCoverage::default()
++        },
++        ["profile-a".into()].into_iter().collect(),
++    )
++    .unwrap();
++    let parent = SkillSnapshot {
++        content: "old".into(),
++        applicability: "applies".into(),
++        counterexample: "counter".into(),
++        required_capabilities: vec![],
++        dependencies: vec![],
++    };
++    let baseline = parent.clone();
++    let allowed = [
++        EvidenceRef {
++            id: "run-success".into(),
++            digest: hash(b"run-success"),
++        },
++    ];
++    let edit_context = TrustedEditContext::new(
++        "tenant",
++        "profile-a",
++        "skill-a",
++        "v1",
++        hash(b"parent"),
++        hash(b"baseline"),
++        &parent,
++        allowed.clone(),
++    )
++    .unwrap();
++    let edit_template = SkillEditBatch {
++        schema_version: SKILL_EDIT_SCHEMA.into(),
++        compiler_version: SKILL_EDIT_COMPILER_VERSION.into(),
++        namespace: "tenant".into(),
++        profile_id: "profile-a".into(),
++        skill_id: "skill-a".into(),
++        skill_version: "v1".into(),
++        input_digest: skill_snapshot_digest(&parent).unwrap(),
++        approved_parent_digest: hash(b"parent"),
++        safe_baseline_digest: hash(b"baseline"),
++        evidence: EvidenceClosure {
++            support: vec![],
++            counterexamples: vec![],
++            dependencies: vec![],
++        },
++        edits: vec![],
++    };
++    let profile = Profile {
++        id: "profile-a".into(),
++        evolution_enabled: true,
++        parent_digest: hash(b"parent"),
++        baseline_digest: hash(b"baseline"),
++    };
++    let parent_strategy = Strategy::default();
++    let baseline_strategy = Strategy::default();
++    let improver_patch = ImproverPatch::default();
++    let caps = HostCapabilities {
++        available: BTreeSet::new(),
++        granted: BTreeSet::new(),
++    };
++    let revoked = BTreeSet::new();
++    let directory = tempfile::tempdir().unwrap();
++    let current_store = Store::open(&directory.path().join("fixture-journal.sqlite3"))
++        .await
++        .unwrap();
++    let current_context = Context::new("tenant", "worker", Role::Worker).unwrap();
++    let journal = FixtureJournal {
++        current_store: Some((current_store.clone(), current_context)),
++        ..FixtureJournal::default()
++    };
++    let source_selection = SourceSelection {
++        roots: vec![],
++        run_ids: vec!["run-success".into()],
++        purpose: Purpose::Development,
++        allow_model_excerpts: true,
++    };
++    let source_bindings = vec![
++        TrustedSourceBinding {
++            source_id: "run-success".into(),
++            source_digest: hash(b"run-success"),
++            parent_family: "profile-a".into(),
++        },
++    ];
++    let make_request = || {
++        trusted_compiler_inputs::request(OptimizationStepRequest {
++            evidence: &evidence,
++            source_selection: &source_selection,
++            source_bindings: &source_bindings,
++            traces: vec![
++                optimization_trace("run-success", "profile-a", TraceOutcome::Success),
++            ],
++            model_context: ModelRequestContext {
++                request_id: "optimizer-request".into(),
++                namespace: "tenant".into(),
++                purpose: Purpose::Development,
++                stage: ModelStage::ReflectFailure,
++                episode_id: "episode-a".into(),
++                step: 1,
++                attempt: 1,
++                parent_skill_digest: skill_snapshot_digest(&parent).unwrap(),
++                bundle_digest: hash(b"parent-bundle"),
++                source_closure: allowed.to_vec(),
++                model_digest: hash(b"fixture-model"),
++                tools_digest: hash(b"tools"),
++                rules_digest: hash(b"rules"),
++                sampling_digest: hash(b"sampling"),
++                revoke_watermark: 1,
++                max_suggestions: 4,
++            },
++            parent_skill: &parent,
++            edit_context: &edit_context,
++            edit_batch_template: edit_template.clone(),
++            protected_ranges: &[],
++            bundle_context: BundleCompileContext {
++                profile: &profile,
++                baseline: &baseline,
++                parent_strategy: &parent_strategy,
++                baseline_strategy: &baseline_strategy,
++                improver_patch: &improver_patch,
++                caps: &caps,
++                revoked: &revoked,
++            },
++            development_request: run_request(),
++            allow_rank_call: false,
++        })
++    };
++    seed_authority(&current_store, &make_request()).await;
++    let outcome = run_optimization_step(
++        Some(&EditingFixtureModelPort),
++        Some(&FixtureDevRunner),
++        Some(&journal),
++        make_request(),
++    )
++    .await
++    .unwrap();
++    let kinds: Vec<_> = journal
++        .facts
++        .lock()
++        .unwrap()
++        .iter()
++        .map(|fact| format!("{:?}", fact.kind))
++        .collect();
++    let produced = matches!(outcome, OptimizationStepOutcome::CurrentCandidate { .. });
++    println!("success-only sources: current_candidate={produced} facts={kinds:?}");
++    assert!(produced);
++    current_store.close().await;
++}
+diff --git a/crates/evo-http/tests/p0_8_trace_supply.rs b/crates/evo-http/tests/p0_8_trace_supply.rs
+new file mode 100644
+index 0000000..d194b3f
+--- /dev/null
++++ b/crates/evo-http/tests/p0_8_trace_supply.rs
+@@ -0,0 +1,470 @@
++//! P0-8 spike: trusted trace submission, source selection and batching.
++use evo_core::capacity::CapacityItem;
++use evo_core::contract::{CapabilityLevel, HostCapabilities, SurfaceCoverage, SystemSnapshot};
++use evo_core::evidence::{ExecutionAttestation, Purpose, SourceSelection, TaskOrigin};
++use evo_core::optimization::{
++    OptimizationTrace, ReflectionBuild, SkillFailureDiagnosis, SkillFailureKind, TraceOutcome,
++    TrustedSourceBinding, build_reflection_batches,
++};
++use evo_core::skill_edit::EvidenceRef;
++use evo_core::{Context, Role, hash};
++use evo_engine::evidence::{
++    StoredRunRecord, StoredTraceAuthority, ingest_trusted_run_records, load_stored_source,
++    store_source_selection,
++};
++use evo_engine::service::{CompleteHostPrepareConfig, HostPrepareConfig, HostService};
++use evo_http::{AuthIdentity, AuthRegistry, HttpState, router, typed_route_tool_source};
++use evo_storage::Store;
++use reqwest::StatusCode;
++use serde_json::{Value, json};
++use std::collections::BTreeSet;
++
++const AGENT_A_TOKEN: &str = "agent-a-token-0123456789";
++const AGENT_B_TOKEN: &str = "agent-b-token-0123456789";
++const ADMIN_TOKEN: &str = "admin-token-01234567890";
++const HOST_TOKEN: &str = "host-token-0123456789";
++const EVALUATOR_TOKEN: &str = "evaluator-token-0123456789";
++
++fn d(label: &str) -> String {
++    hash(label.as_bytes())
++}
++
++async fn state(auth: AuthRegistry) -> (tempfile::TempDir, HttpState) {
++    let dir = tempfile::Builder::new()
++        .permissions(<std::fs::Permissions as std::os::unix::fs::PermissionsExt>::from_mode(0o700))
++        .tempdir()
++        .unwrap();
++    {
++        use std::os::unix::fs::OpenOptionsExt;
++        std::fs::OpenOptions::new()
++            .write(true)
++            .create_new(true)
++            .mode(0o600)
++            .open(dir.path().join("http.sqlite3"))
++            .unwrap();
++    }
++    let store = Store::open(&dir.path().canonicalize().unwrap().join("http.sqlite3"))
++        .await
++        .unwrap();
++    let host = Context::new("tenant-a", "gateway-host", Role::Host).unwrap();
++    let admin = Context::new("tenant-a", "admin", Role::Admin).unwrap();
++    let source = evo_core::contract::ReviewedHostSourceEnvelopeV1 {
++        schema_version: "rsia.host_source_envelope.v1".into(),
++        source_kind: "reviewed_fixture".into(),
++        source_schema: "rsia.host_reviewed_declarations.v1".into(),
++        extractor_version: "rsia.host_reviewed_declarations.extractor.v1".into(),
++        original_utf8: r#"{"schema_version":"rsia.host_reviewed_declarations.v1","host":"reference-host","host_version":"1.0.0","declarations":[{"name":"model","value_type":"string","enum_values":[],"default":{"kind":"value","value":"disabled"}}]}"#.into(),
++    };
++    let raw = serde_json::to_string(&source).unwrap();
++    evo_engine::hosts::register_reviewed_host_surface_json(
++        &admin,
++        &store,
++        "reference-surface",
++        &raw,
++        evo_core::contract::HostSurfaceRegistrationV2 {
++            adapter_version: "1.0.0".into(),
++            retired: vec![],
++            classifications: vec![evo_core::contract::HostSurfaceClassificationV2 {
++                name: "model".into(),
++                coverage: SurfaceCoverage::RuntimeOwned,
++                mapped_field: None,
++                consumer: None,
++                reason: "ToolOnly protocol fixture has no native model slot".into(),
++                renamed_from: None,
++                test_ref: None,
++                capability: None,
++            }],
++        },
++        None,
++    )
++    .await
++    .unwrap();
++    let prepare_config = HostPrepareConfig {
++        profile_id: "profile-a".into(),
++        system_snapshot: SystemSnapshot {
++            schema_version: "rsia.system_snapshot.v2".into(),
++            profile_id: "profile-a".into(),
++            host_id: "reference-host".into(),
++            host_version: "1.0.0".into(),
++            model_id: "disabled".into(),
++            tools: vec![],
++            mandatory_context_digest: d("mandatory"),
++        },
++        host_surface_id: "reference-surface".into(),
++        host_capabilities: HostCapabilities {
++            available: BTreeSet::new(),
++            granted: BTreeSet::new(),
++        },
++        evolution_enabled: true,
++        capability_level: CapabilityLevel::ToolOnly,
++    };
++    let prepare_config = CompleteHostPrepareConfig::from_producer(
++        &prepare_config,
++        typed_route_tool_source().unwrap(),
++    )
++    .unwrap();
++    let service = HostService::new(store, host).unwrap();
++    let management = evo_engine::dispatch::ManagementDispatcher::new(
++        service.store().clone(),
++        auth.management_contexts().unwrap(),
++    )
++    .unwrap();
++    (
++        dir,
++        HttpState {
++            service,
++            prepare_config,
++            auth,
++            management,
++        },
++    )
++}
++
++fn registry() -> AuthRegistry {
++    AuthRegistry::from_plaintext(vec![
++        (
++            AGENT_A_TOKEN.into(),
++            AuthIdentity::new("tenant-a", "agent-a", Role::Agent).unwrap(),
++        ),
++        (
++            AGENT_B_TOKEN.into(),
++            AuthIdentity::new("tenant-a", "agent-b", Role::Agent).unwrap(),
++        ),
++        (
++            ADMIN_TOKEN.into(),
++            AuthIdentity::new("tenant-a", "admin", Role::Admin).unwrap(),
++        ),
++        (
++            HOST_TOKEN.into(),
++            AuthIdentity::new("tenant-a", "gateway-host", Role::Host).unwrap(),
++        ),
++        (
++            EVALUATOR_TOKEN.into(),
++            AuthIdentity::new("tenant-a", "evaluator", Role::Evaluator).unwrap(),
++        ),
++    ])
++    .unwrap()
++}
++
++async fn spawn(state: HttpState) -> (String, tokio::task::JoinHandle<()>) {
++    let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
++    let address = listener.local_addr().unwrap();
++    let task = tokio::spawn(async move {
++        axum::serve(listener, router(state)).await.unwrap();
++    });
++    (format!("http://{address}"), task)
++}
++
++async fn post(
++    client: &reqwest::Client,
++    base: &str,
++    path: &str,
++    token: Option<&str>,
++    body: Value,
++) -> reqwest::Response {
++    let mut request = client.post(format!("{base}{path}")).json(&body);
++    if let Some(token) = token {
++        request = request.bearer_auth(token);
++    }
++    request.send().await.unwrap()
++}
++
++async fn raw_post(
++    client: &reqwest::Client,
++    base: &str,
++    path: &str,
++    token: &str,
++    body: &str,
++) -> reqwest::Response {
++    client
++        .post(format!("{base}{path}"))
++        .bearer_auth(token)
++        .header("content-type", "application/json")
++        .body(body.to_string())
++        .send()
++        .await
++        .unwrap()
++}
++
++
++fn authority(id: &str, family: &str, outcome: TraceOutcome, diagnosed: bool) -> StoredTraceAuthority {
++    let body = format!("event log of {id}\n");
++    StoredTraceAuthority {
++        schema_version: "rsia.optimization.source.v1".into(),
++        record: StoredRunRecord {
++            id: id.into(),
++            body: body.as_bytes().to_vec(),
++            parent_family: family.into(),
++            task_origin: TaskOrigin::TrustedRun,
++            execution_attestation: ExecutionAttestation::TrustedHost,
++            purpose: Purpose::Development,
++        },
++        trace: OptimizationTrace {
++            run_id: id.into(),
++            parent_family: family.into(),
++            source_digest: hash(body.as_bytes()),
++            purpose: Purpose::Development,
++            outcome,
++            // Deliberately unverifiable: no such skill, bundle, request or evidence exists.
++            diagnosis: diagnosed.then(|| SkillFailureDiagnosis {
++                kind: SkillFailureKind::SkillDefect,
++                skill_id: "no-such-skill".into(),
++                bundle_digest: d("no-such-bundle"),
++                request_digest: d("no-such-request"),
++                rule_id: Some("no-such-rule".into()),
++                support: vec![EvidenceRef {
++                    id: "no-such-source".into(),
++                    digest: d("no-such-source"),
++                }],
++                counterexamples: vec![],
++                reason: "host asserted".into(),
++            }),
++            excerpt: body.clone(),
++            seed: 0,
++        },
++        excerpt_start: 0,
++        excerpt_end: body.len(),
++    }
++}
++
++async fn submit(
++    client: &reqwest::Client,
++    base: &str,
++    token: &str,
++    value: &StoredTraceAuthority,
++) -> (StatusCode, String) {
++    let response = post(client, base, "/v1/host/trace", Some(token), json!(value)).await;
++    (response.status(), response.text().await.unwrap())
++}
++
++/// The same reads and calls the management path makes before batching
++/// (crates/evo-engine/src/optimization.rs, `optimization_step` input resolution).
++async fn batch(store: &Store, ids: &[&str]) -> evo_core::Result<ReflectionBuild> {
++    let host = Context::new("tenant-a", "gateway-host", Role::Host).unwrap();
++    let selection = SourceSelection {
++        roots: vec![],
++        run_ids: ids.iter().map(|id| (*id).to_string()).collect(),
++        purpose: Purpose::Development,
++        allow_model_excerpts: true,
++    };
++    store_source_selection(store, &host, &selection).await?;
++    let (mut records, mut bindings, mut traces) = (vec![], vec![], vec![]);
++    let mut session = store.session().await?;
++    for id in &selection.run_ids {
++        let original = load_stored_source(&mut session, &host, id).await?;
++        bindings.push(TrustedSourceBinding {
++            source_id: original.record.id.clone(),
++            source_digest: original.trace.source_digest.clone(),
++            parent_family: original.record.parent_family.clone(),
++        });
++        traces.push(original.trace);
++        records.push(original.record);
++    }
++    drop(session);
++    let evidence = ingest_trusted_run_records(&selection, &records)?;
++    println!("  independent_clusters={:?}", evidence.independent_clusters);
++    build_reflection_batches(&evidence, &bindings, traces)
++}
++
++fn show(build: &ReflectionBuild) {
++    for batch in &build.batches {
++        let ids: Vec<_> = batch.traces.iter().map(|t| t.run_id.as_str()).collect();
++        println!(
++            "  batch {} runs={ids:?} families={:?}",
++            batch.id, batch.independent_parent_families
++        );
++    }
++    println!("  excluded={:?}", build.excluded_run_ids);
++}
++
++async fn used(store: &Store) -> (u64, u64) {
++    let mut session = store.session().await.unwrap();
++    (
++        session.capacity_used(CapacityItem::Run).await.unwrap(),
++        session.capacity_used(CapacityItem::Event).await.unwrap(),
++    )
++}
++
++#[tokio::test]
++async fn p08_g_destination_of_each_outcome_over_http() {
++    let (_dir, state) = state(registry()).await;
++    let store = state.service.store().clone();
++    let (base, task) = spawn(state).await;
++    let client = reqwest::Client::new();
++    for (id, outcome, diagnosed) in [
++        ("t-success", TraceOutcome::Success, false),
++        ("t-failure-undiagnosed", TraceOutcome::TaskFailure, false),
++        ("t-incomplete", TraceOutcome::Incomplete, false),
++        ("t-failure-host-diagnosed", TraceOutcome::TaskFailure, true),
++    ] {
++        let value = authority(id, "family-x", outcome, diagnosed);
++        let (status, body) = submit(&client, &base, HOST_TOKEN, &value).await;
++        println!("submit {id}: {status} {body}");
++        assert_eq!(status, StatusCode::OK);
++    }
++    let build = batch(
++        &store,
++        &[
++            "t-success",
++            "t-failure-undiagnosed",
++            "t-incomplete",
++            "t-failure-host-diagnosed",
++        ],
++    )
++    .await
++    .unwrap();
++    show(&build);
++    assert_eq!(build.batches.len(), 2);
++    assert_eq!(build.batches[0].traces[0].run_id, "t-failure-host-diagnosed");
++    assert_eq!(build.batches[1].traces[0].run_id, "t-success");
++    assert_eq!(
++        build.excluded_run_ids,
++        ["t-failure-undiagnosed", "t-incomplete"]
++    );
++    task.abort();
++}
++
++#[tokio::test]
++async fn p08_h_rule_profile_id_from_run_snapshot_zero_skill() {
++    let (_dir, state) = state(registry()).await;
++    let store = state.service.store().clone();
++    let (base, task) = spawn(state).await;
++    let client = reqwest::Client::new();
++    let prepared: Value = post(
++        &client,
++        &base,
++        "/v1/tools/prepare",
++        Some(AGENT_A_TOKEN),
++        json!({"request_key":"p08-prepare","goal":"x","capabilities":[]}),
++    )
++    .await
++    .json()
++    .await
++    .unwrap();
++    println!("prepare response keys={:?}", prepared.as_object().unwrap().keys());
++    assert_eq!(prepared["skills"], json!([]));
++    let snapshot: Value = post(
++        &client,
++        &base,
++        "/v1/host/snapshot",
++        Some(HOST_TOKEN),
++        json!({"run_id": prepared["run"]["id"]}),
++    )
++    .await
++    .json()
++    .await
++    .unwrap();
++    println!(
++        "snapshot profile_id={} release_id={} bundle_digest={}",
++        snapshot["profile_id"], snapshot["release_id"], snapshot["bundle_digest"]
++    );
++    assert!(snapshot["bundle_digest"].is_null());
++    let family = snapshot["profile_id"].as_str().unwrap().to_string();
++    for (id, outcome) in [
++        ("strace-ok", TraceOutcome::Success),
++        ("strace-err", TraceOutcome::TaskFailure),
++    ] {
++        let value = authority(id, &family, outcome, false);
++        let (status, body) = submit(&client, &base, HOST_TOKEN, &value).await;
++        println!("submit {id} parent_family={family}: {status} {body}");
++        assert_eq!(status, StatusCode::OK);
++    }
++    let build = batch(&store, &["strace-ok", "strace-err"]).await.unwrap();
++    show(&build);
++    assert_eq!(build.batches.len(), 1);
++    // A value at the 128 byte limit that uses every allowed punctuation mark.
++    let longest = format!("{}.x:y-z_w", "b".repeat(128 - 8));
++    let value = authority("strace-long", &longest, TraceOutcome::Success, false);
++    let (status, _) = submit(&client, &base, HOST_TOKEN, &value).await;
++    println!("submit parent_family len={}: {status}", longest.len());
++    assert_eq!(status, StatusCode::OK);
++    show(&batch(&store, &["strace-long"]).await.unwrap());
++    task.abort();
++}
++
++#[tokio::test]
++async fn p08_h_rejected_values() {
++    let (_dir, state) = state(registry()).await;
++    let store = state.service.store().clone();
++    let (base, task) = spawn(state).await;
++    let client = reqwest::Client::new();
++    let too_long = "a".repeat(129);
++    for (label, family) in [
++        ("empty", ""),
++        ("slash", "skills/review"),
++        ("space", "skill family"),
++        ("non-ascii", "\u{6280}\u{80fd}\u{65cf}"),
++        ("len-129", too_long.as_str()),
++    ] {
++        let value = authority("bad", family, TraceOutcome::Success, false);
++        let (status, body) = submit(&client, &base, HOST_TOKEN, &value).await;
++        println!("reject {label}: {status} {body}");
++        assert_eq!(status, StatusCode::BAD_REQUEST);
++    }
++    let mut mismatch = authority("bad", "family-a", TraceOutcome::Success, false);
++    mismatch.trace.parent_family = "family-b".into();
++    let (status, body) = submit(&client, &base, HOST_TOKEN, &mismatch).await;
++    println!("reject record/trace mismatch: {status} {body}");
++    assert_eq!(status, StatusCode::FORBIDDEN);
++    let agent = authority("bad", "family-a", TraceOutcome::Success, true);
++    let (status, body) = submit(&client, &base, AGENT_A_TOKEN, &agent).await;
++    println!("agent token: {status} {body}");
++    assert_ne!(status, StatusCode::OK);
++    assert_eq!(used(&store).await, (0, 0));
++
++    // Accepted at submission but fatal to the whole selection later.
++    let good = authority("good", "family-a", TraceOutcome::Success, false);
++    let mut blank = authority("blank", "family-a", TraceOutcome::Success, false);
++    blank.trace.excerpt = String::new();
++    blank.excerpt_end = 0;
++    for value in [&good, &blank] {
++        let (status, body) = submit(&client, &base, HOST_TOKEN, value).await;
++        println!("submit {} (excerpt {} bytes): {status} {body}", value.record.id, value.trace.excerpt.len());
++        assert_eq!(status, StatusCode::OK);
++    }
++    let error = batch(&store, &["good", "blank"]).await.unwrap_err();
++    println!("batch with blank excerpt: {error}");
++    task.abort();
++}
++
++#[tokio::test]
++async fn p08_slot_usage_per_submission() {
++    let (_dir, state) = state(registry()).await;
++    let store = state.service.store().clone();
++    let (base, task) = spawn(state).await;
++    let client = reqwest::Client::new();
++    println!("empty (run,event)={:?}", used(&store).await);
++    let prepared = post(
++        &client,
++        &base,
++        "/v1/tools/prepare",
++        Some(AGENT_A_TOKEN),
++        json!({"request_key":"p08-prepare","goal":"x","capabilities":[]}),
++    )
++    .await;
++    assert_eq!(prepared.status(), StatusCode::OK);
++    let after_prepare = used(&store).await;
++    println!("after prepare (run,event)={after_prepare:?}");
++    let value = authority("slot-a", "family-a", TraceOutcome::Success, false);
++    let (status, _) = submit(&client, &base, HOST_TOKEN, &value).await;
++    let first = used(&store).await;
++    println!("first submit {status} (run,event)={first:?}");
++    let (status, _) = submit(&client, &base, HOST_TOKEN, &value).await;
++    let replay = used(&store).await;
++    println!("same id same payload {status} (run,event)={replay:?}");
++    assert_eq!(status, StatusCode::OK);
++    let changed = authority("slot-a", "family-b", TraceOutcome::Success, false);
++    let (status, body) = submit(&client, &base, HOST_TOKEN, &changed).await;
++    let conflict = used(&store).await;
++    println!("same id other payload {status} {body} (run,event)={conflict:?}");
++    assert_eq!(status, StatusCode::CONFLICT);
++    let value = authority("slot-b", "family-a", TraceOutcome::Success, false);
++    let (status, _) = submit(&client, &base, HOST_TOKEN, &value).await;
++    let second = used(&store).await;
++    println!("second source {status} (run,event)={second:?}");
++    assert_eq!((first.0 - after_prepare.0, first.1 - after_prepare.1), (1, 0));
++    assert_eq!(replay, first);
++    assert_eq!(conflict, first);
++    assert_eq!((second.0 - first.0, second.1 - first.1), (1, 0));
++    task.abort();
++}
