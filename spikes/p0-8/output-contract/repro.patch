@@ -1,0 +1,145 @@
+diff --git a/crates/evo-engine/tests/optimization.rs b/crates/evo-engine/tests/optimization.rs
+index 08045a6..8e3dc06 100644
+--- a/crates/evo-engine/tests/optimization.rs
++++ b/crates/evo-engine/tests/optimization.rs
+@@ -791,6 +791,7 @@ async fn g1_step_requires_journal_and_reaches_development_candidate_without_acti
+     exercise_late_revocation(&make_request).await;
+     exercise_terminal_outcomes(&make_request).await;
+     exercise_missing_watermark(&make_request).await;
++    exercise_resume_across_builds(&make_request).await;
+     current_store.close().await;
+ }
+ 
+@@ -953,6 +954,12 @@ impl OptimizationJournal for CrashJournal {
+         fact: StageFact,
+         inputs: &evo_engine::model::CurrentCompilerInputUse,
+     ) -> Result<bool> {
++        if self.kind == StageFactKind::DispatchPrepared && fact.stage == self.stage {
++            self.failed.store(true, std::sync::atomic::Ordering::SeqCst);
++            return Err(Error::Conflict(
++                "fixture crash before durable commit".into(),
++            ));
++        }
+         self.inner.claim_source_bound(fact, inputs).await
+     }
+ 
+@@ -1078,6 +1085,119 @@ async fn seed_authority_with_watermark(
+     session.commit().await.unwrap();
+ }
+ 
++/// plan2:P0-8 spike: a step begun by one build and resumed by another. Phase `write`
++/// leaves a database per interruption point under `P0_8_DIR`; phase `resume`
++/// reopens each one and runs the same request again. Without `P0_8_PHASE` this
++/// does nothing.
++async fn exercise_resume_across_builds<'a>(make_request: impl Fn() -> OptimizationStepRequest<'a>) {
++    use std::sync::atomic::Ordering::SeqCst;
++    let Ok(phase) = std::env::var("P0_8_PHASE") else {
++        return;
++    };
++    let root = std::path::PathBuf::from(std::env::var("P0_8_DIR").unwrap());
++    for (name, point) in [
++        (
++            "request_written_only",
++            Some((
++                StageFactKind::DispatchPrepared,
++                OptimizationJournalStage::ReflectFailure,
++            )),
++        ),
++        (
++            "dispatched_response_lost",
++            Some((
++                StageFactKind::DispatchObserved,
++                OptimizationJournalStage::ReflectFailure,
++            )),
++        ),
++        (
++            "response_saved",
++            Some((
++                StageFactKind::ResponseObserved,
++                OptimizationJournalStage::ReflectFailure,
++            )),
++        ),
++        (
++            "first_batch_done",
++            Some((
++                StageFactKind::RequestPrepared,
++                OptimizationJournalStage::ReflectSuccess,
++            )),
++        ),
++        ("step_completed", None),
++    ] {
++        let store = Store::open(&root.join(format!("{name}.sqlite3")))
++            .await
++            .unwrap();
++        let context = Context::new("tenant", "worker", Role::Worker).unwrap();
++        let plain =
++            StoreOptimizationJournal::new(store.clone(), context.clone(), "worker").unwrap();
++        let model = CountModel::default();
++        let runner = CountRunner::default();
++        let outcome = if phase == "write" {
++            seed_authority(&store, &make_request()).await;
++            match point {
++                Some((kind, stage)) => {
++                    let crash = CrashJournal {
++                        inner: StoreOptimizationJournal::new(
++                            store.clone(),
++                            context.clone(),
++                            "worker",
++                        )
++                        .unwrap(),
++                        kind,
++                        stage,
++                        failed: Default::default(),
++                    };
++                    run_optimization_step(Some(&model), Some(&runner), Some(&crash), make_request())
++                        .await
++                }
++                None => {
++                    run_optimization_step(Some(&model), Some(&runner), Some(&plain), make_request())
++                        .await
++                }
++            }
++        } else {
++            run_optimization_step(Some(&model), Some(&runner), Some(&plain), make_request()).await
++        };
++        let outcome = match outcome {
++            Ok(OptimizationStepOutcome::CurrentCandidate { .. }) => "candidate".to_string(),
++            Ok(other) => format!("{other:?}"),
++            Err(error) => format!("Err({error:?})"),
++        };
++        let mut session = store.session().await.unwrap();
++        let facts: Vec<serde_json::Value> = session.list(&context, "artifact").await.unwrap();
++        session.commit().await.unwrap();
++        let mut requests: Vec<usize> = facts
++            .iter()
++            .filter(|v| v["kind"] == "request_prepared")
++            .map(|v| v["payload"]["input"].as_array().unwrap().len())
++            .collect();
++        requests.sort();
++        if name == "step_completed" {
++            for fact in facts.iter().filter(|v| v["kind"] == "request_prepared") {
++                let parts: Vec<String> = fact["payload"]["input"]
++                    .as_array()
++                    .unwrap()
++                    .iter()
++                    .map(|p| format!("{}:{}", p["role"], p["label"]).replace('"', ""))
++                    .collect();
++                println!("{phase} parts {parts:?}");
++            }
++        }
++        let observed = facts
++            .iter()
++            .filter(|v| v["kind"] == "dispatch_observed")
++            .count();
++        let completed = facts.iter().any(|v| v["kind"] == "step_completed");
++        println!(
++            "{phase} {name}: outcome={outcome} model_calls={} request_parts={requests:?} dispatch_observed={observed} step_completed={completed}",
++            model.0.load(SeqCst),
++        );
++        store.close().await;
++    }
++}
++
+ async fn exercise_sqlite_recovery<'a>(make_request: impl Fn() -> OptimizationStepRequest<'a>) {
+     use std::sync::atomic::Ordering::SeqCst;
+     // Fail after all model responses, after Dev dispatch, or immediately before full terminal.

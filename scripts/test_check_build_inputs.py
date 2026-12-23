@@ -18,6 +18,9 @@ from check_build_inputs import ACTIONS, LOCK_GATE, TOOLCHAIN, _parse_workflow, i
 
 ROOT = Path(__file__).resolve().parents[1]
 
+# A stand-in for the removed merge notification (A0A-13): any workflow under that name is refused.
+REMOVED_NOTIFY_WORKFLOW = "name: notify-merge\non:\n  pull_request:\n    types: [closed]\njobs:\n  notify:\n    if: github.event.pull_request.merged == true\n    runs-on: ubuntu-latest\n    steps:\n      - run: curl -sf -X POST https://notify.invalid/hook --data-binary @\"$GITHUB_EVENT_PATH\"\n"
+
 
 class BuildInputsTest(unittest.TestCase):
     def setUp(self) -> None:
@@ -485,21 +488,26 @@ class BuildInputsTest(unittest.TestCase):
         workflow.write_bytes(original)
         self.assertEqual(self.errors(), [])
         register = self.root / "docs/ci-egress-register.json"
-        data = json.loads(register.read_bytes())
-        data["entries"] = []
-        register.write_text(json.dumps(data))
-        self.assertTrue(any("egress register" in error for error in self.errors()))
+        original_register = register.read_bytes()
+        self.assertEqual(json.loads(original_register)["entries"], [])
+        for entry in ({}, {"id": "new_sender", "confirmed": True}, {"id": "notify_merge", "workflow": ".github/workflows/ci.yml"}):
+            with self.subTest(entry=entry):
+                data = json.loads(original_register)
+                data["entries"] = [entry]
+                register.write_text(json.dumps(data))
+                self.assertTrue(any("egress register" in error for error in self.errors()))
+        register.unlink()
+        self.assertTrue(self.errors())
 
-    def test_notify_cannot_remove_merged_guard_and_self_approve_new_hash(self) -> None:
+    def test_removed_notify_workflow_cannot_be_re_added(self) -> None:
         self.assertEqual(self.errors(), [])
         workflow = self.root / ".github/workflows/notify-merge.yml"
-        source = workflow.read_text()
-        workflow.write_text(source.replace("if: github.event.pull_request.merged == true", "if: true", 1))
-        register = self.root / "docs/ci-egress-register.json"
-        data = json.loads(register.read_bytes())
-        data["entries"][0]["workflow_sha256"] = hashlib.sha256(workflow.read_bytes()).hexdigest()
-        register.write_text(json.dumps(data))
-        self.assertTrue(any("approved" in error for error in self.errors()))
+        for text in (REMOVED_NOTIFY_WORKFLOW, "name: notify-merge\n"):
+            with self.subTest(text=text):
+                workflow.write_text(text)
+                errors = self.errors()
+                self.assertTrue(any("notify-merge.yml: unknown workflow" in error for error in errors), errors)
+                self.assertTrue(any("unknown or missing workflow" in error for error in errors), errors)
 
     def test_unparsed_headers_and_unknown_workflow_cannot_hide_execution(self) -> None:
         self.assertEqual(self.errors(), [])
@@ -519,7 +527,7 @@ class BuildInputsTest(unittest.TestCase):
         hidden.write_text(original)
         self.assertTrue(any("unknown" in error for error in self.errors()))
 
-    def test_extra_egress_and_unknown_action_do_not_borrow_notify_confirmation(self) -> None:
+    def test_extra_egress_and_unknown_action_in_a_build_workflow_refuse(self) -> None:
         self.assertEqual(self.errors(), [])
         path = self.root / ".github/workflows/ci.yml"
         original = path.read_text()

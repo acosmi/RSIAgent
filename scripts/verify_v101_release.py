@@ -42,12 +42,14 @@ from typing import Any
 
 try:
     import check_support_scope as css
+    import signer_registry
 except ImportError:  # pragma: no cover - when imported as scripts.verify_v101_release
     from scripts import check_support_scope as css
+    from scripts import signer_registry
 
 REPORT_SCHEMA_VERSION = "rsia.v101_release_verification.v1"
 DEFAULT_TAG = "rsia-v1.0.1-kernel"
-DEFAULT_GITHUB_REPO = "acosmi/RSIAgent"
+DEFAULT_GITHUB_REPO = "openwrok/RSIAgent"
 SUPPORT_SCOPE_REL = "reports/support-scope.json"
 EVIDENCE_MISSING_REL = "reports/evidence-missing.json"
 RERUN_LOG_PREFIX = "out/a0a-v101/"
@@ -271,11 +273,16 @@ def _verify_signed_tag(repo_root: Path, tag: str) -> tuple[str, str]:
     if obj_type != "tag":
         raise VerificationError(f"tag {tag!r} is a {obj_type!r} object, not a signed annotated tag")
 
-    # Production fail-closed signature check: always execute real `git tag -v`.
-    verify_proc = _run_git(repo_root, ["tag", "-v", "--", tag])
+    # Production fail-closed signature check: always execute real `git tag -v`, trusting only the
+    # signer registry committed at the tagged commit.
+    tag_commit = _resolve_commit(repo_root, ref, f"tag {tag!r}")
+    try:
+        verify_proc = signer_registry.verify_signature(repo_root, ["tag", "-v", "--", tag], tag_commit)
+    except signer_registry.SignerRegistryError as exc:
+        raise VerificationError(f"git tag -v {tag!r} refused: {exc}") from exc
     if verify_proc.returncode != 0:
-        detail = verify_proc.stderr.strip() or verify_proc.stdout.strip() or f"exit {verify_proc.returncode}"
-        raise VerificationError(f"git tag -v {tag!r} failed: {detail}")
+        detail = (verify_proc.stderr or verify_proc.stdout).decode("utf-8", errors="replace").strip()
+        raise VerificationError(f"git tag -v {tag!r} failed: {detail or f'exit {verify_proc.returncode}'}")
 
     sig_proc = _run_git(repo_root, ["for-each-ref", "--format=%(contents:signature)", ref])
     if sig_proc.returncode != 0:
@@ -286,8 +293,6 @@ def _verify_signed_tag(repo_root: Path, tag: str) -> tuple[str, str]:
         sig_raw = sig_raw[:-1]
     if not sig_raw.strip():
         raise VerificationError(f"tag {tag!r} carries no cryptographic signature payload")
-
-    tag_commit = _resolve_commit(repo_root, ref, f"tag {tag!r}")
 
     raw_proc = _run_git(repo_root, ["cat-file", "tag", ref])
     if raw_proc.returncode != 0:
@@ -962,11 +967,11 @@ def _validate_rerun_record(
 
     pr_val = rec.get("pr")
     pr_match = css.PR_RE.fullmatch(pr_val) if isinstance(pr_val, str) else None
-    pr_number: int | None = None
+    pr_ref: tuple[str, int] | None = None
     if pr_match is None:
         errs.append(f"{rerun_id}: pr must match repository PR URL grammar, got {pr_val!r}")
     else:
-        pr_number = int(pr_match.group(1))
+        pr_ref = css.pr_ref(pr_match)
 
     if "merged_sha" not in rec:
         errs.append(f"{rerun_id}: required key 'merged_sha' is missing (use null if unmerged)")
@@ -1033,10 +1038,8 @@ def _validate_rerun_record(
 
     # execution object validation (required for PR > 141, validated whenever present).
     if "execution" not in rec:
-        if pr_number is not None and pr_number > css.EXECUTION_REQUIRED_ABOVE_PR:
-            errs.append(
-                f"{rerun_id}: PR #{pr_number} is above #{css.EXECUTION_REQUIRED_ABOVE_PR} and requires an 'execution' object"
-            )
+        if pr_ref is not None and css.execution_required(pr_ref):
+            errs.append(f"{rerun_id}: {css.execution_required_reason(pr_ref)} and requires an 'execution' object")
     else:
         execution = rec["execution"]
         if not isinstance(execution, dict):

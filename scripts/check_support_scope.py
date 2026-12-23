@@ -63,7 +63,11 @@ SKILLOPT_COMMIT = "79124b37e9a6371e13b753f8bcd7adb1e493ade1"
 HEX40 = re.compile(r"^[0-9a-f]{40}$")
 HEX64 = re.compile(r"^[0-9a-f]{64}$")
 # Digits are ASCII [0-9] in every pattern: the regex digit class also matches other Unicode digits, which the Rust checker rejects.
-PR_RE = re.compile(r"^https://github\.com/acosmi/RSIAgent/pull/([0-9]+)$")
+# Two repositories own records: the historical one and the current canonical one (A0A-13, D-101). Their pull request
+# numbers are independent sequences, so a pull request is identified by (owner, number), never by the number alone.
+HISTORICAL_PR_OWNER = "acosmi"
+CANONICAL_PR_OWNER = "openwrok"
+PR_RE = re.compile(rf"^https://github\.com/({HISTORICAL_PR_OWNER}|{CANONICAL_PR_OWNER})/RSIAgent/pull/([0-9]+)$")
 IDENT_RE = re.compile(r"^[A-Za-z0-9_-]+$")
 # Progress order used for the parent/child gate rule. blocked and in_progress are the same level
 # ("started, unfinished"); explicitly_out_of_scope has no rank and neither constrains nor is constrained.
@@ -73,6 +77,31 @@ PR_STATES = {"draft", "open", "closed", "merged"}
 # Records of pull requests numbered above this value (fifth round onward) must carry `execution`; earlier records may
 # omit it and are not backfilled or guessed.
 EXECUTION_REQUIRED_ABOVE_PR = 141
+
+def pr_ref(match: re.Match[str]) -> tuple[str, int]:
+    """(owner, number) of a PR_RE match."""
+    return match.group(1), int(match.group(2))
+
+def pr_label(ref: tuple[str, int]) -> str:
+    """'#N' for the historical repository (unchanged messages), 'openwrok#N' for the canonical one."""
+    owner, number = ref
+    return f"#{number}" if owner == HISTORICAL_PR_OWNER else f"{owner}#{number}"
+
+def no_merge_status(ref: tuple[str, int]) -> str:
+    """Same text as the Rust fact tables' fallback arms."""
+    owner, number = ref
+    subject = "PR" if owner == HISTORICAL_PR_OWNER else f"{owner} PR"
+    return f"no reviewed merge status for {subject} {number}"
+
+def execution_required(ref: tuple[str, int]) -> bool:
+    """The threshold numbers the historical repository; every canonical pull request is later than all of those."""
+    owner, number = ref
+    return owner != HISTORICAL_PR_OWNER or number > EXECUTION_REQUIRED_ABOVE_PR
+
+def execution_required_reason(ref: tuple[str, int]) -> str:
+    if ref[0] == HISTORICAL_PR_OWNER:
+        return f"PR #{ref[1]} is above #{EXECUTION_REQUIRED_ABOVE_PR}"
+    return f"PR {pr_label(ref)} is later than {HISTORICAL_PR_OWNER}#{EXECUTION_REQUIRED_ABOVE_PR}"
 # Machine fields must not read as execution records when they are not (plan E16.6: a derived index that conflicts with
 # the body is rejected, and E00: real exit codes only). `command`, `exit_code` and `log_path` describe the declared
 # single target; the optional record-level `execution` object states what was literally run. The meaning of every such
@@ -1050,12 +1079,12 @@ def validate_field_semantics(value: Any) -> None:
         if value[key] != expected:
             raise CheckerError(f"field_semantics.{key} differs from the definition pinned by the checker; a machine field may not be redefined to read as stronger evidence than it is")
 
-def validate_execution(record: dict[str, Any], identifier: str, pr_number: int) -> None:
+def validate_execution(record: dict[str, Any], identifier: str, ref: tuple[str, int]) -> None:
     """Record-level `execution`: what was literally run, kept apart from the declared single target in command/exit_code/log_path."""
     if "execution" not in record:
-        if pr_number > EXECUTION_REQUIRED_ABOVE_PR:
+        if execution_required(ref):
             raise CheckerError(
-                f"{identifier}: PR #{pr_number} is above #{EXECUTION_REQUIRED_ABOVE_PR}, so the record must carry an 'execution' object "
+                f"{identifier}: {execution_required_reason(ref)}, so the record must carry an 'execution' object "
                 "(runner, literally executed command, scope, real exit code, evidence); command/exit_code/log_path only describe the declared target"
             )
         return
@@ -1147,18 +1176,30 @@ def _rust_code_mask(source: str) -> str:
             index += 1
     return "".join(masked)
 
-def reviewed_merge_facts(repo_root: Path) -> dict[int, str | None]:
-    """Read the Rust checker's single finite fact table, without executing Rust."""
+MERGE_FACT_TABLES = {
+    HISTORICAL_PR_OWNER: ("expected_merge_for_pr", "PR"),
+    CANONICAL_PR_OWNER: ("expected_merge_for_openwrok_pr", "openwrok PR"),
+}
+
+def reviewed_merge_facts(repo_root: Path) -> dict[tuple[str, int], str | None]:
+    """Read the Rust checker's finite fact tables, one per owner, without executing Rust."""
     path = inspect_relative(repo_root, "crates/evo-core/tests/support_scope.rs", "reviewed merge facts", True)
     try:
         source = path.read_text(encoding="utf-8")
     except (OSError, UnicodeError) as exc:
         raise CheckerError(f"reviewed merge facts are unreadable: {exc}") from exc
-    # Any second declaration is ambiguous, even if it would be cfg-disabled.
     code = _rust_code_mask(source)
-    declarations = list(re.finditer(r"\bfn\s+(?:r#)?expected_merge_for_pr\b", code))
+    facts: dict[tuple[str, int], str | None] = {}
+    for owner, (function_name, subject) in MERGE_FACT_TABLES.items():
+        table = _merge_fact_table(source, code, function_name, subject)
+        facts.update({(owner, number): merged for number, merged in table.items()})
+    return facts
+
+def _merge_fact_table(source: str, code: str, function_name: str, subject: str) -> dict[int, str | None]:
+    # Any second declaration is ambiguous, even if it would be cfg-disabled.
+    declarations = list(re.finditer(rf"\bfn\s+(?:r#)?{function_name}\b", code))
     if len(declarations) != 1:
-        raise CheckerError("reviewed merge facts require exactly one expected_merge_for_pr function")
+        raise CheckerError(f"reviewed merge facts require exactly one {function_name} function")
     start = declarations[0].start()
     # A semicolon inside any token tree is not a top-level item boundary.
     stack, item_start = [], 0
@@ -1181,13 +1222,18 @@ def reviewed_merge_facts(repo_root: Path) -> dict[int, str | None]:
     if stack:
         raise CheckerError("reviewed merge facts have unclosed delimiters")
     function = re.match(
-        r"(?ms)^fn\s+expected_merge_for_pr\s*\(\s*pr\s*:\s*u64\s*\)\s*"
+        rf"(?ms)^fn\s+{function_name}\s*\(\s*pr\s*:\s*u64\s*\)\s*"
         r"->\s*Result\s*<\s*Option\s*<\s*&'static\s+str\s*>\s*,\s*String\s*>\s*\{(.*?)^\}",
         source[start:],
     )
+    # A table other than the historical one may review nothing yet: one bare Err, no match.
+    if function and function_name != MERGE_FACT_TABLES[HISTORICAL_PR_OWNER][0] and re.fullmatch(
+        rf'\s*Err\s*\(\s*format!\s*\(\s*"no reviewed merge status for {subject} \{{pr\}}"\s*\)\s*\)\s*', function.group(1)
+    ):
+        return {}
     body = re.fullmatch(
         r'\s*Ok\s*\(\s*match\s+pr\s*\{(.*?)'
-        r'\s*_\s*=>\s*return\s+Err\s*\(\s*format!\s*\(\s*"no reviewed merge status for PR \{pr\}"\s*\)\s*\)\s*,\s*\}\s*\)\s*',
+        rf'\s*_\s*=>\s*return\s+Err\s*\(\s*format!\s*\(\s*"no reviewed merge status for {subject} \{{pr\}}"\s*\)\s*\)\s*,\s*\}}\s*\)\s*',
         function.group(1) if function else "",
         re.S,
     )
@@ -1315,7 +1361,7 @@ def validate_evidence(record: Any, task: str, repo_root: Path, packages: dict[st
         raise CheckerError(f"{identifier}: verified execution must have integer exit_code 0")
     for field in ("description", "actual_result", "scope", "risk", "rollback"):
         nonempty(record.get(field), f"{identifier} {field}")
-    validate_execution(record, identifier, int(PR_RE.fullmatch(pr).group(1)))
+    validate_execution(record, identifier, pr_ref(PR_RE.fullmatch(pr)))
     validate_production_consumer(record, identifier)
     return identifier
 
@@ -1352,7 +1398,7 @@ def task_of(identifier: str) -> str | None:
     """Owner task of an evidence id by the longest registered E-task prefix (E16.5.x belongs to E16.5, not E16)."""
     return max((tid for tid in EXPECTED_E_IDS if identifier.startswith(tid + ".")), key=len, default=None)
 
-def validate_withdrawn_records(value: Any, evidence_records: list[dict[str, Any]], evidence_owner: dict[str, str], reviewed: dict[int, str | None]) -> dict[str, dict[str, Any]]:
+def validate_withdrawn_records(value: Any, evidence_records: list[dict[str, Any]], evidence_owner: dict[str, str], reviewed: dict[tuple[str, int], str | None]) -> dict[str, dict[str, Any]]:
     """plan §18.10 (v4.5 Q-50): the reviewed withdrawn list; withdrawn ids never reappear; supersedes/completes point at the right records."""
     if not isinstance(value, list):
         raise CheckerError("withdrawn_records must be an array of {id, withdrawn_in_pr, clause, owner_task, status} entries")
@@ -1372,8 +1418,8 @@ def validate_withdrawn_records(value: Any, evidence_records: list[dict[str, Any]
         match = PR_RE.fullmatch(pr) if isinstance(pr, str) else None
         if match is None:
             raise CheckerError(f"{identifier}: withdrawn_in_pr must be a pull request URL")
-        if int(match.group(1)) not in reviewed:
-            raise CheckerError(f"{identifier}: withdrawn_in_pr names PR {match.group(1)}, which has no reviewed merge status")
+        if pr_ref(match) not in reviewed:
+            raise CheckerError(f"{identifier}: withdrawn_in_pr names PR {pr_label(pr_ref(match)).lstrip('#')}, which has no reviewed merge status")
         clause = nonempty(entry["clause"], f"{identifier} clause")
         if not clause.startswith("§"):
             raise CheckerError(f"{identifier}: clause must cite the plan section (§...) of the changed behavior")
@@ -1391,7 +1437,9 @@ def validate_withdrawn_records(value: Any, evidence_records: list[dict[str, Any]
             f"extra={sorted(set(withdrawn) - expected_ids)}; an entry is never dropped and a new withdrawal is reviewed in both checkers"
         )
     for identifier, entry in withdrawn.items():
-        actual = (int(PR_RE.fullmatch(entry["withdrawn_in_pr"]).group(1)), entry["clause"], entry["owner_task"], entry["status"])
+        owner, number = pr_ref(PR_RE.fullmatch(entry["withdrawn_in_pr"]))
+        # The reviewed tuples number the historical repository; a canonical-repository number never matches them.
+        actual = (number if owner == HISTORICAL_PR_OWNER else pr_label((owner, number)), entry["clause"], entry["owner_task"], entry["status"])
         if actual != EXPECTED_WITHDRAWN[identifier]:
             raise CheckerError(f"{identifier}: withdrawn entry (withdrawn_in_pr, clause, owner_task, status) {actual} differs from the reviewed tuple {EXPECTED_WITHDRAWN[identifier]}; withdrawn entries are pinned in both checkers")
     revived = sorted(set(withdrawn) & set(evidence_owner))
@@ -1680,9 +1728,9 @@ def _validate_manifest(manifest: Any, repo_root: Path, known_missing: str) -> tu
     evidence_owner: dict[str, str] = {}
     log_owner: dict[str, tuple[str, str]] = {}
     run_owner: dict[tuple[str, str], tuple[str, str]] = {}
-    pr_merge: dict[int, tuple[str | None, str]] = {}
-    merged_owner: dict[str, tuple[int, str]] = {}
-    source_owner: dict[str, tuple[int, str]] = {}
+    pr_merge: dict[tuple[str, int], tuple[str | None, str]] = {}
+    merged_owner: dict[str, tuple[tuple[str, int], str]] = {}
+    source_owner: dict[str, tuple[tuple[str, int], str]] = {}
     for task, entry in scopes.items():
         known_keys(entry, SCOPE_KEYS, f"{task} scope entry")
         nonempty(entry.get("title"), f"{task} title")
@@ -1733,19 +1781,19 @@ def _validate_manifest(manifest: Any, repo_root: Path, known_missing: str) -> tu
             run = run_owner.setdefault((source_sha, test_entry), (identifier, task))
             if run[1] != task:
                 raise CheckerError(f"{identifier}: the same test run ({test_entry} at source_sha {source_sha}) is already claimed by {run[0]} of task {run[1]}; evidence sets may not be duplicated across tasks")
-            number, merged = int(PR_RE.fullmatch(record["pr"]).group(1)), record["merged_sha"]
-            known = pr_merge.setdefault(number, (merged, identifier))
+            ref, merged = pr_ref(PR_RE.fullmatch(record["pr"])), record["merged_sha"]
+            known = pr_merge.setdefault(ref, (merged, identifier))
             if known[0] != merged:
-                raise CheckerError(f"{identifier}: PR #{number} carries merged_sha {merged!r} here but {known[0]!r} in {known[1]}; one PR cannot be both merged and unmerged or merged twice")
+                raise CheckerError(f"{identifier}: PR {pr_label(ref)} carries merged_sha {merged!r} here but {known[0]!r} in {known[1]}; one PR cannot be both merged and unmerged or merged twice")
             if merged is not None:
-                claim = merged_owner.setdefault(merged, (number, identifier))
-                if claim[0] != number:
-                    raise CheckerError(f"{identifier}: merged_sha {merged} is already recorded as the merge commit of PR #{claim[0]} ({claim[1]}); one merge commit cannot also merge PR #{number}")
-                if merged in source_owner and source_owner[merged][0] != number:
-                    raise CheckerError(f"{identifier}: merged_sha {merged} is the source_sha of PR #{source_owner[merged][0]} ({source_owner[merged][1]}), not a merge of PR #{number}")
-            if source_sha in merged_owner and merged_owner[source_sha][0] != number:
-                raise CheckerError(f"{identifier}: source_sha {source_sha} is recorded as the merge commit of PR #{merged_owner[source_sha][0]} ({merged_owner[source_sha][1]})")
-            source_owner.setdefault(source_sha, (number, identifier))
+                claim = merged_owner.setdefault(merged, (ref, identifier))
+                if claim[0] != ref:
+                    raise CheckerError(f"{identifier}: merged_sha {merged} is already recorded as the merge commit of PR {pr_label(claim[0])} ({claim[1]}); one merge commit cannot also merge PR {pr_label(ref)}")
+                if merged in source_owner and source_owner[merged][0] != ref:
+                    raise CheckerError(f"{identifier}: merged_sha {merged} is the source_sha of PR {pr_label(source_owner[merged][0])} ({source_owner[merged][1]}), not a merge of PR {pr_label(ref)}")
+            if source_sha in merged_owner and merged_owner[source_sha][0] != ref:
+                raise CheckerError(f"{identifier}: source_sha {source_sha} is recorded as the merge commit of PR {pr_label(merged_owner[source_sha][0])} ({merged_owner[source_sha][1]})")
+            source_owner.setdefault(source_sha, (ref, identifier))
         if status == "verified":
             completion = string_set(
                 entry.get("completion_evidence_refs"),
@@ -1759,10 +1807,10 @@ def _validate_manifest(manifest: Any, repo_root: Path, known_missing: str) -> tu
 
     reviewed = reviewed_merge_facts(repo_root)
     for record in evidence_records:
-        number = int(PR_RE.fullmatch(record["pr"]).group(1))
-        if number not in reviewed:
-            raise CheckerError(f"{record['id']}: no reviewed merge status for PR {number}")
-        if record["merged_sha"] != reviewed[number]:
+        ref = pr_ref(PR_RE.fullmatch(record["pr"]))
+        if ref not in reviewed:
+            raise CheckerError(f"{record['id']}: {no_merge_status(ref)}")
+        if record["merged_sha"] != reviewed[ref]:
             raise CheckerError(f"{record['id']}: merged_sha differs from the reviewed PR merge")
     validate_withdrawn_records(manifest.get("withdrawn_records"), evidence_records, evidence_owner, reviewed)
     register = validate_missing_register(manifest, repo_root, known_missing, {record["id"]: record for record in evidence_records})
@@ -2037,9 +2085,9 @@ def run_check(repo_root: Path, manifest_rel: str, source_of_truth: Path | None, 
             report.evidence_judgment = "judged"
         for record in evidence:
             if record["merged_sha"] is not None:
-                number = PR_RE.fullmatch(record["pr"]).group(1)
+                label = pr_label(pr_ref(PR_RE.fullmatch(record["pr"])))
                 state = record.get("pr_state") or "unrecorded"
-                report.needs_verification.append(f"{record['id']}: merged_sha {record['merged_sha']} for PR #{number} (pr_state {state}) is a manifest assertion; git ancestry (merge commit on main containing source_sha {record['source_sha']}) was not checked")
+                report.needs_verification.append(f"{record['id']}: merged_sha {record['merged_sha']} for PR {label} (pr_state {state}) is a manifest assertion; git ancestry (merge commit on main containing source_sha {record['source_sha']}) was not checked")
         report.needs_verification.extend([
             "manifest commands were parsed but never executed; exit codes and actual results require controller verification",
             "source_sha, PR ancestry, merge state, upstream SO objects, and license conclusions require independent verification",

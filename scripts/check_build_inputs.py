@@ -265,9 +265,6 @@ REVIEWED_STEPS = {
         'f4ae743e7253e1f7c543345a54018c5362231578804a8cdec129acbbcadeb005',
         'f5a004bcd710de40a1805e0cff5e7a0b29037f5cb27c4fc8fef44bf95d912e5c',
     )),
-    'notify-merge.yml': frozenset((
-        '61b68522421c3aba2b8197a1263215fa46824c0c4bb97f2e9d57a1f41adc88cb',
-    )),
     'offline-build-kit.yml': frozenset((
         '05b5016d0dbda5cd85c06c4fd8d37d25d42c61e127abcd6c2c6900c1b317b8e2',
         '0a547bcb4c97842f36c146eae71afc8e439dd2fd4e7cb2889bde0c54234027d9',
@@ -325,7 +322,7 @@ def _workflow_errors(name: str, text: str) -> list[str]:
         from non_rust_delivery import workflow_errors
         return workflow_errors(text)
     errors = []
-    if name not in (*BUILD_WORKFLOWS, "notify-merge.yml"):
+    if name not in BUILD_WORKFLOWS:
         errors.append(f"{name}: unknown workflow requires a reviewed contract")
     if name in BUILD_WORKFLOWS:
         prefix, marker, _ = text.partition("    steps:\n")
@@ -437,7 +434,7 @@ def inspect_tree(root: Path, *, runtime: bool = False, kit: Path | None = None) 
     except (OSError, UnicodeError, ValueError) as error:
         errors.append(str(error))
     # Keep the old Rust info/kit schema, including its three-Action map.
-    # Non-Rust declarations and the independent notify approval are additional
+    # Non-Rust declarations and the empty egress register are additional
     # finite inputs, not replacements for any original Rust step gate.
     try:
         from non_rust_delivery import inspect_contract

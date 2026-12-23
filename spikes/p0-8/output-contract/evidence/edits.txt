@@ -1,0 +1,16 @@
+$ <shared>/opt_new --exact g1_step_requires_journal_and_reaches_development_candidate_without_active_state --nocapture
+
+running 1 test
+EDIT wrong_digest parent="先核对输入再执行保存结果" chars=12 bytes=36 dispatches=1 terminal=rejected/edit_compile_failed max_suggestions=8 configured=4 compiled_content=None
+EDIT char_count_append_10 parent="先核对输入再执行保存" chars=10 bytes=30 dispatches=1 terminal=rejected/edit_compile_failed max_suggestions=8 configured=4 compiled_content=None
+EDIT char_count_append_12 parent="先核对输入再执行保存结果" chars=12 bytes=36 dispatches=1 terminal=candidate max_suggestions=8 configured=4 compiled_content=Some("先核对输【追加】入再执行保存结果")
+EDIT boundary_offset_insert parent="先核对输入再执行保存结果" chars=12 bytes=36 dispatches=1 terminal=candidate max_suggestions=8 configured=4 compiled_content=Some("先【插入】核对输入再执行保存结果")
+EDIT one_id_two_digests parent="先核对输入再执行保存结果" chars=12 bytes=36 dispatches=1 terminal=rejected/step_error_conflict max_suggestions=8 configured=4 compiled_content=None
+EDIT single_batch_configured_4 parent="先核对输入再执行保存结果" chars=12 bytes=36 dispatches=1 terminal=no_change/no_edit_suggestions max_suggestions=8 configured=4 compiled_content=None
+EDIT single_batch_configured_1 parent="先核对输入再执行保存结果" chars=12 bytes=36 dispatches=1 terminal=no_change/no_edit_suggestions max_suggestions=8 configured=1 compiled_content=None
+EDIT rank_answer_not_json parent="先核对输入再执行保存结果" chars=12 bytes=36 dispatches=3 terminal=rejected/step_error_invalid max_suggestions=4 configured=4 compiled_content=None
+test g1_step_requires_journal_and_reaches_development_candidate_without_active_state ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 10 filtered out; finished in 13.36s
+
+exit=0

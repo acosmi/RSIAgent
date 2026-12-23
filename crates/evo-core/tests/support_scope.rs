@@ -2402,6 +2402,86 @@ const ALLOWED_STATUSES: &[&str] = &[
 /// Records of pull requests numbered above this value (fifth round onward) must carry
 /// `execution`; earlier records may omit it and are not backfilled or guessed.
 const EXECUTION_REQUIRED_ABOVE_PR: u64 = 141;
+
+/// Two repositories own records and their pull request numbers are independent sequences, so a
+/// pull request is identified by owner and number, never by the number alone (A0A-13, D-101).
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
+enum PrOwner {
+    /// The historical repository, acosmi/RSIAgent.
+    Historical,
+    /// The canonical repository, openwrok/RSIAgent.
+    Canonical,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
+struct PrRef {
+    owner: PrOwner,
+    number: u64,
+}
+
+impl PrRef {
+    const fn historical(number: u64) -> Self {
+        Self {
+            owner: PrOwner::Historical,
+            number,
+        }
+    }
+
+    const fn canonical(number: u64) -> Self {
+        Self {
+            owner: PrOwner::Canonical,
+            number,
+        }
+    }
+
+    /// The threshold numbers the historical repository; every canonical pull request is later
+    /// than all of those.
+    fn execution_required(self) -> bool {
+        self.owner != PrOwner::Historical || self.number > EXECUTION_REQUIRED_ABOVE_PR
+    }
+}
+
+/// `#N` for the historical repository (unchanged messages), `openwrok#N` for the canonical one.
+impl std::fmt::Display for PrRef {
+    fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self.owner {
+            PrOwner::Historical => write!(formatter, "#{}", self.number),
+            PrOwner::Canonical => write!(formatter, "openwrok#{}", self.number),
+        }
+    }
+}
+
+const PR_URL_PREFIXES: [(PrOwner, &str); 2] = [
+    (
+        PrOwner::Historical,
+        "https://github.com/acosmi/RSIAgent/pull/",
+    ),
+    (
+        PrOwner::Canonical,
+        "https://github.com/openwrok/RSIAgent/pull/",
+    ),
+];
+
+fn parse_pull_request_url(url: &str) -> Option<PrRef> {
+    PR_URL_PREFIXES.iter().find_map(|(owner, prefix)| {
+        let number = url
+            .strip_prefix(prefix)
+            .filter(|number| !number.is_empty() && number.bytes().all(|b| b.is_ascii_digit()))?
+            .parse::<u64>()
+            .ok()?;
+        Some(PrRef {
+            owner: *owner,
+            number,
+        })
+    })
+}
+
+fn expected_merge_for(pr: PrRef) -> Result<Option<&'static str>, String> {
+    match pr.owner {
+        PrOwner::Historical => expected_merge_for_pr(pr.number),
+        PrOwner::Canonical => expected_merge_for_openwrok_pr(pr.number),
+    }
+}
 const EXECUTION_KEYS: &[&str] = &["command", "evidence", "exit_code", "runner", "scope"];
 const EXECUTION_RUNNERS: &[&str] = &[
     "ctrl_verify.sh",
@@ -3210,13 +3290,28 @@ fn expected_merge_for_pr(pr: u64) -> Result<Option<&'static str>, String> {
     })
 }
 
+/// Reviewed merge facts of the canonical repository, read by the Python checker like the table
+/// above. No canonical pull request has a reviewed record yet; the first one turns this body into
+/// the same `Ok(match pr { ... })` form as the historical table.
+fn expected_merge_for_openwrok_pr(pr: u64) -> Result<Option<&'static str>, String> {
+    Err(format!("no reviewed merge status for openwrok PR {pr}"))
+}
+
 /// Record-level `execution` states what was literally run, apart from the declared single target
 /// in `command`/`exit_code`/`log_path`. Required above PR 141; checked strictly whenever present.
-fn validate_execution(id: &str, record: &Value, pr_number: u64) -> Result<(), String> {
+fn validate_execution(id: &str, record: &Value, pr: PrRef) -> Result<(), String> {
     let Some(execution) = record.get("execution") else {
-        if pr_number > EXECUTION_REQUIRED_ABOVE_PR {
+        if pr.execution_required() {
+            let reason = match pr.owner {
+                PrOwner::Historical => {
+                    format!("PR {pr} is above #{EXECUTION_REQUIRED_ABOVE_PR}")
+                }
+                PrOwner::Canonical => {
+                    format!("PR {pr} is later than acosmi#{EXECUTION_REQUIRED_ABOVE_PR}")
+                }
+            };
             return Err(format!(
-                "{id}: PR #{pr_number} is above #{EXECUTION_REQUIRED_ABOVE_PR}, so the record must carry an execution object stating what was literally run"
+                "{id}: {reason}, so the record must carry an execution object stating what was literally run"
             ));
         }
         return Ok(());
@@ -3470,13 +3565,8 @@ fn validate_evidence_record(
     }
     lower_hex(&record["source_sha"], 40, &format!("{id} source_sha"))?;
     let pr = nonempty_string(&record["pr"], &format!("{id} pr"))?;
-    let prefix = "https://github.com/acosmi/RSIAgent/pull/";
-    let pr_number = pr
-        .strip_prefix(prefix)
-        .filter(|number| !number.is_empty() && number.bytes().all(|b| b.is_ascii_digit()))
-        .ok_or_else(|| format!("{id} has an invalid pull request URL"))?
-        .parse::<u64>()
-        .map_err(|_| format!("{id} has an invalid pull request number"))?;
+    let pr = parse_pull_request_url(pr)
+        .ok_or_else(|| format!("{id} has an invalid pull request URL"))?;
     let merged = &record["merged_sha"];
     if !merged.is_null() && !merged.as_str().is_some_and(|text| is_lower_hex(text, 40)) {
         return Err(format!("{id} merged_sha must be null or lowercase 40-hex"));
@@ -3539,7 +3629,7 @@ fn validate_evidence_record(
             "{id} test_entry is not part of the task's implementation crate/files"
         ));
     }
-    validate_execution(id, record, pr_number)?;
+    validate_execution(id, record, pr)?;
     validate_production_consumer(id, record)?;
     Ok(id.to_string())
 }
@@ -3550,9 +3640,9 @@ fn validate_evidence_record(
 struct EvidenceClaims {
     logs: BTreeMap<String, (String, String)>,
     runs: BTreeMap<(String, String), (String, String)>,
-    pr_merges: BTreeMap<u64, (Value, String)>,
-    merge_owners: BTreeMap<String, (u64, String)>,
-    source_owners: BTreeMap<String, (u64, String)>,
+    pr_merges: BTreeMap<PrRef, (Value, String)>,
+    merge_owners: BTreeMap<String, (PrRef, String)>,
+    source_owners: BTreeMap<String, (PrRef, String)>,
 }
 
 impl EvidenceClaims {
@@ -3576,7 +3666,7 @@ impl EvidenceClaims {
                 "{id}: the same test run ({entry} at source_sha {source}) is already claimed by {run_owner} of task {run_task}; evidence sets may not be duplicated across tasks"
             ));
         }
-        let number = pull_request_number(&record["pr"], &format!("{id} pr"))?;
+        let number = pull_request_ref(&record["pr"], &format!("{id} pr"))?;
         let merged = &record["merged_sha"];
         let (known, known_id) = self
             .pr_merges
@@ -3584,7 +3674,7 @@ impl EvidenceClaims {
             .or_insert_with(|| (merged.clone(), id.to_string()));
         if *known != *merged {
             return Err(format!(
-                "{id}: PR #{number} carries merged_sha {merged} here but {known} in {known_id}; one PR cannot be both merged and unmerged or merged twice"
+                "{id}: PR {number} carries merged_sha {merged} here but {known} in {known_id}; one PR cannot be both merged and unmerged or merged twice"
             ));
         }
         if let Some(sha) = merged.as_str() {
@@ -3594,14 +3684,14 @@ impl EvidenceClaims {
                 .or_insert_with(|| (number, id.to_string()));
             if *claimed != number {
                 return Err(format!(
-                    "{id}: merged_sha {sha} is already recorded as the merge commit of PR #{claimed} ({claimed_id}); one merge commit cannot also merge PR #{number}"
+                    "{id}: merged_sha {sha} is already recorded as the merge commit of PR {claimed} ({claimed_id}); one merge commit cannot also merge PR {number}"
                 ));
             }
             if let Some((other, other_id)) = self.source_owners.get(sha)
                 && *other != number
             {
                 return Err(format!(
-                    "{id}: merged_sha {sha} is the source_sha of PR #{other} ({other_id}), not a merge of PR #{number}"
+                    "{id}: merged_sha {sha} is the source_sha of PR {other} ({other_id}), not a merge of PR {number}"
                 ));
             }
         }
@@ -3609,7 +3699,7 @@ impl EvidenceClaims {
             && *other != number
         {
             return Err(format!(
-                "{id}: source_sha {source} is recorded as the merge commit of PR #{other} ({other_id})"
+                "{id}: source_sha {source} is recorded as the merge commit of PR {other} ({other_id})"
             ));
         }
         self.source_owners
@@ -3759,7 +3849,7 @@ fn validate_e_scopes(value: &Value, root: &Path) -> Result<BTreeMap<String, Stri
                 return Err(format!("duplicate evidence id {id}"));
             }
             claims.claim(&id, task, record)?;
-            let pr = pull_request_number(&record["pr"], &format!("{id} pr"))?;
+            let pr = pull_request_ref(&record["pr"], &format!("{id} pr"))?;
             merge_facts.push((id.clone(), pr, record["merged_sha"].clone()));
             owned.insert(id);
         }
@@ -3777,7 +3867,7 @@ fn validate_e_scopes(value: &Value, root: &Path) -> Result<BTreeMap<String, Stri
     }
     // The reviewed merge facts are compared after every record was seen, as in the Python checker.
     for (id, pr, merged) in merge_facts {
-        match expected_merge_for_pr(pr).map_err(|error| format!("{id}: {error}"))? {
+        match expected_merge_for(pr).map_err(|error| format!("{id}: {error}"))? {
             Some(expected) if merged == expected => {}
             None if merged.is_null() => {}
             None => return Err(format!("{id} records a merge for an unmerged PR")),
@@ -4660,12 +4750,21 @@ fn exact_keys(
     Ok(())
 }
 
-fn pull_request_number(value: &Value, what: &str) -> Result<u64, String> {
-    nonempty_string(value, what)?
-        .strip_prefix("https://github.com/acosmi/RSIAgent/pull/")
-        .filter(|number| !number.is_empty() && number.bytes().all(|b| b.is_ascii_digit()))
-        .and_then(|number| number.parse::<u64>().ok())
+fn pull_request_ref(value: &Value, what: &str) -> Result<PrRef, String> {
+    parse_pull_request_url(nonempty_string(value, what)?)
         .ok_or_else(|| format!("{what} must be a pull request URL"))
+}
+
+/// The number of a historical-repository pull request. The reviewed withdrawn tuples and cohorts
+/// number that repository only, so a canonical pull request is never mistaken for one of them.
+fn pull_request_number(value: &Value, what: &str) -> Result<u64, String> {
+    let pr = pull_request_ref(value, what)?;
+    match pr.owner {
+        PrOwner::Historical => Ok(pr.number),
+        PrOwner::Canonical => Err(format!(
+            "{what} names PR {pr}, but the reviewed tables number acosmi/RSIAgent only"
+        )),
+    }
 }
 
 fn valid_owner_task(value: &str) -> bool {
@@ -4718,8 +4817,8 @@ fn validate_withdrawn_records(
                 "withdrawn id {id} is not namespaced under a registered E task"
             ));
         }
-        let pr = pull_request_number(&entry["withdrawn_in_pr"], &format!("{id} withdrawn_in_pr"))?;
-        expected_merge_for_pr(pr)?;
+        let pr = pull_request_ref(&entry["withdrawn_in_pr"], &format!("{id} withdrawn_in_pr"))?;
+        expected_merge_for(pr)?;
         if !nonempty_string(&entry["clause"], &format!("{id} clause"))?.starts_with('§') {
             return Err(format!(
                 "{id} clause must cite the plan section of the changed behavior"
@@ -6073,7 +6172,7 @@ fn well_formed_execution() -> Value {
 /// Validates a synthetic record of PR 142 (above the threshold) that carries the given `execution`.
 fn execution_result(execution: Value) -> Result<(), String> {
     let record = serde_json::json!({ "execution": execution });
-    validate_execution("X.record", &record, 142)
+    validate_execution("X.record", &record, PrRef::historical(142))
 }
 
 #[test]
@@ -6154,10 +6253,12 @@ fn field_semantics_must_be_present_and_equal_the_pinned_text() {
 fn execution_is_required_above_pr_141_and_optional_up_to_it() {
     assert_eq!(EXECUTION_REQUIRED_ABOVE_PR, 141);
     let bare = serde_json::json!({});
-    validate_execution("X.record", &bare, 141).expect("execution must stay optional up to PR 141");
-    validate_execution("X.record", &bare, 40).expect("older records are not backfilled");
+    validate_execution("X.record", &bare, PrRef::historical(141))
+        .expect("execution must stay optional up to PR 141");
+    validate_execution("X.record", &bare, PrRef::historical(40))
+        .expect("older records are not backfilled");
     for number in [142, 143, 999] {
-        let error = validate_execution("X.record", &bare, number)
+        let error = validate_execution("X.record", &bare, PrRef::historical(number))
             .expect_err("a record above PR 141 without execution was accepted");
         assert!(
             error.contains(&format!("PR #{number} is above #141")),
@@ -6178,7 +6279,7 @@ fn execution_is_required_above_pr_141_and_optional_up_to_it() {
     let mut malformed = well_formed_execution();
     malformed["exit_code"] = Value::String("0".into());
     let record = serde_json::json!({ "execution": malformed });
-    let error = validate_execution("X.record", &record, 141)
+    let error = validate_execution("X.record", &record, PrRef::historical(141))
         .expect_err("a malformed execution on an older record");
     assert!(
         error.contains(
@@ -7334,14 +7435,15 @@ fn withdrawn_tuples_relation_pairs_and_historical_records_are_pinned() {
     let added = records
         .iter()
         .filter(|(id, (_, record))| {
-            let pr = pull_request_number(&record["pr"], "pr").unwrap();
+            let pr = pull_request_ref(&record["pr"], "pr").unwrap();
             V45_RECORD_DIGESTS
                 .iter()
                 .any(|(known, _)| *known == id.as_str())
                 && [
                     178, 180, 187, 188, 189, 191, 192, 194, 195, 197, 198, 199, 200,
                 ]
-                .contains(&pr)
+                .iter()
+                .any(|number| pr == PrRef::historical(*number))
         })
         .count();
     assert_eq!(added, 45);
@@ -9519,6 +9621,50 @@ fn v_scenario_remaining_follows_the_status_like_the_python_checker() {
             .expect_err("a scenario that is not verified without remaining scope");
         assert!(
             error.contains("V001 remaining must be a non-empty string"),
+            "{error}"
+        );
+    }
+}
+
+#[test]
+fn pull_request_urls_name_one_of_the_two_reviewed_repositories() {
+    let historical = "https://github.com/acosmi/RSIAgent/pull/70";
+    let canonical = "https://github.com/openwrok/RSIAgent/pull/70";
+    assert_eq!(
+        parse_pull_request_url(historical),
+        Some(PrRef::historical(70))
+    );
+    assert_eq!(
+        parse_pull_request_url(canonical),
+        Some(PrRef::canonical(70))
+    );
+    for other in [
+        "https://github.com/someone/RSIAgent/pull/70",
+        "https://github.com/openwork/RSIAgent/pull/70",
+        "https://github.com/openwrok/Other/pull/70",
+        "https://github.com/openwrok/RSIAgent/pull/",
+        "https://github.com/openwrok/RSIAgent/pull/70/",
+        "https://github.com/openwrok/RSIAgent/pull/+70",
+    ] {
+        assert_eq!(parse_pull_request_url(other), None, "{other}");
+    }
+    // The same number in the two repositories is two different pull requests.
+    assert_ne!(PrRef::historical(70), PrRef::canonical(70));
+    assert!(expected_merge_for(PrRef::historical(70)).is_ok());
+    let error = expected_merge_for(PrRef::canonical(70)).expect_err("an unreviewed pull request");
+    assert_eq!(error, "no reviewed merge status for openwrok PR 70");
+    pull_request_number(&Value::String(canonical.into()), "pr")
+        .expect_err("a canonical pull request taken for a historical number");
+}
+
+#[test]
+fn every_canonical_pull_request_requires_execution() {
+    let bare = serde_json::json!({});
+    for number in [1, 70, 141, 142] {
+        let error = validate_execution("X.record", &bare, PrRef::canonical(number))
+            .expect_err("a canonical record without execution was accepted");
+        assert!(
+            error.contains(&format!("PR openwrok#{number} is later than acosmi#141")),
             "{error}"
         );
     }

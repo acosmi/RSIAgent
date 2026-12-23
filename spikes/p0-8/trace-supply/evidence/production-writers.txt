@@ -1,0 +1,43 @@
+$ grep -rn "SkillFailureDiagnosis {|diagnose_application|store_trace_authority(|store_source_selection|record_trace(|record_service_facts(|closed_loop::|record_applied_learning_asset(" crates/*/src apps/*/src
+crates/evo-core/src/optimization.rs:79:pub struct SkillFailureDiagnosis {
+crates/evo-core/src/optimization.rs:90:pub fn diagnose_application(
+crates/evo-core/src/optimization.rs:189:    Ok(SkillFailureDiagnosis {
+crates/evo-engine/src/revocation_gate.rs:14://! - the grant of a source selection (`evidence::store_source_selection`), the same;
+crates/evo-engine/src/dispatch_late_cancel_tests.rs:5:    StoredRunRecord, StoredTraceAuthority, store_source_selection, store_trace_authority,
+crates/evo-engine/src/dispatch_late_cancel_tests.rs:360:        diagnosis: (outcome == TraceOutcome::TaskFailure).then(|| SkillFailureDiagnosis {
+crates/evo-engine/src/dispatch_late_cancel_tests.rs:401:        store_trace_authority(store, &host, &authority)
+crates/evo-engine/src/dispatch_late_cancel_tests.rs:405:    store_source_selection(
+crates/evo-engine/src/dispatch_late_cancel_tests.rs:643:    store_trace_authority(store, &host, &source).await.unwrap();
+crates/evo-engine/src/dispatch_late_cancel_tests.rs:747:    store_trace_authority(store, &host, &source).await.unwrap();
+crates/evo-engine/src/broker.rs:2163:            crate::evidence::store_trace_authority(&store, &ctx, &authority)
+crates/evo-engine/src/curriculum.rs:1852:    pub async fn record_applied_learning_asset(
+crates/evo-engine/src/development.rs:3561:            crate::evidence::store_trace_authority(
+crates/evo-engine/src/evidence.rs:448:pub async fn store_trace_authority(
+crates/evo-engine/src/evidence.rs:638:pub async fn store_source_selection(
+crates/evo-engine/src/evidence.rs:767:            store_trace_authority(&store, &host, &authority)
+crates/evo-engine/src/import.rs:4791:        crate::evidence::store_trace_authority(
+crates/evo-engine/src/service.rs:689:    pub async fn record_trace(
+crates/evo-engine/src/service.rs:695:        store_trace_authority(&self.store, &self.trusted_host, authority).await
+crates/evo-engine/src/service.rs:704:    pub async fn record_service_facts(
+crates/evo-http/src/lib.rs:498:async fn record_trace(
+crates/evo-http/src/lib.rs:505:    state.service.record_trace(&caller, &authority).await?;
+
+$ grep -n "#\[cfg(test)\]" crates/evo-engine/src/{broker,development,evidence,import}.rs   # 测试模块起始行
+crates/evo-engine/src/broker.rs:2067:#[cfg(test)]
+crates/evo-engine/src/development.rs:3211:    #[cfg(test)]
+crates/evo-engine/src/development.rs:3521:#[cfg(test)]
+crates/evo-engine/src/development.rs:3937:#[cfg(test)]
+crates/evo-engine/src/evidence.rs:294:#[cfg(test)]
+crates/evo-engine/src/evidence.rs:731:#[cfg(test)]
+crates/evo-engine/src/import.rs:4409:#[cfg(test)]
+crates/evo-engine/src/import.rs:4511:#[cfg(test)]
+
+$ grep -n -B1 "dispatch_late_cancel_tests" crates/evo-engine/src/*.rs   # 该文件只作为测试模块引入
+crates/evo-engine/src/dispatch.rs-9889-#[cfg(test)]
+crates/evo-engine/src/dispatch.rs:9890:#[path = "dispatch_late_cancel_tests.rs"]
+
+$ grep -rn "host/trace\|parent_family\|diagnosis" scripts apps --include=*.py --include=*.rs --include=*.ts
+scripts/smoke_cli.py:391:                "/v1/host/trace",
+apps/rsia/tests/review_cli.rs:256:            parent_family: "cli-family".into(),
+apps/rsia/tests/review_cli.rs:263:            parent_family: "cli-family".into(),
+apps/rsia/tests/review_cli.rs:267:            diagnosis: None,
