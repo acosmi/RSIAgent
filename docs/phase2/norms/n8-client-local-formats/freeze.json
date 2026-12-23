@@ -197,7 +197,7 @@
     {
       "id": "n8-credential-reachability",
       "path": "vectors/credential-reachability.json",
-      "sha256": "675be285f1c822ac8e06f6b64733f061584ffe0dd8d176c8e054e1a378d8a38b",
+      "sha256": "c749be09213f3f845d515227472294de58920fcb099c7bb63baef37dcea10d47",
       "anchors": [
         "plan2:AM-34",
         "plan2:RV-115",
@@ -627,8 +627,8 @@
         "字符串序：env、file、os_entry",
         "列举次序：os_entry、env、file"
       ],
-      "handled_as": "向量不含该排序",
-      "resolution": "escalated"
+      "handled_as": "按字符串字节序：env、file、os_entry",
+      "resolution": "determined"
     },
     {
       "id": "n8-Q15",
