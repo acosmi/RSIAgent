@@ -1,5 +1,6 @@
 {
   "task": "n8-client-local-formats",
+  "ruling_note": "ruled 表示条文未写明，按授权裁决定稿，尚未并入规范",
   "source": {
     "spec_sha256": [
       "30adae9a948263c5f86773cd4a5b0e35ce96819486636477e7fba85294f65e6c",
@@ -11,7 +12,7 @@
     {
       "id": "n8-cli",
       "path": "cli.json",
-      "sha256": "675d5fc9ea85950f24b1d882d8ed22d5d50186cc5eab794da817beae30b442ff",
+      "sha256": "5611a33cc4d432998561671970d9db82f66944b877c0218794adc8950bcb6096",
       "anchors": [
         "plan2:AM-22",
         "plan2:AM-24",
@@ -32,9 +33,11 @@
         "plan2:RV-115",
         "plan2:RV-118",
         "plan2:RV-119",
+        "plan2:RV-72",
         "plan2:RV-74",
         "plan2:RV-76",
         "plan2:RV-77",
+        "plan2:RV-78",
         "plan2:RV-80",
         "plan2:RV-81"
       ],
@@ -43,6 +46,9 @@
       "scope": "mixed",
       "pending_parts": [
         "rsia serve (identity loading)"
+      ],
+      "rulings": [
+        "E08"
       ]
     },
     {
@@ -245,6 +251,22 @@
       ]
     },
     {
+      "id": "n8-mcp-config-generic",
+      "path": "vectors/mcp-config-generic.json",
+      "sha256": "8cb1f01b9ab9a6ad3ba8fc3dd4d5762ab6c3bce676b04ce3dc57dbe61cad7bb0",
+      "anchors": [
+        "plan2:D-115",
+        "plan2:RV-72",
+        "plan2:RV-78"
+      ],
+      "target_path": "conformance-vectors/client-local-formats/vectors/mcp-config-generic.json",
+      "status": "candidate",
+      "scope": "indexed",
+      "rulings": [
+        "E08"
+      ]
+    },
+    {
       "id": "n8-path-normalization",
       "path": "vectors/path-normalization.json",
       "sha256": "6e2c60e25cba951f8dea7f3e2085d300f233a96dda2955a5ba72233869e4e349",
@@ -317,7 +339,7 @@
     {
       "id": "n8-session-id",
       "path": "vectors/session-id.json",
-      "sha256": "066fb235b47cd96dac8f4fb5b2558d6e6ea0b873d2b749c4f4992afe9fe3f88e",
+      "sha256": "b8793df0a897ab100cf47eafd929c9fb2a049dfd0fbc9a53fd20357cd98f9587",
       "anchors": [
         "plan2:D-21",
         "plan2:D-53",
@@ -374,7 +396,7 @@
     {
       "id": "n8-trusted-trace",
       "path": "vectors/trusted-trace.json",
-      "sha256": "e1288f0644b11091bc1386691c18117031a39b79acb25a64d68ca4a71d5936b7",
+      "sha256": "058f3435f68a118933495a943658f089186dba4d106f5233dcee11c0e3ed8ae6",
       "anchors": [
         "plan2:D-97",
         "plan2:D-115",
@@ -389,18 +411,21 @@
         "record.body 的行序列化",
         "record.body 的脱敏"
       ],
-      "scope": "indexed"
+      "scope": "indexed",
+      "rulings": [
+        "E06"
+      ]
     }
   ],
   "pending": [
     {
       "id": "n8-P01",
-      "reason": "mcp-config 的输出格式待裁",
-      "blocked_by": "owner ruling"
+      "reason": "generic 以外各工具的 mcp-config 输出格式未收录",
+      "blocked_by": "后续任务"
     },
     {
       "id": "n8-P02",
-      "reason": "mcp-bridge 与 mcp-config 的命令面不在本任务段落内",
+      "reason": "mcp-bridge 命令面与 mcp-config 其余部分不在本任务段落内",
       "blocked_by": "后续任务"
     },
     {
@@ -436,7 +461,7 @@
     {
       "id": "n8-P09",
       "reason": "一条固定向量暂未收录",
-      "blocked_by": "n8-Q29（owner）"
+      "blocked_by": "ruling pending"
     },
     {
       "id": "n8-P10",
@@ -868,6 +893,36 @@
         "合同固定"
       ],
       "handled_as": "只固定 0、1、3",
+      "resolution": "not_frozen"
+    },
+    {
+      "id": "n8-Q32",
+      "anchors": [
+        "plan2:D-115",
+        "plan2:RV-72"
+      ],
+      "question": "generic 的 mcp 部分输出格式未规定",
+      "readings": [
+        "单行 JSON 字符串数组",
+        "shell 命令行字符串",
+        "运行器自行拼装"
+      ],
+      "handled_as": "单行 JSON 字符串数组，末尾一个换行",
+      "resolution": "ruled",
+      "ruling": "E08"
+    },
+    {
+      "id": "n8-Q33",
+      "anchors": [
+        "plan2:RV-72",
+        "plan2:RV-78"
+      ],
+      "question": "参数数组的首元素写法与选项次序未写",
+      "readings": [
+        "实现自定",
+        "合同固定"
+      ],
+      "handled_as": "样例非规范",
       "resolution": "not_frozen"
     }
   ],

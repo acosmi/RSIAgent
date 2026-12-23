@@ -7,6 +7,7 @@
     "plan2:RV-75"
   ],
   "input_note": "输入为示例值，仅算法为规范性；normative_input 除外",
+  "events_note": "outcome_cases 的事件为简写，省略的键视同 null",
   "outcome_cases": [
     {
       "name": "last_exec_ok",

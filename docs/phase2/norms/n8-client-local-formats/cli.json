@@ -412,6 +412,82 @@
       },
       "scope": "indexed"
     },
+    "rsia mcp-config": {
+      "anchors": [
+        "plan2:D-115",
+        "plan2:RV-72",
+        "plan2:RV-78"
+      ],
+      "args": [
+        {
+          "name": "--tool",
+          "required": true,
+          "values_here": [
+            "generic"
+          ]
+        },
+        {
+          "name": "--part",
+          "required": true,
+          "values": [
+            "mcp",
+            "hooks"
+          ]
+        },
+        {
+          "name": "--endpoint",
+          "required": true
+        },
+        {
+          "name": "--token-file",
+          "required": true
+        },
+        {
+          "name": "--state-dir",
+          "required_when": "--part hooks"
+        },
+        {
+          "name": "--scope",
+          "required": false
+        }
+      ],
+      "parts": {
+        "mcp": {
+          "stdout_lines": 1,
+          "trailing_newline": true,
+          "format": "json_array_of_strings",
+          "content": "桥命令参数数组",
+          "bridge_args_include": [
+            "--tool",
+            "generic"
+          ],
+          "scope_passthrough": true,
+          "launch": "不经 shell",
+          "vectors": "vectors/mcp-config-generic.json"
+        },
+        "hooks": {
+          "stdout": "两种输入 schema 的说明",
+          "schemas": [
+            "n3-host-adapter/schemas/rsia.hook_input.v1.schema.json",
+            "n3-host-adapter/schemas/rsia.hook_event.v1.schema.json"
+          ],
+          "before_A-2": {
+            "exit_code": 1,
+            "error_name": "hooks_not_available_before_v2",
+            "stdout": ""
+          }
+        }
+      },
+      "exit_codes": [
+        {
+          "code": 2,
+          "meaning": "--tool 未列出；hooks 缺 --state-dir"
+        }
+      ],
+      "writes_files": false,
+      "x-note": "仅 generic；其余见 n8-P01、n8-P02",
+      "scope": "indexed"
+    },
     "rsia init files": {
       "anchors": [
         "plan2:AM-56",
@@ -510,7 +586,7 @@
         },
         {
           "operation": "memory.bank.configure",
-          "allow_host_scope_promotion": 1
+          "allow_host_scope_promotion": true
         },
         {
           "operation": "memory.policy.enable",
@@ -584,7 +660,7 @@
       ],
       "scope": "extra",
       "status": "pending",
-      "blocked_by": "scope ruling"
+      "blocked_by": "plan2:D-103"
     },
     "rsia serve (reachability file)": {
       "anchors": [
