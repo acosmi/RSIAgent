@@ -447,5 +447,6 @@
       "handled_as": "schema 只约束输出方",
       "resolution": "not_frozen"
     }
-  ]
+  ],
+  "scope_note": "冻结范围口径见 plan2:D-103；逐条看 scope"
 }
