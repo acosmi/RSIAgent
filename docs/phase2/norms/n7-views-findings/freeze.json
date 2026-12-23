@@ -270,7 +270,7 @@
     {
       "id": "N7-s-view.candidates.pending.response",
       "path": "schemas/view.candidates.pending.response.schema.json",
-      "sha256": "1678bb22c07d56443dab6c6d4dd2595e8a14de70dfed6ad1986cfc7f813c26ba",
+      "sha256": "1b93ca3f0e7730c8f80e2bb62781de9af0d7a283fbc280445ffb01a04c67ba1b",
       "anchors": [
         "plan2:AM-27",
         "plan2:D-69",
@@ -769,15 +769,16 @@
       "id": "OQ-05",
       "anchors": [
         "plan2:D-69",
-        "plan2:D-86"
+        "plan2:D-86",
+        "plan2:AM-27"
       ],
       "question": "待审视图是否含 proposer_actor 两处不一",
       "readings": [
         "含",
         "不含"
       ],
-      "handled_as": "列出但不设必带",
-      "resolution": "escalated"
+      "handled_as": "含，且必带",
+      "resolution": "determined"
     },
     {
       "id": "OQ-06",

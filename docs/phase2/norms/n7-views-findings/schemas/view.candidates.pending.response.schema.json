@@ -33,6 +33,7 @@
               "report_id",
               "report_digest",
               "profile_id",
+              "proposer_actor",
               "created_at_ms"
             ],
             "properties": {
@@ -68,8 +69,7 @@
                 "type": "string"
               },
               "proposer_actor": {
-                "type": "string",
-                "x-note": "是否必带见 OQ-05"
+                "type": "string"
               },
               "created_at_ms": {
                 "type": "integer"
