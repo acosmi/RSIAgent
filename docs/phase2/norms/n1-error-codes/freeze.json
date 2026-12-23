@@ -11,7 +11,7 @@
     {
       "id": "n1-error-codes-table",
       "path": "error-codes.toml",
-      "sha256": "3d92527debd100c921fe897c88d4d3a4e31c7c0121a5ea194c6e3eaa2f07dafb",
+      "sha256": "d3233be8f7c5fa695704df8918cdf02a6144ab8332bbefae30965d58feff975d",
       "anchors": [
         "plan2:D-107",
         "plan2:D-114",
@@ -24,12 +24,17 @@
       "scope": "dependency",
       "needed_by": [
         "plan2:D-107"
+      ],
+      "rulings": [
+        "E02",
+        "E03",
+        "E05"
       ]
     },
     {
       "id": "n1-error-codes-schema",
       "path": "error-codes.schema.json",
-      "sha256": "dffd5a8d0812d119065e00780aac3605338addf8c14365d9fde167b387b14034",
+      "sha256": "e4c5eebda1da61c000f9f5518edf34af22d3e0c3762df694368d5c78affd57f6",
       "anchors": [
         "plan2:D-107",
         "plan2:RV-59",
@@ -40,6 +45,9 @@
       "scope": "dependency",
       "needed_by": [
         "plan2:D-107"
+      ],
+      "rulings": [
+        "E05"
       ]
     }
   ],
@@ -110,29 +118,9 @@
       "blocked_by": "plan2:D-112"
     },
     {
-      "id": "host_surface_rejected",
-      "reason": "同步返回还是作业落点未写明，状态不能定（n1-q4）",
-      "blocked_by": "owner ruling"
-    },
-    {
-      "id": "host_certification_invalid",
-      "reason": "同步返回还是作业落点未写明，状态不能定（n1-q4）",
-      "blocked_by": "owner ruling"
-    },
-    {
-      "id": "write_deadline_exceeded",
-      "reason": "所在接口未写明（n1-q11）",
-      "blocked_by": "owner ruling"
-    },
-    {
       "id": "fragment_budget_exhausted",
       "reason": "所在接口未写明（n1-q11）",
-      "blocked_by": "owner ruling"
-    },
-    {
-      "id": "development_projection_mismatch",
-      "reason": "落点未写明（n1-q11）",
-      "blocked_by": "owner ruling"
+      "blocked_by": "ruling pending"
     }
   ],
   "open_questions": [
@@ -200,8 +188,9 @@
         "提交时返回 4xx",
         "作业的 error_code"
       ],
-      "handled_as": "列 pending：host_surface_rejected host_certification_invalid",
-      "resolution": "escalated"
+      "handled_as": "两码入表，记 409，提交时拒绝；作业内重核不过时用同名 error_code",
+      "resolution": "ruled",
+      "ruling": "E02"
     },
     {
       "id": "n1-q5",
@@ -227,8 +216,9 @@
         "各自另给 invalid_<路由>_payload 名",
         "统一用 invalid_input"
       ],
-      "handled_as": "不造名；只收现行的路由级码",
-      "resolution": "escalated"
+      "handled_as": "新增 5 个 invalid_memory_* 解析失败码，名字取自路径",
+      "resolution": "ruled",
+      "ruling": "E05"
     },
     {
       "id": "n1-q7",
@@ -294,9 +284,11 @@
         "由规范补接口",
         "保持未定"
       ],
-      "handled_as": "列 pending：write_deadline_exceeded fragment_budget_exhausted development_projection_mismatch；前者已定不属于 ingest_trace",
-      "resolution": "escalated"
+      "handled_as": "write_deadline_exceeded 入表；development_projection_mismatch 不入表；fragment_budget_exhausted 待定",
+      "resolution": "ruled",
+      "ruling": "E03"
     }
   ],
-  "scope_note": "冻结范围口径见 plan2:D-103；逐条看 scope"
+  "scope_note": "冻结范围口径见 plan2:D-103；逐条看 scope",
+  "ruling_note": "ruled 表示条文未写明，按授权裁决定稿，尚未并入规范"
 }

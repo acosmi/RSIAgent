@@ -704,3 +704,54 @@ code = "not_active"
 http_status = "none"
 condition = "批量归档时某条记录未处于活动状态"
 interfaces = ["memory.records.archive"]
+
+[[codes]]
+code = "invalid_memory_ingest_trace_payload"
+http_status = 400
+condition = "该路由的请求体无法解析"
+interfaces = ["POST /v1/host/memory/ingest_trace"]
+
+[[codes]]
+code = "invalid_memory_snapshot_payload"
+http_status = 400
+condition = "该路由的请求体无法解析"
+interfaces = ["POST /v1/host/memory/snapshot"]
+
+[[codes]]
+code = "invalid_memory_snapshot_renew_payload"
+http_status = 400
+condition = "该路由的请求体无法解析"
+interfaces = ["POST /v1/host/memory/snapshot/renew"]
+scope = "extra"
+
+[[codes]]
+code = "invalid_memory_promote_scope_payload"
+http_status = 400
+condition = "该路由的请求体无法解析"
+interfaces = ["POST /v1/host/memory/promote_scope"]
+
+[[codes]]
+code = "invalid_memory_promotion_payload"
+http_status = 400
+condition = "该路由的查询参数无法解析"
+interfaces = ["GET /v1/host/memory/promotion"]
+
+[[codes]]
+code = "host_surface_rejected"
+http_status = 409
+condition = "提交时判定宿主表面不合规"
+interfaces = ["host_surface.register"]
+note = "作业内重核不过时 error_code 同名"
+
+[[codes]]
+code = "host_certification_invalid"
+http_status = 409
+condition = "提交时判定认证放行条件不成立"
+interfaces = ["host_surface.register"]
+note = "作业内重核不过时 error_code 同名"
+
+[[codes]]
+code = "write_deadline_exceeded"
+http_status = 503
+condition = "记忆库同步写超过写阶段总时限"
+interfaces = ["POST /v1/tools/prepare", "POST /v1/host/memory/snapshot", "POST /v1/host/memory/snapshot/renew", "POST /v1/host/memory/promote_scope", "memory.bank.create", "memory.bank.configure", "memory.bank.archive", "memory.policy.enable", "memory.policy.disable", "memory.records.correct"]
