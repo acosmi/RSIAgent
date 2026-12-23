@@ -1,5 +1,6 @@
 {
   "task": "N4",
+  "ruling_note": "ruled 表示条文未写明，按授权裁决定稿，尚未并入规范",
   "scope_note": "标记为 extra 的文件与条目仅为草稿，未纳入冻结",
   "source": {
     "spec_sha256": [
@@ -12,7 +13,7 @@
     {
       "id": "N4-routes",
       "path": "routes.json",
-      "sha256": "c6d033085e14092d4f824845b4e4c32687d52f7642e348e99b54994c15376f27",
+      "sha256": "25068c3c84e50713fd61b9be4a3767e6711e95c66f46fa164bdd9db68af49fb3",
       "anchors": [
         "plan2:MT-19",
         "plan2:AM-34",
@@ -23,6 +24,10 @@
       "scope": "mixed",
       "pending_parts": [
         "routes[POST /v1/host/memory/snapshot/renew]"
+      ],
+      "rulings": [
+        "E03",
+        "E05"
       ]
     },
     {
@@ -63,7 +68,7 @@
     {
       "id": "N4-schema-ingest-trace.request",
       "path": "schemas/ingest-trace.request.schema.json",
-      "sha256": "989286dc16a574246361b3159c60c40e0c8e1b270a1d9660faf7ab8dc5c42c7b",
+      "sha256": "0785fe91d02e8e1e13e22edaaea46d5f2c5854cd67e15b62494dc17c477487ce",
       "anchors": [
         "plan2:AM-11",
         "plan2:D-38",
@@ -72,13 +77,10 @@
       ],
       "target_path": "conformance-vectors/phase2/http/schemas/ingest-trace.request.schema.json",
       "status": "candidate",
-      "pending_parts": [
-        "trace_events[].outcome",
-        "trace_events[].command",
-        "trace_events[].path",
-        "trace_events[].required"
-      ],
-      "scope": "indexed"
+      "scope": "indexed",
+      "rulings": [
+        "E06"
+      ]
     },
     {
       "id": "N4-schema-ingest-trace.response",
@@ -96,7 +98,7 @@
     {
       "id": "N4-schema-memory-promote-scope.request",
       "path": "schemas/memory-promote-scope.request.schema.json",
-      "sha256": "77ebd5556d7fcec71ee11958c2a0f55cd5e0eb856973505ba405f79aa7a63c52",
+      "sha256": "ad21bd9f543c426b1c4e0b0e55194b2532db1a64d114d4a83cbc493b55dd8d41",
       "anchors": [
         "plan2:D-83",
         "plan2:RV-66",
@@ -104,11 +106,10 @@
       ],
       "target_path": "conformance-vectors/phase2/http/schemas/memory-promote-scope.request.schema.json",
       "status": "candidate",
-      "pending_parts": [
-        "<root>.additionalProperties",
-        "selected_records[].additionalProperties"
-      ],
-      "scope": "indexed"
+      "scope": "indexed",
+      "rulings": [
+        "E01"
+      ]
     },
     {
       "id": "N4-schema-memory-promote-scope.response",
@@ -126,16 +127,16 @@
     {
       "id": "N4-schema-memory-promotion.request",
       "path": "schemas/memory-promotion.request.schema.json",
-      "sha256": "c2aa289dca69adf6d61a8e9249e03e72158a3c303a26961e0783dd4ce8b068f1",
+      "sha256": "40e6dbecafcb60240022598d0455c52389e86aa5a9ab993b56e4b9f4fe32964b",
       "anchors": [
         "plan2:AM-26"
       ],
       "target_path": "conformance-vectors/phase2/http/schemas/memory-promotion.request.schema.json",
       "status": "candidate",
-      "pending_parts": [
-        "<root>.additionalProperties"
-      ],
-      "scope": "indexed"
+      "scope": "indexed",
+      "rulings": [
+        "E01"
+      ]
     },
     {
       "id": "N4-schema-memory-promotion.response",
@@ -152,33 +153,33 @@
     {
       "id": "N4-schema-memory-snapshot-renew.request",
       "path": "schemas/memory-snapshot-renew.request.schema.json",
-      "sha256": "5652ad509227390af70fa3ca381039ad9ce2ad83067cb7e61769202475eae556",
+      "sha256": "5bb04aae0d398ce305bb0a268370013ee3e10fb458cd12a6f7a1a99b1ee82c54",
       "anchors": [
         "plan2:D-64",
         "plan2:AM-26"
       ],
       "target_path": "conformance-vectors/phase2/http/schemas/memory-snapshot-renew.request.schema.json",
       "status": "pending",
-      "pending_parts": [
-        "<root>.additionalProperties"
-      ],
       "scope": "extra",
-      "blocked_by": "scope ruling"
+      "blocked_by": "plan2:D-103",
+      "rulings": [
+        "E01"
+      ]
     },
     {
       "id": "N4-schema-memory-snapshot.request",
       "path": "schemas/memory-snapshot.request.schema.json",
-      "sha256": "e5f1941f17ba82f1863fb32b5d100a93d55d4b553cc564a991c90eabfbd1dba8",
+      "sha256": "ef2bef888719e366e17534b004940130b3f4066074b3a6fea755d0dfa29a2a63",
       "anchors": [
         "plan2:RV-61",
         "plan2:RV-68"
       ],
       "target_path": "conformance-vectors/phase2/http/schemas/memory-snapshot.request.schema.json",
       "status": "candidate",
-      "pending_parts": [
-        "<root>.additionalProperties"
-      ],
-      "scope": "indexed"
+      "scope": "indexed",
+      "rulings": [
+        "E01"
+      ]
     },
     {
       "id": "N4-schema-memory-snapshot.response",
@@ -238,7 +239,7 @@
       "target_path": "conformance-vectors/phase2/http/schemas/v1-health.response.schema.json",
       "status": "pending",
       "scope": "extra",
-      "blocked_by": "scope ruling"
+      "blocked_by": "plan2:D-103"
     },
     {
       "id": "N4-schema-v2-health.response",
@@ -293,16 +294,6 @@
   ],
   "pending": [
     {
-      "id": "N4-P6",
-      "reason": "trace event position limits and key presence",
-      "blocked_by": "N4-Q05"
-    },
-    {
-      "id": "N4-P7",
-      "reason": "unknown-key handling of new memory requests",
-      "blocked_by": "N4-Q13"
-    },
-    {
       "id": "N4-P1",
       "reason": "renew response fields undefined; outside frozen scope",
       "blocked_by": "N4-Q01"
@@ -316,11 +307,6 @@
       "id": "N4-P3",
       "reason": "dev channel request structures",
       "blocked_by": "rewrite of dev channel sections"
-    },
-    {
-      "id": "N4-P4",
-      "reason": "400 codes for new route payloads",
-      "blocked_by": "N4-Q02"
     },
     {
       "id": "N4-P5",
@@ -353,8 +339,9 @@
         "按路由名拼接",
         "另行登记"
       ],
-      "handled_as": "routes.json 不列",
-      "resolution": "escalated"
+      "handled_as": "按路径段下划线拼接，已列入",
+      "resolution": "ruled",
+      "ruling": "E05"
     },
     {
       "id": "N4-Q03",
@@ -393,8 +380,9 @@
         "忽略且仅两键必带",
         "发送方从严、服务端忽略"
       ],
-      "handled_as": "不约束，待裁",
-      "resolution": "escalated"
+      "handled_as": "十键必带；不适用位置不拒收",
+      "resolution": "ruled",
+      "ruling": "E06"
     },
     {
       "id": "N4-Q06",
@@ -458,7 +446,7 @@
         "属于",
         "不属于"
       ],
-      "handled_as": "不列",
+      "handled_as": "ingest 不列；另四条写路由列入",
       "resolution": "determined"
     },
     {
@@ -498,8 +486,9 @@
         "拒收",
         "忽略"
       ],
-      "handled_as": "不约束，待裁",
-      "resolution": "escalated"
+      "handled_as": "请求对象封闭，未知键拒收",
+      "resolution": "ruled",
+      "ruling": "E01"
     }
   ]
 }

@@ -142,7 +142,8 @@
         "invalid_input",
         "not_found",
         "conflict",
-        "invalid_prepare_payload"
+        "invalid_prepare_payload",
+        "write_deadline_exceeded"
       ],
       "request_body_max_bytes": 65536,
       "anchors": [
@@ -430,7 +431,8 @@
         "extraction_budget_exceeded",
         "invalid_input",
         "not_found",
-        "payload_too_large"
+        "payload_too_large",
+        "invalid_memory_ingest_trace_payload"
       ],
       "request_body_max_bytes": 2097152,
       "anchors": [
@@ -462,7 +464,9 @@
         "session_scope_unavailable",
         "bank_archived",
         "run_archived",
-        "not_found"
+        "not_found",
+        "invalid_memory_snapshot_payload",
+        "write_deadline_exceeded"
       ],
       "request_body_max_bytes": 65536,
       "anchors": [
@@ -489,7 +493,9 @@
         "snapshot_expired",
         "renew_limit_exceeded",
         "bank_archived",
-        "not_found"
+        "not_found",
+        "invalid_memory_snapshot_renew_payload",
+        "write_deadline_exceeded"
       ],
       "request_body_max_bytes": 65536,
       "anchors": [
@@ -527,7 +533,9 @@
         "memory_closure_limit",
         "bank_archived",
         "session_scope_unavailable",
-        "not_found"
+        "not_found",
+        "invalid_memory_promote_scope_payload",
+        "write_deadline_exceeded"
       ],
       "request_body_max_bytes": 65536,
       "anchors": [
@@ -553,7 +561,8 @@
       "response_schema": "schemas/memory-promotion.response.schema.json",
       "error_codes": [
         "epoch_mismatch",
-        "not_found"
+        "not_found",
+        "invalid_memory_promotion_payload"
       ],
       "request_body_max_bytes": null,
       "anchors": [

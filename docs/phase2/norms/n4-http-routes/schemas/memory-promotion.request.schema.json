@@ -5,6 +5,7 @@
     "plan2:AM-26"
   ],
   "type": "object",
+  "additionalProperties": false,
   "required": [
     "bank_id",
     "bank_epoch_id",
@@ -23,6 +24,5 @@
       "minLength": 1
     }
   },
-  "x-location": "query",
-  "x-note": "未知键处置未定：N4-Q13"
+  "x-location": "query"
 }

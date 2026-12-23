@@ -7,6 +7,7 @@
     "plan2:RV-67"
   ],
   "type": "object",
+  "additionalProperties": false,
   "required": [
     "schema_version",
     "bank_id",
@@ -47,6 +48,7 @@
       "type": "array",
       "items": {
         "type": "object",
+        "additionalProperties": false,
         "required": [
           "record_id",
           "content_sha256"
@@ -58,8 +60,7 @@
           "content_sha256": {
             "$ref": "common.schema.json#/$defs/sha256"
           }
-        },
-        "x-note": "未知键处置未定：N4-Q13"
+        }
       },
       "maxItems": 50,
       "minItems": 1
@@ -72,6 +73,5 @@
       "x-note": "格式不符返 invalid_attestation，非 400"
     }
   },
-  "x-maxBytes": 65536,
-  "x-note": "未知键处置未定：N4-Q13"
+  "x-maxBytes": 65536
 }

@@ -52,7 +52,15 @@
         "additionalProperties": false,
         "required": [
           "event_index",
-          "kind"
+          "kind",
+          "role",
+          "tool_class",
+          "call_id",
+          "command",
+          "path",
+          "outcome",
+          "exit_code",
+          "content"
         ],
         "properties": {
           "event_index": {
@@ -208,7 +216,7 @@
             }
           }
         ],
-        "x-note": "位置限制与其余键必带未定：N4-Q05"
+        "x-note": "不适用位置的 command/path/outcome 不拒收"
       },
       "maxItems": 2000,
       "minItems": 1,
