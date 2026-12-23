@@ -1,0 +1,24 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "findings.ack.response",
+  "x-anchors": [
+    "plan2:AM-54",
+    "plan2:D-95",
+    "plan2:H3-04",
+    "plan2:RV-18"
+  ],
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "ack",
+    "replayed"
+  ],
+  "properties": {
+    "ack": {
+      "$ref": "finding-ack.record.schema.json"
+    },
+    "replayed": {
+      "type": "boolean"
+    }
+  }
+}

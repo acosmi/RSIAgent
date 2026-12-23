@@ -13,7 +13,8 @@
   "required": [
     "items",
     "next_cursor",
-    "as_of_ms"
+    "as_of_ms",
+    "uncertified"
   ],
   "properties": {
     "items": {
@@ -175,7 +176,8 @@
             "seq",
             "policy_sha256",
             "approval_presence",
-            "unverified_host_class"
+            "unverified_host_class",
+            "unverified_benefit"
           ],
           "properties": {
             "seq": {
@@ -192,12 +194,19 @@
               ]
             },
             "unverified_host_class": {
-              "x-note": "类型见 OQ-06"
+              "type": "boolean"
+            },
+            "unverified_benefit": {
+              "type": "boolean"
             }
           },
-          "x-note": "标注字段位置见 OQ-06"
+          "additionalProperties": false
         }
       ]
+    },
+    "uncertified": {
+      "type": "boolean",
+      "x-note": "无宿主类后缀的指针见 OQ-06b"
     }
   },
   "x-maxBytes": 458752

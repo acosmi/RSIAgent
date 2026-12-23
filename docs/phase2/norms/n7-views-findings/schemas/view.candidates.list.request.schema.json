@@ -8,6 +8,7 @@
     "plan2:H1-04"
   ],
   "type": "object",
+  "additionalProperties": false,
   "properties": {
     "page_size": {
       "type": "integer",
@@ -26,5 +27,5 @@
     }
   },
   "x-maxBytes": 16384,
-  "x-note": "未知键处置见 OQ-01"
+  "x-note": "未知键返 invalid_input"
 }

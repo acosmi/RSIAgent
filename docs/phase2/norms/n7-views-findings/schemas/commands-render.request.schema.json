@@ -32,7 +32,10 @@
   ],
   "properties": {
     "operation": {
-      "x-note": "非字符串处置见 OQ-27"
+      "x-note": "非字符串处置见 OQ-27",
+      "not": {
+        "type": "null"
+      }
     },
     "payload": {
       "type": "object",

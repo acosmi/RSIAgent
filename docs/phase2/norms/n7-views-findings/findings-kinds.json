@@ -201,7 +201,7 @@
       },
       "subject_id": "<operation>",
       "occurrence": "<job_id>",
-      "since_ms_from": "未定，见 OQ-13b"
+      "since_ms_from": "created_at*1000"
     },
     {
       "kind": "recall_silent",
@@ -303,7 +303,25 @@
       },
       "subject_id": "<limit_name>:<bank_id>|<limit_name>:instance",
       "occurrence": "<subject_id>:<YYYY-MM>",
-      "since_ms_from": null
+      "since_ms_from": null,
+      "limit_names": {
+        "bank": [
+          "records_total",
+          "active_records_shared",
+          "active_records_session"
+        ],
+        "instance": [
+          "runs",
+          "events"
+        ]
+      },
+      "limit_usage": {
+        "records_total": "record_count",
+        "active_records_shared": "active_count-session_active_count",
+        "active_records_session": "session_active_count",
+        "runs": "Run",
+        "events": "Event"
+      }
     },
     {
       "kind": "revoke_cleanup_pending",
@@ -374,7 +392,8 @@
       },
       "subject_id": "instance",
       "occurrence": "<job_id>|never:<YYYY-MM>",
-      "since_ms_from": "未定，见 OQ-13b；never 为 null"
+      "since_ms_from": "created_at*1000；never 为 null",
+      "age_column_note": "7 天按哪一列量：ruling pending"
     },
     {
       "kind": "dev_channel_active",

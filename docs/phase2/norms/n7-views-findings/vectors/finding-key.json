@@ -72,6 +72,71 @@
       "jcs_hex": "7b226b696e64223a22726563616c6c5f73696c656e74222c226f6363757272656e6365223a226e657665723a323032372d3031222c22736368656d61223a22727369612e66696e64696e675f6b65792e7631222c227375626a6563745f6964223a2262616e6b2d313a636c61756465227d",
       "sha256": "332ccba5243d5638a3c357803c73d377090f4b526339d142085d8c9cfd795c03",
       "finding_key": "332ccba5243d5638a3c357803c73d377"
+    },
+    {
+      "id": "capacity-records_total",
+      "input": {
+        "schema": "rsia.finding_key.v1",
+        "kind": "capacity_near_limit",
+        "subject_id": "records_total:bank-1",
+        "occurrence": "records_total:bank-1:2026-12"
+      },
+      "jcs_utf8": "{\"kind\":\"capacity_near_limit\",\"occurrence\":\"records_total:bank-1:2026-12\",\"schema\":\"rsia.finding_key.v1\",\"subject_id\":\"records_total:bank-1\"}",
+      "jcs_hex": "7b226b696e64223a2263617061636974795f6e6561725f6c696d6974222c226f6363757272656e6365223a227265636f7264735f746f74616c3a62616e6b2d313a323032362d3132222c22736368656d61223a22727369612e66696e64696e675f6b65792e7631222c227375626a6563745f6964223a227265636f7264735f746f74616c3a62616e6b2d31227d",
+      "sha256": "343de51ac5174cd6010b3e81c8f27252be3f3e617c1ea4cdda0b64b09dba89cc",
+      "finding_key": "343de51ac5174cd6010b3e81c8f27252"
+    },
+    {
+      "id": "capacity-active_records_shared",
+      "input": {
+        "schema": "rsia.finding_key.v1",
+        "kind": "capacity_near_limit",
+        "subject_id": "active_records_shared:bank-1",
+        "occurrence": "active_records_shared:bank-1:2026-12"
+      },
+      "jcs_utf8": "{\"kind\":\"capacity_near_limit\",\"occurrence\":\"active_records_shared:bank-1:2026-12\",\"schema\":\"rsia.finding_key.v1\",\"subject_id\":\"active_records_shared:bank-1\"}",
+      "jcs_hex": "7b226b696e64223a2263617061636974795f6e6561725f6c696d6974222c226f6363757272656e6365223a226163746976655f7265636f7264735f7368617265643a62616e6b2d313a323032362d3132222c22736368656d61223a22727369612e66696e64696e675f6b65792e7631222c227375626a6563745f6964223a226163746976655f7265636f7264735f7368617265643a62616e6b2d31227d",
+      "sha256": "46d021ae64824410e221cdb8a7b45363bf9816c488dbf12ad86a759a29823d99",
+      "finding_key": "46d021ae64824410e221cdb8a7b45363"
+    },
+    {
+      "id": "capacity-active_records_session",
+      "input": {
+        "schema": "rsia.finding_key.v1",
+        "kind": "capacity_near_limit",
+        "subject_id": "active_records_session:bank-1",
+        "occurrence": "active_records_session:bank-1:2026-12"
+      },
+      "jcs_utf8": "{\"kind\":\"capacity_near_limit\",\"occurrence\":\"active_records_session:bank-1:2026-12\",\"schema\":\"rsia.finding_key.v1\",\"subject_id\":\"active_records_session:bank-1\"}",
+      "jcs_hex": "7b226b696e64223a2263617061636974795f6e6561725f6c696d6974222c226f6363757272656e6365223a226163746976655f7265636f7264735f73657373696f6e3a62616e6b2d313a323032362d3132222c22736368656d61223a22727369612e66696e64696e675f6b65792e7631222c227375626a6563745f6964223a226163746976655f7265636f7264735f73657373696f6e3a62616e6b2d31227d",
+      "sha256": "e6a27f3198a2e1c0ef89cbd3416a7fdee55fbce55d6b7e6afd71c40fe9e720be",
+      "finding_key": "e6a27f3198a2e1c0ef89cbd3416a7fde"
+    },
+    {
+      "id": "capacity-runs",
+      "input": {
+        "schema": "rsia.finding_key.v1",
+        "kind": "capacity_near_limit",
+        "subject_id": "runs:instance",
+        "occurrence": "runs:instance:2026-12"
+      },
+      "jcs_utf8": "{\"kind\":\"capacity_near_limit\",\"occurrence\":\"runs:instance:2026-12\",\"schema\":\"rsia.finding_key.v1\",\"subject_id\":\"runs:instance\"}",
+      "jcs_hex": "7b226b696e64223a2263617061636974795f6e6561725f6c696d6974222c226f6363757272656e6365223a2272756e733a696e7374616e63653a323032362d3132222c22736368656d61223a22727369612e66696e64696e675f6b65792e7631222c227375626a6563745f6964223a2272756e733a696e7374616e6365227d",
+      "sha256": "5f09568305d5475b895c1ef96970a627a7f56b2932519e2752d6386748ad1903",
+      "finding_key": "5f09568305d5475b895c1ef96970a627"
+    },
+    {
+      "id": "capacity-events",
+      "input": {
+        "schema": "rsia.finding_key.v1",
+        "kind": "capacity_near_limit",
+        "subject_id": "events:instance",
+        "occurrence": "events:instance:2026-12"
+      },
+      "jcs_utf8": "{\"kind\":\"capacity_near_limit\",\"occurrence\":\"events:instance:2026-12\",\"schema\":\"rsia.finding_key.v1\",\"subject_id\":\"events:instance\"}",
+      "jcs_hex": "7b226b696e64223a2263617061636974795f6e6561725f6c696d6974222c226f6363757272656e6365223a226576656e74733a696e7374616e63653a323032362d3132222c22736368656d61223a22727369612e66696e64696e675f6b65792e7631222c227375626a6563745f6964223a226576656e74733a696e7374616e6365227d",
+      "sha256": "68e7d06f7a21ff5c4bd06683109753df2b91a952e5119d0fdbb17b1a8532c6ff",
+      "finding_key": "68e7d06f7a21ff5c4bd06683109753df"
     }
   ],
   "utc_month": [

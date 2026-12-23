@@ -8,6 +8,7 @@
     "plan2:RV-18"
   ],
   "type": "object",
+  "additionalProperties": false,
   "required": [
     "request_key",
     "finding_key"
@@ -24,8 +25,8 @@
       "maxLength": 512,
       "x-maxBytes": 512,
       "x-error": "invalid_input",
-      "x-note": "null 处置见 OQ-11"
+      "x-note": "只能省略，不收 null"
     }
   },
-  "x-note": "未知键处置见 OQ-01"
+  "x-note": "未知键返 invalid_input"
 }

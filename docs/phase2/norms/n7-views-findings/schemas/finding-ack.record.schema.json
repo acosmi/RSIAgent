@@ -15,6 +15,7 @@
     "finding_key",
     "kind",
     "actor",
+    "note_sha256",
     "created_at_ms"
   ],
   "properties": {
@@ -53,7 +54,7 @@
         "null"
       ],
       "pattern": "^[0-9a-f]{64}$",
-      "x-note": "无 note 时形态见 OQ-11"
+      "x-note": "无 note 为 null；空串取其摘要"
     },
     "created_at_ms": {
       "type": "integer"

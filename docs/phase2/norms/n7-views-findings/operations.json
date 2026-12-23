@@ -344,8 +344,7 @@
         "Admin"
       ],
       "request_schema": "schemas/findings-ack.request.schema.json",
-      "response_schema": null,
-      "response_pending": "N7-P7",
+      "response_schema": "schemas/findings-ack.response.schema.json",
       "error_codes": [
         {
           "code": "forbidden",

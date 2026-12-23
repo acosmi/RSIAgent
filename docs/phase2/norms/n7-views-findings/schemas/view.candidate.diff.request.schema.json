@@ -8,14 +8,23 @@
     "plan2:H1-04"
   ],
   "type": "object",
+  "additionalProperties": false,
   "required": [
     "candidate_id"
   ],
   "properties": {
     "candidate_id": {
       "type": "string"
+    },
+    "page_size": {
+      "type": "integer",
+      "x-note": "不分页视图的处置见 OQ-22b"
+    },
+    "cursor": {
+      "type": "string",
+      "x-note": "不分页视图的处置见 OQ-22b"
     }
   },
   "x-maxBytes": 16384,
-  "x-note": "未知键与分页字段处置见 OQ-01"
+  "x-note": "未知键返 invalid_input"
 }
