@@ -24,6 +24,16 @@
     "order_by": "sequence",
     "state_dir": "shared"
   },
+  "placeholders": {
+    "${RSIA_ENDPOINT}": {
+      "substituted_by": "runner",
+      "value": "env_value"
+    },
+    "${RSIA_AGENT_TOKEN_FILE}": {
+      "substituted_by": "runner",
+      "value": "env_value"
+    }
+  },
   "preconditions": [
     "回环实例须在运行，零付费",
     "Agent 身份与令牌文件已就绪"
@@ -39,14 +49,29 @@
         "--tool",
         "generic",
         "--part",
-        "mcp"
-      ],
-      "bridge_command_from_is_prefix": true,
-      "runner_appends_options": [
+        "mcp",
         "--endpoint",
-        "--token-file"
+        "${RSIA_ENDPOINT}",
+        "--token-file",
+        "${RSIA_AGENT_TOKEN_FILE}"
       ],
+      "bridge_launch": {
+        "argv": "parsed_stdout_array",
+        "shell": false,
+        "runner_adds_options": false
+      },
       "expect": {
+        "mcp_config_stdout": {
+          "line_count": 1,
+          "trailing_newline_count": 1,
+          "json_schema": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "string"
+            }
+          }
+        },
         "tools": [
           "evo_prepare",
           "evo_feedback",

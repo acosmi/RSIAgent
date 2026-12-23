@@ -116,7 +116,7 @@
     {
       "id": "n3-01-bridge-handshake",
       "path": "vectors/01-bridge-handshake.json",
-      "sha256": "6bdf79557389692083bdca6d9de14598b4f37526dae4f90fa7f97c327a4cf961",
+      "sha256": "d6eabce5b751b9647893083c3637cf554dea409ec8bb35d37ce15fec6870bdb0",
       "anchors": [
         "plan2:AM-55",
         "plan2:D-96",
@@ -126,7 +126,10 @@
       ],
       "target_path": "conformance-vectors/host-adapter/01-bridge-handshake.json",
       "status": "candidate",
-      "scope": "indexed"
+      "scope": "indexed",
+      "rulings": [
+        "E08"
+      ]
     },
     {
       "id": "n3-02-memory-recall",
@@ -392,8 +395,9 @@
         "规定固定格式",
         "运行器自行拼装"
       ],
-      "handled_as": "向量只写来源命令",
-      "resolution": "escalated"
+      "handled_as": "输出一行 JSON 字符串数组，运行器按数组启动桥",
+      "resolution": "ruled",
+      "ruling": "E08"
     },
     {
       "id": "n3-Q14",
@@ -448,5 +452,6 @@
       "resolution": "not_frozen"
     }
   ],
-  "scope_note": "冻结范围口径见 plan2:D-103；逐条看 scope"
+  "scope_note": "冻结范围口径见 plan2:D-103；逐条看 scope",
+  "ruling_note": "ruled 表示条文未写明，按授权裁决定稿，尚未并入规范"
 }
