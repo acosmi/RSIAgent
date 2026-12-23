@@ -1,0 +1,117 @@
+=== written by: base, resumed by: base
+$ env P0_8_DIR=<shared>/tmp/r.9ejDHG P0_8_PHASE=write <shared>/opt_base --exact g1_step_requires_journal_and_reaches_development_candidate_without_active_state --nocapture
+
+running 1 test
+write request_written_only: outcome=Err(Conflict("fixture crash before durable commit")) model_calls=0 request_parts=[4] dispatch_observed=0 step_completed=false
+write dispatched_response_lost: outcome=Err(Conflict("fixture crash before durable commit")) model_calls=1 request_parts=[4] dispatch_observed=0 step_completed=false
+write response_saved: outcome=Err(Conflict("fixture crash before durable commit")) model_calls=1 request_parts=[4] dispatch_observed=1 step_completed=false
+write first_batch_done: outcome=Err(Conflict("fixture crash before durable commit")) model_calls=1 request_parts=[4] dispatch_observed=1 step_completed=false
+write parts ["system:generation-strategy", "evidence:reflection-failure", "user:parent-skill", "system:fixed-controls"]
+write parts ["system:generation-strategy", "evidence:reflection-success", "user:parent-skill", "system:fixed-controls"]
+write step_completed: outcome=candidate model_calls=2 request_parts=[4, 4] dispatch_observed=3 step_completed=true
+test g1_step_requires_journal_and_reaches_development_candidate_without_active_state ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 10 filtered out; finished in 12.41s
+
+exit=0
+$ env P0_8_DIR=<shared>/tmp/r.9ejDHG P0_8_PHASE=resume <shared>/opt_base --exact g1_step_requires_journal_and_reaches_development_candidate_without_active_state --nocapture
+
+running 1 test
+resume request_written_only: outcome=candidate model_calls=2 request_parts=[4, 4] dispatch_observed=3 step_completed=true
+resume dispatched_response_lost: outcome=Uncertain { class: ModelDispatchUnrecorded } model_calls=0 request_parts=[4] dispatch_observed=0 step_completed=true
+resume response_saved: outcome=candidate model_calls=1 request_parts=[4, 4] dispatch_observed=3 step_completed=true
+resume first_batch_done: outcome=candidate model_calls=1 request_parts=[4, 4] dispatch_observed=3 step_completed=true
+resume parts ["system:generation-strategy", "evidence:reflection-failure", "user:parent-skill", "system:fixed-controls"]
+resume parts ["system:generation-strategy", "evidence:reflection-success", "user:parent-skill", "system:fixed-controls"]
+resume step_completed: outcome=candidate model_calls=0 request_parts=[4, 4] dispatch_observed=3 step_completed=true
+test g1_step_requires_journal_and_reaches_development_candidate_without_active_state ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 10 filtered out; finished in 16.04s
+
+exit=0
+=== written by: base, resumed by: new
+$ env P0_8_DIR=<shared>/tmp/r.Qvlhiu P0_8_PHASE=write <shared>/opt_base --exact g1_step_requires_journal_and_reaches_development_candidate_without_active_state --nocapture
+
+running 1 test
+write request_written_only: outcome=Err(Conflict("fixture crash before durable commit")) model_calls=0 request_parts=[4] dispatch_observed=0 step_completed=false
+write dispatched_response_lost: outcome=Err(Conflict("fixture crash before durable commit")) model_calls=1 request_parts=[4] dispatch_observed=0 step_completed=false
+write response_saved: outcome=Err(Conflict("fixture crash before durable commit")) model_calls=1 request_parts=[4] dispatch_observed=1 step_completed=false
+write first_batch_done: outcome=Err(Conflict("fixture crash before durable commit")) model_calls=1 request_parts=[4] dispatch_observed=1 step_completed=false
+write parts ["system:generation-strategy", "evidence:reflection-failure", "user:parent-skill", "system:fixed-controls"]
+write parts ["system:generation-strategy", "evidence:reflection-success", "user:parent-skill", "system:fixed-controls"]
+write step_completed: outcome=candidate model_calls=2 request_parts=[4, 4] dispatch_observed=3 step_completed=true
+test g1_step_requires_journal_and_reaches_development_candidate_without_active_state ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 10 filtered out; finished in 18.56s
+
+exit=0
+$ env P0_8_DIR=<shared>/tmp/r.Qvlhiu P0_8_PHASE=resume <shared>/opt_new --exact g1_step_requires_journal_and_reaches_development_candidate_without_active_state --nocapture
+
+running 1 test
+resume request_written_only: outcome=Rejected { class: StepError { error: Conflict } } model_calls=0 request_parts=[4] dispatch_observed=0 step_completed=true
+resume dispatched_response_lost: outcome=Rejected { class: StepError { error: Conflict } } model_calls=0 request_parts=[4] dispatch_observed=0 step_completed=true
+resume response_saved: outcome=Rejected { class: StepError { error: Conflict } } model_calls=0 request_parts=[4] dispatch_observed=1 step_completed=true
+resume first_batch_done: outcome=Rejected { class: StepError { error: Conflict } } model_calls=0 request_parts=[4] dispatch_observed=1 step_completed=true
+resume parts ["system:generation-strategy", "evidence:reflection-failure", "user:parent-skill", "system:fixed-controls"]
+resume parts ["system:generation-strategy", "evidence:reflection-success", "user:parent-skill", "system:fixed-controls"]
+resume step_completed: outcome=candidate model_calls=0 request_parts=[4, 4] dispatch_observed=3 step_completed=true
+EDIT wrong_digest parent="先核对输入再执行保存结果" chars=12 bytes=36 dispatches=1 terminal=rejected/edit_compile_failed max_suggestions=8 configured=4 compiled_content=None
+EDIT char_count_append_10 parent="先核对输入再执行保存" chars=10 bytes=30 dispatches=1 terminal=rejected/edit_compile_failed max_suggestions=8 configured=4 compiled_content=None
+EDIT char_count_append_12 parent="先核对输入再执行保存结果" chars=12 bytes=36 dispatches=1 terminal=candidate max_suggestions=8 configured=4 compiled_content=Some("先核对输【追加】入再执行保存结果")
+EDIT boundary_offset_insert parent="先核对输入再执行保存结果" chars=12 bytes=36 dispatches=1 terminal=candidate max_suggestions=8 configured=4 compiled_content=Some("先【插入】核对输入再执行保存结果")
+EDIT one_id_two_digests parent="先核对输入再执行保存结果" chars=12 bytes=36 dispatches=1 terminal=rejected/step_error_conflict max_suggestions=8 configured=4 compiled_content=None
+EDIT single_batch_configured_4 parent="先核对输入再执行保存结果" chars=12 bytes=36 dispatches=1 terminal=no_change/no_edit_suggestions max_suggestions=8 configured=4 compiled_content=None
+EDIT single_batch_configured_1 parent="先核对输入再执行保存结果" chars=12 bytes=36 dispatches=1 terminal=no_change/no_edit_suggestions max_suggestions=8 configured=1 compiled_content=None
+EDIT rank_answer_not_json parent="先核对输入再执行保存结果" chars=12 bytes=36 dispatches=3 terminal=rejected/step_error_invalid max_suggestions=4 configured=4 compiled_content=None
+test g1_step_requires_journal_and_reaches_development_candidate_without_active_state ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 10 filtered out; finished in 19.03s
+
+exit=0
+=== written by: new, resumed by: new
+$ env P0_8_DIR=<shared>/tmp/r.SPJPIP P0_8_PHASE=write <shared>/opt_new --exact g1_step_requires_journal_and_reaches_development_candidate_without_active_state --nocapture
+
+running 1 test
+write request_written_only: outcome=Err(Conflict("fixture crash before durable commit")) model_calls=0 request_parts=[5] dispatch_observed=0 step_completed=false
+write dispatched_response_lost: outcome=Err(Conflict("fixture crash before durable commit")) model_calls=1 request_parts=[5] dispatch_observed=0 step_completed=false
+write response_saved: outcome=Err(Conflict("fixture crash before durable commit")) model_calls=1 request_parts=[5] dispatch_observed=1 step_completed=false
+write first_batch_done: outcome=Err(Conflict("fixture crash before durable commit")) model_calls=1 request_parts=[5] dispatch_observed=1 step_completed=false
+write parts ["system:generation-strategy", "evidence:reflection-failure", "user:parent-skill", "system:fixed-controls", "system:output-contract"]
+write parts ["system:generation-strategy", "evidence:reflection-success", "user:parent-skill", "system:fixed-controls", "system:output-contract"]
+write step_completed: outcome=candidate model_calls=2 request_parts=[5, 5] dispatch_observed=3 step_completed=true
+EDIT wrong_digest parent="先核对输入再执行保存结果" chars=12 bytes=36 dispatches=1 terminal=rejected/edit_compile_failed max_suggestions=8 configured=4 compiled_content=None
+EDIT char_count_append_10 parent="先核对输入再执行保存" chars=10 bytes=30 dispatches=1 terminal=rejected/edit_compile_failed max_suggestions=8 configured=4 compiled_content=None
+EDIT char_count_append_12 parent="先核对输入再执行保存结果" chars=12 bytes=36 dispatches=1 terminal=candidate max_suggestions=8 configured=4 compiled_content=Some("先核对输【追加】入再执行保存结果")
+EDIT boundary_offset_insert parent="先核对输入再执行保存结果" chars=12 bytes=36 dispatches=1 terminal=candidate max_suggestions=8 configured=4 compiled_content=Some("先【插入】核对输入再执行保存结果")
+EDIT one_id_two_digests parent="先核对输入再执行保存结果" chars=12 bytes=36 dispatches=1 terminal=rejected/step_error_conflict max_suggestions=8 configured=4 compiled_content=None
+EDIT single_batch_configured_4 parent="先核对输入再执行保存结果" chars=12 bytes=36 dispatches=1 terminal=no_change/no_edit_suggestions max_suggestions=8 configured=4 compiled_content=None
+EDIT single_batch_configured_1 parent="先核对输入再执行保存结果" chars=12 bytes=36 dispatches=1 terminal=no_change/no_edit_suggestions max_suggestions=8 configured=1 compiled_content=None
+EDIT rank_answer_not_json parent="先核对输入再执行保存结果" chars=12 bytes=36 dispatches=3 terminal=rejected/step_error_invalid max_suggestions=4 configured=4 compiled_content=None
+test g1_step_requires_journal_and_reaches_development_candidate_without_active_state ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 10 filtered out; finished in 23.71s
+
+exit=0
+$ env P0_8_DIR=<shared>/tmp/r.SPJPIP P0_8_PHASE=resume <shared>/opt_new --exact g1_step_requires_journal_and_reaches_development_candidate_without_active_state --nocapture
+
+running 1 test
+resume request_written_only: outcome=candidate model_calls=2 request_parts=[5, 5] dispatch_observed=3 step_completed=true
+resume dispatched_response_lost: outcome=Uncertain { class: ModelDispatchUnrecorded } model_calls=0 request_parts=[5] dispatch_observed=0 step_completed=true
+resume response_saved: outcome=candidate model_calls=1 request_parts=[5, 5] dispatch_observed=3 step_completed=true
+resume first_batch_done: outcome=candidate model_calls=1 request_parts=[5, 5] dispatch_observed=3 step_completed=true
+resume parts ["system:generation-strategy", "evidence:reflection-failure", "user:parent-skill", "system:fixed-controls", "system:output-contract"]
+resume parts ["system:generation-strategy", "evidence:reflection-success", "user:parent-skill", "system:fixed-controls", "system:output-contract"]
+resume step_completed: outcome=candidate model_calls=0 request_parts=[5, 5] dispatch_observed=3 step_completed=true
+EDIT wrong_digest parent="先核对输入再执行保存结果" chars=12 bytes=36 dispatches=1 terminal=rejected/edit_compile_failed max_suggestions=8 configured=4 compiled_content=None
+EDIT char_count_append_10 parent="先核对输入再执行保存" chars=10 bytes=30 dispatches=1 terminal=rejected/edit_compile_failed max_suggestions=8 configured=4 compiled_content=None
+EDIT char_count_append_12 parent="先核对输入再执行保存结果" chars=12 bytes=36 dispatches=1 terminal=candidate max_suggestions=8 configured=4 compiled_content=Some("先核对输【追加】入再执行保存结果")
+EDIT boundary_offset_insert parent="先核对输入再执行保存结果" chars=12 bytes=36 dispatches=1 terminal=candidate max_suggestions=8 configured=4 compiled_content=Some("先【插入】核对输入再执行保存结果")
+EDIT one_id_two_digests parent="先核对输入再执行保存结果" chars=12 bytes=36 dispatches=1 terminal=rejected/step_error_conflict max_suggestions=8 configured=4 compiled_content=None
+EDIT single_batch_configured_4 parent="先核对输入再执行保存结果" chars=12 bytes=36 dispatches=1 terminal=no_change/no_edit_suggestions max_suggestions=8 configured=4 compiled_content=None
+EDIT single_batch_configured_1 parent="先核对输入再执行保存结果" chars=12 bytes=36 dispatches=1 terminal=no_change/no_edit_suggestions max_suggestions=8 configured=1 compiled_content=None
+EDIT rank_answer_not_json parent="先核对输入再执行保存结果" chars=12 bytes=36 dispatches=3 terminal=rejected/step_error_invalid max_suggestions=4 configured=4 compiled_content=None
+test g1_step_requires_journal_and_reaches_development_candidate_without_active_state ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 10 filtered out; finished in 22.11s
+
+exit=0
