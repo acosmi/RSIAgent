@@ -1,0 +1,78 @@
+{
+  "anchors": [
+    "plan2:AM-24",
+    "plan2:UV-07"
+  ],
+  "input_note": "输入为示例值，仅算法为规范性；normative_input 除外",
+  "tool_class": [
+    {
+      "tool_name": "Bash",
+      "tool_class": "exec"
+    },
+    {
+      "tool_name": "Edit",
+      "tool_class": "edit"
+    },
+    {
+      "tool_name": "Write",
+      "tool_class": "edit"
+    },
+    {
+      "tool_name": "NotebookEdit",
+      "tool_class": "edit"
+    },
+    {
+      "tool_name": "Read",
+      "tool_class": "read"
+    },
+    {
+      "tool_name": "Grep",
+      "tool_class": "search"
+    },
+    {
+      "tool_name": "Glob",
+      "tool_class": "search"
+    },
+    {
+      "tool_name": "WebFetch",
+      "tool_class": "other"
+    },
+    {
+      "tool_name": "mcp__x__y",
+      "tool_class": "other"
+    }
+  ],
+  "events_per_call": [
+    "tool_call",
+    "tool_result"
+  ],
+  "outcome": [
+    {
+      "name": "success",
+      "hook_event": "PostToolUse",
+      "outcome": "ok",
+      "exit_code": 0
+    },
+    {
+      "name": "failure_with_code",
+      "hook_event": "PostToolUseFailure",
+      "outcome": "error",
+      "exit_code": 2,
+      "error": "Exit code 2\nfake failure"
+    },
+    {
+      "name": "failure_without_code",
+      "hook_event": "PostToolUseFailure",
+      "outcome": "error",
+      "exit_code": null,
+      "error": "fake tool error"
+    },
+    {
+      "name": "code_not_on_first_line",
+      "hook_event": "PostToolUseFailure",
+      "outcome": "error",
+      "exit_code": null,
+      "error": "fake\nExit code 3"
+    }
+  ]
+}

@@ -1,0 +1,32 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "capture-id-preimage",
+  "x-anchors": [
+    "plan2:RV-80",
+    "plan2:D-97"
+  ],
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "session_id",
+    "batch"
+  ],
+  "properties": {
+    "schema": {
+      "enum": [
+        "rsia.capture_ingest_id.v1",
+        "rsia.capture_intent_id.v1",
+        "rsia.capture_trace_id.v1"
+      ]
+    },
+    "session_id": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{32}$"
+    },
+    "batch": {
+      "type": "integer",
+      "minimum": 1
+    }
+  }
+}

@@ -1,0 +1,63 @@
+{
+  "anchors": [
+    "plan2:D-21",
+    "plan2:D-53",
+    "plan2:D-115",
+    "plan2:RV-78",
+    "plan2:RV-82"
+  ],
+  "input_note": "输入为示例值，仅算法为规范性；normative_input 除外",
+  "algorithm": "hex(sha256(prefix||tool||0x00||host_session_id))[0:32]",
+  "cases": [
+    {
+      "tool": "claude-code",
+      "host_session_id": "example-host-session-0001",
+      "input_utf8_hex": "727369612e73657373696f6e2e763100636c617564652d636f6465006578616d706c652d686f73742d73657373696f6e2d30303031",
+      "sha256": "80e1389982d550e59904e270c13f226e1edb0724ccafaaf772fe210983ba0008",
+      "session_id": "80e1389982d550e59904e270c13f226e"
+    },
+    {
+      "tool": "codex",
+      "host_session_id": "s-1",
+      "input_utf8_hex": "727369612e73657373696f6e2e763100636f64657800732d31",
+      "sha256": "345a98aa2d771c5d5ab0a95dd6040619b2faa93535466548e5caff3dc88544ae",
+      "session_id": "345a98aa2d771c5d5ab0a95dd6040619",
+      "normative_input": true
+    },
+    {
+      "tool": "claude-code",
+      "host_session_id": "s-1",
+      "input_utf8_hex": "727369612e73657373696f6e2e763100636c617564652d636f646500732d31",
+      "sha256": "01c4f86ab7159a83388aae489580f5cd12dbe133115e320b1a91211f847a7c68",
+      "session_id": "01c4f86ab7159a83388aae489580f5cd",
+      "normative_input": true
+    },
+    {
+      "tool": "generic",
+      "host_session_id": "s-1",
+      "input_utf8_hex": "727369612e73657373696f6e2e76310067656e6572696300732d31",
+      "sha256": "03379746dc38c53a8ff9fbfdd132deae2c6299a2c9ee2112be7669d54f4e3a12",
+      "session_id": "03379746dc38c53a8ff9fbfdd132deae"
+    },
+    {
+      "tool": "pi",
+      "host_session_id": "s-1",
+      "input_utf8_hex": "727369612e73657373696f6e2e763100706900732d31",
+      "sha256": "5bfa57f330143c14a5d78992fef08fe09005ed2d0c8fabac2b1bc640ccc5615d",
+      "session_id": "5bfa57f330143c14a5d78992fef08fe0"
+    },
+    {
+      "tool": "gemini-cli",
+      "host_session_id": "会话-1",
+      "input_utf8_hex": "727369612e73657373696f6e2e76310067656d696e692d636c6900e4bc9ae8af9d2d31",
+      "sha256": "f1ceb329a1784bd607f2ee1d59bba11ea2e423901939b9d1338378d2759d908b",
+      "session_id": "f1ceb329a1784bd607f2ee1d59bba11e"
+    }
+  ],
+  "withheld_cases": [
+    {
+      "name": "fixed_row_3",
+      "note": "条文固定向量第 3 行暂未收录，待 owner 确认公开"
+    }
+  ]
+}

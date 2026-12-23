@@ -1,0 +1,208 @@
+{
+  "anchors": [
+    "plan2:RV-81",
+    "plan2:RV-86",
+    "plan2:D-115"
+  ],
+  "input_note": "输入为示例值，仅算法为规范性；normative_input 除外",
+  "gate_cases": [
+    {
+      "name": "delivered",
+      "state": {
+        "status": "delivered",
+        "attempts": 1
+      },
+      "consecutive_failures": 0,
+      "sends_prepare": false
+    },
+    {
+      "name": "empty_first",
+      "state": {
+        "status": "empty",
+        "attempts": 1
+      },
+      "consecutive_failures": 0,
+      "sends_prepare": true
+    },
+    {
+      "name": "empty_second",
+      "state": {
+        "status": "empty",
+        "attempts": 2
+      },
+      "consecutive_failures": 0,
+      "sends_prepare": true
+    },
+    {
+      "name": "empty_exhausted",
+      "state": {
+        "status": "empty",
+        "attempts": 3
+      },
+      "consecutive_failures": 0,
+      "sends_prepare": false
+    },
+    {
+      "name": "failed_once",
+      "state": {
+        "status": "failed",
+        "attempts": 1
+      },
+      "consecutive_failures": 1,
+      "sends_prepare": true
+    },
+    {
+      "name": "failed_twice",
+      "state": {
+        "status": "failed",
+        "attempts": 2
+      },
+      "consecutive_failures": 2,
+      "sends_prepare": false
+    }
+  ],
+  "logical_state_note": "consecutive_failures 与 after 是逻辑状态，不是状态文件字段",
+  "sequence_cases": [
+    {
+      "name": "two_failures_across_n",
+      "events": [
+        "failure",
+        "post_compact",
+        "failure"
+      ],
+      "after": {
+        "n": 2,
+        "attempts": 1,
+        "consecutive_failures": 2
+      },
+      "sends_prepare": false
+    },
+    {
+      "name": "success_clears",
+      "events": [
+        "failure",
+        "success",
+        "post_compact",
+        "failure"
+      ],
+      "after": {
+        "n": 2,
+        "attempts": 1,
+        "consecutive_failures": 1
+      },
+      "sends_prepare": true
+    },
+    {
+      "name": "conflict_after_failure",
+      "events": [
+        "failure",
+        "http_409_conflict"
+      ],
+      "after": {
+        "n": 1,
+        "attempts": 1,
+        "consecutive_failures": 1
+      },
+      "sends_prepare": true
+    },
+    {
+      "name": "two_conflicts",
+      "events": [
+        "http_409_conflict",
+        "http_409_conflict"
+      ],
+      "after": {
+        "n": 1,
+        "attempts": 0,
+        "consecutive_failures": 0
+      },
+      "sends_prepare": true
+    }
+  ],
+  "counter_cases": [
+    {
+      "name": "compaction_resets_attempts",
+      "before": {
+        "n": 1,
+        "attempts": 3
+      },
+      "event": "post_compact",
+      "after": {
+        "n": 2,
+        "attempts": 0
+      },
+      "sends_prepare": false,
+      "x-note": "逻辑状态，非文件内容"
+    },
+    {
+      "name": "conflict_409_not_counted",
+      "before": {
+        "n": 1,
+        "attempts": 1
+      },
+      "event": "http_409_conflict",
+      "after": {
+        "n": 1,
+        "attempts": 1
+      }
+    }
+  ],
+  "status_cases": [
+    {
+      "bank_selected": true,
+      "memory_block": true,
+      "skills_block": false,
+      "status": "delivered"
+    },
+    {
+      "bank_selected": true,
+      "memory_block": false,
+      "skills_block": true,
+      "status": "empty"
+    },
+    {
+      "bank_selected": false,
+      "memory_block": false,
+      "skills_block": true,
+      "status": "delivered"
+    },
+    {
+      "bank_selected": false,
+      "memory_block": false,
+      "skills_block": false,
+      "status": "empty"
+    }
+  ],
+  "skill_limit": [
+    {
+      "utf16_units": 9500,
+      "emitted": true,
+      "error_class": null
+    },
+    {
+      "utf16_units": 9501,
+      "emitted": false,
+      "error_class": "skill_exceeds_hook_limit"
+    }
+  ],
+  "utf16_cases": [
+    {
+      "unit": "中",
+      "repeat": 9500,
+      "utf16_units": 9500,
+      "emitted": true
+    },
+    {
+      "unit": "😀",
+      "repeat": 4750,
+      "utf16_units": 9500,
+      "emitted": true
+    },
+    {
+      "unit": "😀",
+      "repeat": 4751,
+      "utf16_units": 9502,
+      "emitted": false
+    }
+  ]
+}

@@ -1,0 +1,660 @@
+{
+  "schema": "rsia.norms.client_cli.v1",
+  "x-note": "未列出的退出码与错误名即条文未写",
+  "tool_values": [
+    "claude-code",
+    "codex",
+    "gemini-cli",
+    "opencode",
+    "antigravity",
+    "cursor",
+    "pi",
+    "generic"
+  ],
+  "state_dir": {
+    "anchors": [
+      "plan2:RV-73",
+      "plan2:RV-80"
+    ],
+    "layout": "<state-dir>/<tool>/",
+    "dir_mode": "0700",
+    "owner": "euid",
+    "symlink": false,
+    "file_mode": "0600",
+    "write": "临时文件后改名",
+    "bad_dir_handled_as": "服务不可达",
+    "lock": {
+      "file": "<session_id>.lock",
+      "kind": "flock_exclusive",
+      "for": [
+        "events",
+        "pending"
+      ],
+      "wait_ms": 1000,
+      "on_timeout": "退出，不改文件"
+    },
+    "scope": "indexed"
+  },
+  "commands": {
+    "rsia recall": {
+      "anchors": [
+        "plan2:AM-55",
+        "plan2:D-106",
+        "plan2:D-115",
+        "plan2:RV-76",
+        "plan2:RV-81"
+      ],
+      "args": [
+        {
+          "name": "--endpoint",
+          "required": true,
+          "allowed_forms": [
+            "http://127.0.0.1:<port>",
+            "http://[::1]:<port>"
+          ]
+        },
+        {
+          "name": "--token-file",
+          "required": true,
+          "identity": "agent, ingress=mcp_bridge"
+        },
+        {
+          "name": "--tool",
+          "required": true,
+          "values": [
+            "claude-code",
+            "codex",
+            "gemini-cli",
+            "opencode",
+            "antigravity",
+            "cursor",
+            "pi",
+            "generic"
+          ]
+        },
+        {
+          "name": "--part",
+          "required": true,
+          "values": [
+            "memory",
+            "skills",
+            "notices",
+            "all"
+          ]
+        },
+        {
+          "name": "--state-dir",
+          "required": true
+        },
+        {
+          "name": "--bank-id",
+          "required": false
+        },
+        {
+          "name": "--scope",
+          "required": false,
+          "min_items": 1,
+          "max_items": 8,
+          "default": "见 vectors/project-scope.json"
+        }
+      ],
+      "stdin": {
+        "max_bytes": 1048576,
+        "generic_schema": "n3-host-adapter/schemas/rsia.hook_input.v1.schema.json"
+      },
+      "exit_codes": [
+        {
+          "code": 0,
+          "meaning": "取回失败也返回 0"
+        },
+        {
+          "code": 1,
+          "meaning": "参数非法或 --tool 未列出"
+        }
+      ],
+      "forbidden_exit_codes": [
+        2
+      ],
+      "timeouts_ms": [
+        {
+          "name": "total",
+          "ms": 2000,
+          "initial_value": true
+        }
+      ],
+      "stderr_classes": [
+        "bank_not_found",
+        "bank_not_selected",
+        "skill_exceeds_hook_limit",
+        "project_scope_unavailable"
+      ],
+      "stderr_generic": "n3-host-adapter/schemas/recall-status-line.schema.json",
+      "limits": {
+        "goal_max_bytes": 4096,
+        "capabilities": [
+          "fs_read"
+        ],
+        "skill_text_max_utf16_units": 9500,
+        "finding_keys_max": 200,
+        "prepare_per_n_max": 3,
+        "consecutive_failures_disable": 2,
+        "inflight_uncounted_error": "conflict"
+      },
+      "part_all_output_order": [
+        "notices",
+        "skills",
+        "memory"
+      ],
+      "output_vectors": "vectors/recall-output.json",
+      "compaction_count": {
+        "events": {
+          "claude-code": "SessionStart(compact)",
+          "codex": "SessionStart(compact)",
+          "generic": "post_compact"
+        },
+        "network": false,
+        "stdout": ""
+      },
+      "no_prompt_host": {
+        "memory_mode": "recent",
+        "goal": "session_start"
+      },
+      "bank_selection": [
+        {
+          "when": "--bank-id 存在",
+          "protocol": 2
+        },
+        {
+          "when": "--bank-id 不存在",
+          "protocol": 1,
+          "stderr": "bank_not_found"
+        },
+        {
+          "when": "省略且 active 库恰 1 个",
+          "protocol": 2
+        },
+        {
+          "when": "无库",
+          "protocol": 1
+        },
+        {
+          "when": "active 库多于 1 个",
+          "protocol": 1,
+          "stderr": "bank_not_selected"
+        }
+      ],
+      "scope": "indexed"
+    },
+    "rsia capture": {
+      "anchors": [
+        "plan2:AM-24",
+        "plan2:D-97",
+        "plan2:D-115",
+        "plan2:RV-77",
+        "plan2:RV-80"
+      ],
+      "args": [
+        {
+          "name": "--tool",
+          "required": true,
+          "values": [
+            "claude-code",
+            "codex",
+            "gemini-cli",
+            "opencode",
+            "antigravity",
+            "cursor",
+            "pi",
+            "generic"
+          ]
+        },
+        {
+          "name": "--phase",
+          "values": [
+            "start",
+            "event",
+            "compact",
+            "flush",
+            "end"
+          ],
+          "required_unless": "--tool generic",
+          "x-note": "pi 能否省略未写"
+        },
+        {
+          "name": "--endpoint",
+          "required": true
+        },
+        {
+          "name": "--host-token-file",
+          "required_unless": "--print-request"
+        },
+        {
+          "name": "--state-dir",
+          "required": true
+        },
+        {
+          "name": "--bank-id",
+          "required": false
+        },
+        {
+          "name": "--scope",
+          "required": false,
+          "max_items": 1,
+          "default": "见 vectors/project-scope.json"
+        },
+        {
+          "name": "--no-diff",
+          "required": false
+        },
+        {
+          "name": "--no-trace",
+          "required": false
+        },
+        {
+          "name": "--print-request",
+          "required": false,
+          "only_with_phase": "end"
+        }
+      ],
+      "stdin": {
+        "generic_schema": "n3-host-adapter/schemas/rsia.hook_event.v1.schema.json",
+        "generic_max_bytes": 1048576
+      },
+      "exit_codes": [
+        {
+          "code": 0,
+          "meaning": "含写入失败"
+        },
+        {
+          "code": 1,
+          "meaning": "参数非法或 --tool 未列出"
+        }
+      ],
+      "forbidden_exit_codes": [
+        2
+      ],
+      "timeouts_ms": [
+        {
+          "name": "phase_start_total",
+          "ms": 9000,
+          "initial_value": true
+        },
+        {
+          "name": "start_capture_pre",
+          "ms": 8000,
+          "initial_value": true
+        },
+        {
+          "name": "flush_checkpoint",
+          "ms": 8000,
+          "initial_value": true
+        },
+        {
+          "name": "phase_end_total",
+          "ms": 9000,
+          "initial_value": true
+        },
+        {
+          "name": "git_rev_parse",
+          "ms": 1000,
+          "initial_value": true
+        },
+        {
+          "name": "lock_wait",
+          "ms": 1000,
+          "initial_value": true
+        }
+      ],
+      "phases": {
+        "start": {
+          "network": "仅遗留会话收尾",
+          "legacy_sessions_per_run_max": 1
+        },
+        "event": {
+          "network": false,
+          "x-note": "不覆盖 pi：n8-Q19"
+        },
+        "compact": {
+          "network": false,
+          "counts": false
+        },
+        "flush": {},
+        "end": {}
+      },
+      "checkpoint_pre_argv": [
+        "rsia-checkpoint",
+        "capture-pre",
+        "--worktree",
+        "<root>",
+        "--run-id",
+        "<session_id>",
+        "--step-key",
+        "session",
+        "--turn",
+        "0"
+      ],
+      "exit_code_12_from_capture_post": "按没有检查点处理",
+      "stderr_classes": [
+        "run_id_unavailable",
+        "payload_schema_changed",
+        "patch_too_large",
+        "batch_trimmed",
+        "trace_submit_failed",
+        "trace_quota_skipped",
+        "project_scope_unavailable"
+      ],
+      "stderr_generic": "n3-host-adapter/schemas/capture-status-line.schema.json",
+      "routes": [
+        "GET /v2/health",
+        "POST /v1/host/memory/ingest_trace",
+        "POST /v1/host/memory/promote_scope",
+        "POST /v1/host/trace"
+      ],
+      "ingest": {
+        "scope_id": "@session",
+        "role_tag": "main",
+        "events_per_batch_max": 2000,
+        "request_max_bytes": 2097152,
+        "diff_max_bytes": 1048576,
+        "oversize_order": [
+          "drop_diff",
+          "drop_events_from_head"
+        ],
+        "zero_events": "no_request",
+        "retry_503": {
+          "max": 3,
+          "backoff_ms": [
+            1000,
+            2000,
+            4000
+          ],
+          "same_key_and_payload": true
+        },
+        "no_resend_http_status": [
+          400,
+          413,
+          422
+        ],
+        "rejected_keep": 10,
+        "epoch_mismatch": "重读 health 后重试 1 次",
+        "promote": {
+          "source_scope": "@session",
+          "target_scope": "--scope",
+          "not_failure": "promotion_disabled"
+        }
+      },
+      "trace_submit": {
+        "skip_flag": "--no-trace",
+        "after_ingest_status": [
+          "committed",
+          "no_candidates"
+        ],
+        "retry": 0,
+        "record_body_max_bytes": 12000,
+        "request_max_bytes": 61440,
+        "per_host_identity_per_utc_day": 2
+      },
+      "flush_threshold": {
+        "events": 1500,
+        "bytes": 1048576,
+        "initial_value": true
+      },
+      "print_request": {
+        "network": false,
+        "promote": false,
+        "writes_pending": false,
+        "scope_id": "--scope"
+      },
+      "retention": {
+        "legacy_session_idle_min": 30,
+        "unchanged_files_delete_days": 30,
+        "no_run_id_buffer_delete_days": 7
+      },
+      "scope": "indexed"
+    },
+    "rsia init files": {
+      "anchors": [
+        "plan2:AM-56",
+        "plan2:D-99",
+        "plan2:D-115",
+        "plan2:RV-74"
+      ],
+      "args": [
+        {
+          "name": "--dir",
+          "required": true,
+          "precondition": "不存在或为空"
+        },
+        {
+          "name": "--tools",
+          "required": false,
+          "default": [
+            "claude-code",
+            "codex",
+            "antigravity",
+            "pi",
+            "opencode"
+          ],
+          "separator": ","
+        }
+      ],
+      "exit_codes": [
+        {
+          "code": 2,
+          "meaning": "--dir 非空；零写入"
+        }
+      ],
+      "error_names": [
+        "init_dir_not_empty"
+      ],
+      "x-note": "错误名的输出通道未写",
+      "network": false,
+      "dir_mode": "0700",
+      "file_mode": "0600",
+      "outputs": {
+        "identity_file": "identities.json",
+        "identity_schema": "schemas/rsia.identities.v1.schema.json",
+        "identities": {
+          "observer": 1,
+          "agent_per_tool": 1,
+          "agent_ingress": "mcp_bridge",
+          "host_per_tool": 1,
+          "default_total": 11
+        },
+        "admin_token_files": 1,
+        "token": {
+          "random_bytes": 32,
+          "encoding": "hex_lower",
+          "chars": 64,
+          "trailing_newline": false
+        }
+      },
+      "scope": "indexed"
+    },
+    "rsia init instance": {
+      "anchors": [
+        "plan2:AM-56",
+        "plan2:D-99"
+      ],
+      "args": [
+        {
+          "name": "--endpoint",
+          "required": true
+        },
+        {
+          "name": "--admin-token-file",
+          "required": true
+        },
+        {
+          "name": "--repo-id",
+          "required": true
+        },
+        {
+          "name": "--bank-label",
+          "required": false
+        },
+        {
+          "name": "--tools",
+          "required": false,
+          "separator": ","
+        },
+        {
+          "name": "--no-policy",
+          "required": false
+        }
+      ],
+      "steps": [
+        {
+          "operation": "memory.bank.create",
+          "data_use": "development"
+        },
+        {
+          "operation": "memory.bank.configure",
+          "allow_host_scope_promotion": 1
+        },
+        {
+          "operation": "memory.policy.enable",
+          "per": "<base>:<host_class>:mcp_bridge",
+          "skip_with": "--no-policy"
+        }
+      ],
+      "request_key_inputs": [
+        "repo_id",
+        "step_name",
+        "pointer"
+      ],
+      "on_step_failure": {
+        "stop": true,
+        "prints": [
+          "completed_steps",
+          "server_error_code"
+        ]
+      },
+      "rerun": "逐步重放",
+      "scope": "indexed"
+    },
+    "rsia serve (identity loading)": {
+      "anchors": [
+        "plan2:AM-22",
+        "plan2:D-49",
+        "plan2:D-51"
+      ],
+      "env": [
+        "RSIA_AGENT_IDENTITIES_FILE",
+        "RSIA_ADMIN_TOKEN",
+        "RSIA_ADMIN_TOKEN_SHA256",
+        "RSIA_EVALUATOR_TOKEN"
+      ],
+      "exit_codes": [
+        {
+          "code": "nonzero",
+          "meaning": "绑定端口前退出，不部分加载"
+        }
+      ],
+      "stderr_content": [
+        "error_class",
+        "entry_index"
+      ],
+      "file_checks": {
+        "regular_file": true,
+        "mode": "0600",
+        "owner": "euid",
+        "symlink": false,
+        "applies_to": [
+          "identity_file",
+          "token_file"
+        ]
+      },
+      "identity_file_max_bytes": 65536,
+      "stderr_classes": [
+        "identity_file_invalid_permissions",
+        "identity_file_owner_mismatch",
+        "identity_file_symlink",
+        "identity_schema_invalid",
+        "identity_namespace_mismatch",
+        "identity_count_out_of_range",
+        "identity_duplicate_actor",
+        "identity_reserved_actor",
+        "identity_host_class_invalid",
+        "identity_token_invalid",
+        "identity_token_duplicate",
+        "identity_source_conflict",
+        "admin_credential_source_conflict",
+        "admin_token_digest_invalid"
+      ],
+      "scope": "extra",
+      "status": "pending",
+      "blocked_by": "scope ruling"
+    },
+    "rsia serve (reachability file)": {
+      "anchors": [
+        "plan2:RV-118",
+        "plan2:RV-119"
+      ],
+      "env": [
+        "RSIA_CREDENTIAL_REACHABILITY_FILE"
+      ],
+      "read": "启动时一次",
+      "blocks_startup": false,
+      "file_checks": {
+        "regular_file": true,
+        "mode": "0600",
+        "owner": "euid",
+        "symlink": false
+      },
+      "max_bytes": 65536,
+      "unmeasured_output": {
+        "status": "unmeasured"
+      },
+      "health_schema": "n4-http-routes/schemas/v2-health.response.schema.json#/properties/credential_reachability",
+      "max_age_days": 30,
+      "max_future_skew_min": 5,
+      "evaluated_at": "每次响应",
+      "stderr_classes": [
+        "reachability_file_unset",
+        "reachability_file_missing",
+        "reachability_file_invalid_permissions",
+        "reachability_file_owner_mismatch",
+        "reachability_file_symlink",
+        "reachability_file_schema_invalid",
+        "reachability_file_stale",
+        "reachability_file_time_in_future"
+      ],
+      "once_per_process": [
+        "reachability_file_stale",
+        "reachability_file_time_in_future"
+      ],
+      "scope": "indexed"
+    },
+    "scripts/probe_credential_reachability.py": {
+      "anchors": [
+        "plan2:RV-115",
+        "plan2:RV-119",
+        "plan2:MT-11"
+      ],
+      "args": [
+        {
+          "name": "--host-class",
+          "required": true
+        },
+        {
+          "name": "--namespace",
+          "required": true
+        },
+        {
+          "name": "--out",
+          "required": true
+        }
+      ],
+      "file_mode": "0600",
+      "merge_key": [
+        "host_class",
+        "credential",
+        "channel"
+      ],
+      "write": "临时文件后改名",
+      "credential_bytes_in_output": false,
+      "scope": "indexed"
+    }
+  }
+}

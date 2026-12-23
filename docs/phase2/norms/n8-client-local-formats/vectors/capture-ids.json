@@ -1,0 +1,114 @@
+{
+  "anchors": [
+    "plan2:RV-80",
+    "plan2:D-97"
+  ],
+  "input_note": "输入为示例值，仅算法为规范性；normative_input 除外",
+  "algorithm": "prefix + hex(sha256(JCS(input)))[0:32]",
+  "cases": [
+    {
+      "kind": "ingest_id",
+      "input": {
+        "schema": "rsia.capture_ingest_id.v1",
+        "session_id": "80e1389982d550e59904e270c13f226e",
+        "batch": 1
+      },
+      "jcs": "{\"batch\":1,\"schema\":\"rsia.capture_ingest_id.v1\",\"session_id\":\"80e1389982d550e59904e270c13f226e\"}",
+      "sha256": "235732f61eaf1e9ce205cf9ffb8368ae95f9c51adf023637781eea3952107089",
+      "value": "ing-235732f61eaf1e9ce205cf9ffb8368ae"
+    },
+    {
+      "kind": "intent_id",
+      "input": {
+        "schema": "rsia.capture_intent_id.v1",
+        "session_id": "80e1389982d550e59904e270c13f226e",
+        "batch": 1
+      },
+      "jcs": "{\"batch\":1,\"schema\":\"rsia.capture_intent_id.v1\",\"session_id\":\"80e1389982d550e59904e270c13f226e\"}",
+      "sha256": "b3dc212e013e89d55e63e7c67052c63bea1dd7c6de56c6219b02f682d04db958",
+      "value": "prm-b3dc212e013e89d55e63e7c67052c63b"
+    },
+    {
+      "kind": "trace_id",
+      "input": {
+        "schema": "rsia.capture_trace_id.v1",
+        "session_id": "80e1389982d550e59904e270c13f226e",
+        "batch": 1
+      },
+      "jcs": "{\"batch\":1,\"schema\":\"rsia.capture_trace_id.v1\",\"session_id\":\"80e1389982d550e59904e270c13f226e\"}",
+      "sha256": "52a03cb442144a7802dbc58ba255da799262df26e8a018ea7dc29f0cee14ce42",
+      "value": "strace-52a03cb442144a7802dbc58ba255da79"
+    },
+    {
+      "kind": "ingest_id",
+      "input": {
+        "schema": "rsia.capture_ingest_id.v1",
+        "session_id": "80e1389982d550e59904e270c13f226e",
+        "batch": 2
+      },
+      "jcs": "{\"batch\":2,\"schema\":\"rsia.capture_ingest_id.v1\",\"session_id\":\"80e1389982d550e59904e270c13f226e\"}",
+      "sha256": "142ed8648e967de7efa72ed5f44c38c051abe3a9eece2da7f2f65b21939bdaaa",
+      "value": "ing-142ed8648e967de7efa72ed5f44c38c0"
+    },
+    {
+      "kind": "intent_id",
+      "input": {
+        "schema": "rsia.capture_intent_id.v1",
+        "session_id": "80e1389982d550e59904e270c13f226e",
+        "batch": 2
+      },
+      "jcs": "{\"batch\":2,\"schema\":\"rsia.capture_intent_id.v1\",\"session_id\":\"80e1389982d550e59904e270c13f226e\"}",
+      "sha256": "ac084810b6cce1aebac44ccb78e50ee2a555629c458e8383ec6c0e470b254b0d",
+      "value": "prm-ac084810b6cce1aebac44ccb78e50ee2"
+    },
+    {
+      "kind": "trace_id",
+      "input": {
+        "schema": "rsia.capture_trace_id.v1",
+        "session_id": "80e1389982d550e59904e270c13f226e",
+        "batch": 2
+      },
+      "jcs": "{\"batch\":2,\"schema\":\"rsia.capture_trace_id.v1\",\"session_id\":\"80e1389982d550e59904e270c13f226e\"}",
+      "sha256": "0726739c67537ae1467071cc82d98784d851e7c0964411bf5dd39f6619b62c5d",
+      "value": "strace-0726739c67537ae1467071cc82d98784"
+    },
+    {
+      "kind": "ingest_id",
+      "input": {
+        "schema": "rsia.capture_ingest_id.v1",
+        "session_id": "345a98aa2d771c5d5ab0a95dd6040619",
+        "batch": 1
+      },
+      "jcs": "{\"batch\":1,\"schema\":\"rsia.capture_ingest_id.v1\",\"session_id\":\"345a98aa2d771c5d5ab0a95dd6040619\"}",
+      "sha256": "b7a20f6a79af856151a242e5e70b5781eade85bb0916bf654783dfe0a86db0df",
+      "value": "ing-b7a20f6a79af856151a242e5e70b5781"
+    },
+    {
+      "kind": "intent_id",
+      "input": {
+        "schema": "rsia.capture_intent_id.v1",
+        "session_id": "345a98aa2d771c5d5ab0a95dd6040619",
+        "batch": 1
+      },
+      "jcs": "{\"batch\":1,\"schema\":\"rsia.capture_intent_id.v1\",\"session_id\":\"345a98aa2d771c5d5ab0a95dd6040619\"}",
+      "sha256": "61ed90f904f6f22ea7137e6ce24603e7084e805793abc9a9eb138cd0c87a55d9",
+      "value": "prm-61ed90f904f6f22ea7137e6ce24603e7"
+    },
+    {
+      "kind": "trace_id",
+      "input": {
+        "schema": "rsia.capture_trace_id.v1",
+        "session_id": "345a98aa2d771c5d5ab0a95dd6040619",
+        "batch": 1
+      },
+      "jcs": "{\"batch\":1,\"schema\":\"rsia.capture_trace_id.v1\",\"session_id\":\"345a98aa2d771c5d5ab0a95dd6040619\"}",
+      "sha256": "ff2306536ac18f4056743017bdf6fd35582a7740659d74eccb344c14a6cc2483",
+      "value": "strace-ff2306536ac18f4056743017bdf6fd35"
+    }
+  ],
+  "attestation": {
+    "rule": "sha256(ingest_trace request body bytes)",
+    "body_utf8": "{\"fake\":true}",
+    "sha256": "ae8fb62dd15a64fd56860cfe31600449521927d61a646a51d70915fa8dff1109"
+  }
+}

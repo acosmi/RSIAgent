@@ -1,0 +1,143 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "trusted-trace-submission",
+  "x-anchors": [
+    "plan2:D-97",
+    "plan2:D-115",
+    "plan2:RV-57",
+    "plan2:RV-58",
+    "plan2:RV-75",
+    "plan2:RV-80",
+    "plan2:UV-29"
+  ],
+  "x-see": [
+    "crates/evo-engine/src/evidence.rs:117-126@df5fc78",
+    "crates/evo-engine/src/evidence.rs:404-413@df5fc78",
+    "crates/evo-core/src/optimization.rs:225-236@df5fc78"
+  ],
+  "x-note": "capture 产出的取值面；不是路由全集",
+  "x-pending-parts": [
+    "record.parent_family 与 trace.parent_family 的取值",
+    "record.body 的行序列化",
+    "record.body 的脱敏"
+  ],
+  "type": "object",
+  "additionalProperties": false,
+  "x-maxBytes": 61440,
+  "required": [
+    "schema_version",
+    "record",
+    "trace",
+    "excerpt_start",
+    "excerpt_end"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "rsia.optimization.source.v1"
+    },
+    "record": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "body",
+        "parent_family",
+        "task_origin",
+        "execution_attestation",
+        "purpose"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^strace-[0-9a-f]{32}$"
+        },
+        "body": {
+          "type": "array",
+          "maxItems": 12000,
+          "items": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 255
+          },
+          "x-note": "上限为初值"
+        },
+        "parent_family": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "x-maxBytes": 128,
+          "pattern": "^[A-Za-z0-9._:-]+$",
+          "x-note": "取值规则未定：UV-29"
+        },
+        "task_origin": {
+          "const": "trusted_run"
+        },
+        "execution_attestation": {
+          "const": "trusted_host"
+        },
+        "purpose": {
+          "const": "development"
+        }
+      }
+    },
+    "trace": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "run_id",
+        "parent_family",
+        "source_digest",
+        "purpose",
+        "outcome",
+        "excerpt",
+        "seed"
+      ],
+      "properties": {
+        "run_id": {
+          "type": "string",
+          "pattern": "^strace-[0-9a-f]{32}$"
+        },
+        "parent_family": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "x-maxBytes": 128,
+          "pattern": "^[A-Za-z0-9._:-]+$"
+        },
+        "source_digest": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "purpose": {
+          "const": "development"
+        },
+        "outcome": {
+          "enum": [
+            "success",
+            "task_failure",
+            "incomplete"
+          ]
+        },
+        "diagnosis": {
+          "x-note": "缺省或 null 均可"
+        },
+        "excerpt": {
+          "type": "string",
+          "maxLength": 12000,
+          "x-maxBytes": 12000
+        },
+        "seed": {
+          "const": 0
+        }
+      }
+    },
+    "excerpt_start": {
+      "const": 0
+    },
+    "excerpt_end": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 12000
+    }
+  }
+}

@@ -1,0 +1,63 @@
+{
+  "anchors": [
+    "plan2:AM-24",
+    "plan2:AM-42"
+  ],
+  "input_note": "输入为示例值，仅算法为规范性；normative_input 除外",
+  "fields": [
+    "path",
+    "command",
+    "content"
+  ],
+  "worktree_root": "/home/u/repo",
+  "cases": [
+    {
+      "name": "file_under_root",
+      "field": "path",
+      "input": "/home/u/repo/src/a.rs",
+      "output": "src/a.rs"
+    },
+    {
+      "name": "top_level_file",
+      "field": "path",
+      "input": "/home/u/repo/a.rs",
+      "output": "a.rs"
+    },
+    {
+      "name": "sibling_prefix",
+      "field": "path",
+      "input": "/home/u/repo2/src/a.rs",
+      "output": "/home/u/repo2/src/a.rs"
+    },
+    {
+      "name": "outside_root",
+      "field": "path",
+      "input": "/etc/hosts",
+      "output": "/etc/hosts"
+    },
+    {
+      "name": "already_relative",
+      "field": "path",
+      "input": "src/a.rs",
+      "output": "src/a.rs"
+    },
+    {
+      "name": "command_two_hits",
+      "field": "command",
+      "input": "diff /home/u/repo/a /home/u/repo/b",
+      "output": "diff a b"
+    },
+    {
+      "name": "content_location",
+      "field": "content",
+      "input": "error at /home/u/repo/src/a.rs:3\n",
+      "output": "error at src/a.rs:3\n"
+    },
+    {
+      "name": "content_sibling",
+      "field": "content",
+      "input": "see /home/u/repo2/a",
+      "output": "see /home/u/repo2/a"
+    }
+  ]
+}
