@@ -40,7 +40,8 @@
   "properties": {
     "n_valid": {
       "type": "integer",
-      "minimum": 2
+      "minimum": 2,
+      "x-note": "判定所需下限见 plan2:RV-103"
     },
     "sigma2_t": {
       "$ref": "#/$defs/rational"

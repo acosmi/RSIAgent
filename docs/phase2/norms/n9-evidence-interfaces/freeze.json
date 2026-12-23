@@ -145,7 +145,7 @@
     {
       "id": "N9-f1-variance-output-schema",
       "path": "schemas/f1-variance-output.schema.json",
-      "sha256": "1154d0d9aa56243af1b6deeb5b6c523826c4be51377bb134fa87f8876f2738b3",
+      "sha256": "ac4f933dc9e9fed436c123d733eaef6ef2a433c6a5824cf701a36114269433da",
       "anchors": [
         "plan2:D-105",
         "plan2:D-116",
@@ -361,7 +361,7 @@
     },
     {
       "id": "P-07",
-      "reason": "计费范围条目数量与分项细分",
+      "reason": "条目数量随元进化段重写待定，暂不编码",
       "blocked_by": "plan2:D-112"
     },
     {
