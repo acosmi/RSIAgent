@@ -1,5 +1,6 @@
 {
   "task": "N4",
+  "scope_note": "标记为 extra 的文件与条目仅为草稿，未纳入冻结",
   "source": {
     "spec_sha256": [
       "30adae9a948263c5f86773cd4a5b0e35ce96819486636477e7fba85294f65e6c",
@@ -11,14 +12,18 @@
     {
       "id": "N4-routes",
       "path": "routes.json",
-      "sha256": "89455528ad947ce099dbf10a4e5d7348c3aaf8c3eb6ce840e2068442999a745e",
+      "sha256": "c6d033085e14092d4f824845b4e4c32687d52f7642e348e99b54994c15376f27",
       "anchors": [
         "plan2:MT-19",
         "plan2:AM-34",
         "plan2:D-114"
       ],
       "target_path": "governance/http-routes.json",
-      "status": "candidate"
+      "status": "candidate",
+      "scope": "mixed",
+      "pending_parts": [
+        "routes[POST /v1/host/memory/snapshot/renew]"
+      ]
     },
     {
       "id": "N4-schema-common",
@@ -30,7 +35,13 @@
         "plan2:RV-43"
       ],
       "target_path": "conformance-vectors/phase2/http/schemas/common.schema.json",
-      "status": "candidate"
+      "status": "candidate",
+      "scope": "dependency",
+      "needed_by": [
+        "plan2:RV-43",
+        "plan2:RV-66",
+        "plan2:RV-68"
+      ]
     },
     {
       "id": "N4-schema-error-body",
@@ -42,7 +53,12 @@
         "plan2:D-114"
       ],
       "target_path": "conformance-vectors/phase2/http/schemas/error-body.schema.json",
-      "status": "candidate"
+      "status": "candidate",
+      "scope": "dependency",
+      "needed_by": [
+        "plan2:RV-59",
+        "plan2:RV-66"
+      ]
     },
     {
       "id": "N4-schema-ingest-trace.request",
@@ -61,7 +77,8 @@
         "trace_events[].command",
         "trace_events[].path",
         "trace_events[].required"
-      ]
+      ],
+      "scope": "indexed"
     },
     {
       "id": "N4-schema-ingest-trace.response",
@@ -73,7 +90,8 @@
         "plan2:AM-42"
       ],
       "target_path": "conformance-vectors/phase2/http/schemas/ingest-trace.response.schema.json",
-      "status": "candidate"
+      "status": "candidate",
+      "scope": "indexed"
     },
     {
       "id": "N4-schema-memory-promote-scope.request",
@@ -89,7 +107,8 @@
       "pending_parts": [
         "<root>.additionalProperties",
         "selected_records[].additionalProperties"
-      ]
+      ],
+      "scope": "indexed"
     },
     {
       "id": "N4-schema-memory-promote-scope.response",
@@ -101,7 +120,8 @@
         "plan2:RV-66"
       ],
       "target_path": "conformance-vectors/phase2/http/schemas/memory-promote-scope.response.schema.json",
-      "status": "candidate"
+      "status": "candidate",
+      "scope": "indexed"
     },
     {
       "id": "N4-schema-memory-promotion.request",
@@ -114,7 +134,8 @@
       "status": "candidate",
       "pending_parts": [
         "<root>.additionalProperties"
-      ]
+      ],
+      "scope": "indexed"
     },
     {
       "id": "N4-schema-memory-promotion.response",
@@ -125,7 +146,8 @@
         "plan2:D-83"
       ],
       "target_path": "conformance-vectors/phase2/http/schemas/memory-promotion.response.schema.json",
-      "status": "candidate"
+      "status": "candidate",
+      "scope": "indexed"
     },
     {
       "id": "N4-schema-memory-snapshot-renew.request",
@@ -136,10 +158,12 @@
         "plan2:AM-26"
       ],
       "target_path": "conformance-vectors/phase2/http/schemas/memory-snapshot-renew.request.schema.json",
-      "status": "candidate",
+      "status": "pending",
       "pending_parts": [
         "<root>.additionalProperties"
-      ]
+      ],
+      "scope": "extra",
+      "blocked_by": "scope ruling"
     },
     {
       "id": "N4-schema-memory-snapshot.request",
@@ -153,7 +177,8 @@
       "status": "candidate",
       "pending_parts": [
         "<root>.additionalProperties"
-      ]
+      ],
+      "scope": "indexed"
     },
     {
       "id": "N4-schema-memory-snapshot.response",
@@ -164,7 +189,8 @@
         "plan2:D-64"
       ],
       "target_path": "conformance-vectors/phase2/http/schemas/memory-snapshot.response.schema.json",
-      "status": "candidate"
+      "status": "candidate",
+      "scope": "indexed"
     },
     {
       "id": "N4-schema-prepare-v2.request",
@@ -180,7 +206,8 @@
         "plan2:RV-68"
       ],
       "target_path": "conformance-vectors/phase2/http/schemas/prepare-v2.request.schema.json",
-      "status": "candidate"
+      "status": "candidate",
+      "scope": "indexed"
     },
     {
       "id": "N4-schema-prepare-v2.response",
@@ -196,7 +223,8 @@
         "plan2:RV-65"
       ],
       "target_path": "conformance-vectors/phase2/http/schemas/prepare-v2.response.schema.json",
-      "status": "candidate"
+      "status": "candidate",
+      "scope": "indexed"
     },
     {
       "id": "N4-schema-v1-health.response",
@@ -208,7 +236,9 @@
         "plan2:ER-19"
       ],
       "target_path": "conformance-vectors/phase2/http/schemas/v1-health.response.schema.json",
-      "status": "candidate"
+      "status": "pending",
+      "scope": "extra",
+      "blocked_by": "scope ruling"
     },
     {
       "id": "N4-schema-v2-health.response",
@@ -223,7 +253,25 @@
         "plan2:RV-119"
       ],
       "target_path": "conformance-vectors/phase2/http/schemas/v2-health.response.schema.json",
-      "status": "candidate"
+      "status": "candidate",
+      "scope": "dependency",
+      "needed_by": [
+        "plan2:RV-76",
+        "plan2:RV-81",
+        "plan2:RV-115",
+        "plan2:RV-118",
+        "plan2:RV-119"
+      ],
+      "pending_parts": [
+        "caller",
+        "credential_isolation",
+        "eval_arm_sha256",
+        "guarantee_tier",
+        "capability_level",
+        "host_claims",
+        "bank_epoch_id",
+        "enabled_capabilities"
+      ]
     },
     {
       "id": "N4-vectors-derivations",
@@ -239,7 +287,8 @@
         "plan2:RV-67"
       ],
       "target_path": "conformance-vectors/phase2/http/derivations.json",
-      "status": "candidate"
+      "status": "candidate",
+      "scope": "indexed"
     }
   ],
   "pending": [
@@ -255,7 +304,7 @@
     },
     {
       "id": "N4-P1",
-      "reason": "renew response fields undefined",
+      "reason": "renew response fields undefined; outside frozen scope",
       "blocked_by": "N4-Q01"
     },
     {
@@ -291,14 +340,15 @@
         "仅新到期时间与续期次数"
       ],
       "handled_as": "响应不冻结",
-      "resolution": "escalated"
+      "resolution": "not_frozen",
+      "scope": "extra"
     },
     {
       "id": "N4-Q02",
       "anchors": [
         "plan2:D-114"
       ],
-      "question": "新路由解析失败码的具体名称",
+      "question": "新路由解析失败码的具体名称（renew 属范围外）",
       "readings": [
         "按路由名拼接",
         "另行登记"
@@ -443,7 +493,7 @@
         "plan2:D-64",
         "plan2:AM-26"
       ],
-      "question": "新记忆路由请求的未知键如何处置",
+      "question": "新记忆路由请求的未知键如何处置（renew 属范围外）",
       "readings": [
         "拒收",
         "忽略"

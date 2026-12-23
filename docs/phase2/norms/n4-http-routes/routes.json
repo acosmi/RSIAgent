@@ -1,4 +1,5 @@
 {
+  "baseline_values_note": "现行路由取值以源码基线为准",
   "error_body_schema": "schemas/error-body.schema.json",
   "global_request_body_max_bytes": 65536,
   "common_error_codes": {
@@ -51,7 +52,8 @@
         "forbidden",
         "payload_too_large",
         "shutting_down"
-      ]
+      ],
+      "scope": "dependency"
     },
     {
       "method": "GET",
@@ -83,7 +85,8 @@
       ],
       "source_codes": [
         "payload_too_large"
-      ]
+      ],
+      "scope": "dependency"
     },
     {
       "method": "GET",
@@ -111,7 +114,8 @@
         "plan2:AM-34",
         "plan2:AM-49",
         "plan2:D-56"
-      ]
+      ],
+      "scope": "dependency"
     },
     {
       "method": "POST",
@@ -150,7 +154,8 @@
         "crates/evo-http/src/lib.rs:233@df5fc78"
       ],
       "change_phase": "A-2",
-      "v1_request_and_response": "unchanged"
+      "v1_request_and_response": "unchanged",
+      "scope": "indexed"
     },
     {
       "method": "POST",
@@ -174,7 +179,8 @@
         "plan2:D-84",
         "plan2:RV-61",
         "crates/evo-http/src/lib.rs:241@df5fc78"
-      ]
+      ],
+      "scope": "dependency"
     },
     {
       "method": "POST",
@@ -195,7 +201,8 @@
       "request_body_max_bytes": 65536,
       "anchors": [
         "crates/evo-http/src/lib.rs:242@df5fc78"
-      ]
+      ],
+      "scope": "dependency"
     },
     {
       "method": "POST",
@@ -217,7 +224,8 @@
       "request_body_max_bytes": 65536,
       "anchors": [
         "crates/evo-http/src/lib.rs:243@df5fc78"
-      ]
+      ],
+      "scope": "dependency"
     },
     {
       "method": "POST",
@@ -239,7 +247,8 @@
       "anchors": [
         "plan2:AM-42",
         "crates/evo-http/src/lib.rs:244@df5fc78"
-      ]
+      ],
+      "scope": "dependency"
     },
     {
       "method": "POST",
@@ -262,7 +271,8 @@
         "plan2:AM-42",
         "plan2:MT-14",
         "crates/evo-http/src/lib.rs:245@df5fc78"
-      ]
+      ],
+      "scope": "dependency"
     },
     {
       "method": "POST",
@@ -286,7 +296,8 @@
         "plan2:AM-42",
         "plan2:MT-14",
         "crates/evo-http/src/lib.rs:246@df5fc78"
-      ]
+      ],
+      "scope": "dependency"
     },
     {
       "method": "POST",
@@ -310,7 +321,8 @@
       "source_codes": [
         "review_unavailable",
         "review_internal_error"
-      ]
+      ],
+      "scope": "dependency"
     },
     {
       "method": "POST",
@@ -338,7 +350,8 @@
         "plan2:AM-27",
         "crates/evo-http/src/lib.rs:254@df5fc78"
       ],
-      "per_operation_schemas": "out_of_scope"
+      "per_operation_schemas": "out_of_scope",
+      "scope": "dependency"
     },
     {
       "method": "GET",
@@ -361,7 +374,8 @@
       "source_codes": [
         "not_found",
         "conflict"
-      ]
+      ],
+      "scope": "dependency"
     },
     {
       "method": "POST",
@@ -386,7 +400,8 @@
       "source_codes": [
         "not_found",
         "conflict"
-      ]
+      ],
+      "scope": "dependency"
     },
     {
       "method": "POST",
@@ -424,7 +439,8 @@
         "plan2:D-64",
         "plan2:RV-61",
         "plan2:A1-15"
-      ]
+      ],
+      "scope": "indexed"
     },
     {
       "method": "POST",
@@ -452,7 +468,8 @@
       "anchors": [
         "plan2:RV-61",
         "plan2:RV-68"
-      ]
+      ],
+      "scope": "indexed"
     },
     {
       "method": "POST",
@@ -478,7 +495,8 @@
       "anchors": [
         "plan2:D-64",
         "plan2:AM-26"
-      ]
+      ],
+      "scope": "extra"
     },
     {
       "method": "POST",
@@ -517,7 +535,8 @@
         "plan2:D-83",
         "plan2:RV-66",
         "plan2:RV-67"
-      ]
+      ],
+      "scope": "indexed"
     },
     {
       "method": "GET",
@@ -539,7 +558,8 @@
       "request_body_max_bytes": null,
       "anchors": [
         "plan2:AM-26"
-      ]
+      ],
+      "scope": "indexed"
     }
   ]
 }
