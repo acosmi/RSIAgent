@@ -139,6 +139,31 @@ class SignerRegistryTests(unittest.TestCase):
         self.assert_accepted(self.commit(entry, self.owner))
         self.assert_refused(self.commit(entry, self.owner, date="2027-06-02T00:00:01Z"))
 
+    def test_rotation_by_the_same_person_keeps_each_key_inside_its_own_window(self) -> None:
+        entries = signer_entry(self.owner, revoked="2027-06-02T00:00:00Z") + signer_entry(
+            self.stranger, valid_from="2027-06-02T00:00:00Z"
+        )
+        self.assert_accepted(self.commit(entries, self.owner, date="2027-06-01T00:00:00Z"))
+        self.assert_accepted(self.commit(entries, self.stranger, date="2027-06-03T00:00:00Z"))
+        self.assert_refused(self.commit(entries, self.owner, date="2027-06-03T00:00:00Z"))
+        self.assert_refused(self.commit(entries, self.stranger, date="2027-06-01T00:00:00Z"))
+
+    def test_two_keys_in_use_at_once_refuse(self) -> None:
+        entries = signer_entry(self.owner) + signer_entry(self.stranger)
+        self.assert_code("signer_registry_invalid", self.commit(entries, self.owner))
+
+    def test_allowed_signers_dates_carry_no_zone_suffix(self) -> None:
+        signers = registry.parse_signer_registry(signer_entry(self.owner, revoked="2028-01-01T00:00:00Z").encode())
+        text = registry.allowed_signers_text(signers)
+        self.assertIn('valid-after="20270101000000",valid-before="20280101000000" ', text)
+        self.assertNotRegex(text, r'valid-(?:after|before)="[0-9]+Z"')
+
+    def test_read_failure_reports_what_git_said(self) -> None:
+        with self.assertRaises(registry.SignerRegistryError) as caught:
+            registry.load_signer_registry(self.repo, "0" * 40)
+        self.assertEqual(caught.exception.code, "signer_registry_missing")
+        self.assertIn("fatal:", caught.exception.message)
+
     def test_window_does_not_depend_on_the_machine_time_zone(self) -> None:
         sha = self.commit(signer_entry(self.owner, valid_from="2027-05-31T23:00:00Z"), self.owner)
         for zone in ("Etc/GMT+12", "Etc/GMT-14"):
@@ -195,8 +220,8 @@ class SignerRegistryTests(unittest.TestCase):
 
     def test_registry_is_strictly_validated(self) -> None:
         good = signer_entry(self.owner)
-        second = signer_entry(self.stranger, name="Second")
-        self.assertEqual(len(registry.parse_signer_registry((good + second).encode())), 2)
+        retired = signer_entry(self.stranger, revoked="2028-01-01T00:00:00Z")
+        self.assertEqual(len(registry.parse_signer_registry((retired + good).encode())), 2)
         cases = {
             "empty": "",
             "no entries": "signers = []\n",
@@ -211,8 +236,9 @@ class SignerRegistryTests(unittest.TestCase):
             "impossible date": signer_entry(self.owner, valid_from="2027-02-30T00:00:00Z"),
             "datetime value": good.replace('valid_from_utc = "2027-01-01T00:00:00Z"', "valid_from_utc = 2027-01-01T00:00:00Z"),
             "empty window": signer_entry(self.owner, revoked="2027-01-01T00:00:00Z"),
-            "duplicate name": good + signer_entry(self.stranger),
-            "duplicate key": good + signer_entry(self.owner, name="Second"),
+            "two keys in use": good + signer_entry(self.stranger),
+            "two keys in use under two names": good + signer_entry(self.stranger, name="Second"),
+            "duplicate key": signer_entry(self.owner, revoked="2028-01-01T00:00:00Z") + signer_entry(self.owner, name="Second"),
             "not toml": "[[signers]\n",
         }
         for label, text in cases.items():

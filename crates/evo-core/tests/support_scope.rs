@@ -7435,14 +7435,15 @@ fn withdrawn_tuples_relation_pairs_and_historical_records_are_pinned() {
     let added = records
         .iter()
         .filter(|(id, (_, record))| {
-            let pr = pull_request_number(&record["pr"], "pr").unwrap();
+            let pr = pull_request_ref(&record["pr"], "pr").unwrap();
             V45_RECORD_DIGESTS
                 .iter()
                 .any(|(known, _)| *known == id.as_str())
                 && [
                     178, 180, 187, 188, 189, 191, 192, 194, 195, 197, 198, 199, 200,
                 ]
-                .contains(&pr)
+                .iter()
+                .any(|number| pr == PrRef::historical(*number))
         })
         .count();
     assert_eq!(added, 45);

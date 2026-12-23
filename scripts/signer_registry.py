@@ -88,7 +88,6 @@ def parse_signer_registry(raw: bytes) -> list[Signer]:
     if set(data) != {"signers"} or not isinstance(entries, list) or not entries:
         raise _invalid(f"{SIGNERS_PATH} must hold only a non-empty [[signers]] array")
     signers: list[Signer] = []
-    names: set[str] = set()
     fingerprints: set[str] = set()
     for index, entry in enumerate(entries):
         what = f"signers[{index}]"
@@ -117,17 +116,20 @@ def parse_signer_registry(raw: bytes) -> list[Signer]:
         revoked = entry.get("revoked_at_utc")
         if revoked is not None and _utc(revoked, f"{what} revoked_at_utc") <= valid_from:
             raise _invalid(f"{what}: revoked_at_utc must be later than valid_from_utc")
-        if name in names or fingerprint in fingerprints:
-            raise _invalid(f"{what}: duplicate name or fingerprint")
-        names.add(name)
+        # A name may repeat (the same person rotating keys); a key may not.
+        if fingerprint in fingerprints:
+            raise _invalid(f"{what}: duplicate fingerprint")
         fingerprints.add(fingerprint)
         signers.append(Signer(name, key, entry["valid_from_utc"], revoked))
+    if sum(signer.revoked_at_utc is None for signer in signers) > 1:
+        raise _invalid("more than one entry without revoked_at_utc; there is one key in use at a time (D-108)")
     return signers
 
 
 def allowed_signers_text(signers: list[Signer]) -> str:
     def stamp(value: str) -> str:
-        return value.translate(str.maketrans("", "", "-:T"))  # keeps the trailing Z (UTC)
+        # No 'Z' suffix (it needs OpenSSH 9.1): the times are read as local time, and verification runs with TZ=UTC.
+        return value.translate(str.maketrans("", "", "-:TZ"))
 
     lines = []
     for index, signer in enumerate(signers):
@@ -147,10 +149,11 @@ def _isolated_env(scratch: str | None = None) -> dict[str, str]:
         GIT_NO_REPLACE_OBJECTS="1",
         GIT_OPTIONAL_LOCKS="0",
         GIT_TERMINAL_PROMPT="0",
+        # git hands ssh-keygen the signing time in local time, and ssh-keygen reads the validity window in it.
+        TZ="UTC",
     )
     if scratch is not None:
-        # TZ: git hands ssh-keygen the signing time in local time.
-        env.update(HOME=scratch, GNUPGHOME=scratch, XDG_CONFIG_HOME=scratch, TZ="UTC")
+        env.update(HOME=scratch, GNUPGHOME=scratch, XDG_CONFIG_HOME=scratch)
     return env
 
 
@@ -164,6 +167,12 @@ def _git(repo_root: Path, args: list[str], env: dict[str, str]) -> subprocess.Co
     )
 
 
+def _read_failure(message: str, result: subprocess.CompletedProcess[bytes]) -> SignerRegistryError:
+    # git's own words, so that e.g. a "dubious ownership" refusal is not mistaken for an absent registry.
+    detail = result.stderr.decode("utf-8", errors="replace").strip() or f"git exit {result.returncode}"
+    return SignerRegistryError("signer_registry_missing", f"{message}: {detail}")
+
+
 def load_signer_registry(repo_root: Path, commit: str) -> list[Signer]:
     """Read and validate the registry held by `commit`."""
     if not OBJECT_ID_RE.fullmatch(commit):
@@ -171,7 +180,7 @@ def load_signer_registry(repo_root: Path, commit: str) -> list[Signer]:
     env = _isolated_env()
     listing = _git(repo_root, ["ls-tree", "--full-tree", commit, "--", SIGNERS_PATH], env)
     if listing.returncode != 0:
-        raise SignerRegistryError("signer_registry_missing", f"cannot read the tree of commit {commit}")
+        raise _read_failure(f"cannot read the tree of commit {commit}", listing)
     header, tab, path = listing.stdout.rstrip(b"\n").partition(b"\t")
     if not tab or path != SIGNERS_PATH.encode():
         raise SignerRegistryError("signer_registry_missing", f"{SIGNERS_PATH} does not exist at commit {commit}")
@@ -180,7 +189,7 @@ def load_signer_registry(repo_root: Path, commit: str) -> list[Signer]:
         raise _invalid(f"{SIGNERS_PATH} at commit {commit} is not a regular file")
     blob = _git(repo_root, ["cat-file", "blob", parts[2]], env)
     if blob.returncode != 0:
-        raise SignerRegistryError("signer_registry_missing", f"cannot read {SIGNERS_PATH} at commit {commit}")
+        raise _read_failure(f"cannot read {SIGNERS_PATH} at commit {commit}", blob)
     return parse_signer_registry(blob.stdout)
 
 
