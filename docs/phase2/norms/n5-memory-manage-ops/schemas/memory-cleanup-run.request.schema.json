@@ -1,0 +1,44 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "memory-cleanup-run.request",
+  "x-anchors": [
+    "plan2:AM-16",
+    "plan2:AM-50",
+    "plan2:D-84"
+  ],
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "request_key",
+    "bank_id",
+    "receipt_retention_days"
+  ],
+  "properties": {
+    "request_key": {
+      "type": "string",
+      "x-note": "长度与字符集见 N5-Q02"
+    },
+    "bank_id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128,
+      "x-see": "n4-http-routes/schemas/common.schema.json"
+    },
+    "receipt_retention_days": {
+      "type": "integer",
+      "minimum": 30
+    },
+    "run_archive_after_days": {
+      "type": "integer",
+      "minimum": 30
+    },
+    "session_archive_after_days": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "idle_archive_after_days": {
+      "type": "integer",
+      "minimum": 1
+    }
+  }
+}

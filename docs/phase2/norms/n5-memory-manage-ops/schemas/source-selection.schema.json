@@ -1,0 +1,41 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:rsia:n5:source-selection",
+  "title": "source-selection",
+  "x-anchors": [
+    "plan2:D-107"
+  ],
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "roots",
+    "run_ids",
+    "purpose",
+    "allow_model_excerpts"
+  ],
+  "properties": {
+    "roots": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "run_ids": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "purpose": {
+      "enum": [
+        "development",
+        "inspection",
+        "generation"
+      ]
+    },
+    "allow_model_excerpts": {
+      "type": "boolean"
+    }
+  },
+  "x-source": "crates/evo-core/src/evidence.rs:57-63,89-111@df5fc78"
+}

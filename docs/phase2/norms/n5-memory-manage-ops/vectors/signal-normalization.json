@@ -1,0 +1,117 @@
+{
+  "x-anchors": [
+    "plan2:D-64",
+    "plan2:A1-05"
+  ],
+  "x-note": "null=不产生候选；边界见 N5-Q09",
+  "cases": [
+    {
+      "name": "cd_env_spaces",
+      "kind": "command",
+      "raw": "  cd /w/backend && CI=1 RUST_LOG=debug   cargo test  ",
+      "normalized": "cargo test"
+    },
+    {
+      "name": "env_then_cd",
+      "kind": "command",
+      "raw": "A=1 cd x && B=1 make",
+      "normalized": "make"
+    },
+    {
+      "name": "ansi_newline_control",
+      "kind": "command",
+      "raw": "\u001b[31mcargo\u001b[0m\tbuild\n--re\u0001lease",
+      "normalized": "cargo build --release"
+    },
+    {
+      "name": "nfc",
+      "kind": "command",
+      "raw": "echo café",
+      "normalized": "echo café"
+    },
+    {
+      "name": "uuid",
+      "kind": "command",
+      "raw": "run job 123e4567-e89b-12d3-a456-426614174000",
+      "normalized": "run job <uuid>"
+    },
+    {
+      "name": "tmp_paths",
+      "kind": "error",
+      "raw": "open /tmp/ab/c: missing \"/var/folders/zz/T\" gone",
+      "normalized": "open <tmp>: missing \"<tmp>\" gone"
+    },
+    {
+      "name": "hex",
+      "kind": "command",
+      "raw": "show 0x7ffde1 abcdef012345 abcdef01234",
+      "normalized": "show <hex> <hex> abcdef01234"
+    },
+    {
+      "name": "decimal_run",
+      "kind": "command",
+      "raw": "kill 1234567 --port 8080",
+      "normalized": "kill <num> --port 8080"
+    },
+    {
+      "name": "command_keeps_line_no",
+      "kind": "command",
+      "raw": "pytest tests/a.py:12",
+      "normalized": "pytest tests/a.py:12"
+    },
+    {
+      "name": "error_line_col",
+      "kind": "error",
+      "raw": "src/a.rs:88:12 error: x",
+      "normalized": "src/a.rs:<n>:<n> error: x"
+    },
+    {
+      "name": "empty_after",
+      "kind": "command",
+      "raw": "\u001b[0m \t ",
+      "normalized": null
+    },
+    {
+      "name": "path_dot_slash",
+      "kind": "path",
+      "raw": "./Src/Auth.py",
+      "normalized": "Src/Auth.py"
+    },
+    {
+      "name": "path_dotdot_name",
+      "kind": "path",
+      "raw": "a/..b/c",
+      "normalized": "a/..b/c"
+    },
+    {
+      "name": "path_absolute",
+      "kind": "path",
+      "raw": "/etc/passwd",
+      "normalized": null
+    },
+    {
+      "name": "path_parent",
+      "kind": "path",
+      "raw": "a/../b",
+      "normalized": null
+    },
+    {
+      "name": "path_backslash",
+      "kind": "path",
+      "raw": "a\\b",
+      "normalized": null
+    },
+    {
+      "name": "subject_truncate_boundary",
+      "kind": "command",
+      "raw": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxé tail",
+      "normalized": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+    },
+    {
+      "name": "qualifier_truncate_boundary",
+      "kind": "error",
+      "raw": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz中",
+      "normalized": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz"
+    }
+  ]
+}

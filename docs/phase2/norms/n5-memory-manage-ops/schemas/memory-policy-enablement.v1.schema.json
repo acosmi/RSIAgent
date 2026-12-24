@@ -1,0 +1,119 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "memory-policy-enablement.v1",
+  "x-anchors": [
+    "plan2:AM-51",
+    "plan2:D-93"
+  ],
+  "type": "object",
+  "required": [
+    "schema_version",
+    "id",
+    "seq",
+    "pointer",
+    "action",
+    "policy_digest",
+    "policy",
+    "report_sha256",
+    "benefit_evidence",
+    "unverified_host_class",
+    "approval_presence",
+    "actor",
+    "created_at_ms"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "rsia.memory_policy_enablement.v1"
+    },
+    "id": {
+      "type": "string",
+      "pattern": "^mpe-[0-9a-f]{32}$"
+    },
+    "seq": {
+      "type": "integer"
+    },
+    "pointer": {
+      "type": "string"
+    },
+    "action": {
+      "enum": [
+        "enable",
+        "disable"
+      ]
+    },
+    "policy_digest": {},
+    "policy": {
+      "x-see": "n2-resolved-bundle/schemas/memory-policy.v1.schema.json"
+    },
+    "report_sha256": {},
+    "benefit_evidence": {
+      "x-note": "disable 时取值见 N5-Q08"
+    },
+    "unverified_host_class": {
+      "x-note": "类型见 N5-Q08"
+    },
+    "approval_presence": {
+      "x-note": "类型见 N5-Q08"
+    },
+    "actor": {
+      "type": "string"
+    },
+    "created_at_ms": {
+      "type": "integer",
+      "minimum": 0
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "action": {
+            "const": "enable"
+          }
+        },
+        "required": [
+          "action"
+        ]
+      },
+      "then": {
+        "properties": {
+          "benefit_evidence": {
+            "enum": [
+              "report",
+              "none"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "action": {
+            "const": "enable"
+          },
+          "benefit_evidence": {
+            "const": "none"
+          }
+        },
+        "required": [
+          "action",
+          "benefit_evidence"
+        ]
+      },
+      "then": {
+        "properties": {
+          "report_sha256": {
+            "type": "null"
+          }
+        }
+      }
+    }
+  ],
+  "x-note": "未知键处置见 N5-Q01",
+  "x-maxEnableRecordsPerInstance": 1000,
+  "x-occurrence-time": {
+    "field": "created_at_ms",
+    "unit": "ms"
+  }
+}

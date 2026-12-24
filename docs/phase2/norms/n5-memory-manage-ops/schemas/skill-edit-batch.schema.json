@@ -1,0 +1,221 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:rsia:n5:skill-edit-batch",
+  "title": "skill-edit-batch",
+  "x-anchors": [
+    "plan2:D-107",
+    "plan2:RV-26"
+  ],
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "compiler_version",
+    "namespace",
+    "profile_id",
+    "skill_id",
+    "skill_version",
+    "input_digest",
+    "approved_parent_digest",
+    "safe_baseline_digest",
+    "evidence",
+    "edits"
+  ],
+  "properties": {
+    "schema_version": {
+      "type": "string"
+    },
+    "compiler_version": {
+      "type": "string"
+    },
+    "namespace": {
+      "type": "string"
+    },
+    "profile_id": {
+      "type": "string"
+    },
+    "skill_id": {
+      "type": "string"
+    },
+    "skill_version": {
+      "type": "string"
+    },
+    "input_digest": {
+      "type": "string"
+    },
+    "approved_parent_digest": {
+      "type": "string"
+    },
+    "safe_baseline_digest": {
+      "type": "string"
+    },
+    "evidence": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "dependencies"
+      ],
+      "properties": {
+        "support": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "id",
+              "digest"
+            ],
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "digest": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        "counterexamples": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "id",
+              "digest"
+            ],
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "digest": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        "dependencies": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "id",
+              "digest"
+            ],
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "digest": {
+                "type": "string"
+              }
+            }
+          }
+        }
+      }
+    },
+    "edits": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "field",
+          "start",
+          "end",
+          "expected_text_digest",
+          "operation"
+        ],
+        "properties": {
+          "field": {
+            "enum": [
+              "content",
+              "applicability",
+              "counterexample"
+            ]
+          },
+          "start": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "end": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "expected_text_digest": {
+            "type": "string"
+          },
+          "exact_anchor": {
+            "anyOf": [
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "text"
+                ],
+                "properties": {
+                  "text": {
+                    "type": "string"
+                  }
+                }
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "operation": {
+            "oneOf": [
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "op",
+                  "text"
+                ],
+                "properties": {
+                  "op": {
+                    "const": "insert"
+                  },
+                  "text": {
+                    "type": "string"
+                  }
+                }
+              },
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "op",
+                  "text"
+                ],
+                "properties": {
+                  "op": {
+                    "const": "replace"
+                  },
+                  "text": {
+                    "type": "string"
+                  }
+                }
+              },
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "op"
+                ],
+                "properties": {
+                  "op": {
+                    "const": "delete"
+                  }
+                }
+              }
+            ]
+          }
+        }
+      }
+    }
+  },
+  "x-source": "crates/evo-core/src/skill_edit.rs:54-121@df5fc78"
+}

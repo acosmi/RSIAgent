@@ -1,0 +1,149 @@
+{
+  "x-anchors": [
+    "plan2:AM-07",
+    "plan2:D-84",
+    "plan2:RV-63"
+  ],
+  "x-note": "天长与边界见 N5-Q15",
+  "now_ms": 86400000000,
+  "day_ms": 86400000,
+  "day_ms_x_note": "天长为本向量读法，见 N5-Q15",
+  "records": [
+    {
+      "record_id": "s_old",
+      "scope_id": "sess:a",
+      "state": "active",
+      "origin": "extracted",
+      "created_at_ms": 85536000000,
+      "last_delivered_at_ms": null
+    },
+    {
+      "record_id": "s_new",
+      "scope_id": "sess:a",
+      "state": "active",
+      "origin": "extracted",
+      "created_at_ms": 86227200000,
+      "last_delivered_at_ms": null
+    },
+    {
+      "record_id": "s_human",
+      "scope_id": "sess:a",
+      "state": "active",
+      "origin": "human",
+      "created_at_ms": 85536000000,
+      "last_delivered_at_ms": null
+    },
+    {
+      "record_id": "p_idle",
+      "scope_id": "proj:p",
+      "state": "active",
+      "origin": "extracted",
+      "created_at_ms": 82944000000,
+      "last_delivered_at_ms": null
+    },
+    {
+      "record_id": "p_recent_delivery",
+      "scope_id": "proj:p",
+      "state": "active",
+      "origin": "extracted",
+      "created_at_ms": 82944000000,
+      "last_delivered_at_ms": 86140800000
+    },
+    {
+      "record_id": "p_stale_delivery",
+      "scope_id": "proj:p",
+      "state": "active",
+      "origin": "extracted",
+      "created_at_ms": 82944000000,
+      "last_delivered_at_ms": 83808000000
+    },
+    {
+      "record_id": "p_young",
+      "scope_id": "proj:p",
+      "state": "active",
+      "origin": "extracted",
+      "created_at_ms": 85968000000,
+      "last_delivered_at_ms": null
+    },
+    {
+      "record_id": "p_human",
+      "scope_id": "proj:p",
+      "state": "active",
+      "origin": "human",
+      "created_at_ms": 82944000000,
+      "last_delivered_at_ms": null
+    },
+    {
+      "record_id": "p_superseded",
+      "scope_id": "proj:p",
+      "state": "superseded",
+      "origin": "extracted",
+      "created_at_ms": 82944000000,
+      "last_delivered_at_ms": null
+    }
+  ],
+  "counts_before": {
+    "record_count": 9,
+    "active_count": 8,
+    "session_active_count": 3
+  },
+  "cases": [
+    {
+      "name": "both",
+      "session_archive_after_days": 7,
+      "idle_archive_after_days": 14,
+      "archived_record_ids": [
+        "s_old",
+        "p_idle",
+        "p_stale_delivery"
+      ],
+      "archive_events": 3,
+      "counts_after": {
+        "record_count": 9,
+        "active_count": 5,
+        "session_active_count": 2
+      }
+    },
+    {
+      "name": "session_only",
+      "session_archive_after_days": 7,
+      "idle_archive_after_days": null,
+      "archived_record_ids": [
+        "s_old"
+      ],
+      "archive_events": 1,
+      "counts_after": {
+        "record_count": 9,
+        "active_count": 7,
+        "session_active_count": 2
+      }
+    },
+    {
+      "name": "idle_only",
+      "session_archive_after_days": null,
+      "idle_archive_after_days": 14,
+      "archived_record_ids": [
+        "p_idle",
+        "p_stale_delivery"
+      ],
+      "archive_events": 2,
+      "counts_after": {
+        "record_count": 9,
+        "active_count": 6,
+        "session_active_count": 3
+      }
+    },
+    {
+      "name": "neither",
+      "session_archive_after_days": null,
+      "idle_archive_after_days": null,
+      "archived_record_ids": [],
+      "archive_events": 0,
+      "counts_after": {
+        "record_count": 9,
+        "active_count": 8,
+        "session_active_count": 3
+      }
+    }
+  ]
+}
