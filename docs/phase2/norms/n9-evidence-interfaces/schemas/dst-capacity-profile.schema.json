@@ -1,0 +1,41 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "DST 缩小容量上限",
+  "x-anchors": [
+    "plan2:RV-112",
+    "plan2:D-104"
+  ],
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "active_records_shared",
+    "active_records_session",
+    "upstream_closure_nodes_per_record",
+    "code_threads",
+    "events",
+    "runs"
+  ],
+  "properties": {
+    "active_records_shared": {
+      "const": 40
+    },
+    "active_records_session": {
+      "const": 20
+    },
+    "upstream_closure_nodes_per_record": {
+      "const": 30
+    },
+    "code_threads": {
+      "const": 10
+    },
+    "events": {
+      "const": 400,
+      "x-note": "所指上限项待 P1-3 确认"
+    },
+    "runs": {
+      "const": 60
+    }
+  },
+  "x-provisional": "初值",
+  "x-note": "键名非规范；作用域同正式上限项"
+}

@@ -1,0 +1,203 @@
+# no-row test tree, baseline kernel
+$ cargo test --locked -p evo-engine --test candidate_review -- existing_formal_complete_early_and_invalid_views_keep_every_limitation_and_no_writes
+running 1 test
+test existing_formal_complete_early_and_invalid_views_keep_every_limitation_and_no_writes ... FAILED
+thread 'existing_formal_complete_early_and_invalid_views_keep_every_limitation_and_no_writes' (14103) panicked at crates/evo-engine/tests/candidate_review.rs:2215:6:
+called `Result::unwrap()` on an `Err` value: Conflict("missing source revoke watermark")
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 16 filtered out; finished in 0.24s
+error: test failed, to rerun pass `-p evo-engine --test candidate_review`
+exit 101
+$ cargo test --locked -p evo-engine --test compiler_input_binding_v42 -- verified_optional_parent_strategy_assertion_persists_one_bundle_identity
+running 1 test
+test verified_optional_parent_strategy_assertion_persists_one_bundle_identity ... ok
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 4 filtered out; finished in 0.17s
+exit 0
+$ cargo test --locked -p evo-engine --test compiler_preflight_atomic_v42 -- current_empty_root_required_baselines_bind_loaded_preimages
+running 1 test
+test current_empty_root_required_baselines_bind_loaded_preimages ... ok
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 3 filtered out; finished in 0.51s
+exit 0
+$ cargo test --locked -p evo-engine --test formal_report_versions_v43 -- current_diagnostic_semantics_do_not_grant_promotion_authority
+running 1 test
+test current_diagnostic_semantics_do_not_grant_promotion_authority ... FAILED
+thread 'current_diagnostic_semantics_do_not_grant_promotion_authority' (14291) panicked at crates/evo-engine/tests/formal_report_versions_v43.rs:843:6:
+called `Result::unwrap()` on an `Err` value: Conflict("missing source revoke watermark")
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 15 filtered out; finished in 0.40s
+error: test failed, to rerun pass `-p evo-engine --test formal_report_versions_v43`
+exit 101
+$ cargo test --locked -p evo-engine --test management_cleanup_v42 -- experiment_register_is_reached_through_a_run_derived_input_and_evaluation_jobs_are_not
+running 1 test
+test experiment_register_is_reached_through_a_run_derived_input_and_evaluation_jobs_are_not ... FAILED
+thread 'experiment_register_is_reached_through_a_run_derived_input_and_evaluation_jobs_are_not' (14347) panicked at crates/evo-engine/tests/management_cleanup_v42.rs:1739:10:
+called `Result::unwrap()` on an `Err` value: Conflict("missing source revoke watermark")
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 21 filtered out; finished in 0.15s
+error: test failed, to rerun pass `-p evo-engine --test management_cleanup_v42`
+exit 101
+$ cargo test --locked -p evo-engine --test optimization -- current_fact_source_preflight_precedes_first_dml
+running 1 test
+test current_fact_source_preflight_precedes_first_dml ... FAILED
+thread 'current_fact_source_preflight_precedes_first_dml' (14438) panicked at crates/evo-engine/tests/optimization.rs:2042:13:
+assertion failed: matches!(rejected,Err(Error::Conflict(message)) if message==expected)
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 10 filtered out; finished in 0.64s
+error: test failed, to rerun pass `-p evo-engine --test optimization`
+exit 101
+$ cargo test --locked -p evo-engine --test step_terminal_classes_v42 -- bound_cache_and_dispatch_claim_observe_admin_pointer_change_without_run_watermark_change
+running 1 test
+test bound_cache_and_dispatch_claim_observe_admin_pointer_change_without_run_watermark_change ... FAILED
+thread 'bound_cache_and_dispatch_claim_observe_admin_pointer_change_without_run_watermark_change' (14522) panicked at crates/evo-engine/tests/step_terminal_classes_v42.rs:4439:54:
+called `Option::unwrap()` on a `None` value
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 20 filtered out; finished in 0.16s
+error: test failed, to rerun pass `-p evo-engine --test step_terminal_classes_v42`
+exit 101
+$ cargo test --locked -p evo-engine --test step_terminal_classes_v42 -- every_exit_of_a_step_ends_in_a_fixed_code_and_a_typed_class
+running 1 test
+test every_exit_of_a_step_ends_in_a_fixed_code_and_a_typed_class ... FAILED
+thread 'every_exit_of_a_step_ends_in_a_fixed_code_and_a_typed_class' (14535) panicked at crates/evo-engine/tests/step_terminal_classes_v42.rs:1333:9:
+no eligible reflection batch: the step ended in Conflict("missing source revoke watermark")
+the model proposes nothing: the step ended in Conflict("missing source revoke watermark")
+the edit changes nothing: the step ended in Conflict("missing source revoke watermark")
+the candidate does not improve: the step ended in Conflict("missing source revoke watermark")
+the candidate scores higher and breaks a passing task: the step ended in Conflict("missing source revoke watermark")
+the provider rejects the request: the step ended in Conflict("missing source revoke watermark")
+the model answers with something that is no suggestion list: the step ended in Conflict("missing source revoke watermark")
+the pool is over four and ranking was not preregistered: the step ended in Conflict("missing source revoke watermark")
+the atomic edit does not compile: the step ended in Conflict("missing source revoke watermark")
+the complete bundle does not compile: the step ended in Conflict("missing source revoke watermark")
+the development report is refused: the step ended in Conflict("missing source revoke watermark")
+the journal refuses a fact: the step ended in Conflict("missing source revoke watermark")
+the ranking selects ids that are not in the pool: the step ended in Conflict("missing source revoke watermark")
+the ranking answers with something that is no id list: the step ended in Conflict("missing source revoke watermark")
+a trace is given twice: the step ended in Conflict("missing source revoke watermark")
+the usage of the model call is unknown: the step ended in Conflict("missing source revoke watermark")
+the model transport fails: the step ended in Conflict("missing source revoke watermark")
+the development runner fails: the step ended in Conflict("missing source revoke watermark")
+a prepared model dispatch has no durable response: the step ended in Conflict("missing source revoke watermark")
+another worker holds the model dispatch: the step ended in Conflict("missing source revoke watermark")
+a prepared development execution has no durable result: the step ended in Conflict("missing source revoke watermark")
+another worker holds the development execution: the step ended in Conflict("missing source revoke watermark")
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 20 filtered out; finished in 2.50s
+error: test failed, to rerun pass `-p evo-engine --test step_terminal_classes_v42`
+exit 101
+$ cargo test --locked -p evo-engine --test submit_upstream_gate_v42 -- an_experiment_register_over_an_input_derived_from_a_revoked_run_is_refused_at_submit
+running 1 test
+test an_experiment_register_over_an_input_derived_from_a_revoked_run_is_refused_at_submit ... FAILED
+thread 'an_experiment_register_over_an_input_derived_from_a_revoked_run_is_refused_at_submit' (14631) panicked at crates/evo-engine/tests/submit_upstream_gate_v42.rs:1459:10:
+called `Result::unwrap()` on an `Err` value: Conflict("missing source revoke watermark")
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 7 filtered out; finished in 0.29s
+error: test failed, to rerun pass `-p evo-engine --test submit_upstream_gate_v42`
+exit 101
+$ optimization.step through management admission, model excerpts refused by the grant
+state=Failed step=failed error_code=Some("forbidden") model_calls=0 watermark_row=None
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 12 filtered out; finished in 0.20s
+exit 0
+$ optimization.step through management admission, model excerpts allowed by the grant
+state=Failed step=failed error_code=Some("conflict") model_calls=0 watermark_row=None
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 12 filtered out; finished in 0.18s
+exit 0
+# no-row test tree, kernel + tighten.patch
+$ cargo test --locked -p evo-engine --test candidate_review -- existing_formal_complete_early_and_invalid_views_keep_every_limitation_and_no_writes
+running 1 test
+test existing_formal_complete_early_and_invalid_views_keep_every_limitation_and_no_writes ... FAILED
+thread 'existing_formal_complete_early_and_invalid_views_keep_every_limitation_and_no_writes' (15113) panicked at crates/evo-engine/tests/candidate_review.rs:2109:6:
+called `Result::unwrap()` on an `Err` value: Conflict("missing source revoke watermark")
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 16 filtered out; finished in 0.06s
+error: test failed, to rerun pass `-p evo-engine --test candidate_review`
+exit 101
+$ cargo test --locked -p evo-engine --test compiler_input_binding_v42 -- verified_optional_parent_strategy_assertion_persists_one_bundle_identity
+running 1 test
+test verified_optional_parent_strategy_assertion_persists_one_bundle_identity ... FAILED
+thread 'verified_optional_parent_strategy_assertion_persists_one_bundle_identity' (15178) panicked at crates/evo-engine/tests/compiler_input_binding_v42.rs:65:6:
+called `Result::unwrap()` on an `Err` value: Conflict("missing source revoke watermark")
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 4 filtered out; finished in 0.05s
+error: test failed, to rerun pass `-p evo-engine --test compiler_input_binding_v42`
+exit 101
+$ cargo test --locked -p evo-engine --test compiler_preflight_atomic_v42 -- current_empty_root_required_baselines_bind_loaded_preimages
+running 1 test
+test current_empty_root_required_baselines_bind_loaded_preimages ... FAILED
+thread 'current_empty_root_required_baselines_bind_loaded_preimages' (15230) panicked at crates/evo-engine/tests/compiler_preflight_atomic_v42.rs:271:10:
+called `Result::unwrap()` on an `Err` value: Conflict("missing source revoke watermark")
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 3 filtered out; finished in 0.10s
+error: test failed, to rerun pass `-p evo-engine --test compiler_preflight_atomic_v42`
+exit 101
+$ cargo test --locked -p evo-engine --test formal_report_versions_v43 -- current_diagnostic_semantics_do_not_grant_promotion_authority
+running 1 test
+test current_diagnostic_semantics_do_not_grant_promotion_authority ... FAILED
+thread 'current_diagnostic_semantics_do_not_grant_promotion_authority' (15327) panicked at crates/evo-engine/tests/formal_report_versions_v43.rs:734:6:
+called `Result::unwrap()` on an `Err` value: Conflict("missing source revoke watermark")
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 15 filtered out; finished in 0.09s
+error: test failed, to rerun pass `-p evo-engine --test formal_report_versions_v43`
+exit 101
+$ cargo test --locked -p evo-engine --test management_cleanup_v42 -- experiment_register_is_reached_through_a_run_derived_input_and_evaluation_jobs_are_not
+running 1 test
+test experiment_register_is_reached_through_a_run_derived_input_and_evaluation_jobs_are_not ... FAILED
+thread 'experiment_register_is_reached_through_a_run_derived_input_and_evaluation_jobs_are_not' (15379) panicked at crates/evo-engine/tests/management_cleanup_v42.rs:1721:10:
+called `Result::unwrap()` on an `Err` value: Conflict("missing source revoke watermark")
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 21 filtered out; finished in 0.12s
+error: test failed, to rerun pass `-p evo-engine --test management_cleanup_v42`
+exit 101
+$ cargo test --locked -p evo-engine --test optimization -- current_fact_source_preflight_precedes_first_dml
+running 1 test
+test current_fact_source_preflight_precedes_first_dml ... FAILED
+thread 'current_fact_source_preflight_precedes_first_dml' (15440) panicked at crates/evo-engine/tests/optimization.rs:1943:14:
+called `Result::unwrap()` on an `Err` value: Conflict("missing source revoke watermark")
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 10 filtered out; finished in 0.05s
+error: test failed, to rerun pass `-p evo-engine --test optimization`
+exit 101
+$ cargo test --locked -p evo-engine --test step_terminal_classes_v42 -- bound_cache_and_dispatch_claim_observe_admin_pointer_change_without_run_watermark_change
+running 1 test
+test bound_cache_and_dispatch_claim_observe_admin_pointer_change_without_run_watermark_change ... FAILED
+thread 'bound_cache_and_dispatch_claim_observe_admin_pointer_change_without_run_watermark_change' (15540) panicked at crates/evo-engine/tests/step_terminal_classes_v42.rs:4272:14:
+called `Result::unwrap()` on an `Err` value: Conflict("missing source revoke watermark")
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 20 filtered out; finished in 0.07s
+error: test failed, to rerun pass `-p evo-engine --test step_terminal_classes_v42`
+exit 101
+$ cargo test --locked -p evo-engine --test step_terminal_classes_v42 -- every_exit_of_a_step_ends_in_a_fixed_code_and_a_typed_class
+running 1 test
+test every_exit_of_a_step_ends_in_a_fixed_code_and_a_typed_class ... FAILED
+thread 'every_exit_of_a_step_ends_in_a_fixed_code_and_a_typed_class' (15553) panicked at crates/evo-engine/tests/step_terminal_classes_v42.rs:1333:9:
+no eligible reflection batch: the step ended in Conflict("missing source revoke watermark")
+the model proposes nothing: the step ended in Conflict("missing source revoke watermark")
+the edit changes nothing: the step ended in Conflict("missing source revoke watermark")
+the candidate does not improve: the step ended in Conflict("missing source revoke watermark")
+the candidate scores higher and breaks a passing task: the step ended in Conflict("missing source revoke watermark")
+the source grant allows no model excerpt: the step ended in Conflict("missing source revoke watermark")
+the provider rejects the request: the step ended in Conflict("missing source revoke watermark")
+the model answers with something that is no suggestion list: the step ended in Conflict("missing source revoke watermark")
+the pool is over four and ranking was not preregistered: the step ended in Conflict("missing source revoke watermark")
+the atomic edit does not compile: the step ended in Conflict("missing source revoke watermark")
+the complete bundle does not compile: the step ended in Conflict("missing source revoke watermark")
+the development report is refused: the step ended in Conflict("missing source revoke watermark")
+the journal refuses a fact: the step ended in Conflict("missing source revoke watermark")
+the ranking selects ids that are not in the pool: the step ended in Conflict("missing source revoke watermark")
+the ranking answers with something that is no id list: the step ended in Conflict("missing source revoke watermark")
+a trace is given twice: the step ended in Conflict("missing source revoke watermark")
+the usage of the model call is unknown: the step ended in Conflict("missing source revoke watermark")
+the model transport fails: the step ended in Conflict("missing source revoke watermark")
+the development runner fails: the step ended in Conflict("missing source revoke watermark")
+a prepared model dispatch has no durable response: the step ended in Conflict("missing source revoke watermark")
+another worker holds the model dispatch: the step ended in Conflict("missing source revoke watermark")
+a prepared development execution has no durable result: the step ended in Conflict("missing source revoke watermark")
+another worker holds the development execution: the step ended in Conflict("missing source revoke watermark")
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 20 filtered out; finished in 1.55s
+error: test failed, to rerun pass `-p evo-engine --test step_terminal_classes_v42`
+exit 101
+$ cargo test --locked -p evo-engine --test submit_upstream_gate_v42 -- an_experiment_register_over_an_input_derived_from_a_revoked_run_is_refused_at_submit
+running 1 test
+test an_experiment_register_over_an_input_derived_from_a_revoked_run_is_refused_at_submit ... FAILED
+thread 'an_experiment_register_over_an_input_derived_from_a_revoked_run_is_refused_at_submit' (15647) panicked at crates/evo-engine/tests/submit_upstream_gate_v42.rs:1441:10:
+called `Result::unwrap()` on an `Err` value: Conflict("missing source revoke watermark")
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 7 filtered out; finished in 0.12s
+error: test failed, to rerun pass `-p evo-engine --test submit_upstream_gate_v42`
+exit 101
+$ optimization.step through management admission, model excerpts refused by the grant
+state=Failed step=failed error_code=Some("conflict") model_calls=0 watermark_row=None
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 12 filtered out; finished in 0.12s
+exit 0
+$ optimization.step through management admission, model excerpts allowed by the grant
+state=Failed step=failed error_code=Some("conflict") model_calls=0 watermark_row=None
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 12 filtered out; finished in 0.09s
+exit 0
+# tighten.patch only: scripts/smoke_cli.py
+$ cargo build --locked -p rsia -p evo-engine --bins && python3 scripts/smoke_cli.py <rsia>
+SMOKE_CLI_OK model_transport=disabled benefit_claimed=false
+exit 0

@@ -1,0 +1,80 @@
+diff --git a/crates/evo-engine/tests/zero_skill_parent_p08.rs b/crates/evo-engine/tests/zero_skill_parent_p08.rs
+index 52dbedb..7c42f48 100644
+--- a/crates/evo-engine/tests/zero_skill_parent_p08.rs
++++ b/crates/evo-engine/tests/zero_skill_parent_p08.rs
+@@ -1541,3 +1541,75 @@ async fn kill_after_a_reservation_then_restart() {
+     assert_eq!(states, ["cancelled"]);
+     assert_eq!(ledger, recorded);
+ }
++
++/// Before the dev lane: a profile cannot be frozen without a registered host.
++#[tokio::test]
++async fn repro_profile_needs_a_registered_host() {
++    let dir = tempfile::tempdir().unwrap();
++    let store = Store::open(&dir.path().join("p08.sqlite3")).await.unwrap();
++    let admin = Context::new(NS, ADMIN, Role::Admin).unwrap();
++    let originals = trusted_compiler_inputs::inputs(
++        NS,
++        "p08-profile",
++        SkillSnapshot::empty(),
++        Strategy::default(),
++        HostCapabilities {
++            available: BTreeSet::new(),
++            granted: BTreeSet::new(),
++        },
++        &hash(b"environment"),
++    );
++    let error = evo_engine::formal_authority::FormalRegistry::freeze_profile(
++        &admin,
++        &store,
++        originals.frozen.clone(),
++    )
++    .await
++    .unwrap_err();
++    println!("freeze_profile without a registered host: {error:?}");
++}
++
++/// Before the dev lane: a stored candidate cannot be the next parent.
++#[tokio::test]
++async fn repro_candidate_cannot_be_the_next_parent() {
++    let fx = fixture(CONFIG).await;
++    let (state, _, _) = run_step(&fx).await;
++    assert_eq!(state, "succeeded");
++    let request = fact_of_kind(&fx, "development_request_prepared")
++        .await
++        .unwrap();
++    let candidate = request["payload"]["candidate_bundle_digest"]
++        .as_str()
++        .unwrap()
++        .to_owned();
++    let record = artifact(&fx, &format!("formal-bundle-{candidate}"))
++        .await
++        .unwrap();
++    let mut next = fx.request.clone();
++    next["request_key"] = json!("p08-step-2");
++    next["compiler"]["profile"]["parent_digest"] = json!(candidate);
++    next["compiler"]["search_parent"] = record["bundle"]["skill"].clone();
++    let paid = fx.gate.calls.load(Ordering::SeqCst);
++    match fx
++        .dispatcher
++        .submit(&fx.admin, "optimization.step", next)
++        .await
++    {
++        Err(error) => println!("step on the candidate parent refused at submit: {error:?}"),
++        Ok(job) => {
++            let (state, error) = wait(&fx.dispatcher, &fx.admin, job.identity().id).await;
++            println!("step on the candidate parent: {state} {error:?}");
++            assert_ne!(state, "succeeded");
++        }
++    }
++    println!(
++        "paid model calls of the second step: {}",
++        fx.gate.calls.load(Ordering::SeqCst) - paid
++    );
++    let mut s = fx.store.session().await.unwrap();
++    let selection = s
++        .get::<Value>(&fx.admin, "artifact", &format!("formal_parent-{candidate}"))
++        .await
++        .unwrap();
++    println!("parent selection record for the candidate: {selection:?}");
++}

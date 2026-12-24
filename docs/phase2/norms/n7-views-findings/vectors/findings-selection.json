@@ -1,0 +1,341 @@
+{
+  "inputs_note": "输入均为示例值；仅算法具规范性",
+  "anchors": [
+    "plan2:D-111",
+    "plan2:RV-11",
+    "plan2:RV-19",
+    "plan2:H3-01",
+    "plan2:H3-06"
+  ],
+  "per_kind_truncation": [
+    {
+      "id": "14",
+      "candidate_count": 14,
+      "acked_indexes": [],
+      "returned_indexes": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13
+      ],
+      "truncated": false
+    },
+    {
+      "id": "15",
+      "candidate_count": 15,
+      "acked_indexes": [
+        0
+      ],
+      "returned_indexes": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14
+      ],
+      "truncated": true
+    },
+    {
+      "id": "16-two-acked",
+      "candidate_count": 16,
+      "acked_indexes": [
+        0,
+        1
+      ],
+      "returned_indexes": [
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15
+      ],
+      "truncated": true
+    },
+    {
+      "id": "64",
+      "candidate_count": 64,
+      "acked_indexes": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17,
+        18,
+        19,
+        20,
+        21,
+        22,
+        23,
+        24,
+        25,
+        26,
+        27,
+        28,
+        29,
+        30,
+        31,
+        32,
+        33,
+        34,
+        35,
+        36,
+        37,
+        38,
+        39,
+        40,
+        41,
+        42,
+        43,
+        44,
+        45,
+        46,
+        47,
+        48,
+        49,
+        50,
+        51,
+        52,
+        53,
+        54,
+        55,
+        56,
+        57,
+        58,
+        59
+      ],
+      "returned_indexes": [
+        60,
+        61,
+        62,
+        63,
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9
+      ],
+      "truncated": true
+    },
+    {
+      "id": "3",
+      "candidate_count": 3,
+      "acked_indexes": [
+        1
+      ],
+      "returned_indexes": [
+        0,
+        2,
+        1
+      ],
+      "truncated": false
+    }
+  ],
+  "sort": {
+    "input": [
+      {
+        "finding_key": "99999999999999999999999999999999",
+        "severity": "info"
+      },
+      {
+        "finding_key": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "severity": "warn"
+      },
+      {
+        "finding_key": "cccccccccccccccccccccccccccccccc",
+        "severity": "critical"
+      },
+      {
+        "finding_key": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "severity": "warn"
+      },
+      {
+        "finding_key": "ffffffffffffffffffffffffffffffff",
+        "severity": "critical"
+      }
+    ],
+    "output_keys": [
+      "cccccccccccccccccccccccccccccccc",
+      "ffffffffffffffffffffffffffffffff",
+      "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "99999999999999999999999999999999"
+    ]
+  },
+  "notices": [
+    {
+      "id": "count-cap",
+      "unacked": [
+        {
+          "finding_key": "66666666666666666666666666666666",
+          "kind": "budget_low",
+          "severity": "warn",
+          "summary": "s"
+        },
+        {
+          "finding_key": "55555555555555555555555555555555",
+          "kind": "budget_low",
+          "severity": "warn",
+          "summary": "s"
+        },
+        {
+          "finding_key": "44444444444444444444444444444444",
+          "kind": "budget_low",
+          "severity": "warn",
+          "summary": "s"
+        },
+        {
+          "finding_key": "33333333333333333333333333333333",
+          "kind": "budget_low",
+          "severity": "warn",
+          "summary": "s"
+        },
+        {
+          "finding_key": "22222222222222222222222222222222",
+          "kind": "budget_low",
+          "severity": "warn",
+          "summary": "s"
+        },
+        {
+          "finding_key": "11111111111111111111111111111111",
+          "kind": "budget_low",
+          "severity": "warn",
+          "summary": "s"
+        }
+      ],
+      "notices": [
+        {
+          "finding_key": "11111111111111111111111111111111",
+          "kind": "budget_low",
+          "severity": "warn",
+          "summary": "s"
+        },
+        {
+          "finding_key": "22222222222222222222222222222222",
+          "kind": "budget_low",
+          "severity": "warn",
+          "summary": "s"
+        },
+        {
+          "finding_key": "33333333333333333333333333333333",
+          "kind": "budget_low",
+          "severity": "warn",
+          "summary": "s"
+        },
+        {
+          "finding_key": "44444444444444444444444444444444",
+          "kind": "budget_low",
+          "severity": "warn",
+          "summary": "s"
+        },
+        {
+          "finding_key": "55555555555555555555555555555555",
+          "kind": "budget_low",
+          "severity": "warn",
+          "summary": "s"
+        }
+      ],
+      "jcs_bytes": 516,
+      "key_omitted": false
+    },
+    {
+      "id": "byte-stop",
+      "unacked": [
+        {
+          "finding_key": "11111111111111111111111111111111",
+          "kind": "budget_low",
+          "severity": "critical",
+          "summary": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+        },
+        {
+          "finding_key": "22222222222222222222222222222222",
+          "kind": "budget_low",
+          "severity": "warn",
+          "summary": "yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy"
+        },
+        {
+          "finding_key": "33333333333333333333333333333333",
+          "kind": "budget_low",
+          "severity": "warn",
+          "summary": "z"
+        }
+      ],
+      "notices": [
+        {
+          "finding_key": "11111111111111111111111111111111",
+          "kind": "budget_low",
+          "severity": "critical",
+          "summary": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+        }
+      ],
+      "jcs_bytes": 707,
+      "key_omitted": false
+    },
+    {
+      "id": "info-only",
+      "unacked": [],
+      "notices": [],
+      "jcs_bytes": null,
+      "key_omitted": true
+    }
+  ],
+  "backup_stale_age": [
+    {
+      "id": "at-7d",
+      "created_at": 1700000000,
+      "as_of_ms": 1700604800000,
+      "listed": true
+    },
+    {
+      "id": "1s-short",
+      "created_at": 1700000000,
+      "as_of_ms": 1700604799000,
+      "listed": false
+    }
+  ]
+}

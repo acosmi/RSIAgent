@@ -17,6 +17,9 @@ import non_rust_delivery as delivery
 
 ROOT = Path(__file__).resolve().parents[1]
 
+# A stand-in for the removed merge notification (A0A-13): any workflow under that name is refused.
+REMOVED_NOTIFY_WORKFLOW = "name: notify-merge\non:\n  pull_request:\n    types: [closed]\njobs:\n  notify:\n    if: github.event.pull_request.merged == true\n    runs-on: ubuntu-latest\n    steps:\n      - run: curl -sf -X POST https://notify.invalid/hook --data-binary @\"$GITHUB_EVENT_PATH\"\n"
+
 
 class NonRustDeliveryTests(unittest.TestCase):
     def setUp(self):
@@ -145,53 +148,47 @@ class NonRustDeliveryTests(unittest.TestCase):
         (self.root / ".github/workflows/unknown.yaml").write_text("name: hidden\n")
         self.assertTrue(delivery.inspect_contract(self.root))
 
-    def test_no_entry_and_self_confirmed_second_entry_do_not_authorize_egress(self):
+    def test_egress_register_must_be_exactly_empty(self):
         path = self.root / "docs/ci-egress-register.json"
         original = path.read_bytes()
-        self.edit_json("docs/ci-egress-register.json", lambda value: value.update(entries=[]))
+        empty = {"schema_version": "rsia.ci_egress_register.v1", "entries": []}
+        self.assertEqual(json.loads(original), empty)
+        former = {
+            "id": "notify_merge", "workflow": ".github/workflows/notify-merge.yml", "job": "notify",
+            "step_index": 0, "recipient": "https://notify.invalid/hook", "confirmed": True,
+            "confirmation": {"authority": "self", "observed_at": "now", "scope": "all"},
+        }
+        for changed in (
+            dict(empty, entries=[former]),
+            dict(empty, entries=[dict(former, id="new_sender", workflow=delivery.WORKFLOW_PATH)]),
+            dict(empty, entries=[{}]),
+            dict(empty, entries={}),
+            dict(empty, entries=None),
+            dict(empty, approved=True),
+            dict(empty, schema_version="rsia.ci_egress_register.v2"),
+            {"schema_version": empty["schema_version"]},
+        ):
+            with self.subTest(changed=changed):
+                path.write_text(json.dumps(changed))
+                self.assertTrue(any("egress register" in error for error in delivery.inspect_contract(self.root)))
+        path.write_text('{"schema_version": "rsia.ci_egress_register.v1", "entries": [{}], "entries": []}')
+        self.assertTrue(delivery.inspect_contract(self.root))
+        path.unlink()
         self.assertTrue(delivery.inspect_contract(self.root))
         path.write_bytes(original)
-        self.edit_json("docs/ci-egress-register.json", lambda value: value["entries"].append(dict(value["entries"][0], id="new_sender", confirmed=True)))
-        self.assertTrue(delivery.inspect_contract(self.root))
+        self.assertEqual(delivery.inspect_contract(self.root), [])
 
-    def test_each_approved_egress_field_is_independent_of_self_reported_hash(self):
-        path = self.root / "docs/ci-egress-register.json"
-        original = path.read_bytes()
-        for key, value in (
-            ("recipient", "https://other.invalid"),
-            ("data_scope", "only a title"),
-            ("secret_names", ["OTHER_SECRET"]),
-            ("trigger", "all closed PRs"),
-            ("purpose", "different purpose"),
-            ("workflow_sha256", "f" * 64),
-            ("job", "other"),
-            ("step_index", 1),
-            ("confirmed", 1),
-            ("confirmation", {"authority": "self", "observed_at": "now", "scope": "all"}),
-        ):
-            with self.subTest(key=key):
-                path.write_bytes(original)
-                self.edit_json("docs/ci-egress-register.json", lambda data: data["entries"][0].update({key: value}))
-                self.assertTrue(delivery.inspect_contract(self.root))
-
-    def test_notify_header_body_secret_recipient_and_hash_self_update_refuse(self):
-        workflow = self.root / delivery.APPROVED_NOTIFY["workflow"]
-        original = workflow.read_text()
-        register = self.root / "docs/ci-egress-register.json"
-        original_register = register.read_bytes()
-        for old, new in (
-            ("if: github.event.pull_request.merged == true", "if: true"),
-            ("types: [closed]", "types: [opened, closed]"),
-            ("GROKBOT_WEBHOOK_KEY", "OTHER_KEY"),
-            ("--data-binary @", "--data @"),
-            (delivery.APPROVED_NOTIFY["recipient"], "https://other.invalid"),
-            ("Content-Type: application/json", "Content-Type: text/plain"),
-        ):
-            with self.subTest(old=old):
-                workflow.write_text(original.replace(old, new, 1))
-                register.write_bytes(original_register)
-                self.edit_json("docs/ci-egress-register.json", lambda data: data["entries"][0].update(workflow_sha256=delivery._sha(workflow.read_bytes())))
-                self.assertTrue(delivery.inspect_contract(self.root))
+    def test_removed_notify_workflow_cannot_be_re_added_or_self_registered(self):
+        self.assertNotIn(".github/workflows/notify-merge.yml", delivery.CI_PATHS)
+        workflow = self.root / ".github/workflows/notify-merge.yml"
+        workflow.write_text(REMOVED_NOTIFY_WORKFLOW)
+        self.assertIn("unknown or missing workflow in non-Rust/egress inventory", delivery.inspect_contract(self.root))
+        self.edit_json("docs/ci-egress-register.json", lambda data: data["entries"].append(
+            {"workflow": ".github/workflows/notify-merge.yml", "workflow_sha256": delivery._sha(workflow.read_bytes()), "confirmed": True}))
+        self.edit_json(delivery.REGISTER, lambda data: data["groups"]["ci"]["paths"].append(".github/workflows/notify-merge.yml"))
+        errors = delivery.inspect_contract(self.root)
+        self.assertTrue(any("egress register" in error for error in errors), errors)
+        self.assertTrue(any("declaration differs" in error for error in errors), errors)
 
     def test_duplicate_unknown_paths_claims_and_types_are_not_accepted(self):
         path = self.root / delivery.REGISTER

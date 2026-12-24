@@ -1,0 +1,28 @@
+diff --git a/crates/evo-engine/src/exploration.rs b/crates/evo-engine/src/exploration.rs
+index 252bc55..e834b9f 100644
+--- a/crates/evo-engine/src/exploration.rs
++++ b/crates/evo-engine/src/exploration.rs
+@@ -2342,7 +2342,10 @@ async fn judge_candidate_evidence(
+                 task_count,
+             ),
+         },
+-        Err(error) => verdict_for_gate_error(&error),
++        Err(error) => {
++            eprintln!("DIAG gate error={error:?}");
++            verdict_for_gate_error(&error)
++        }
+     }
+ }
+ 
+@@ -2485,7 +2488,10 @@ async fn settlement_for(
+         Ok(OptimizationStepOutcome::Uncertain { class }) => Settlement::uncertain(class),
+         Err(Error::Cancelled) => Settlement::uncertain(StepTerminalClass::CancelledOrUncertain),
+         // The error is not kept: it can echo a source, a model answer or a store.
+-        Err(_) => Settlement::uncertain(StepTerminalClass::OptimizationDispatchOutcomeUncertain),
++        Err(error) => {
++            eprintln!("DIAG step error={error:?}");
++            Settlement::uncertain(StepTerminalClass::OptimizationDispatchOutcomeUncertain)
++        }
+     }
+ }
+ 

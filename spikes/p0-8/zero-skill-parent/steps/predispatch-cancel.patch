@@ -1,0 +1,129 @@
+diff --git a/crates/evo-engine/src/development_projection.rs b/crates/evo-engine/src/development_projection.rs
+index 583e3a3..baffbf6 100644
+--- a/crates/evo-engine/src/development_projection.rs
++++ b/crates/evo-engine/src/development_projection.rs
+@@ -1489,6 +1489,12 @@ pub async fn issue_config_projection_execution_receipt(
+     .await
+ }
+ 
++/// Probe only (not part of any fix): runs after a development reservation has
++/// committed and the target has executed, before the dispatch transaction.
++#[doc(hidden)]
++pub static P08_BEFORE_DISPATCH: std::sync::OnceLock<Box<dyn Fn() + Send + Sync>> =
++    std::sync::OnceLock::new();
++
+ #[allow(clippy::too_many_arguments)]
+ async fn execute_side(
+     store: &Store,
+@@ -1638,6 +1644,9 @@ async fn execute_side(
+         call.state,
+         BudgetCallState::Reserved | BudgetCallState::Dispatched
+     ) {
++        if let Some(probe) = P08_BEFORE_DISPATCH.get() {
++            probe();
++        }
+         let mut s = store.session().await?;
+         let gate = async {
+             let current = load_bundles(&mut s, ctx, c, request).await?;
+@@ -2118,7 +2127,8 @@ impl DevRunner for ConfigProjectionDevelopmentRunner {
+                     self.now()?,
+                     self.management.as_deref(),
+                 ))
+-                .await?;
++                .await
++                .inspect_err(|error| eprintln!("p08-trace: execute {side:?}: {error:?}"))?;
+                 executions.insert(receipt.execution.receipt_id);
+                 calls.insert(receipt.execution.budget_call_id);
+                 usages.insert(receipt.execution.usage_record_id);
+diff --git a/crates/evo-engine/tests/zero_skill_parent_p08.rs b/crates/evo-engine/tests/zero_skill_parent_p08.rs
+index 52dbedb..ff53d84 100644
+--- a/crates/evo-engine/tests/zero_skill_parent_p08.rs
++++ b/crates/evo-engine/tests/zero_skill_parent_p08.rs
+@@ -1541,3 +1541,87 @@ async fn kill_after_a_reservation_then_restart() {
+     assert_eq!(states, ["cancelled"]);
+     assert_eq!(ledger, recorded);
+ }
++
++/// A management cancel accepted after the parent reservation committed and
++/// before its dispatch transaction.
++#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
++async fn cancel_after_a_reservation_and_before_its_dispatch() {
++    let fx = fixture(CONFIG).await;
++    let job = Arc::new(std::sync::OnceLock::<String>::new());
++    let probes = Arc::new(AtomicUsize::new(0));
++    let handle = tokio::runtime::Handle::current();
++    let (dispatcher, admin, id, seen) = (
++        fx.dispatcher.clone(),
++        fx.admin.clone(),
++        job.clone(),
++        probes.clone(),
++    );
++    let db = fx._dir.path().join("p08.sqlite3");
++    let probe = move || {
++        if seen.fetch_add(1, Ordering::SeqCst) != 0 {
++            return;
++        }
++        while id.get().is_none() {
++            std::thread::sleep(Duration::from_millis(5));
++        }
++        tokio::task::block_in_place(|| {
++            handle.block_on(async {
++                const ROWS: &str = "SELECT state FROM root_budget_calls \
++                     WHERE stage='development_execution'";
++                let pool = sqlx::SqlitePool::connect(&format!("sqlite://{}", db.display()))
++                    .await
++                    .unwrap();
++                let before: Vec<String> = sqlx::query_scalar(ROWS).fetch_all(&pool).await.unwrap();
++                let record = dispatcher.cancel(&admin, id.get().unwrap()).await.unwrap();
++                let after: Vec<String> = sqlx::query_scalar(ROWS).fetch_all(&pool).await.unwrap();
++                pool.close().await;
++                println!(
++                    "before cancel: development rows={before:?}; cancel accepted: state={:?}; \
++                     after cancel returned: development rows={after:?}",
++                    record.identity().state
++                );
++            })
++        });
++    };
++    assert!(
++        evo_engine::development::projection::P08_BEFORE_DISPATCH
++            .set(Box::new(probe))
++            .is_ok()
++    );
++    let submitted = fx
++        .dispatcher
++        .submit(&fx.admin, "optimization.step", fx.request.clone())
++        .await
++        .unwrap()
++        .identity()
++        .id
++        .to_owned();
++    job.set(submitted.clone()).unwrap();
++    let (state, error) = wait(&fx.dispatcher, &fx.admin, &submitted).await;
++    println!(
++        "job state={state} error_code={error:?} probes_reached={}",
++        probes.load(Ordering::SeqCst)
++    );
++    let (ledger, recorded) = print_accounting(&fx, &submitted).await;
++    let pool = pool(&fx).await;
++    let dispatched: Vec<(String, Option<String>)> = sqlx::query_as(
++        "SELECT state, dispatch_id FROM root_budget_calls WHERE stage='development_execution'",
++    )
++    .fetch_all(&pool)
++    .await
++    .unwrap();
++    pool.close().await;
++    for (state, dispatch_id) in &dispatched {
++        println!(
++            "development row state={state} dispatched={}",
++            dispatch_id.is_some()
++        );
++    }
++    println!(
++        "development rows={} ledger={ledger} job={recorded}",
++        dispatched.len()
++    );
++    assert_eq!(state, "blocked");
++    assert_eq!(dispatched, [("cancelled".to_owned(), None)]);
++    assert_eq!(ledger, recorded);
++}

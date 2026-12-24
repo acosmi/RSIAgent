@@ -1,0 +1,175 @@
+$ [final] RUST_MIN_STACK=16777216 <test binary> --nocapture --test-threads=1 
+running 14 tests
+test a_reserved_call_made_outside_the_job_is_refused ... outside reservation: state=Reserved
+job state=draining error_code=Some("blocked_partial_commit") model_calls=2 evaluator_clock_reads=1
+ledger stage=DevelopmentExecution state=Reserved cost=None
+ledger stage=Reflection state=Finalized cost=Some(10)
+ledger stage=Reflection state=Finalized cost=Some(10)
+raw job state="draining" step="optimization_partial_commit" error_code="blocked_partial_commit" pending_terminal_state="blocked"
+job call producer=Model actor=rsia-engine-worker
+job call producer=Model actor=rsia-engine-worker
+ledger rows=3 job-recorded calls=2 journal_actor=rsia-engine-worker
+development rows=["reserved"]
+after releasing the outside row: state=draining error_code=Some("blocked_partial_commit")
+ok
+test actors_must_be_pairwise_distinct ... executor=a grader=a proposer=b: Invalid("executor, grader, and proposer must be distinct actors")
+executor=a grader=b proposer=a: Invalid("executor, grader, and proposer must be distinct actors")
+executor=a grader=b proposer=b: Invalid("executor, grader, and proposer must be distinct actors")
+runner constructor with executor=grader: Forbidden
+wiring rsia-dev-executor/rsia-dev-executor/rsia-engine-worker: Forbidden
+wiring rsia-dev-executor/rsia-dev-grader/rsia-dev-executor: failed Some("conflict")
+wiring rsia-dev-executor/rsia-dev-grader/rsia-dev-grader: failed Some("conflict")
+ok
+test broker_actor_different_from_proposer ... job state=succeeded error_code=None model_calls=2
+broker actor other than proposer: succeeded None
+ok
+test cancel_between_the_two_executions ... cancel accepted: state=Draining
+job state=blocked error_code=Some("blocked_partial_commit") model_calls=2 evaluator_clock_reads=2
+ledger stage=DevelopmentExecution state=Finalized cost=Some(0)
+ledger stage=Reflection state=Finalized cost=Some(10)
+ledger stage=Reflection state=Finalized cost=Some(10)
+raw job state="blocked" step="optimization_partial_commit" error_code="blocked_partial_commit" pending_terminal_state=null
+job call producer=Model actor=rsia-engine-worker
+job call producer=Model actor=rsia-engine-worker
+job call producer=Development actor=rsia-dev-executor
+ledger rows=3 job-recorded calls=3 journal_actor=rsia-engine-worker
+development rows=["finalized"]
+ok
+test candidate_with_an_empty_body_ends_as_edit_compile_failed ... job state=blocked error_code=Some("edit_compile_failed") model_calls=2
+ledger stage=Reflection state=Finalized cost=Some(10)
+ledger stage=Reflection state=Finalized cost=Some(10)
+raw job state="blocked" step="optimization_completed" error_code="edit_compile_failed" pending_terminal_state=null
+job call producer=Model actor=rsia-engine-worker
+job call producer=Model actor=rsia-engine-worker
+ledger rows=2 job-recorded calls=2 journal_actor=rsia-engine-worker
+edit_compiled fact=false terminal payload={"class":{"class":"edit_compile_failed"},"reason":"edit_compile_failed"} bundle records=1
+ok
+test crash_child ... ignored, child process of kill_after_a_reservation_then_restart
+test empty_parent_that_is_not_the_zero_baseline_is_refused ... job state=succeeded error_code=None model_calls=2
+direct other-empty: Conflict("development_projection_mismatch")
+direct empty-candidate: Conflict("development_projection_mismatch")
+direct zero-as-candidate: Conflict("development_projection_mismatch")
+direct zero: parent=0 candidate=1000000
+direct nonempty-low: parent=0 candidate=1000000
+direct nonempty-high: parent=1000000 candidate=1000000
+development_execution_receipt_v1: side="parent" executor_actor="rsia-dev-executor" cost_state={"currency":"USD","micros":0,"pricing_version":"price-v1","state":"known"}
+development_execution_output_v1: request=p08-direct-nonempty- side="candidate" output_utf8="{\"key\":\"/enabled\",\"present\":true,\"value\":false,\"source_layer\":\"override\",\"source_path\":\"override/config.json\",\"json_pointer\":\"/enabled\"}"
+development_grader_receipt_v1: task="F-L2-B-E-s1" grader_actor="rsia-dev-grader" parent_score=0 passed=false candidate_score=1000000 passed=true
+development_execution_receipt_v1: side="candidate" executor_actor="rsia-dev-executor" cost_state={"currency":"USD","micros":0,"pricing_version":"price-v1","state":"known"}
+development_execution_output_v1: request=p08-direct-nonempty- side="parent" output_utf8="{\"key\":\"/enabled\",\"present\":true,\"value\":true,\"source_layer\":\"defaults\",\"source_path\":\"defaults/base.json\",\"json_pointer\":\"/enabled\"}"
+development_grader_receipt_v1: task="F-L2-B-E-s1" grader_actor="rsia-dev-grader" parent_score=1000000 passed=true candidate_score=1000000 passed=true
+development_grader_receipt_v1: task="F-L2-B-E-s1" grader_actor="rsia-dev-grader" parent_score=0 passed=false candidate_score=1000000 passed=true
+development_execution_receipt_v1: side="parent" executor_actor="rsia-dev-executor" cost_state={"currency":"USD","micros":0,"pricing_version":"price-v1","state":"known"}
+development_execution_output_v1: request=p08-direct-nonempty- side="candidate" output_utf8="{\"key\":\"/enabled\",\"present\":true,\"value\":false,\"source_layer\":\"override\",\"source_path\":\"override/config.json\",\"json_pointer\":\"/enabled\"}"
+development_execution_receipt_v1: side="parent" executor_actor="rsia-dev-executor" cost_state={"currency":"USD","micros":0,"pricing_version":"price-v1","state":"known"}
+development_grader_receipt_v1: task="F-L2-B-E-s1" grader_actor="rsia-dev-grader" parent_score=0 passed=false candidate_score=1000000 passed=true
+development_execution_receipt_v1: side="candidate" executor_actor="rsia-dev-executor" cost_state={"currency":"USD","micros":0,"pricing_version":"price-v1","state":"known"}
+development_execution_output_v1: request=p08-direct-nonempty- side="parent" output_utf8="{\"key\":\"/enabled\",\"present\":true,\"value\":false,\"source_layer\":\"override\",\"source_path\":\"override/config.json\",\"json_pointer\":\"/enabled\"}"
+development_execution_output_v1: request=optdev-de8967f9ba2d5 side="parent" output_utf8="null"
+development_execution_output_v1: request=p08-direct-zero side="parent" output_utf8="null"
+development_execution_output_v1: request=p08-direct-zero side="candidate" output_utf8="{\"key\":\"/enabled\",\"present\":true,\"value\":false,\"source_layer\":\"override\",\"source_path\":\"override/config.json\",\"json_pointer\":\"/enabled\"}"
+development_execution_receipt_v1: side="candidate" executor_actor="rsia-dev-executor" cost_state={"currency":"USD","micros":0,"pricing_version":"price-v1","state":"known"}
+development_execution_receipt_v1: side="parent" executor_actor="rsia-dev-executor" cost_state={"currency":"USD","micros":0,"pricing_version":"price-v1","state":"known"}
+development_execution_receipt_v1: side="candidate" executor_actor="rsia-dev-executor" cost_state={"currency":"USD","micros":0,"pricing_version":"price-v1","state":"known"}
+development_execution_output_v1: request=optdev-de8967f9ba2d5 side="candidate" output_utf8="{\"key\":\"/enabled\",\"present\":true,\"value\":false,\"source_layer\":\"override\",\"source_path\":\"override/config.json\",\"json_pointer\":\"/enabled\"}"
+ok
+test identity_only_control_never_selects_a_candidate ... job state=blocked error_code=Some("keep_incumbent_not_improved") model_calls=2
+ok
+test kill_after_a_reservation_then_restart ... development rows when the process was killed: ["reserved"]
+recover_pending=1
+after restart: state=blocked error_code=Some("blocked_partial_commit") model_calls_after_restart=0
+ledger stage=DevelopmentExecution state=Cancelled cost=None
+ledger stage=Reflection state=Finalized cost=Some(10)
+ledger stage=Reflection state=Finalized cost=Some(10)
+raw job state="blocked" step="optimization_partial_commit" error_code="blocked_partial_commit" pending_terminal_state=null
+job call producer=Model actor=rsia-engine-worker
+job call producer=Model actor=rsia-engine-worker
+job call producer=Development actor=rsia-dev-executor
+ledger rows=3 job-recorded calls=3 journal_actor=rsia-engine-worker
+development rows=["cancelled"]
+ok
+test revoke_a_source_after_both_executions_settled ... source.revoke run-failure: state=succeeded error_code=None
+job state=blocked error_code=Some("blocked_partial_commit") model_calls=2 evaluator_clock_reads=3
+ledger stage=DevelopmentExecution state=Finalized cost=Some(0)
+ledger stage=DevelopmentExecution state=Finalized cost=Some(0)
+ledger stage=Reflection state=Finalized cost=Some(10)
+ledger stage=Reflection state=Finalized cost=Some(10)
+raw job state="blocked" step="optimization_partial_commit" error_code="blocked_partial_commit" pending_terminal_state=null
+job call producer=Model actor=rsia-engine-worker
+job call producer=Model actor=rsia-engine-worker
+job call producer=Development actor=rsia-dev-executor
+job call producer=Development actor=rsia-dev-executor
+ledger rows=4 job-recorded calls=4 journal_actor=rsia-engine-worker
+development rows=["finalized", "finalized"]
+final: state=blocked error_code=Some("blocked_partial_commit")
+ok
+test second_step_after_revoking_an_unrelated_run_conflicts ... job state=succeeded error_code=None model_calls=2
+source.revoke job state=succeeded error_code=None result={"cleanup_job_id":"revoke-796861d03d1dfe8edd25fbfdfcc1bc33","cleanup_state":"pending","result":"source_revoked","source_id":"run-unrelated","source_kind":"run","watermark_seq":2}
+second step watermark=2: state=failed error_code=Some("conflict") model_calls_total=2
+zero-skill package compile at watermark 2: Conflict("compiled bundle identity reused")
+ok
+test second_step_at_the_same_watermark_does_not_conflict ... job state=succeeded error_code=None model_calls=2
+second step watermark=1: state=succeeded error_code=None model_calls_total=4
+ledger stage=DevelopmentExecution state=Finalized cost=Some(0)
+ledger stage=DevelopmentExecution state=Finalized cost=Some(0)
+ledger stage=Reflection state=Finalized cost=Some(10)
+ledger stage=Reflection state=Finalized cost=Some(10)
+raw job state="succeeded" step="optimization_completed" error_code=null pending_terminal_state=null
+job call producer=Model actor=rsia-engine-worker
+job call producer=Model actor=rsia-engine-worker
+job call producer=Development actor=rsia-dev-executor
+job call producer=Development actor=rsia-dev-executor
+ledger rows=4 job-recorded calls=4 journal_actor=rsia-engine-worker
+ok
+test three_development_tasks_account_for_every_execution ... job state=succeeded error_code=None model_calls=2
+ledger stage=DevelopmentExecution state=Finalized cost=Some(0)
+ledger stage=DevelopmentExecution state=Finalized cost=Some(0)
+ledger stage=DevelopmentExecution state=Finalized cost=Some(0)
+ledger stage=DevelopmentExecution state=Finalized cost=Some(0)
+ledger stage=DevelopmentExecution state=Finalized cost=Some(0)
+ledger stage=DevelopmentExecution state=Finalized cost=Some(0)
+ledger stage=Reflection state=Finalized cost=Some(10)
+ledger stage=Reflection state=Finalized cost=Some(10)
+raw job state="succeeded" step="optimization_completed" error_code=null pending_terminal_state=null
+job call producer=Model actor=rsia-engine-worker
+job call producer=Model actor=rsia-engine-worker
+job call producer=Development actor=rsia-dev-executor
+job call producer=Development actor=rsia-dev-executor
+job call producer=Development actor=rsia-dev-executor
+job call producer=Development actor=rsia-dev-executor
+job call producer=Development actor=rsia-dev-executor
+job call producer=Development actor=rsia-dev-executor
+ledger rows=8 job-recorded calls=8 journal_actor=rsia-engine-worker
+task="F-L2-B-E-s1" parent_score_micros=0 candidate_score_micros=1000000
+task="F-L2-B-E-s0" parent_score_micros=0 candidate_score_micros=1000000
+task="F-L2-B-M-s1" parent_score_micros=0 candidate_score_micros=1000000
+ok
+test zero_skill_parent_reaches_a_stored_candidate ... empty-root parent object digest=e053610b602aa164261e1b747e0c2cb90ebd2b2b636701c99f687e97a903cd11
+job state=succeeded error_code=None model_calls=2
+ledger stage=DevelopmentExecution state=Finalized cost=Some(0)
+ledger stage=DevelopmentExecution state=Finalized cost=Some(0)
+ledger stage=Reflection state=Finalized cost=Some(10)
+ledger stage=Reflection state=Finalized cost=Some(10)
+raw job state="succeeded" step="optimization_completed" error_code=null pending_terminal_state=null
+job call producer=Model actor=rsia-engine-worker
+job call producer=Model actor=rsia-engine-worker
+job call producer=Development actor=rsia-dev-executor
+job call producer=Development actor=rsia-dev-executor
+ledger rows=4 job-recorded calls=4 journal_actor=rsia-engine-worker
+development_grader_receipt_v1: task="F-L2-B-E-s1" grader_actor="rsia-dev-grader" parent_score=0 passed=false candidate_score=1000000 passed=true
+development_execution_receipt_v1: side="candidate" executor_actor="rsia-dev-executor" cost_state={"currency":"USD","micros":0,"pricing_version":"price-v1","state":"known"}
+development_execution_receipt_v1: side="parent" executor_actor="rsia-dev-executor" cost_state={"currency":"USD","micros":0,"pricing_version":"price-v1","state":"known"}
+development_execution_output_v1: request=optdev-de8967f9ba2d5 side="parent" output_utf8="null"
+development_execution_output_v1: request=optdev-de8967f9ba2d5 side="candidate" output_utf8="{\"key\":\"/enabled\",\"present\":true,\"value\":false,\"source_layer\":\"override\",\"source_path\":\"override/config.json\",\"json_pointer\":\"/enabled\"}"
+parent bundle digest=aaac0fba23ac08cc838f0899ab543a048cf2ed515f0da8edf74fb280267de6a4
+candidate bundle digest=53951212732dea761b8ae4aefb45e619d453d2620d54c6ef732cc1868f14f928
+task="F-L2-B-E-s1" parent_score_micros=0 candidate_score_micros=1000000
+record formal-bundle-aaac0fba.. content="" original_parent_keys=Some(["authority", "root"])
+record formal-bundle-53951212.. content="config_precedence.v1: highest_layer_first" original_parent_keys=Some(["authority", "root"])
+terminal_candidate fact stored=true
+ok
+
+test result: ok. 13 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 399.87s
+
+exit=0
+

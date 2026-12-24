@@ -1,0 +1,63 @@
+# optional: every engine test binary of the baseline with no row, then a database scan
+$ bash spikes/p0-8/missing-watermark/sweep.sh <work>/tree <work>/sweep
+binaries run: 134; non-zero exit: 98
+candidate_review: databases=17 with_rowless_state=16 unreadable=0 null_watermark_cells=1
+    1 table=objects col=body kind=artifact schema=rsia.authenticated_bundle.v2 writer=proposer paths=('/binding/watermark',) namespace_has_row=False
+compiler_input_binding_v42: databases=5 with_rowless_state=4 unreadable=0 null_watermark_cells=1
+    1 table=objects col=body kind=artifact schema=rsia.authenticated_bundle.v1 writer=worker paths=('/binding/watermark',) namespace_has_row=False
+compiler_preflight_atomic_v42: databases=4 with_rowless_state=3 unreadable=0 null_watermark_cells=3
+    3 table=objects col=body kind=artifact schema=rsia.authenticated_bundle.v2 writer=worker paths=('/binding/watermark',) namespace_has_row=False
+--
+formal_report_versions_v43: databases=17 with_rowless_state=1 unreadable=0 null_watermark_cells=1
+    1 table=objects col=body kind=artifact schema=rsia.authenticated_bundle.v2 writer=proposer paths=('/binding/watermark',) namespace_has_row=False
+--
+management_cleanup_v42: databases=28 with_rowless_state=19 unreadable=0 null_watermark_cells=1
+    1 table=objects col=body kind=artifact schema=rsia.authenticated_bundle.v2 writer=proposer paths=('/binding/watermark',) namespace_has_row=False
+optimization: databases=10 with_rowless_state=9 unreadable=0 null_watermark_cells=1
+    1 table=objects col=body kind=artifact schema=rsia.optimization.compiler_use.v2 writer=worker paths=('/binding/watermark',) namespace_has_row=False
+--
+step_terminal_classes_v42: databases=45 with_rowless_state=45 unreadable=0 null_watermark_cells=4
+    2 table=objects col=body kind=artifact schema=rsia.optimization.compiler_use.v2 writer=worker paths=('/binding/watermark',) namespace_has_row=False
+    1 table=idempotency col=response kind=None schema=rsia.optimization.stage_fact.v1 writer=None paths=('/payload/compiler_use/binding/watermark',) namespace_has_row=False
+    1 table=objects col=body kind=artifact schema=rsia.optimization.stage_fact.v1 writer=worker paths=('/payload/compiler_use/binding/watermark',) namespace_has_row=False
+submit_upstream_gate_v42: databases=28 with_rowless_state=28 unreadable=0 null_watermark_cells=1
+    1 table=objects col=body kind=artifact schema=rsia.authenticated_bundle.v2 writer=proposer paths=('/binding/watermark',) namespace_has_row=False
+total: databases=1591 with_rowless_state=1166 unreadable=6 null_watermark_cells=13
+cases that leave a null watermark:
+candidate_review::existing_formal_complete_early_and_invalid_views_keep_every_limitation_and_no_writes
+    1 table=objects col=body kind=artifact schema=rsia.authenticated_bundle.v2 writer=proposer paths=('/binding/watermark',) namespace_has_row=False
+compiler_input_binding_v42::verified_optional_parent_strategy_assertion_persists_one_bundle_identity
+    1 table=objects col=body kind=artifact schema=rsia.authenticated_bundle.v1 writer=worker paths=('/binding/watermark',) namespace_has_row=False
+compiler_preflight_atomic_v42::current_empty_root_required_baselines_bind_loaded_preimages
+    3 table=objects col=body kind=artifact schema=rsia.authenticated_bundle.v2 writer=worker paths=('/binding/watermark',) namespace_has_row=False
+formal_report_versions_v43::current_diagnostic_semantics_do_not_grant_promotion_authority
+    1 table=objects col=body kind=artifact schema=rsia.authenticated_bundle.v2 writer=proposer paths=('/binding/watermark',) namespace_has_row=False
+management_cleanup_v42::experiment_register_is_reached_through_a_run_derived_input_and_evaluation_jobs_are_not
+    1 table=objects col=body kind=artifact schema=rsia.authenticated_bundle.v2 writer=proposer paths=('/binding/watermark',) namespace_has_row=False
+optimization::current_fact_source_preflight_precedes_first_dml
+    1 table=objects col=body kind=artifact schema=rsia.optimization.compiler_use.v2 writer=worker paths=('/binding/watermark',) namespace_has_row=False
+step_terminal_classes_v42::bound_cache_and_dispatch_claim_observe_admin_pointer_change_without_run_watermark_change
+    1 table=idempotency col=response kind=None schema=rsia.optimization.stage_fact.v1 writer=None paths=('/payload/compiler_use/binding/watermark',) namespace_has_row=False
+    1 table=objects col=body kind=artifact schema=rsia.optimization.compiler_use.v2 writer=worker paths=('/binding/watermark',) namespace_has_row=False
+    1 table=objects col=body kind=artifact schema=rsia.optimization.stage_fact.v1 writer=worker paths=('/payload/compiler_use/binding/watermark',) namespace_has_row=False
+step_terminal_classes_v42::every_exit_of_a_step_ends_in_a_fixed_code_and_a_typed_class
+    1 table=objects col=body kind=artifact schema=rsia.optimization.compiler_use.v2 writer=worker paths=('/binding/watermark',) namespace_has_row=False
+submit_upstream_gate_v42::an_experiment_register_over_an_input_derived_from_a_revoked_run_is_refused_at_submit
+    1 table=objects col=body kind=artifact schema=rsia.authenticated_bundle.v2 writer=proposer paths=('/binding/watermark',) namespace_has_row=False
+pre-backfill check over the same databases:
+namespace=n kind=artifact id=compiler-use-3e02858401e4a14cf047150ad3a02a8312ab6296ed2197b1e52df3fcd8a19b2f schema=rsia.optimization.compiler_use.v2
+namespace=n kind=artifact id=formal-bundle-7f549862c13e405551de3f8fee5d461f6e93c1bf425dfdc2f4711eb7934a2a43 schema=rsia.authenticated_bundle.v2
+namespace=n kind=artifact id=formal-bundle-7f549862c13e405551de3f8fee5d461f6e93c1bf425dfdc2f4711eb7934a2a43 schema=rsia.authenticated_bundle.v2
+namespace=n kind=artifact id=formal-bundle-79c92ff4388a79c3f008cbfdeedc85c252a7886030d3789eb4cb4fa07230b1fc schema=rsia.authenticated_bundle.v1
+namespace=review-fixture kind=artifact id=formal-bundle-2481e584d3a730e75d4d4b3f6c66c888c48ba669dbbd43ccff179066a9a3639d schema=rsia.authenticated_bundle.v2
+namespace=n kind=artifact id=formal-bundle-5f555b1a2019763ce333b6e6549486e77ae073e7ba918209983401d193330a02 schema=rsia.authenticated_bundle.v2
+namespace=n kind=artifact id=formal-bundle-785187bba63ea14df2351edf637b4eb915b57e1c9c02b49574ed319401e79d8e schema=rsia.authenticated_bundle.v2
+namespace=n kind=artifact id=formal-bundle-3ab287244b3656ec7ea22389fcd9157d9cd81f8fae2f6672b5e987ad3c632b24 schema=rsia.authenticated_bundle.v2
+namespace=n kind=artifact id=compiler-use-580acdc26c27c98699a7e163c6fe2cf78770587746bdd16e728da1e894ac2cf3 schema=rsia.optimization.compiler_use.v2
+namespace=n kind=artifact id=optstage-4c247a6b231c48ab2084c998db7cef704d67d163c3d633d04b168aa844537eb9 schema=rsia.optimization.stage_fact.v1
+namespace=n kind=idempotency id=rowid 3 schema=rsia.optimization.stage_fact.v1
+namespace=n kind=artifact id=compiler-use-580acdc26c27c98699a7e163c6fe2cf78770587746bdd16e728da1e894ac2cf3 schema=rsia.optimization.compiler_use.v2
+namespace=ag163-current-diagnostic kind=artifact id=formal-bundle-b36f619b59e7846244043e118188b1a8bf1c9fad5677cf62fc21c1725698e431 schema=rsia.authenticated_bundle.v2
+databases=1591 unreadable=6 listed=13 not_caught=0
+exit 1
+exit 0

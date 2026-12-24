@@ -1,0 +1,886 @@
+diff --git a/crates/evo-engine/src/startup_gate.rs b/crates/evo-engine/src/startup_gate.rs
+index e0d4d00..97cb495 100644
+--- a/crates/evo-engine/src/startup_gate.rs
++++ b/crates/evo-engine/src/startup_gate.rs
+@@ -39,7 +39,8 @@ use crate::capacity::{
+ use crate::executor::IsolationPolicy;
+ use evo_core::{Error, hash};
+ use evo_storage::lifecycle::{
+-    ControlPlaneFacts, WatermarkFact, parse_strict_json, read_control_plane_facts,
++    ControlPlaneFacts, WatermarkFact, parse_strict_json, read_anchor_control_plane_facts,
++    read_control_plane_facts,
+ };
+ use evo_storage::{LocalPermissionTarget, check_local_permissions};
+ use serde::{Deserialize, Serialize};
+@@ -311,9 +312,11 @@ impl StartupGate {
+             .map_err(|error| {
+                 quarantine(format!("data directory database: {}", error_reason(&error)))
+             })?;
+-        let anchor_facts = read_control_plane_facts(anchor).await.map_err(|error| {
+-            quarantine(format!("trusted anchor database: {}", error_reason(&error)))
+-        })?;
++        let anchor_facts = read_anchor_control_plane_facts(anchor)
++            .await
++            .map_err(|error| {
++                quarantine(format!("trusted anchor database: {}", error_reason(&error)))
++            })?;
+ 
+         // (d) equality
+         compare_facts(&data_facts, &anchor_facts, &receipt).map_err(|reason| {
+diff --git a/crates/evo-engine/tests/startup_gate_v42.rs b/crates/evo-engine/tests/startup_gate_v42.rs
+index 9a5be07..5d68001 100644
+--- a/crates/evo-engine/tests/startup_gate_v42.rs
++++ b/crates/evo-engine/tests/startup_gate_v42.rs
+@@ -16,8 +16,9 @@ use evo_engine::startup_gate::{
+ };
+ use evo_storage::Store;
+ use evo_storage::lifecycle::{
+-    BackupManifest, LifecycleStore, PROTECTED_ACTION_SCHEMA_VERSIONS, PROTECTED_OBJECT_KINDS,
+-    PROTECTED_SCHEMA_VERSIONS, ROOT_BUDGET_TABLE_QUERY, RevokeTombstone, TypedObjectRef,
++    BackupManifest, BackupName, LifecycleStore, PROTECTED_ACTION_SCHEMA_VERSIONS,
++    PROTECTED_OBJECT_KINDS, PROTECTED_SCHEMA_VERSIONS, ROOT_BUDGET_TABLE_QUERY, RevokeTombstone,
++    TypedObjectRef, read_anchor_control_plane_facts, read_control_plane_facts,
+ };
+ use serde_json::{Value, json};
+ use std::collections::BTreeMap;
+@@ -1725,3 +1726,522 @@ async fn restore_admission_is_created_0600_with_original_receipt_binding() {
+     );
+     no_admission_temp_files(&fixture.restored);
+ }
++
++// ---------------------------------------------------------------------------
++// P0-8 (c) probe: a trusted anchor that carries newer migrations
++// ---------------------------------------------------------------------------
++fn add_migration(database: &Path, version: i64, success: i64) {
++    sql(
++        database,
++        &format!(
++            "INSERT INTO _sqlx_migrations(version,description,success,checksum,execution_time) \
++             VALUES({version},'synthetic',{success},zeroblob(48),0)"
++        ),
++    );
++}
++
++const MIGRATIONS_DIFFER: &str = "trusted anchor database: migration set is not the compiled-in set";
++
++#[tokio::test]
++async fn a_newer_migration_is_tolerated_in_the_anchor_only() {
++    let fixture = Fixture::new().await;
++    for (name, extra) in [("nine", &[9][..]), ("nine-ten", &[9, 10][..])] {
++        let anchor = fixture.independent_anchor(name);
++        for version in extra {
++            add_migration(&anchor, *version, 1);
++        }
++        let decision = fixture.with_anchor(&anchor).evaluate().await.unwrap();
++        assert_eq!(decision.posture(), RecoveryPosture::RestoredVerified);
++    }
++    add_migration(&fixture.data, 9, 1);
++    expect_quarantine(
++        &fixture.anchored(),
++        &fixture.restored,
++        "data directory database: migration set is not the compiled-in set",
++    )
++    .await;
++}
++
++#[tokio::test]
++async fn a_newer_anchor_is_still_compared_and_bounded() {
++    let fixture = Fixture::new().await;
++    let facts: [(&str, &str, &str); 3] = [
++        (
++            "job",
++            "INSERT INTO objects(namespace,kind,id,owner,body) VALUES('n','job','later','admin',\
++             '{\"id\":\"later\",\"schema_version\":\"rsia.management_job.v2\"}')",
++            "consumed accounting facts differ",
++        ),
++        (
++            "spend",
++            "UPDATE root_budgets SET spent_micros=spent_micros+1",
++            "root budget tables differ",
++        ),
++        (
++            "tombstone",
++            "INSERT INTO objects(namespace,kind,id,owner,body) VALUES('n','tombstone','run-1','admin',\
++             '{\"id\":\"run-1\"}')",
++            "revocation tombstones differ",
++        ),
++    ];
++    for (name, change, needle) in facts {
++        let anchor = fixture.independent_anchor(name);
++        add_migration(&anchor, 9, 1);
++        sql(&anchor, change);
++        expect_quarantine(&fixture.with_anchor(&anchor), &fixture.restored, needle).await;
++    }
++    let ledgers: [(&str, &[(i64, i64)]); 4] = [
++        ("unsuccessful", &[(9, 0)]),
++        ("number-three", &[(3, 1)]),
++        ("over-the-limit", &[(9, 1), (10, 1), (11, 1)]),
++        ("ten-without-nine", &[(10, 1)]),
++    ];
++    for (name, rows) in ledgers {
++        let anchor = fixture.independent_anchor(name);
++        for (version, success) in rows {
++            add_migration(&anchor, *version, *success);
++        }
++        expect_quarantine(
++            &fixture.with_anchor(&anchor),
++            &fixture.restored,
++            MIGRATIONS_DIFFER,
++        )
++        .await;
++    }
++}
++
++/// The script and the gate judge the same migration ledgers the same way.
++#[tokio::test]
++async fn the_script_and_the_gate_agree_on_migration_ledgers() {
++    const VERDICTS: &str = "import sys\n\
++        from pathlib import Path\n\
++        sys.path.insert(0, sys.argv[1])\n\
++        import restore_backup as r\n\
++        con = r.readonly(Path(sys.argv[2]))\n\
++        for check in (r.verify_db_schema, r.verify_anchor_schema):\n\
++        \x20   try:\n\
++        \x20       check(con, r.current_migrations()); print(1)\n\
++        \x20   except r.IsolationError:\n\
++        \x20       print(0)\n";
++    const ROW: &str =
++        "INSERT INTO _sqlx_migrations(version,description,success,checksum,execution_time) VALUES";
++    let row = |v: i64, s: i64| format!("{ROW}({v},'synthetic',{s},zeroblob(48),0);");
++    // (name, SQL, accepted as strict, accepted as anchor)
++    let samples: Vec<(&str, String, bool, bool)> = vec![
++        ("unchanged", String::new(), true, true),
++        ("9", row(9, 1), false, true),
++        ("9,10", row(9, 1) + &row(10, 1), false, true),
++        ("11", row(11, 1), false, false),
++        (
++            "9,10,11",
++            row(9, 1) + &row(10, 1) + &row(11, 1),
++            false,
++            false,
++        ),
++        ("10 only", row(10, 1), false, false),
++        ("3", row(3, 1), false, false),
++        ("0", row(0, 1), false, false),
++        ("9 failed", row(9, 0), false, false),
++        ("9 success=2", row(9, 2), false, false),
++        (
++            "checksum of 2",
++            row(9, 1) + "UPDATE _sqlx_migrations SET checksum=zeroblob(48) WHERE version=2;",
++            false,
++            false,
++        ),
++        (
++            "5 missing",
++            row(9, 1) + "DELETE FROM _sqlx_migrations WHERE version=5;",
++            false,
++            false,
++        ),
++        (
++            "8 missing",
++            row(9, 1) + "DELETE FROM _sqlx_migrations WHERE version=8;",
++            false,
++            false,
++        ),
++    ];
++    let fixture = Fixture::new().await;
++    let scripts = Path::new(RESTORE_SCRIPT).parent().unwrap();
++    for (index, (name, change, strict, anchor)) in samples.into_iter().enumerate() {
++        let database = fixture.independent_anchor(&format!("sample-{index}"));
++        if !change.is_empty() {
++            sql(&database, &change);
++        }
++        let output = Command::new("python3")
++            .env("PYTHONDONTWRITEBYTECODE", "1")
++            .args(["-c", VERDICTS])
++            .arg(scripts)
++            .arg(&database)
++            .output()
++            .unwrap();
++        assert!(output.status.success(), "{name}: {output:?}");
++        let script = String::from_utf8(output.stdout).unwrap();
++        let rust = [
++            read_control_plane_facts(&database).await.is_ok(),
++            read_anchor_control_plane_facts(&database).await.is_ok(),
++        ];
++        assert_eq!(rust, [strict, anchor], "gate: {name}");
++        assert_eq!(
++            script.split_whitespace().collect::<Vec<_>>(),
++            [strict, anchor].map(|ok| if ok { "1" } else { "0" }),
++            "script: {name}"
++        );
++    }
++    // Pre-existing difference of the strict comparison, outside the anchor rule:
++    // Rust reads any non-zero `success` as success, the script only 1.
++    let database = fixture.independent_anchor("strict-success-two");
++    sql(
++        &database,
++        "UPDATE _sqlx_migrations SET success=2 WHERE version=8",
++    );
++    assert!(read_control_plane_facts(&database).await.is_ok());
++    assert!(read_anchor_control_plane_facts(&database).await.is_err());
++}
++
++/// The relaxed reader and script check each keep exactly one non-test caller.
++#[test]
++fn the_relaxed_anchor_reader_has_a_single_caller() {
++    fn visit(directory: &Path, found: &mut Vec<String>) {
++        for entry in std::fs::read_dir(directory).unwrap() {
++            let path = entry.unwrap().path();
++            if path.is_dir() {
++                visit(&path, found);
++            } else if path.extension().is_some_and(|e| e == "rs") {
++                let source = std::fs::read_to_string(&path).unwrap();
++                for line in source.lines() {
++                    let line = line.trim();
++                    if !line.starts_with("//") && line.contains("read_anchor_control_plane_facts") {
++                        let file = path.file_name().unwrap().to_string_lossy();
++                        found.push(format!("{file}: {line}"));
++                    }
++                }
++            }
++        }
++    }
++    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
++    let mut found = Vec::new();
++    for group in ["crates", "apps"] {
++        for package in std::fs::read_dir(root.join(group)).unwrap() {
++            let source = package.unwrap().path().join("src");
++            if source.is_dir() {
++                visit(&source, &mut found);
++            }
++        }
++    }
++    let calls: Vec<&String> = found
++        .iter()
++        .filter(|line| line.contains("read_anchor_control_plane_facts(") && !line.contains(" fn "))
++        .collect();
++    assert_eq!(calls.len(), 1, "{found:?}");
++    assert!(calls[0].starts_with("startup_gate.rs: "), "{found:?}");
++    // definition, import and the one call
++    assert_eq!(found.len(), 3, "{found:?}");
++    let script = std::fs::read_to_string(RESTORE_SCRIPT).unwrap();
++    assert_eq!(script.matches("verify_anchor_schema(").count(), 2);
++    assert!(script.contains("verify_anchor_schema(trusted,"));
++}
++
++/// A namespace that was never revoked from gets a level-0 watermark before the
++/// snapshot; the direct `Store::backup` (no management job) then restores against
++/// a newer anchor, blob included.
++#[tokio::test]
++async fn a_direct_backup_with_level_zero_watermark_restores_against_a_newer_anchor() {
++    const ZERO: &str = "0000000000000000000000000000000000000000000000000000000000000000";
++    let guard = private_tempdir();
++    let root = guard.path().canonicalize().unwrap();
++    let live = root.join("rsia.sqlite3");
++    std::fs::OpenOptions::new()
++        .write(true)
++        .create_new(true)
++        .mode(0o600)
++        .open(&live)
++        .unwrap();
++    let admin = ctx("admin", Role::Admin);
++    let host = ctx("host", Role::Host);
++    let store = Store::open(&live).await.unwrap();
++    let mut session = store.session().await.unwrap();
++    session
++        .put(
++            &host,
++            "run",
++            "run-1",
++            host.actor(),
++            &json!({"id":"run-1","schema_version":"rsia.optimization.source.v1","body":"run-1"}),
++        )
++        .await
++        .unwrap();
++    session.commit().await.unwrap();
++    let blob = store.put_blob(&host, b"probe blob").await.unwrap();
++    let name = || BackupName::parse("backup").unwrap();
++    let refused = store.backup(&admin, name()).unwrap().complete().await;
++    assert!(format!("{}", refused.unwrap_err()).contains("namespace lacks revoke watermark"));
++    store.close().await;
++    sql(
++        &live,
++        &format!("INSERT INTO revoke_watermark(namespace,seq,digest) VALUES('n',0,'{ZERO}')"),
++    );
++
++    let store = Store::open(&live).await.unwrap();
++    store
++        .backup(&admin, name())
++        .unwrap()
++        .complete()
++        .await
++        .unwrap();
++    let revoked = LifecycleStore::begin_revoke(
++        &admin,
++        &store,
++        TypedObjectRef {
++            kind: "run".into(),
++            id: "run-1".into(),
++        },
++        "revoked after the backup",
++        9,
++    )
++    .await
++    .unwrap();
++    assert_eq!(revoked.watermark_seq, 1);
++    let mut session = store.session().await.unwrap();
++    let tombstone: RevokeTombstone = session.need(&admin, "tombstone", "run-1").await.unwrap();
++    session.commit().await.unwrap();
++    store.close().await;
++    add_migration(&live, 9, 1);
++
++    let backup = root.join("backups/backup");
++    let manifest_bytes = std::fs::read(backup.join("backup-manifest.json")).unwrap();
++    let manifest: BackupManifest = serde_json::from_slice(&manifest_bytes).unwrap();
++    assert_eq!(manifest.watermarks.len(), 1);
++    assert_eq!(manifest.watermarks[0].seq, 0);
++    assert_eq!(manifest.blobs.len(), 1);
++    let delta = root.join("delta.json");
++    std::fs::write(
++        &delta,
++        serde_json::to_vec(&json!({
++            "schema_version":"rsia.revoke_delta.v1",
++            "base_manifest_sha256":hash(&manifest_bytes),
++            "namespaces":[{
++                "namespace":"n","base_seq":0,"base_digest":ZERO,
++                "events":[{
++                    "seq":1,"previous_digest":ZERO,"digest":revoked.watermark_digest,
++                    "source_kind":"run","source_id":"run-1",
++                    "tombstone_digest":hash(&serde_json::to_vec(&tombstone).unwrap()),
++                    "reason":"revoked after the backup","created_at":9,
++                }],
++                "latest_seq":1,"latest_digest":revoked.watermark_digest,
++            }],
++        }))
++        .unwrap(),
++    )
++    .unwrap();
++    let restored = root.join("restored");
++    let output = Command::new("python3")
++        .env("PYTHONDONTWRITEBYTECODE", "1")
++        .arg(RESTORE_SCRIPT)
++        .args([
++            "--backup".as_ref(),
++            backup.as_os_str(),
++            "--dest".as_ref(),
++            restored.as_os_str(),
++            "--revoke-delta".as_ref(),
++            delta.as_os_str(),
++            "--trusted-revocations-db".as_ref(),
++            live.as_os_str(),
++        ])
++        .output()
++        .unwrap();
++    assert!(
++        String::from_utf8_lossy(&output.stdout).contains("RESTORE_OK events=1"),
++        "{}",
++        String::from_utf8_lossy(&output.stderr)
++    );
++    let data = restored.join("rsia.sqlite3");
++    let decision = StartupGate::new(&data, Some(&live))
++        .evaluate()
++        .await
++        .unwrap();
++    assert_eq!(decision.posture(), RecoveryPosture::RestoredVerified);
++    let reopened = Store::open(&data).await.unwrap();
++    decision.admit().unwrap();
++    assert_eq!(
++        reopened.read_blob(&host, &blob, 1024).await.unwrap(),
++        b"probe blob"
++    );
++    reopened.close().await;
++}
++
++/// Spike helper for the end-to-end probe: seed a stopped instance, or take the
++/// direct `Store::backup` of it. Driven by environment variables; not a check.
++#[tokio::test]
++#[ignore = "end-to-end probe helper"]
++async fn probe_helper() {
++    let database = PathBuf::from(std::env::var_os("RSIA_PROBE_DB").expect("RSIA_PROBE_DB"));
++    let admin = Context::new("default", "service-admin", Role::Admin).unwrap();
++    let host = Context::new("default", "probe-host", Role::Host).unwrap();
++    let store = Store::open(&database).await.unwrap();
++    match std::env::var("RSIA_PROBE_STEP").unwrap().as_str() {
++        "seed" => {
++            let mut session = store.session().await.unwrap();
++            session
++                .put(
++                    &host,
++                    "run",
++                    "probe-run",
++                    host.actor(),
++                    &json!({"id":"probe-run","schema_version":"rsia.optimization.source.v1","body":"x"}),
++                )
++                .await
++                .unwrap();
++            session.commit().await.unwrap();
++            store.put_blob(&host, b"probe blob").await.unwrap();
++        }
++        "backup" => {
++            store
++                .backup(&admin, BackupName::parse("direct").unwrap())
++                .unwrap()
++                .complete()
++                .await
++                .unwrap();
++        }
++        other => panic!("unknown step {other}"),
++    }
++    store.close().await;
++}
++
++// ---------------------------------------------------------------------------
++// P0-8 (c): how the kernel treats level-0 watermark rows and missing rows today
++// ---------------------------------------------------------------------------
++const LEVEL_ZERO: &str = "0000000000000000000000000000000000000000000000000000000000000000";
++
++fn add_level_zero_row(database: &Path, namespace: &str) {
++    sql(
++        database,
++        &format!(
++            "INSERT INTO revoke_watermark(namespace,seq,digest) VALUES('{namespace}',0,'{LEVEL_ZERO}')"
++        ),
++    );
++}
++
++fn run_restore(backup: &Path, dest: &Path, delta: &Path, anchor: &Path) -> (bool, String) {
++    let output = Command::new("python3")
++        .env("PYTHONDONTWRITEBYTECODE", "1")
++        .arg(RESTORE_SCRIPT)
++        .arg("--backup")
++        .arg(backup)
++        .arg("--dest")
++        .arg(dest)
++        .arg("--revoke-delta")
++        .arg(delta)
++        .arg("--trusted-revocations-db")
++        .arg(anchor)
++        .output()
++        .unwrap();
++    (
++        output.status.success(),
++        format!(
++            "{}{}",
++            String::from_utf8_lossy(&output.stdout),
++            String::from_utf8_lossy(&output.stderr)
++        ),
++    )
++}
++
++/// CURRENT LIMITATION, not wanted behaviour: a namespace with no watermark row on
++/// either side has its protected objects left out of the comparison, so a
++/// management job that only the anchor holds goes unnoticed.
++#[tokio::test]
++async fn current_limitation_a_job_in_a_namespace_without_any_watermark_row_is_admitted() {
++    let fixture = Fixture::new().await;
++    let anchor = fixture.independent_anchor("rowless");
++    sql(
++        &anchor,
++        "INSERT INTO objects(namespace,kind,id,owner,body) VALUES('ghost','job','later','admin',\
++         '{\"id\":\"later\",\"schema_version\":\"rsia.management_job.v2\"}')",
++    );
++    let decision = fixture.with_anchor(&anchor).evaluate().await.unwrap();
++    assert_eq!(decision.posture(), RecoveryPosture::RestoredVerified);
++}
++
++#[tokio::test]
++async fn a_new_level_zero_namespace_in_the_anchor_passes_the_script_but_not_the_gate() {
++    let fixture = Fixture::new().await;
++    let anchor = fixture.independent_anchor("new-row");
++    add_level_zero_row(&anchor, "ghost");
++    let (ok, output) = run_restore(
++        &fixture.root.join("backups/backup"),
++        &fixture.root.join("restored-again"),
++        &fixture.root.join("delta.json"),
++        &anchor,
++    );
++    assert!(ok && output.contains("RESTORE_OK events=1"), "{output}");
++    expect_quarantine(
++        &fixture.with_anchor(&anchor),
++        &fixture.restored,
++        "trusted anchor advanced since restore (new namespace(s): ghost)",
++    )
++    .await;
++}
++
++#[tokio::test]
++async fn a_level_zero_row_only_in_the_backup_copy_is_refused_by_script_and_gate() {
++    let fixture = Fixture::new().await;
++    // A copy of the backup gets the row; the live database does not.
++    let backup = fixture.root.join("backup-with-row");
++    let mut builder = std::fs::DirBuilder::new();
++    #[cfg(unix)]
++    builder.mode(0o700);
++    builder.create(&backup).unwrap();
++    for file in ["rsia.sqlite3", "backup-manifest.json"] {
++        std::fs::copy(
++            fixture.root.join("backups/backup").join(file),
++            backup.join(file),
++        )
++        .unwrap();
++    }
++    add_level_zero_row(&backup.join("rsia.sqlite3"), "ghost");
++    let database = std::fs::read(backup.join("rsia.sqlite3")).unwrap();
++    let manifest_path = backup.join("backup-manifest.json");
++    let mut manifest: serde_json::Value =
++        serde_json::from_slice(&std::fs::read(&manifest_path).unwrap()).unwrap();
++    manifest["database"]["sha256"] = json!(hash(&database));
++    manifest["database"]["bytes"] = json!(database.len());
++    manifest["watermarks"]
++        .as_array_mut()
++        .unwrap()
++        .push(json!({"namespace":"ghost","seq":0,"digest":LEVEL_ZERO}));
++    let manifest_bytes = serde_json::to_vec(&manifest).unwrap();
++    std::fs::write(&manifest_path, &manifest_bytes).unwrap();
++    let delta_path = fixture.root.join("delta-with-row.json");
++    let mut delta: serde_json::Value =
++        serde_json::from_slice(&std::fs::read(fixture.root.join("delta.json")).unwrap()).unwrap();
++    delta["base_manifest_sha256"] = json!(hash(&manifest_bytes));
++    delta["namespaces"].as_array_mut().unwrap().push(json!({
++        "namespace":"ghost","base_seq":0,"base_digest":LEVEL_ZERO,"events":[],
++        "latest_seq":0,"latest_digest":LEVEL_ZERO,
++    }));
++    std::fs::write(&delta_path, serde_json::to_vec(&delta).unwrap()).unwrap();
++
++    let dest = fixture.root.join("refused");
++    let (ok, output) = run_restore(&backup, &dest, &delta_path, &fixture.live);
++    assert!(
++        !ok && output.contains("ISOLATE missing or stale trusted revocation anchor"),
++        "{output}"
++    );
++    assert!(!dest.exists());
++
++    // The script never yields such a directory against the live database. To see
++    // the gate, restore against a copy that has the row, then anchor on the live one.
++    let with_row = fixture.independent_anchor("with-row");
++    add_level_zero_row(&with_row, "ghost");
++    let dest = fixture.root.join("restored-with-row");
++    let (ok, output) = run_restore(&backup, &dest, &delta_path, &with_row);
++    assert!(ok, "{output}");
++    let data = dest.join("rsia.sqlite3");
++    expect_quarantine(
++        &StartupGate::new(&data, Some(&fixture.live)),
++        &dest,
++        "data directory has namespace(s) the trusted anchor does not know: ghost",
++    )
++    .await;
++}
+diff --git a/crates/evo-storage/src/lifecycle.rs b/crates/evo-storage/src/lifecycle.rs
+index b047ca4..f361fd9 100644
+--- a/crates/evo-storage/src/lifecycle.rs
++++ b/crates/evo-storage/src/lifecycle.rs
+@@ -1841,6 +1841,25 @@ fn publish_backup_directory(source: &Path, destination: &Path) -> Result<()> {
+ 
+ async fn load_backup_migrations(
+     connection: &mut sqlx::SqliteConnection,
++) -> Result<Vec<BackupMigrationEntry>> {
++    load_migration_ledger(connection, LedgerRole::Strict).await
++}
++
++/// Which migration ledger a database may carry.
++#[derive(Clone, Copy, PartialEq, Eq)]
++enum LedgerRole {
++    /// A backup source or a directory to be mounted: exactly the compiled set.
++    Strict,
++    /// The recovery gate's trusted anchor, which is read and never mounted.
++    TrustedAnchor,
++}
++
++/// Later migrations a trusted anchor may carry, in this order.
++const TRUSTED_ANCHOR_NEWER_MIGRATIONS: [i64; 2] = [9, 10];
++
++async fn load_migration_ledger(
++    connection: &mut sqlx::SqliteConnection,
++    role: LedgerRole,
+ ) -> Result<Vec<BackupMigrationEntry>> {
+     let rows = sqlx::query(
+         "SELECT version,description,checksum,success FROM _sqlx_migrations ORDER BY version",
+@@ -1864,7 +1883,16 @@ async fn load_backup_migrations(
+         ));
+     }
+     let compiled = sqlx::migrate!("./migrations");
+-    if migrations.len() != compiled.iter().count()
++    let known = compiled.iter().count();
++    let newer_allowed = match role {
++        LedgerRole::Strict => migrations.len() == known,
++        LedgerRole::TrustedAnchor => migrations.get(known..).is_some_and(|newer| {
++            TRUSTED_ANCHOR_NEWER_MIGRATIONS
++                .get(..newer.len())
++                .is_some_and(|allowed| newer.iter().map(|m| m.version).eq(allowed.iter().copied()))
++        }),
++    };
++    if !newer_allowed
+         || migrations
+             .iter()
+             .zip(compiled.iter())
+@@ -1877,6 +1905,19 @@ async fn load_backup_migrations(
+             "backup migration checksums differ from current code".into(),
+         ));
+     }
++    if role == LedgerRole::TrustedAnchor {
++        // The script accepts only the value 1 as success; `success` above is "non-zero".
++        let other: i64 =
++            sqlx::query_scalar("SELECT COUNT(*) FROM _sqlx_migrations WHERE success IS NOT 1")
++                .fetch_one(&mut *connection)
++                .await
++                .map_err(internal)?;
++        if other != 0 {
++            return Err(Error::Conflict(
++                "trusted anchor requires successful schema migrations".into(),
++            ));
++        }
++    }
+     Ok(migrations)
+ }
+ 
+@@ -4996,6 +5037,17 @@ pub struct ControlPlaneFacts {
+ /// database is read through a normal read-only connection so a WAL that a writer
+ /// left behind is honoured.
+ pub async fn read_control_plane_facts(path: &Path) -> Result<ControlPlaneFacts> {
++    read_facts_at(path, LedgerRole::Strict).await
++}
++
++/// [`read_control_plane_facts`] for the trusted anchor of the recovery gate only:
++/// the anchor may be a newer control plane whose ledger extends the compiled set
++/// by a leading run of the migrations listed for it.
++pub async fn read_anchor_control_plane_facts(path: &Path) -> Result<ControlPlaneFacts> {
++    read_facts_at(path, LedgerRole::TrustedAnchor).await
++}
++
++async fn read_facts_at(path: &Path, role: LedgerRole) -> Result<ControlPlaneFacts> {
+     let options = SqliteConnectOptions::new()
+         .filename(path)
+         .read_only(true)
+@@ -5007,7 +5059,7 @@ pub async fn read_control_plane_facts(path: &Path) -> Result<ControlPlaneFacts>
+         .connect()
+         .await
+         .map_err(|error| Error::Invalid(format!("cannot open read-only: {error}")))?;
+-    let facts = read_facts_from(&mut connection).await;
++    let facts = read_facts_from(&mut connection, role).await;
+     let _ = connection.close().await;
+     facts
+ }
+@@ -5034,7 +5086,10 @@ fn is_unopened_wal_database(path: &Path) -> bool {
+     header_says_wal && absent("-wal") && absent("-shm")
+ }
+ 
+-async fn read_facts_from(connection: &mut sqlx::SqliteConnection) -> Result<ControlPlaneFacts> {
++async fn read_facts_from(
++    connection: &mut sqlx::SqliteConnection,
++    role: LedgerRole,
++) -> Result<ControlPlaneFacts> {
+     fn unreadable(context: &'static str) -> impl Fn(sqlx::Error) -> Error {
+         move |error| Error::Invalid(format!("{context}: {error}"))
+     }
+@@ -5059,7 +5114,7 @@ async fn read_facts_from(connection: &mut sqlx::SqliteConnection) -> Result<Cont
+         )));
+     }
+     // One compiled-set comparison for backups and for the recovery gate.
+-    if let Err(error) = load_backup_migrations(&mut tx).await {
++    if let Err(error) = load_migration_ledger(&mut tx, role).await {
+         return Err(Error::Conflict(format!(
+             "migration set is not the compiled-in set ({})",
+             match error {
+diff --git a/scripts/restore_backup.py b/scripts/restore_backup.py
+index 6e1c2e0..7c95fa3 100644
+--- a/scripts/restore_backup.py
++++ b/scripts/restore_backup.py
+@@ -24,6 +24,8 @@ KNOWN_MIGRATIONS = [1, 2, 4, 5, 6, 7, 8]
+ # A backup may stop at a strict prefix of KNOWN_MIGRATIONS only once it holds the
+ # root budget ledger: protected_facts compares the root_budget% tables 0005 creates.
+ ROOT_BUDGET_MIGRATION = 5
++# Later migrations a trusted revocation database may carry, in this order.
++ANCHOR_NEWER_MIGRATIONS = [9, 10]
+ MIGRATIONS_RECORD_SCHEMA = "rsia.restore_migrations.v1"
+ 
+ class IsolationError(Exception):
+@@ -531,6 +533,19 @@ def verify_db_schema(con, expected):
+     if con.execute("PRAGMA integrity_check").fetchone() != ("ok",):
+         raise IsolationError("database integrity failed")
+ 
++def verify_anchor_schema(con, expected):
++    """For the trusted revocation database only, which is read and never mounted:
++    the `expected` set, then optionally a leading run of ANCHOR_NEWER_MIGRATIONS,
++    every row successful."""
++    rows = con.execute("SELECT version,checksum,success FROM _sqlx_migrations ORDER BY version").fetchall()
++    newer = [v for v,_,_ in rows[len(expected):]]
++    if ({v: bytes(c).hex() for v,c,_ in rows[:len(expected)]} != expected
++            or newer != ANCHOR_NEWER_MIGRATIONS[:len(newer)]
++            or any(ok!=1 for _,_,ok in rows)):
++        raise IsolationError("database migration checksums differ from current code")
++    if con.execute("PRAGMA integrity_check").fetchone() != ("ok",):
++        raise IsolationError("database integrity failed")
++
+ def missing_migrations(versions):
+     """The versions a backup on `versions` lacks, in order; [] for the current set.
+ 
+@@ -707,7 +722,7 @@ def verify_delta(path,manifest_raw,base,anchor,backup,database=None):
+     anchored_tombstones=[]
+     with readonly(anchor) as trusted, readonly(database or backup/"rsia.sqlite3") as old:
+         trusted.execute("BEGIN")
+-        verify_db_schema(trusted,current_migrations())
++        verify_anchor_schema(trusted,current_migrations())
+         accounting=protected_facts(trusted,base)
+         if accounting!=protected_facts(old,base):
+             raise IsolationError("consumed query/alpha/dispatch/accounting facts changed; make a fresh backup")
+diff --git a/scripts/test_restore_backup.py b/scripts/test_restore_backup.py
+index 2b4a327..65a7284 100644
+--- a/scripts/test_restore_backup.py
++++ b/scripts/test_restore_backup.py
+@@ -1762,5 +1762,155 @@ VALUES('scope','call','legacy-a','optimization',{seq},'{self.PLAN_DIGEST}',NULL,
+         )
+         con.close()
+ 
++
++FACT_CHANGED = "consumed query/alpha/dispatch/accounting facts changed; make a fresh backup"
++ANCHOR_DIFFERS = "database migration checksums differ from current code"
++
++
++def add_synthetic_migration(path, version, *, success=1):
++    """A ledger row plus an empty table standing in for a migration this code does not carry."""
++    con = connect(path)
++    con.execute(f"CREATE TABLE synthetic_migration_{version}(id TEXT PRIMARY KEY)")
++    con.execute(
++        "INSERT INTO _sqlx_migrations(version,description,success,checksum,execution_time) VALUES(?,?,?,?,-1)",
++        (version, f"synthetic {version}", success, hashlib.sha384(f"synthetic-{version}".encode()).digest()),
++    )
++    con.close()
++
++
++class AnchorSupersetTests(unittest.TestCase):
++    """P0-8 (c) probe: the trusted revocation database carries newer migrations.
++
++    These are spike cases, not the A0A-15 acceptance suite."""
++
++    def _case(self, extra=(9,), versions=CURRENT):
++        scenario = Scenario(self, versions)
++        backup = scenario.backup()
++        anchor = scenario.anchor()
++        for version in extra:
++            add_synthetic_migration(anchor, version)
++        return scenario, backup, anchor
++
++    def _sql(self, path, sql):
++        con = connect(path)
++        con.executescript(sql)
++        con.close()
++
++    def _accepts(self, scenario, backup, anchor, events=0, applied="none", delta=None):
++        before = _permission_image(anchor.parent)
++        dest, result = scenario.restore(backup, anchor, delta=delta)
++        RestoreTests.assert_restored(self, dest, result, events, applied)
++        self.assertEqual(_permission_image(anchor.parent), before)
++        con = sqlite3.connect(dest / "rsia.sqlite3")
++        self.assertEqual([v for (v,) in con.execute("SELECT version FROM _sqlx_migrations ORDER BY version")], CURRENT)
++        self.assertEqual(con.execute("SELECT count(*) FROM sqlite_master WHERE name LIKE 'synthetic%'").fetchone(), (0,))
++        con.close()
++        return dest
++
++    def _refuses(self, scenario, backup, anchor, reason):
++        before = _permission_image(anchor.parent)
++        dest, result = scenario.restore(backup, anchor)
++        RestoreTests.assert_isolated(self, scenario, dest, result, reason)
++        self.assertEqual(_permission_image(anchor.parent), before)
++
++    def test_anchor_with_ninth_migration_is_accepted(self):
++        self._accepts(*self._case())
++
++    def test_anchor_with_ninth_and_tenth_migration_is_accepted(self):
++        self._accepts(*self._case(extra=(9, 10)))
++
++    def test_prefix_backup_with_newer_anchor_is_upgraded_and_accepted(self):
++        self._accepts(*self._case(versions=[1, 2, 4, 5, 6]), applied="7,8")
++
++    def test_newer_anchor_revocation_delta_is_replayed(self):
++        scenario, backup, anchor = self._case()
++        base_seq, base_digest = WATERMARKS["legacy-a"]
++        latest = sha256_text("legacy-a-4")
++        body = json.dumps(tombstone("run-1", base_seq + 1, latest, "revoked after the backup", 9))
++        con = connect(anchor)
++        con.execute("INSERT INTO objects(namespace,kind,id,owner,body) VALUES('legacy-a','tombstone','run-1','admin',?)", (body,))
++        con.execute("UPDATE revoke_watermark SET seq=?,digest=? WHERE namespace='legacy-a'", (base_seq + 1, latest))
++        con.close()
++        event = {"seq": base_seq + 1, "previous_digest": base_digest, "digest": latest, "source_kind": "run",
++                 "source_id": "run-1", "tombstone_digest": sha256_text(body),
++                 "reason": "revoked after the backup", "created_at": 9}
++        dest = self._accepts(scenario, backup, anchor, events=1,
++                             delta=scenario.delta(backup, [event], (base_seq + 1, latest)))
++        con = sqlite3.connect(dest / "rsia.sqlite3")
++        self.assertEqual(con.execute("SELECT seq,digest FROM revoke_watermark WHERE namespace='legacy-a'").fetchone(), (base_seq + 1, latest))
++        self.assertEqual(con.execute("SELECT source_id,state FROM revoke_cleanup_jobs WHERE source_id='run-1'").fetchall(), [("run-1", "pending")])
++        con.close()
++
++    def test_newer_anchor_with_changed_known_checksum_is_refused(self):
++        for version in CURRENT:
++            with self.subTest(version=version):
++                scenario, backup, anchor = self._case()
++                self._sql(anchor, f"UPDATE _sqlx_migrations SET checksum=zeroblob(48) WHERE version={version}")
++                self._refuses(scenario, backup, anchor, ANCHOR_DIFFERS)
++
++    def test_newer_anchor_missing_a_known_migration_is_refused(self):
++        for version in (1, 5, 8):
++            with self.subTest(version=version):
++                scenario, backup, anchor = self._case()
++                self._sql(anchor, f"DELETE FROM _sqlx_migrations WHERE version={version}")
++                self._refuses(scenario, backup, anchor, ANCHOR_DIFFERS)
++
++    def test_newer_anchor_with_unsuccessful_extra_migration_is_refused(self):
++        scenario, backup, anchor = self._case(extra=())
++        add_synthetic_migration(anchor, 9, success=0)
++        self._refuses(scenario, backup, anchor, ANCHOR_DIFFERS)
++
++    def test_extra_migrations_other_than_a_leading_run_of_the_listed_ones_are_refused(self):
++        for extra in ((0,), (3,), (10,), (11,), (9, 11), (9, 10, 11)):
++            with self.subTest(extra=extra):
++                scenario, backup, anchor = self._case(extra=extra)
++                self._refuses(scenario, backup, anchor, ANCHOR_DIFFERS)
++
++    def test_newer_anchor_failing_integrity_check_is_refused(self):
++        scenario, backup, anchor = self._case()
++        # An index redeclared over another column: its stored entries no longer match the table.
++        self._sql(anchor, "CREATE TABLE synthetic_bad(a,b); CREATE INDEX synthetic_bad_i ON synthetic_bad(a);"
++                          "INSERT INTO synthetic_bad VALUES(1,2); PRAGMA writable_schema=ON;"
++                          "UPDATE sqlite_master SET sql='CREATE INDEX synthetic_bad_i ON synthetic_bad(b)' WHERE name='synthetic_bad_i';")
++        self._refuses(scenario, backup, anchor, "database integrity failed")
++
++    def test_newer_database_is_still_refused_as_restore_target(self):
++        scenario = Scenario(self, CURRENT)
++        anchor = scenario.anchor()
++        add_synthetic_migration(anchor, 9)
++        con = restore.readonly(anchor)
++        with self.assertRaisesRegex(restore.IsolationError, f"^{ANCHOR_DIFFERS}$"):
++            restore.verify_db_schema(con, restore.current_migrations())
++        con.close()
++        add_synthetic_migration(scenario.history, 9)
++        dest, result = scenario.restore(scenario.backup("listed"), anchor, "restored-listed")
++        RestoreTests.assert_isolated(self, scenario, dest, result, NOT_A_PREFIX)
++        hidden = scenario.backup("hidden", manifest=lambda m: m["migrations"].pop())
++        dest, result = scenario.restore(hidden, anchor, "restored-hidden")
++        RestoreTests.assert_isolated(self, scenario, dest, result, "backup database migrations differ from its manifest")
++
++    def test_newer_anchor_with_a_later_management_job_is_refused(self):
++        scenario, backup, anchor = self._case()
++        con = connect(anchor)
++        con.execute("INSERT INTO objects(namespace,kind,id,owner,body) VALUES('legacy-a','job','later','admin',?)",
++                    (json.dumps({"id": "later", "schema_version": "rsia.management_job.v2", "state": "succeeded"}),))
++        con.close()
++        self._refuses(scenario, backup, anchor, FACT_CHANGED)
++
++    def test_newer_anchor_with_a_later_spend_is_refused(self):
++        scenario, backup, anchor = self._case()
++        self._sql(anchor, "UPDATE root_budgets SET spent_micros=spent_micros+1 WHERE billing_scope='scope'")
++        self._refuses(scenario, backup, anchor, FACT_CHANGED)
++
++    def test_the_job_that_made_the_backup_closes_the_window_once_it_finishes(self):
++        scenario = Scenario(self, CURRENT)
++        ident, _ = ManagementJobVersionProtectionTests.fixture_running_backup_job(self, scenario)
++        backup = scenario.backup()
++        anchor = scenario.anchor()
++        self._sql(anchor, f"UPDATE objects SET body=json_set(body,'$.state','succeeded') WHERE id='{ident}'")
++        add_synthetic_migration(anchor, 9)
++        self._refuses(scenario, backup, anchor, FACT_CHANGED)
++
++
+ if __name__ == "__main__":
+     unittest.main()

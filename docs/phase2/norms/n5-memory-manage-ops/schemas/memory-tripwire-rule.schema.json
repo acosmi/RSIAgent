@@ -1,0 +1,30 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "memory-tripwire-rule",
+  "x-anchors": [
+    "plan2:AM-11",
+    "plan2:D-64"
+  ],
+  "type": "object",
+  "required": [
+    "rule_id",
+    "class",
+    "pattern"
+  ],
+  "properties": {
+    "rule_id": {
+      "type": "string"
+    },
+    "class": {
+      "enum": [
+        "secret",
+        "rubric"
+      ]
+    },
+    "pattern": {
+      "type": "string"
+    }
+  },
+  "x-note": "未知键处置见 N5-Q01",
+  "x-file": "governance/memory-tripwire.toml"
+}

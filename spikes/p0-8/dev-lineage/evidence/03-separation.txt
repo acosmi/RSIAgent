@@ -1,0 +1,21 @@
+$ [main] RUST_MIN_STACK=16777216 <test binary> --nocapture --test-threads=1 dev_and_formal
+running 1 test
+test dev_and_formal_refuse_each_other ... dev profile resolves with no formal host: parent=041ac53a18cf8b0cac815b1a97eb6c60d0da604cb03657aa35759807b2a4e702
+deserialize formal profile reader <- dev profile: unsupported FrozenCompilerProfile schema
+deserialize formal root reader <- dev root: unsupported schema_version
+deserialize formal root reader <- formal shape, dev schema: unsupported schema_version
+deserialize formal profile reader <- formal shape, dev schema: unsupported FrozenCompilerProfile schema
+deserialize dev profile reader <- formal profile: unknown field `dependencies`, expected one of `id`, `schema_version`, `namespace`, `profile_id`, `version`, `system_snapshot`, `capabilities`, `environment_digest`, `baseline_skill`, `baseline_strategy`, `purpose`, `application_order`, `authorized_by`
+deserialize dev root reader <- formal root: unknown field `host_registration_id`, expected one of `id`, `schema_version`, `namespace`, `profile_registration_id`, `profile_digest`, `skill`, `strategy`, `authorized_by`
+deserialize dev root reader <- dev shape, formal schema: unsupported schema_version
+deserialize dev profile reader <- dev shape, formal schema: unsupported schema_version
+dev selection stored under the formal id: Conflict("missing authenticated content authorization; quarantine")
+formal selection stored under the dev id: Conflict("missing authenticated content authorization; quarantine")
+dev derive after a formal host registration: Conflict("dev_channel_forbidden_formal_instance")
+dev register on a formal instance: Conflict("dev_channel_forbidden_formal_instance")
+ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 10 filtered out; finished in 0.10s
+
+exit=0
+

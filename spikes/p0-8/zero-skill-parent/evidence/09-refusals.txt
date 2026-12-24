@@ -1,0 +1,106 @@
+$ [final + diagnostics] RUST_MIN_STACK=16777216 <test binary> --nocapture --test-threads=1 second_step
+running 2 tests
+test second_step_after_revoking_an_unrelated_run_conflicts ... job state=succeeded error_code=None model_calls=2
+source.revoke job state=succeeded error_code=None result={"cleanup_job_id":"revoke-19413e8e15c1e19f8c93449e908f6662","cleanup_state":"pending","result":"source_revoked","source_id":"run-unrelated","source_kind":"run","watermark_seq":2}
+p08-trace: optimization.step failed: Conflict("compiled bundle identity reused")
+second step watermark=2: state=failed error_code=Some("conflict") model_calls_total=2
+zero-skill package compile at watermark 2: Conflict("compiled bundle identity reused")
+ok
+test second_step_at_the_same_watermark_does_not_conflict ... job state=succeeded error_code=None model_calls=2
+second step watermark=1: state=succeeded error_code=None model_calls_total=4
+ledger stage=DevelopmentExecution state=Finalized cost=Some(0)
+ledger stage=DevelopmentExecution state=Finalized cost=Some(0)
+ledger stage=Reflection state=Finalized cost=Some(10)
+ledger stage=Reflection state=Finalized cost=Some(10)
+raw job state="succeeded" step="optimization_completed" error_code=null pending_terminal_state=null
+job call producer=Model actor=rsia-engine-worker
+job call producer=Model actor=rsia-engine-worker
+job call producer=Development actor=rsia-dev-executor
+job call producer=Development actor=rsia-dev-executor
+ledger rows=4 job-recorded calls=4 journal_actor=rsia-engine-worker
+ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 12 filtered out; finished in 64.42s
+
+exit=0
+
+$ [final + diagnostics] RUST_MIN_STACK=16777216 <test binary> --nocapture --test-threads=1 candidate_with_an_empty_body
+running 1 test
+test candidate_with_an_empty_body_ends_as_edit_compile_failed ... job state=blocked error_code=Some("edit_compile_failed") model_calls=2
+ledger stage=Reflection state=Finalized cost=Some(10)
+ledger stage=Reflection state=Finalized cost=Some(10)
+raw job state="blocked" step="optimization_completed" error_code="edit_compile_failed" pending_terminal_state=null
+job call producer=Model actor=rsia-engine-worker
+job call producer=Model actor=rsia-engine-worker
+ledger rows=2 job-recorded calls=2 journal_actor=rsia-engine-worker
+edit_compiled fact=false terminal payload={"class":{"class":"edit_compile_failed"},"reason":"edit_compile_failed"} bundle records=1
+ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 13 filtered out; finished in 9.70s
+
+exit=0
+
+$ [final + diagnostics] RUST_MIN_STACK=16777216 <test binary> --nocapture --test-threads=1 cancel_between
+running 1 test
+test cancel_between_the_two_executions ... cancel accepted: state=Draining
+p08-trace: development runner: Conflict("management job lease fence changed")
+job state=blocked error_code=Some("blocked_partial_commit") model_calls=2 evaluator_clock_reads=2
+ledger stage=DevelopmentExecution state=Finalized cost=Some(0)
+ledger stage=Reflection state=Finalized cost=Some(10)
+ledger stage=Reflection state=Finalized cost=Some(10)
+raw job state="blocked" step="optimization_partial_commit" error_code="blocked_partial_commit" pending_terminal_state=null
+job call producer=Model actor=rsia-engine-worker
+job call producer=Model actor=rsia-engine-worker
+job call producer=Development actor=rsia-dev-executor
+ledger rows=3 job-recorded calls=3 journal_actor=rsia-engine-worker
+development rows=["finalized"]
+ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 13 filtered out; finished in 17.16s
+
+exit=0
+
+$ [final + diagnostics] RUST_MIN_STACK=16777216 <test binary> --nocapture --test-threads=1 revoke_a_source
+running 1 test
+test revoke_a_source_after_both_executions_settled ... source.revoke run-failure: state=succeeded error_code=None
+p08-trace: development runner: Forbidden
+p08-trace: optimization.step failed: Conflict("source revoke watermark changed")
+job state=blocked error_code=Some("blocked_partial_commit") model_calls=2 evaluator_clock_reads=3
+ledger stage=DevelopmentExecution state=Finalized cost=Some(0)
+ledger stage=DevelopmentExecution state=Finalized cost=Some(0)
+ledger stage=Reflection state=Finalized cost=Some(10)
+ledger stage=Reflection state=Finalized cost=Some(10)
+raw job state="blocked" step="optimization_partial_commit" error_code="blocked_partial_commit" pending_terminal_state=null
+job call producer=Model actor=rsia-engine-worker
+job call producer=Model actor=rsia-engine-worker
+job call producer=Development actor=rsia-dev-executor
+job call producer=Development actor=rsia-dev-executor
+ledger rows=4 job-recorded calls=4 journal_actor=rsia-engine-worker
+development rows=["finalized", "finalized"]
+final: state=blocked error_code=Some("blocked_partial_commit")
+ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 13 filtered out; finished in 16.95s
+
+exit=0
+
+$ [final + diagnostics] RUST_MIN_STACK=16777216 <test binary> --nocapture --test-threads=1 a_reserved_call
+running 1 test
+test a_reserved_call_made_outside_the_job_is_refused ... outside reservation: state=Reserved
+p08-trace: development runner: Conflict("call_id_reused_with_different_content")
+job state=draining error_code=Some("blocked_partial_commit") model_calls=2 evaluator_clock_reads=1
+ledger stage=DevelopmentExecution state=Reserved cost=None
+ledger stage=Reflection state=Finalized cost=Some(10)
+ledger stage=Reflection state=Finalized cost=Some(10)
+raw job state="draining" step="optimization_partial_commit" error_code="blocked_partial_commit" pending_terminal_state="blocked"
+job call producer=Model actor=rsia-engine-worker
+job call producer=Model actor=rsia-engine-worker
+ledger rows=3 job-recorded calls=2 journal_actor=rsia-engine-worker
+development rows=["reserved"]
+after releasing the outside row: state=draining error_code=Some("blocked_partial_commit")
+ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 13 filtered out; finished in 180.62s
+
+exit=0
+

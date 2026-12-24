@@ -53,6 +53,7 @@
         "scripts/gen_ledger.py",
         "scripts/inventory_baseline_tests.py",
         "scripts/non_rust_delivery.py",
+        "scripts/owner_approval.py",
         "scripts/restore_backup.py",
         "scripts/sampler_sha256_rank.py",
         "scripts/signflip_descriptive.py",
@@ -71,6 +72,7 @@
         "scripts/test_gen_ledger.py",
         "scripts/test_mcp_stdio.py",
         "scripts/test_non_rust_delivery.py",
+        "scripts/test_owner_approval.py",
         "scripts/test_restore_backup.py",
         "scripts/test_sampler_sha256_rank.py",
         "scripts/test_signflip_descriptive.py",
@@ -89,7 +91,6 @@
         ".github/workflows/ci.yml",
         ".github/workflows/dependency-audit.yml",
         ".github/workflows/non-rust-delivery.yml",
-        ".github/workflows/notify-merge.yml",
         ".github/workflows/offline-build-kit.yml",
         "docs/ci-egress-register.json",
         "docs/non-rust-delivery-register.json"

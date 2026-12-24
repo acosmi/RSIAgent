@@ -1,0 +1,168 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "memory-promote-scope.response",
+  "x-anchors": [
+    "plan2:D-83",
+    "plan2:RV-43",
+    "plan2:RV-66"
+  ],
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "status",
+    "intent_id",
+    "bank_epoch_id",
+    "promoted",
+    "skipped",
+    "acceptance_id",
+    "commit_seq_range",
+    "replayed"
+  ],
+  "properties": {
+    "status": {
+      "enum": [
+        "committed",
+        "no_change"
+      ]
+    },
+    "intent_id": {
+      "type": "string",
+      "maxLength": 128,
+      "minLength": 1
+    },
+    "bank_epoch_id": {
+      "$ref": "common.schema.json#/$defs/bank_epoch_id"
+    },
+    "promoted": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "source_record_id",
+          "record_id",
+          "lineage_id",
+          "scope_id",
+          "supersedes",
+          "lineage_restarted"
+        ],
+        "properties": {
+          "source_record_id": {
+            "$ref": "common.schema.json#/$defs/record_id"
+          },
+          "record_id": {
+            "$ref": "common.schema.json#/$defs/record_id"
+          },
+          "lineage_id": {
+            "$ref": "common.schema.json#/$defs/lineage_id"
+          },
+          "scope_id": {
+            "$ref": "common.schema.json#/$defs/stored_scope_id"
+          },
+          "supersedes": {
+            "anyOf": [
+              {
+                "$ref": "common.schema.json#/$defs/record_id"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "lineage_restarted": {
+            "type": "boolean"
+          }
+        }
+      },
+      "maxItems": 50
+    },
+    "skipped": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "source_record_id",
+          "reason"
+        ],
+        "properties": {
+          "source_record_id": {
+            "$ref": "common.schema.json#/$defs/record_id"
+          },
+          "reason": {
+            "enum": [
+              "human_record_protected",
+              "unchanged",
+              "active_capacity"
+            ]
+          }
+        }
+      },
+      "maxItems": 50
+    },
+    "acceptance_id": {
+      "type": "string",
+      "pattern": "^macc-[0-9a-f]{32}$"
+    },
+    "commit_seq_range": {
+      "anyOf": [
+        {
+          "type": "array",
+          "items": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "maxItems": 2,
+          "minItems": 2
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "replayed": {
+      "type": "boolean"
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "status": {
+            "const": "no_change"
+          }
+        },
+        "required": [
+          "status"
+        ]
+      },
+      "then": {
+        "properties": {
+          "promoted": {
+            "maxItems": 0
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "status": {
+            "const": "committed"
+          }
+        },
+        "required": [
+          "status"
+        ]
+      },
+      "then": {
+        "properties": {
+          "promoted": {
+            "minItems": 1
+          }
+        }
+      }
+    }
+  ],
+  "x-maxBytes": 65536
+}

@@ -1,0 +1,31 @@
+$ python3.12 target_probe.py $ROOT   # baseline restore script
+1a command line, backup of the upgraded database: exit=1 stdout='' stderr='ISOLATE unsupported manifest migrations: not a prefix of the current migration set; not mounting\n' dest exists=False
+1b command line, same backup with migration 9 removed from the manifest: exit=1 stdout='' stderr='ISOLATE backup database migrations differ from its manifest; not mounting\n' dest exists=False
+2 direct call verify_db_schema: IsolationError: database migration checksums differ from current code
+.
+----------------------------------------------------------------------
+Ran 1 test in 0.270s
+
+OK
+exit=0
+
+$ python3.12 target_probe.py $ROOT   # patched restore script
+1a command line, backup of the upgraded database: exit=1 stdout='' stderr='ISOLATE unsupported manifest migrations: not a prefix of the current migration set; not mounting\n' dest exists=False
+1b command line, same backup with migration 9 removed from the manifest: exit=1 stdout='' stderr='ISOLATE backup database migrations differ from its manifest; not mounting\n' dest exists=False
+2 direct call verify_db_schema: IsolationError: database migration checksums differ from current code
+.
+----------------------------------------------------------------------
+Ran 1 test in 0.203s
+
+OK
+exit=0
+
+$ python3.12 budget_tables_probe.py $ROOT 0009.sql 0010.sql
+after DDL file 1: root_budget tables before=8 after=8 new=[] column_changes=[]
+after DDL file 2: root_budget tables before=8 after=8 new=[] column_changes=[]
+.
+----------------------------------------------------------------------
+Ran 1 test in 0.190s
+
+OK
+exit=0

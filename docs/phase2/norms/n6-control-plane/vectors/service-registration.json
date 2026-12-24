@@ -1,0 +1,297 @@
+{
+  "note": "输入为示例",
+  "schema": "rsia.norms.derivation_vectors.v1",
+  "canonicalization": "RFC 8785",
+  "groups": [
+    {
+      "id": "model_digest",
+      "algorithm": "sha256(JCS(routed_model_identity))",
+      "anchors": [
+        "plan2:RV-134"
+      ],
+      "cases": [
+        {
+          "name": "non_loopback",
+          "input": {
+            "request": {
+              "request_key": "reg-1",
+              "service_id": "svc-a",
+              "protocol": "chat_completions_nonstream_v1",
+              "model": "example-model",
+              "credential_principal": "example-account",
+              "max_output_tokens": 4096,
+              "timeout_ms": 60000,
+              "sampling_support": [
+                "vendor_default_v1"
+              ],
+              "declared_default_effort": null,
+              "endpoint": "https://api.example.com/v1/chat/completions",
+              "credential_kind": "console_api_key",
+              "credential_environment_key": "EXAMPLE_API_KEY",
+              "price": {
+                "currency": "USD",
+                "input_micros_per_mtok": 1234567,
+                "output_micros_per_mtok": 7654321
+              },
+              "parent_billing_scope": "parent-scope"
+            },
+            "namespace": "default",
+            "actor": "admin-1",
+            "transport_code_digest": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+          },
+          "jcs": "{\"endpoint\":\"https://api.example.com/v1/chat/completions\",\"max_output_tokens\":4096,\"model\":\"example-model\",\"namespace\":\"default\",\"price\":{\"currency\":\"USD\",\"input_micros_per_mtok\":1234567,\"output_micros_per_mtok\":7654321},\"protocol\":\"chat_completions_nonstream_v1\",\"schema\":\"rsia.routed_model_identity.v1\",\"timeout_ms\":60000,\"transport_code_digest\":\"cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc\"}",
+          "jcs_hex": "7b22656e64706f696e74223a2268747470733a2f2f6170692e6578616d706c652e636f6d2f76312f636861742f636f6d706c6574696f6e73222c226d61785f6f75747075745f746f6b656e73223a343039362c226d6f64656c223a226578616d706c652d6d6f64656c222c226e616d657370616365223a2264656661756c74222c227072696365223a7b2263757272656e6379223a22555344222c22696e7075745f6d6963726f735f7065725f6d746f6b223a313233343536372c226f75747075745f6d6963726f735f7065725f6d746f6b223a373635343332317d2c2270726f746f636f6c223a22636861745f636f6d706c6574696f6e735f6e6f6e73747265616d5f7631222c22736368656d61223a22727369612e726f757465645f6d6f64656c5f6964656e746974792e7631222c2274696d656f75745f6d73223a36303030302c227472616e73706f72745f636f64655f646967657374223a2263636363636363636363636363636363636363636363636363636363636363636363636363636363636363636363636363636363636363636363636363636363227d",
+          "sha256": "77af33ff2fe7fd8092b0351ce2a5a8111f5eb838aee14de81b00ee864c153e0a"
+        },
+        {
+          "name": "loopback",
+          "input": {
+            "request": {
+              "request_key": "reg-2",
+              "service_id": "svc-local",
+              "protocol": "chat_completions_nonstream_v1",
+              "model": "example-model",
+              "credential_principal": "example-account",
+              "max_output_tokens": 4096,
+              "timeout_ms": 60000,
+              "sampling_support": [
+                "vendor_default_v1"
+              ],
+              "declared_default_effort": null,
+              "endpoint": "http://127.0.0.1:8080/v1/chat/completions",
+              "credential_kind": "local_loopback",
+              "credential_environment_key": null,
+              "price": {
+                "currency": "USD",
+                "input_micros_per_mtok": 0,
+                "output_micros_per_mtok": 0
+              }
+            },
+            "namespace": "default",
+            "actor": "admin-1",
+            "transport_code_digest": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+          },
+          "jcs": "{\"endpoint\":\"http://127.0.0.1:8080/v1/chat/completions\",\"max_output_tokens\":4096,\"model\":\"example-model\",\"namespace\":\"default\",\"price\":{\"currency\":\"USD\",\"input_micros_per_mtok\":0,\"output_micros_per_mtok\":0},\"protocol\":\"chat_completions_nonstream_v1\",\"schema\":\"rsia.routed_model_identity.v1\",\"timeout_ms\":60000,\"transport_code_digest\":\"cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc\"}",
+          "jcs_hex": "7b22656e64706f696e74223a22687474703a2f2f3132372e302e302e313a383038302f76312f636861742f636f6d706c6574696f6e73222c226d61785f6f75747075745f746f6b656e73223a343039362c226d6f64656c223a226578616d706c652d6d6f64656c222c226e616d657370616365223a2264656661756c74222c227072696365223a7b2263757272656e6379223a22555344222c22696e7075745f6d6963726f735f7065725f6d746f6b223a302c226f75747075745f6d6963726f735f7065725f6d746f6b223a307d2c2270726f746f636f6c223a22636861745f636f6d706c6574696f6e735f6e6f6e73747265616d5f7631222c22736368656d61223a22727369612e726f757465645f6d6f64656c5f6964656e746974792e7631222c2274696d656f75745f6d73223a36303030302c227472616e73706f72745f636f64655f646967657374223a2263636363636363636363636363636363636363636363636363636363636363636363636363636363636363636363636363636363636363636363636363636363227d",
+          "sha256": "aa1bac9efed125e5c1f3fd99005bc79faeca957fce5166826b50a0370d183e58"
+        }
+      ]
+    },
+    {
+      "id": "pricing_version",
+      "algorithm": "sha256(JCS(single_service_price))",
+      "anchors": [
+        "plan2:D-70"
+      ],
+      "cases": [
+        {
+          "name": "non_loopback",
+          "input": {
+            "request": {
+              "request_key": "reg-1",
+              "service_id": "svc-a",
+              "protocol": "chat_completions_nonstream_v1",
+              "model": "example-model",
+              "credential_principal": "example-account",
+              "max_output_tokens": 4096,
+              "timeout_ms": 60000,
+              "sampling_support": [
+                "vendor_default_v1"
+              ],
+              "declared_default_effort": null,
+              "endpoint": "https://api.example.com/v1/chat/completions",
+              "credential_kind": "console_api_key",
+              "credential_environment_key": "EXAMPLE_API_KEY",
+              "price": {
+                "currency": "USD",
+                "input_micros_per_mtok": 1234567,
+                "output_micros_per_mtok": 7654321
+              },
+              "parent_billing_scope": "parent-scope"
+            },
+            "namespace": "default",
+            "actor": "admin-1",
+            "transport_code_digest": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+          },
+          "jcs": "{\"input_micros_per_mtok\":1234567,\"output_micros_per_mtok\":7654321,\"schema\":\"rsia.single_service_price.v1\",\"service_id\":\"svc-a\"}",
+          "jcs_hex": "7b22696e7075745f6d6963726f735f7065725f6d746f6b223a313233343536372c226f75747075745f6d6963726f735f7065725f6d746f6b223a373635343332312c22736368656d61223a22727369612e73696e676c655f736572766963655f70726963652e7631222c22736572766963655f6964223a227376632d61227d",
+          "sha256": "302eaf5e522e7231527fc57a72baa05dd08eb927a4ec896920eb3f889d112326"
+        },
+        {
+          "name": "loopback",
+          "input": {
+            "request": {
+              "request_key": "reg-2",
+              "service_id": "svc-local",
+              "protocol": "chat_completions_nonstream_v1",
+              "model": "example-model",
+              "credential_principal": "example-account",
+              "max_output_tokens": 4096,
+              "timeout_ms": 60000,
+              "sampling_support": [
+                "vendor_default_v1"
+              ],
+              "declared_default_effort": null,
+              "endpoint": "http://127.0.0.1:8080/v1/chat/completions",
+              "credential_kind": "local_loopback",
+              "credential_environment_key": null,
+              "price": {
+                "currency": "USD",
+                "input_micros_per_mtok": 0,
+                "output_micros_per_mtok": 0
+              }
+            },
+            "namespace": "default",
+            "actor": "admin-1",
+            "transport_code_digest": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+          },
+          "jcs": "{\"input_micros_per_mtok\":0,\"output_micros_per_mtok\":0,\"schema\":\"rsia.single_service_price.v1\",\"service_id\":\"svc-local\"}",
+          "jcs_hex": "7b22696e7075745f6d6963726f735f7065725f6d746f6b223a302c226f75747075745f6d6963726f735f7065725f6d746f6b223a302c22736368656d61223a22727369612e73696e676c655f736572766963655f70726963652e7631222c22736572766963655f6964223a227376632d6c6f63616c227d",
+          "sha256": "2fa87849bb02a94b36b5929ba95d81370eaa8cd2c8086caf4b572409f3bd4943"
+        }
+      ]
+    },
+    {
+      "id": "registration_digest",
+      "algorithm": "sha256(JCS(registration)); jcs is registration_json",
+      "anchors": [
+        "plan2:RV-134"
+      ],
+      "cases": [
+        {
+          "name": "non_loopback",
+          "input": {
+            "request": {
+              "request_key": "reg-1",
+              "service_id": "svc-a",
+              "protocol": "chat_completions_nonstream_v1",
+              "model": "example-model",
+              "credential_principal": "example-account",
+              "max_output_tokens": 4096,
+              "timeout_ms": 60000,
+              "sampling_support": [
+                "vendor_default_v1"
+              ],
+              "declared_default_effort": null,
+              "endpoint": "https://api.example.com/v1/chat/completions",
+              "credential_kind": "console_api_key",
+              "credential_environment_key": "EXAMPLE_API_KEY",
+              "price": {
+                "currency": "USD",
+                "input_micros_per_mtok": 1234567,
+                "output_micros_per_mtok": 7654321
+              },
+              "parent_billing_scope": "parent-scope"
+            },
+            "namespace": "default",
+            "actor": "admin-1",
+            "transport_code_digest": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+          },
+          "jcs": "{\"credential_environment_key\":\"EXAMPLE_API_KEY\",\"credential_kind\":\"console_api_key\",\"credential_principal\":\"example-account\",\"declared_default_effort\":null,\"endpoint\":\"https://api.example.com/v1/chat/completions\",\"max_output_tokens\":4096,\"model\":\"example-model\",\"model_digest\":\"77af33ff2fe7fd8092b0351ce2a5a8111f5eb838aee14de81b00ee864c153e0a\",\"price\":{\"currency\":\"USD\",\"input_micros_per_mtok\":1234567,\"output_micros_per_mtok\":7654321},\"pricing_version\":\"302eaf5e522e7231527fc57a72baa05dd08eb927a4ec896920eb3f889d112326\",\"protocol\":\"chat_completions_nonstream_v1\",\"sampling_support\":[\"vendor_default_v1\"],\"schema\":\"rsia.model_service_registration.v1\",\"service_id\":\"svc-a\",\"timeout_ms\":60000,\"transport_code_digest\":\"cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc\"}",
+          "jcs_hex": "7b2263726564656e7469616c5f656e7669726f6e6d656e745f6b6579223a224558414d504c455f4150495f4b4559222c2263726564656e7469616c5f6b696e64223a22636f6e736f6c655f6170695f6b6579222c2263726564656e7469616c5f7072696e636970616c223a226578616d706c652d6163636f756e74222c226465636c617265645f64656661756c745f6566666f7274223a6e756c6c2c22656e64706f696e74223a2268747470733a2f2f6170692e6578616d706c652e636f6d2f76312f636861742f636f6d706c6574696f6e73222c226d61785f6f75747075745f746f6b656e73223a343039362c226d6f64656c223a226578616d706c652d6d6f64656c222c226d6f64656c5f646967657374223a2237376166333366663266653766643830393262303335316365326135613831313166356562383338616565313464653831623030656538363463313533653061222c227072696365223a7b2263757272656e6379223a22555344222c22696e7075745f6d6963726f735f7065725f6d746f6b223a313233343536372c226f75747075745f6d6963726f735f7065725f6d746f6b223a373635343332317d2c2270726963696e675f76657273696f6e223a2233303265616635653532326537323331353237666335376137326261613035646430386562393237613465633839363932306562336638383964313132333236222c2270726f746f636f6c223a22636861745f636f6d706c6574696f6e735f6e6f6e73747265616d5f7631222c2273616d706c696e675f737570706f7274223a5b2276656e646f725f64656661756c745f7631225d2c22736368656d61223a22727369612e6d6f64656c5f736572766963655f726567697374726174696f6e2e7631222c22736572766963655f6964223a227376632d61222c2274696d656f75745f6d73223a36303030302c227472616e73706f72745f636f64655f646967657374223a2263636363636363636363636363636363636363636363636363636363636363636363636363636363636363636363636363636363636363636363636363636363227d",
+          "sha256": "5ab63d3bde802dcdbc10d1dfa13f870ad3522e459c8f0bd888976ca2f0440faa"
+        },
+        {
+          "name": "loopback",
+          "input": {
+            "request": {
+              "request_key": "reg-2",
+              "service_id": "svc-local",
+              "protocol": "chat_completions_nonstream_v1",
+              "model": "example-model",
+              "credential_principal": "example-account",
+              "max_output_tokens": 4096,
+              "timeout_ms": 60000,
+              "sampling_support": [
+                "vendor_default_v1"
+              ],
+              "declared_default_effort": null,
+              "endpoint": "http://127.0.0.1:8080/v1/chat/completions",
+              "credential_kind": "local_loopback",
+              "credential_environment_key": null,
+              "price": {
+                "currency": "USD",
+                "input_micros_per_mtok": 0,
+                "output_micros_per_mtok": 0
+              }
+            },
+            "namespace": "default",
+            "actor": "admin-1",
+            "transport_code_digest": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+          },
+          "jcs": "{\"credential_environment_key\":null,\"credential_kind\":\"local_loopback\",\"credential_principal\":\"example-account\",\"declared_default_effort\":null,\"endpoint\":\"http://127.0.0.1:8080/v1/chat/completions\",\"max_output_tokens\":4096,\"model\":\"example-model\",\"model_digest\":\"aa1bac9efed125e5c1f3fd99005bc79faeca957fce5166826b50a0370d183e58\",\"price\":{\"currency\":\"USD\",\"input_micros_per_mtok\":0,\"output_micros_per_mtok\":0},\"pricing_version\":\"2fa87849bb02a94b36b5929ba95d81370eaa8cd2c8086caf4b572409f3bd4943\",\"protocol\":\"chat_completions_nonstream_v1\",\"sampling_support\":[\"vendor_default_v1\"],\"schema\":\"rsia.model_service_registration.v1\",\"service_id\":\"svc-local\",\"timeout_ms\":60000,\"transport_code_digest\":\"cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc\"}",
+          "jcs_hex": "7b2263726564656e7469616c5f656e7669726f6e6d656e745f6b6579223a6e756c6c2c2263726564656e7469616c5f6b696e64223a226c6f63616c5f6c6f6f706261636b222c2263726564656e7469616c5f7072696e636970616c223a226578616d706c652d6163636f756e74222c226465636c617265645f64656661756c745f6566666f7274223a6e756c6c2c22656e64706f696e74223a22687474703a2f2f3132372e302e302e313a383038302f76312f636861742f636f6d706c6574696f6e73222c226d61785f6f75747075745f746f6b656e73223a343039362c226d6f64656c223a226578616d706c652d6d6f64656c222c226d6f64656c5f646967657374223a2261613162616339656665643132356535633166336664393930303562633739666165636139353766636535313636383236623530613033373064313833653538222c227072696365223a7b2263757272656e6379223a22555344222c22696e7075745f6d6963726f735f7065725f6d746f6b223a302c226f75747075745f6d6963726f735f7065725f6d746f6b223a307d2c2270726963696e675f76657273696f6e223a2232666138373834396262303261393462333662353932396261393564383133373065616138636432633830383663616634623537323430396633626434393433222c2270726f746f636f6c223a22636861745f636f6d706c6574696f6e735f6e6f6e73747265616d5f7631222c2273616d706c696e675f737570706f7274223a5b2276656e646f725f64656661756c745f7631225d2c22736368656d61223a22727369612e6d6f64656c5f736572766963655f726567697374726174696f6e2e7631222c22736572766963655f6964223a227376632d6c6f63616c222c2274696d656f75745f6d73223a36303030302c227472616e73706f72745f636f64655f646967657374223a2263636363636363636363636363636363636363636363636363636363636363636363636363636363636363636363636363636363636363636363636363636363227d",
+          "sha256": "4715cbf7522438f37fac4955ee2a3584b1a067e8e0e288052302e7fa4e1d5b13"
+        }
+      ]
+    },
+    {
+      "id": "smoke_billing_scope",
+      "algorithm": "smoke:<service_id>:hex16(sha256(JCS([namespace,actor,request_key])))",
+      "anchors": [
+        "plan2:RV-131"
+      ],
+      "cases": [
+        {
+          "name": "default",
+          "input": {
+            "service_id": "svc-a",
+            "namespace": "default",
+            "actor": "admin-1",
+            "request_key": "reg-1"
+          },
+          "jcs": "[\"default\",\"admin-1\",\"reg-1\"]",
+          "jcs_hex": "5b2264656661756c74222c2261646d696e2d31222c227265672d31225d",
+          "sha256": "6ac8bc967ce2de8e8845f7844e59a6a866d2668a7ce9e044fe49c825b9659cd8",
+          "value": "smoke:svc-a:6ac8bc967ce2de8e"
+        },
+        {
+          "name": "other",
+          "input": {
+            "service_id": "svc-a",
+            "namespace": "other",
+            "actor": "admin-1",
+            "request_key": "reg-1"
+          },
+          "jcs": "[\"other\",\"admin-1\",\"reg-1\"]",
+          "jcs_hex": "5b226f74686572222c2261646d696e2d31222c227265672d31225d",
+          "sha256": "670e3282a17ae930083e63625f92b70ac41400cb96bf7772d487d74e9068f97d",
+          "value": "smoke:svc-a:670e3282a17ae930"
+        }
+      ]
+    }
+  ],
+  "cost_cases": [
+    {
+      "name": "both_zero",
+      "input_micros_per_mtok": 0,
+      "output_micros_per_mtok": 0,
+      "cost_micros": 1
+    },
+    {
+      "name": "sample",
+      "input_micros_per_mtok": 1234567,
+      "output_micros_per_mtok": 7654321,
+      "cost_micros": 370
+    },
+    {
+      "name": "round_up",
+      "input_micros_per_mtok": 1,
+      "output_micros_per_mtok": 0,
+      "cost_micros": 1
+    },
+    {
+      "name": "exact",
+      "input_micros_per_mtok": 5000,
+      "output_micros_per_mtok": 0,
+      "cost_micros": 1
+    },
+    {
+      "name": "max_price",
+      "input_micros_per_mtok": 1000000000000,
+      "output_micros_per_mtok": 1000000000000,
+      "cost_micros": 216000000
+    }
+  ],
+  "cost_formula": "max(1, ceil((200 * input_micros_per_mtok + 16 * output_micros_per_mtok) / 1000000))"
+}

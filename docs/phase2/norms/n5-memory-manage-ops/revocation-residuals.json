@@ -1,0 +1,77 @@
+{
+  "x-anchors": [
+    "plan2:RV-40",
+    "plan2:RV-42",
+    "plan2:K-19",
+    "plan2:D-77"
+  ],
+  "cleared": [
+    {
+      "table": "memory_records",
+      "columns": [
+        "narrative_summary",
+        "own_details",
+        "inherited_details_block"
+      ],
+      "action": "clear"
+    },
+    {
+      "table": "code_rounds",
+      "columns": [
+        "patch_blob"
+      ],
+      "action": "clear"
+    },
+    {
+      "table": "memory_token_postings",
+      "action": "delete_rows"
+    },
+    {
+      "target": "revoked_run.goal",
+      "action": "clear"
+    },
+    {
+      "table": "idempotency",
+      "target": "response_of_revoked_run",
+      "action": "clear",
+      "also_set": {
+        "redacted": 1
+      }
+    }
+  ],
+  "residual_no_body": {
+    "digest_columns": [
+      "content_sha256",
+      "signal_sha256",
+      "payload_sha256",
+      "original_patch_sha256",
+      "redacted_patch_sha256"
+    ],
+    "identity_time_owner_columns_of": [
+      "memory_recall_receipts",
+      "memory_recall_receipt_items",
+      "memory_diff_events",
+      "memory_ingests",
+      "memory_promotions",
+      "memory_snapshots"
+    ],
+    "records": [
+      "rsia.memory_acceptance.v1"
+    ]
+  },
+  "residual_media": [
+    "sqlite_free_pages",
+    "wal",
+    "storage_media"
+  ],
+  "outside_engine": [
+    {
+      "item": "host_session_records",
+      "disposal": "operator_deletes_host_session"
+    }
+  ],
+  "disclose_in": [
+    "revocation_receipt_note",
+    "docs/operations.md"
+  ]
+}

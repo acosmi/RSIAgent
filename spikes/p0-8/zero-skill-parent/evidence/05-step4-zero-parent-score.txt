@@ -1,0 +1,40 @@
+$ [step4-zero-parent-score] RUST_MIN_STACK=16777216 <test binary> --nocapture --test-threads=1 zero_skill_parent_reaches
+running 1 test
+test zero_skill_parent_reaches_a_stored_candidate ... empty-root parent object digest=e053610b602aa164261e1b747e0c2cb90ebd2b2b636701c99f687e97a903cd11
+job state=draining error_code=None model_calls=2
+ledger stage=DevelopmentExecution state=Finalized cost=Some(0)
+ledger stage=DevelopmentExecution state=Finalized cost=Some(0)
+ledger stage=Reflection state=Finalized cost=Some(10)
+ledger stage=Reflection state=Finalized cost=Some(10)
+raw job state="draining" step="optimization_completed" error_code=null pending_terminal_state="succeeded"
+job call producer=Model actor=rsia-engine-worker
+job call producer=Model actor=rsia-engine-worker
+ledger rows=4 job-recorded calls=2 journal_actor=rsia-engine-worker
+development_grader_receipt_v1: task="F-L2-B-E-s1" grader_actor="rsia-dev-grader" parent_score=0 passed=false candidate_score=1000000 passed=true
+development_execution_receipt_v1: side="candidate" executor_actor="rsia-dev-executor" cost_state={"currency":"USD","micros":0,"pricing_version":"price-v1","state":"known"}
+development_execution_receipt_v1: side="parent" executor_actor="rsia-dev-executor" cost_state={"currency":"USD","micros":0,"pricing_version":"price-v1","state":"known"}
+development_execution_output_v1: request=optdev-de8967f9ba2d5 side="parent" output_utf8="null"
+development_execution_output_v1: request=optdev-de8967f9ba2d5 side="candidate" output_utf8="{\"key\":\"/enabled\",\"present\":true,\"value\":false,\"source_layer\":\"override\",\"source_path\":\"override/config.json\",\"json_pointer\":\"/enabled\"}"
+parent bundle digest=aaac0fba23ac08cc838f0899ab543a048cf2ed515f0da8edf74fb280267de6a4
+candidate bundle digest=53951212732dea761b8ae4aefb45e619d453d2620d54c6ef732cc1868f14f928
+task="F-L2-B-E-s1" parent_score_micros=0 candidate_score_micros=1000000
+record formal-bundle-aaac0fba.. content="" original_parent_keys=Some(["authority", "root"])
+record formal-bundle-53951212.. content="config_precedence.v1: highest_layer_first" original_parent_keys=Some(["authority", "root"])
+terminal_candidate fact stored=true
+
+thread 'zero_skill_parent_reaches_a_stored_candidate' (1643) panicked at crates/evo-engine/tests/zero_skill_parent_p08.rs:735:5:
+assertion `left == right` failed
+  left: ("draining", None)
+ right: ("succeeded", None)
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+FAILED
+
+failures:
+
+failures:
+    zero_skill_parent_reaches_a_stored_candidate
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 13 filtered out; finished in 90.75s
+
+exit=101
+

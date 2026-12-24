@@ -1,0 +1,28 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "memory-promotion.request",
+  "x-anchors": [
+    "plan2:AM-26"
+  ],
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "bank_id",
+    "bank_epoch_id",
+    "intent_id"
+  ],
+  "properties": {
+    "bank_id": {
+      "$ref": "common.schema.json#/$defs/bank_id"
+    },
+    "bank_epoch_id": {
+      "$ref": "common.schema.json#/$defs/bank_epoch_id"
+    },
+    "intent_id": {
+      "type": "string",
+      "maxLength": 128,
+      "minLength": 1
+    }
+  },
+  "x-location": "query"
+}

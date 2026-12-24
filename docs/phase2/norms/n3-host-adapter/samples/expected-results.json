@@ -1,0 +1,30 @@
+{
+  "anchors": [
+    "plan2:A2-28",
+    "plan2:RV-72"
+  ],
+  "results": [
+    {
+      "manifest": "manifest-full.json",
+      "vectors": {
+        "host-adapter-01-bridge-handshake": "pass",
+        "host-adapter-02-memory-recall": "pass",
+        "host-adapter-03-trace-ingest": "pass",
+        "host-adapter-04-serve-unreachable": "pass",
+        "host-adapter-05-invalid-input": "pass",
+        "host-adapter-06-never-exit-2": "pass"
+      }
+    },
+    {
+      "manifest": "manifest-recall-only.json",
+      "vectors": {
+        "host-adapter-01-bridge-handshake": "not_applicable",
+        "host-adapter-02-memory-recall": "pass",
+        "host-adapter-03-trace-ingest": "not_applicable",
+        "host-adapter-04-serve-unreachable": "pass",
+        "host-adapter-05-invalid-input": "pass",
+        "host-adapter-06-never-exit-2": "pass"
+      }
+    }
+  ]
+}

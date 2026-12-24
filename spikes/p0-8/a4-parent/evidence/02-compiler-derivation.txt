@@ -1,0 +1,55 @@
+$ [prereqs] RUST_MIN_STACK=16777216 <test binary> --nocapture --test-threads=1 derived_compiler
+running 1 test
+test derived_compiler_at_the_root_and_at_a_deeper_node ... root action under the zero parent, derived vs handmade:
+  field baseline: equal=true
+  field baseline_strategy: equal=true
+  field capabilities: equal=true
+  field environment_digest: equal=true
+  field expected_parent_strategy_digest: equal=true
+  field profile: equal=true
+  field purpose: equal=true
+  field revoke_watermark: equal=true
+  field search_parent: equal=true
+  field search_parent_strategy: equal=true
+root-with-derived: outcome=candidate_observed model_calls=2 ledger=[("finalized", 6)]
+root-with-derived: node=node-world-r1-1 status={"quality_micros":500000,"status":"valid"} evidence="trusted" candidate="1c4343c20b58e6323c72edab17ec78084bf9bf8d6216cf24666469716c31ed03"
+next decision: {"action_ids":["deepen-1"],"action_seqs":[1000002],"decision":"dispatch","estimated_cost_upper_micros":10,"reason":"only_legal_authorized_action"}
+deeper action, derived(profile, parent ref, watermark) vs required:
+  field baseline: equal=true
+  field baseline_strategy: equal=true
+  field capabilities: equal=true
+  field environment_digest: equal=true
+  field expected_parent_strategy_digest: equal=true
+  field profile: equal=true
+  field purpose: equal=true
+  field revoke_watermark: equal=true
+  field search_parent: equal=false
+  field search_parent_strategy: equal=true
+  differing fields: ["search_parent"]
+  node strategy differs from parent strategy: false
+  node record parent_digest is the world's parent: true
+deeper-with-parent-skill: error=Conflict("optimization request does not bind the selected exploration parent/context") model_calls=0 ledger=[("finalized", 6)]
+deeper-with-node-skill: outcome=candidate_observed model_calls=2 ledger=[("finalized", 12)]
+deeper-with-node-skill: node=node-world-r1-2 status={"quality_micros":1000000,"status":"valid"} evidence="trusted" candidate="a429ed724bc07c4bab0c57a1bced6241780bc6f7250cff49113208fd5e180f08"
+ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 11 filtered out; finished in 12.27s
+
+exit=0
+
+$ [prereqs] RUST_MIN_STACK=16777216 <test binary> --nocapture --test-threads=1 deeper_node_template
+running 1 test
+test deeper_node_template_not_rewritten_and_rewritten ... node-1: outcome=candidate_observed model_calls=2 ledger=[("finalized", 6)]
+node-1: node=node-world-r1-1 status={"quality_micros":500000,"status":"valid"} evidence="trusted" candidate="1c4343c20b58e6323c72edab17ec78084bf9bf8d6216cf24666469716c31ed03"
+rewrite=false: outcome=edit_compile_failed model_calls=2 ledger=[("finalized", 8)]
+rewrite=false: node=node-world-r1-2 status={"status":"hard_failure"} evidence="not_observed" candidate=null
+node-1: outcome=candidate_observed model_calls=2 ledger=[("finalized", 6)]
+node-1: node=node-world-r1-1 status={"quality_micros":500000,"status":"valid"} evidence="trusted" candidate="1c4343c20b58e6323c72edab17ec78084bf9bf8d6216cf24666469716c31ed03"
+rewrite=true: outcome=candidate_observed model_calls=2 ledger=[("finalized", 12)]
+rewrite=true: node=node-world-r1-2 status={"quality_micros":1000000,"status":"valid"} evidence="trusted" candidate="a429ed724bc07c4bab0c57a1bced6241780bc6f7250cff49113208fd5e180f08"
+ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 11 filtered out; finished in 19.21s
+
+exit=0
+

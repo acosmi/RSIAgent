@@ -1,0 +1,20 @@
+# changes.patch; reads that stay stricter at level 0
+$ cargo test --locked -p evo-engine --no-fail-fast --test seeds_v41 --test replay_economics -- level_zero --nocapture
+     Running tests/replay_economics.rs (replay_economics-816f99860a735f04)
+
+running 1 test
+source_watermark=0: Err(Invalid("experiment actors must be independent and watermark present"))
+test level_zero_experiment_is_invalid ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 14 filtered out; finished in 0.20s
+
+     Running tests/seeds_v41.rs (seeds_v41-d64f089b1690145c)
+
+running 1 test
+install_watermark=1 before=Ok(()) after_revocation_seq=2 after=Ok(())
+install_watermark=0 before=Ok(()) after_revocation_seq=1 after=Err("state conflict: seed install is stale or invalid")
+test level_zero_install_cannot_reset_after_an_unrelated_revocation ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 13 filtered out; finished in 0.30s
+
+exit 0

@@ -1,0 +1,30 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "view.candidate.diff.request",
+  "x-anchors": [
+    "plan2:AM-27",
+    "plan2:D-69",
+    "plan2:D-75",
+    "plan2:H1-04"
+  ],
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "candidate_id"
+  ],
+  "properties": {
+    "candidate_id": {
+      "type": "string"
+    },
+    "page_size": {
+      "type": "integer",
+      "x-note": "只查类型，不影响结果"
+    },
+    "cursor": {
+      "type": "string",
+      "x-note": "带值即返 invalid_cursor；超过 512 字节先返 view_bound_exceeded"
+    }
+  },
+  "x-maxBytes": 16384,
+  "x-note": "未知键返 invalid_input"
+}

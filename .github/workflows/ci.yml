@@ -18,6 +18,8 @@ jobs:
       RUSTUP_TOOLCHAIN: '1.98.1'
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          fetch-depth: 0
       - name: Require committed lock
         run: |
           test -f Cargo.lock
@@ -141,6 +143,10 @@ jobs:
               raise SystemExit(f"Found {len(hits)} forbidden machine-verified/machine--verified match(es) across {len(files)} README*.md files")
           print(f"README_BADGE_CHECK_OK files={len(files)} hits=0")
           PY
+      - name: Ancestry check
+        id: ancestry_check
+        continue-on-error: true
+        run: python3 scripts/check_support_scope.py --repo-root . --verify-git-ancestry HEAD > out/ancestry-check.txt 2>&1
       - name: CLI smoke
         id: smoke
         continue-on-error: true
@@ -195,6 +201,7 @@ jobs:
           V123_CHECK: ${{ steps.v123_check.outcome }}
           LEDGER_DRIFT_CHECK: ${{ steps.ledger_drift_check.outcome }}
           README_BADGE_CHECK: ${{ steps.readme_badge_check.outcome }}
+          ANCESTRY_CHECK: ${{ steps.ancestry_check.outcome }}
           INVENTORY: ${{ steps.inventory.outcome }}
           ARCHIVE: ${{ steps.archive.outcome }}
         run: |
@@ -216,5 +223,6 @@ jobs:
           test "$V123_CHECK" = success
           test "$LEDGER_DRIFT_CHECK" = success
           test "$README_BADGE_CHECK" = success
+          test "$ANCESTRY_CHECK" = success
           test "$INVENTORY" = success
           test "$ARCHIVE" = success

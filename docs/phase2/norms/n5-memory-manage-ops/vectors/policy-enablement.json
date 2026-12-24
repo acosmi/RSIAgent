@@ -1,0 +1,78 @@
+{
+  "x-anchors": [
+    "plan2:AM-51",
+    "plan2:D-93"
+  ],
+  "default_policy": {
+    "input": {
+      "schema": "rsia.memory_policy.v1",
+      "bm25plus": {
+        "k1_milli": 1200,
+        "b_milli": 750,
+        "delta_milli": 1000
+      },
+      "max_delivered": 5,
+      "max_context_bytes": 4096
+    },
+    "jcs": "{\"bm25plus\":{\"b_milli\":750,\"delta_milli\":1000,\"k1_milli\":1200},\"max_context_bytes\":4096,\"max_delivered\":5,\"schema\":\"rsia.memory_policy.v1\"}",
+    "sha256": "6c156958c6169646231ca20c05d065e4d9f7f9cca8de0e61924babec391c68f6",
+    "constant": "DEFAULT_MEMORY_POLICY_SHA256",
+    "x-see": "n2-resolved-bundle/vectors/g3-v4-with-policy.json"
+  },
+  "enablement_id": [
+    {
+      "name": "http",
+      "input": {
+        "schema": "rsia.memory_policy_enablement_id.v1",
+        "pointer": "proj-base:claude_code:http",
+        "request_key": "req-1"
+      },
+      "jcs": "{\"pointer\":\"proj-base:claude_code:http\",\"request_key\":\"req-1\",\"schema\":\"rsia.memory_policy_enablement_id.v1\"}",
+      "sha256": "2e6e6b42093f507739c187cdbfd3579c0474c9c77fee795dbdb7a222bf3f94a6",
+      "id": "mpe-2e6e6b42093f507739c187cdbfd3579c"
+    },
+    {
+      "name": "non_ascii_base",
+      "input": {
+        "schema": "rsia.memory_policy_enablement_id.v1",
+        "pointer": "基线:generic:mcp_bridge",
+        "request_key": "req-2"
+      },
+      "jcs": "{\"pointer\":\"基线:generic:mcp_bridge\",\"request_key\":\"req-2\",\"schema\":\"rsia.memory_policy_enablement_id.v1\"}",
+      "sha256": "03f52096ebdf02817584722c6b03d892c5de4d9ac02b2fc8c6fd222f0a67d4a1",
+      "id": "mpe-03f52096ebdf02817584722c6b03d892"
+    }
+  ],
+  "restore_disable": [
+    {
+      "name": "http",
+      "disabled_enable_id": "mpe-2e6e6b42093f507739c187cdbfd3579c",
+      "action": "disable",
+      "actor": "rsia-restore-scrub",
+      "input": {
+        "schema": "rsia.memory_policy_enablement_id.v1",
+        "pointer": "proj-base:claude_code:http",
+        "request_key": "restore-scrub:mpe-2e6e6b42093f507739c187cdbfd3579c"
+      },
+      "jcs": "{\"pointer\":\"proj-base:claude_code:http\",\"request_key\":\"restore-scrub:mpe-2e6e6b42093f507739c187cdbfd3579c\",\"schema\":\"rsia.memory_policy_enablement_id.v1\"}",
+      "sha256": "fc9bbb9a038a61ddf18214d6d135b8d6f3dbe9c3cf63681c4e1c100584da45a0",
+      "id": "mpe-fc9bbb9a038a61ddf18214d6d135b8d6"
+    },
+    {
+      "name": "non_ascii_base",
+      "disabled_enable_id": "mpe-03f52096ebdf02817584722c6b03d892",
+      "action": "disable",
+      "actor": "rsia-restore-scrub",
+      "input": {
+        "schema": "rsia.memory_policy_enablement_id.v1",
+        "pointer": "基线:generic:mcp_bridge",
+        "request_key": "restore-scrub:mpe-03f52096ebdf02817584722c6b03d892"
+      },
+      "jcs": "{\"pointer\":\"基线:generic:mcp_bridge\",\"request_key\":\"restore-scrub:mpe-03f52096ebdf02817584722c6b03d892\",\"schema\":\"rsia.memory_policy_enablement_id.v1\"}",
+      "sha256": "08826d64d8c789ddae496a572bb41df9f691f64b1cf1e979130f75b57d99fa1d",
+      "id": "mpe-08826d64d8c789ddae496a572bb41df9"
+    }
+  ],
+  "x-note_restore": "开发通道启用记录用同一规则，该段待重写",
+  "x-note_actor": "该 actor 名保留，身份文件不得使用"
+}

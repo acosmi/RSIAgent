@@ -1,0 +1,58 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:rsia:schema:rsia.memory_policy.v1",
+  "title": "rsia.memory_policy.v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "bm25plus",
+    "max_delivered",
+    "max_context_bytes"
+  ],
+  "properties": {
+    "schema": {
+      "const": "rsia.memory_policy.v1"
+    },
+    "bm25plus": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "k1_milli",
+        "b_milli",
+        "delta_milli"
+      ],
+      "properties": {
+        "k1_milli": {
+          "type": "integer",
+          "minimum": 500,
+          "maximum": 2000
+        },
+        "b_milli": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 1000
+        },
+        "delta_milli": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 2000
+        }
+      }
+    },
+    "max_delivered": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 5
+    },
+    "max_context_bytes": {
+      "type": "integer",
+      "minimum": 512,
+      "maximum": 4096
+    }
+  },
+  "x-constraints": [
+    "Policy digest: SHA-256 over JCS(policy)",
+    "包原像里的键按本文件 properties 次序排列"
+  ]
+}

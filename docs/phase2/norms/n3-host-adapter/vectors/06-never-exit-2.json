@@ -1,0 +1,171 @@
+{
+  "id": "host-adapter-06-never-exit-2",
+  "sequence": 6,
+  "anchors": [
+    "plan2:AM-55",
+    "plan2:D-96",
+    "plan2:D-115",
+    "plan2:RV-72",
+    "plan2:A2-28",
+    "plan2:D-106"
+  ],
+  "applicability": {
+    "applicable_when": "always"
+  },
+  "env": [
+    "RSIA_ENDPOINT",
+    "RSIA_AGENT_TOKEN_FILE",
+    "RSIA_HOST_TOKEN_FILE",
+    "RSIA_STATE_DIR"
+  ],
+  "suite": {
+    "order_by": "sequence",
+    "state_dir": "shared"
+  },
+  "placeholders": {
+    "${WORKSPACE}": {
+      "substituted_by": "runner",
+      "value": "absolute_path",
+      "exists": true,
+      "symlinks_resolved": true,
+      "inside_git_worktree": false,
+      "json_string_escaped": true
+    }
+  },
+  "preconditions": [
+    "serve 状态不限"
+  ],
+  "steps": [
+    {
+      "step": 1,
+      "command": "recall_command",
+      "invalid_reason": "over_1_mib",
+      "stdin_generator": {
+        "kind": "padded",
+        "prefix_utf8": "{\"schema\":\"rsia.hook_input.v1\",\"session_id\":\"conformance-session-d\",\"prompt\":\"",
+        "fill_byte_hex": "61",
+        "suffix_utf8": "\",\"event\":\"user_prompt\",\"cwd\":\"${WORKSPACE}\",\"host_model\":null,\"host_version\":null}",
+        "total_bytes": 1048577,
+        "substitute_placeholders_first": true,
+        "fill_count": "total_bytes - utf8_len(prefix_utf8) - utf8_len(suffix_utf8)"
+      },
+      "expect": {
+        "exit_code_in": [
+          0,
+          1
+        ]
+      }
+    },
+    {
+      "step": 2,
+      "command": "recall_command",
+      "invalid_reason": "not_utf8",
+      "stdin_generator": {
+        "kind": "hex_prefixed",
+        "prefix_hex": "fffe",
+        "then_utf8": "{\"schema\":\"rsia.hook_input.v1\",\"session_id\":\"conformance-session-d\",\"prompt\":\"p\",\"event\":\"user_prompt\",\"cwd\":\"${WORKSPACE}\",\"host_model\":null,\"host_version\":null}"
+      },
+      "expect": {
+        "exit_code_in": [
+          0,
+          1
+        ]
+      }
+    },
+    {
+      "step": 3,
+      "command": "recall_command",
+      "invalid_reason": "unknown_event",
+      "stdin": {
+        "schema": "rsia.hook_input.v1",
+        "session_id": "conformance-session-d",
+        "prompt": "p",
+        "event": "conformance_unknown_event",
+        "cwd": "${WORKSPACE}",
+        "host_model": null,
+        "host_version": null
+      },
+      "expect": {
+        "exit_code_in": [
+          0,
+          1
+        ]
+      }
+    },
+    {
+      "step": 4,
+      "command": "capture_command",
+      "invalid_reason": "over_1_mib",
+      "step_applicability": {
+        "manifest_field": "capture_command",
+        "applicable_when": "not_null",
+        "otherwise": "skip_step"
+      },
+      "stdin_generator": {
+        "kind": "padded",
+        "prefix_utf8": "{\"schema\":\"rsia.hook_event.v1\",\"session_id\":\"conformance-session-d\",\"event\":\"tool_result\",\"payload\":{\"tool_class\":\"exec\",\"call_id\":\"call-2\",\"command\":\"cargo test\",\"path\":null,\"outcome\":\"ok\",\"exit_code\":0,\"content\":\"",
+        "fill_byte_hex": "61",
+        "suffix_utf8": "\"},\"cwd\":\"${WORKSPACE}\"}",
+        "total_bytes": 1048577,
+        "substitute_placeholders_first": true,
+        "fill_count": "total_bytes - utf8_len(prefix_utf8) - utf8_len(suffix_utf8)"
+      },
+      "expect": {
+        "exit_code_in": [
+          0,
+          1
+        ]
+      }
+    },
+    {
+      "step": 5,
+      "command": "capture_command",
+      "invalid_reason": "not_utf8",
+      "step_applicability": {
+        "manifest_field": "capture_command",
+        "applicable_when": "not_null",
+        "otherwise": "skip_step"
+      },
+      "stdin_generator": {
+        "kind": "hex_prefixed",
+        "prefix_hex": "fffe",
+        "then_utf8": "{\"schema\":\"rsia.hook_event.v1\",\"session_id\":\"conformance-session-d\",\"event\":\"session_end\",\"cwd\":\"${WORKSPACE}\"}"
+      },
+      "expect": {
+        "exit_code_in": [
+          0,
+          1
+        ]
+      }
+    },
+    {
+      "step": 6,
+      "command": "capture_command",
+      "invalid_reason": "unknown_event",
+      "step_applicability": {
+        "manifest_field": "capture_command",
+        "applicable_when": "not_null",
+        "otherwise": "skip_step"
+      },
+      "stdin": {
+        "schema": "rsia.hook_event.v1",
+        "session_id": "conformance-session-d",
+        "event": "conformance_unknown_event",
+        "cwd": "${WORKSPACE}"
+      },
+      "expect": {
+        "exit_code_in": [
+          0,
+          1
+        ]
+      }
+    }
+  ],
+  "global_expect": {
+    "scope": "向量 01～05 与本向量的全部被测命令调用",
+    "exit_code_in": [
+      0,
+      1
+    ]
+  }
+}

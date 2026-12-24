@@ -1,0 +1,130 @@
+{
+  "id": "host-adapter-03-trace-ingest",
+  "sequence": 3,
+  "anchors": [
+    "plan2:AM-55",
+    "plan2:D-96",
+    "plan2:D-115",
+    "plan2:RV-72",
+    "plan2:A2-28",
+    "plan2:RV-77"
+  ],
+  "applicability": {
+    "manifest_field": "capture_command",
+    "applicable_when": "not_null",
+    "otherwise": "not_applicable"
+  },
+  "env": [
+    "RSIA_ENDPOINT",
+    "RSIA_AGENT_TOKEN_FILE",
+    "RSIA_HOST_TOKEN_FILE",
+    "RSIA_STATE_DIR"
+  ],
+  "suite": {
+    "order_by": "sequence",
+    "state_dir": "shared"
+  },
+  "placeholders": {
+    "${WORKSPACE}": {
+      "substituted_by": "runner",
+      "value": "absolute_path",
+      "exists": true,
+      "symlinks_resolved": true,
+      "inside_git_worktree": false,
+      "json_string_escaped": true
+    }
+  },
+  "status_source": {
+    "stream": "stderr",
+    "line": "last",
+    "format": "json",
+    "field": "status"
+  },
+  "preconditions": [
+    "回环实例须在运行，零付费",
+    "向量 02 的取回已送达（需要其 run_id）",
+    "session_id 与状态目录沿用向量 02",
+    "Agent 与 Host 令牌的 host_class 相同",
+    "被测命令不自带作用域参数与库参数",
+    "先读一次 view.memory.records 记下条数"
+  ],
+  "steps": [
+    {
+      "step": 1,
+      "command": "capture_command",
+      "stdin": {
+        "schema": "rsia.hook_event.v1",
+        "session_id": "conformance-session-a",
+        "event": "session_start",
+        "cwd": "${WORKSPACE}"
+      },
+      "expect": {
+        "exit_code": 0
+      }
+    },
+    {
+      "step": 2,
+      "command": "capture_command",
+      "stdin": {
+        "schema": "rsia.hook_event.v1",
+        "session_id": "conformance-session-a",
+        "event": "tool_result",
+        "payload": {
+          "tool_class": "exec",
+          "call_id": "call-1",
+          "command": "cargo test",
+          "path": null,
+          "outcome": "error",
+          "exit_code": 101,
+          "content": "error[E0308]: mismatched types\n --> src/lib.rs:3:5\ntest result: FAILED. 0 passed; 1 failed"
+        },
+        "cwd": "${WORKSPACE}"
+      },
+      "expect": {
+        "exit_code": 0
+      }
+    },
+    {
+      "step": 3,
+      "command": "capture_command",
+      "stdin": {
+        "schema": "rsia.hook_event.v1",
+        "session_id": "conformance-session-a",
+        "event": "tool_result",
+        "payload": {
+          "tool_class": "exec",
+          "call_id": "call-2",
+          "command": "cargo test",
+          "path": null,
+          "outcome": "ok",
+          "exit_code": 0,
+          "content": "test result: ok. 1 passed; 0 failed"
+        },
+        "cwd": "${WORKSPACE}"
+      },
+      "expect": {
+        "exit_code": 0
+      }
+    },
+    {
+      "step": 4,
+      "command": "capture_command",
+      "stdin": {
+        "schema": "rsia.hook_event.v1",
+        "session_id": "conformance-session-a",
+        "event": "session_end",
+        "cwd": "${WORKSPACE}"
+      },
+      "expect": {
+        "exit_code": 0,
+        "status": "committed"
+      }
+    }
+  ],
+  "instance_expect": {
+    "after_step": 4,
+    "view": "view.memory.records",
+    "reader_role": "observer",
+    "relation": "count_after >= count_before + 1"
+  }
+}

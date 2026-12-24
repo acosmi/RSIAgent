@@ -1,0 +1,89 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "service-run-archive.v1",
+  "x-anchors": [
+    "plan2:AM-50",
+    "plan2:D-84"
+  ],
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "id",
+    "owner",
+    "snapshot_id",
+    "created_at",
+    "original_sha256",
+    "archived_at_ms"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "rsia.service_run_archive.v1"
+    },
+    "id": {
+      "type": "string"
+    },
+    "owner": {
+      "type": "string"
+    },
+    "snapshot_id": {
+      "type": "string"
+    },
+    "created_at": {
+      "type": "integer"
+    },
+    "original_sha256": {
+      "type": "string"
+    },
+    "archived_at_ms": {
+      "type": "integer"
+    },
+    "host_class": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "x-note": "缺省时省略；显式 null 见 N5-Q01b"
+    },
+    "ingress": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "x-note": "缺省时省略；显式 null 见 N5-Q01b"
+    },
+    "host_registration": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "x-note": "缺省时省略；显式 null 见 N5-Q01b"
+    },
+    "session_id": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "x-note": "缺省时省略；显式 null 见 N5-Q01b"
+    },
+    "host_model": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "x-note": "缺省时省略；显式 null 见 N5-Q01b"
+    },
+    "eval_arm_sha256": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "x-note": "缺省时省略；显式 null 见 N5-Q01b"
+    }
+  },
+  "x-see": "n4-http-routes/schemas/prepare-v2.response.schema.json",
+  "x-occurrence-time": {
+    "field": "archived_at_ms",
+    "unit": "ms"
+  }
+}

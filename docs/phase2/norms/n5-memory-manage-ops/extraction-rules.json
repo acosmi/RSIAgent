@@ -1,0 +1,101 @@
+{
+  "x-anchors": [
+    "plan2:AM-11",
+    "plan2:D-64",
+    "plan2:RV-69",
+    "plan2:RV-66"
+  ],
+  "gate": {
+    "kinds": [
+      "tool_result",
+      "file_change"
+    ],
+    "tool_classes": [
+      "exec",
+      "edit"
+    ],
+    "readonly_programs": [
+      "cat",
+      "less",
+      "head",
+      "tail",
+      "curl",
+      "wget",
+      "grep",
+      "rg",
+      "find",
+      "ls",
+      "git log",
+      "git show",
+      "git diff"
+    ],
+    "readonly_programs_status": "initial"
+  },
+  "tripwire": {
+    "scan_fields": [
+      "trace_events[].content",
+      "trace_events[].command",
+      "trace_events[].path",
+      "workspace_diff_attachment.diff"
+    ],
+    "redaction_marker": "[REDACTED:<rule_id>]"
+  },
+  "summary_templates": {
+    "fix": "fix: <subject> | was: <qualifier> | changed: <paths>",
+    "command": "command: <subject> -> exit <n>",
+    "command_failed_appends": "first_diagnostic_line",
+    "path": "edit: <path> | hunks: <positions>",
+    "x-note": "拼接细节见 N5-Q10"
+  },
+  "inherited_details_prefix": "previous: ",
+  "success_rule": {
+    "field": "outcome",
+    "failed": "error",
+    "succeeded": "ok",
+    "exit_code_used": false,
+    "null_exit_code": {
+      "command_candidate": false,
+      "may_be_fix_side": true
+    }
+  },
+  "structured_line_classes": [
+    "diagnostic",
+    "file_line_location",
+    "test_case_result",
+    "summary"
+  ],
+  "structured_line_patterns_file": "governance/memory-extractor.toml",
+  "limits": {
+    "line_max_bytes": 240,
+    "candidate_max_lines": 20,
+    "candidates_max": 16,
+    "fix_own_details_max_bytes": 2000,
+    "path_patch_prefix_max_bytes": 2000,
+    "fix_changed_paths_max": 3,
+    "path_hunk_positions_max": 3,
+    "subject_max_bytes": 512,
+    "qualifier_max_bytes": 256,
+    "echo_spans_json_max_bytes": 16384,
+    "narrative_summary_max_bytes": 512,
+    "own_details_max_bytes": 4000,
+    "inherited_details_block_max_bytes": 1200,
+    "upstream_closure_max_nodes": 9000
+  },
+  "priority_order": [
+    "fix",
+    "command_failed",
+    "command_succeeded",
+    "path"
+  ],
+  "gap_reason_forms_x_note": "回声类只定义了 echo_residual 一种",
+  "gap_reason_forms": [
+    "orphan_tool_result:<event_index>",
+    "echo_residual:<event_index>",
+    "candidates_truncated:<n>",
+    "output_tripwire:<rule_id>",
+    "human_record_protected:<record_id>",
+    "lineage_restarted:<lineage_id>",
+    "active_capacity_skipped:<n>",
+    "code_round_skipped"
+  ]
+}

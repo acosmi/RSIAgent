@@ -1,0 +1,124 @@
+# baseline + repro.patch (tests only); no switch set. Its two added probe cases
+# expect the behaviour of a born namespace, so they fail on the baseline.
+$ cargo test --locked -p evo-engine --no-fail-fast --test management_cancellation_v43 --test optimization
+running 14 tests
+test cancel_after_control_commit_blocks_partial_and_skips_holdout ... ok
+test cancel_before_first_commit_has_no_business_side_effect ... ok
+test closure_operations_are_claimed_while_a_draining_job_holds_the_dispatch_slot ... ok
+test holdout_failure_keeps_actual_control_reference ... ok
+test draining_recovery_never_claims_or_reexecutes_request ... ok
+test lease_expiry_reconcile_then_restart_finishes_a_panicked_job ... ok
+test never_revoked_namespace_runs_optimization_step_like_an_initialized_one ... FAILED
+test missing_or_foreign_fee_binding_never_becomes_known_none ... ok
+test repeated_cancel_of_running_job_is_logically_zero_write ... ok
+test first_revocation_after_the_zero_read_is_seen_before_commit ... FAILED
+test partial_with_unknown_pending_stays_draining_before_blocked ... ok
+test transport_failure_then_reconcile_alone_finishes_the_job ... ok
+test background_exit_closes_from_real_progress_within_bound has been running for over 60 seconds
+test startup_recovery_lets_a_crashed_draining_job_reach_its_pending_terminal_state ... ok
+test background_exit_closes_from_real_progress_within_bound ... ok
+thread 'never_revoked_namespace_runs_optimization_step_like_an_initialized_one' (9578) panicked at crates/evo-engine/tests/management_cancellation_v43.rs:2683:5:
+assertion `left == right` failed
+thread 'first_revocation_after_the_zero_read_is_seen_before_commit' (9430) panicked at crates/evo-engine/tests/management_cancellation_v43.rs:1319:10:
+real broker never reached the configured transport: Elapsed(())
+test result: FAILED. 12 passed; 2 failed; 0 ignored; 0 measured; 0 filtered out; finished in 87.19s
+error: test failed, to rerun pass `-p evo-engine --test management_cancellation_v43`
+running 11 tests
+test development_selection_uses_same_complete_manifest_and_never_formal_types ... ok
+test host_source_authority_rejects_import_and_wrong_excerpt_range ... ok
+test legacy_run_is_explicitly_unsupported_and_never_overwritten ... ok
+test missing_model_port_is_an_explicit_gap ... ok
+test model_response_cannot_change_frozen_model_or_output_bytes ... ok
+test job_scope_reopen_reuses_claims_and_never_redispatches_unknown_work ... ok
+test current_fact_source_preflight_precedes_first_dml ... ok
+test store_journal_is_idempotent_conflict_detecting_and_reloadable ... ok
+test server_job_scope_rejects_group_or_request_substitution_before_claim ... ok
+test stage_v1_v2_history_preserves_original_ids_and_authority_split ... ok
+test g1_step_requires_journal_and_reaches_development_candidate_without_active_state ... ok
+test result: ok. 11 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 24.28s
+exit 101
+# changes.patch; fixtures unchanged
+$ cargo test --locked -p evo-engine --no-fail-fast --test management_cancellation_v43 --test optimization
+running 14 tests
+test cancel_after_control_commit_blocks_partial_and_skips_holdout ... FAILED
+test draining_recovery_never_claims_or_reexecutes_request ... FAILED
+test first_revocation_after_the_zero_read_is_seen_before_commit ... ok
+test cancel_before_first_commit_has_no_business_side_effect ... FAILED
+test holdout_failure_keeps_actual_control_reference ... FAILED
+test closure_operations_are_claimed_while_a_draining_job_holds_the_dispatch_slot ... ok
+test never_revoked_namespace_runs_optimization_step_like_an_initialized_one ... ok
+test lease_expiry_reconcile_then_restart_finishes_a_panicked_job ... ok
+test repeated_cancel_of_running_job_is_logically_zero_write ... ok
+test partial_with_unknown_pending_stays_draining_before_blocked ... ok
+test transport_failure_then_reconcile_alone_finishes_the_job ... ok
+test missing_or_foreign_fee_binding_never_becomes_known_none ... ok
+test startup_recovery_lets_a_crashed_draining_job_reach_its_pending_terminal_state ... ok
+test background_exit_closes_from_real_progress_within_bound has been running for over 60 seconds
+test background_exit_closes_from_real_progress_within_bound ... ok
+thread 'cancel_after_control_commit_blocks_partial_and_skips_holdout' (11229) panicked at crates/evo-engine/tests/management_cancellation_v43.rs:767:49:
+called `Result::unwrap()` on an `Err` value: Conflict("missing source revoke watermark")
+thread 'tokio-rt-worker' (11245) panicked at crates/evo-engine/tests/management_cancellation_v43.rs:1481:22:
+called `Result::unwrap()` on an `Err` value: Conflict("missing source revoke watermark")
+thread 'draining_recovery_never_claims_or_reexecutes_request' (11244) panicked at crates/evo-engine/tests/management_cancellation_v43.rs:1615:6:
+called `Result::unwrap()` on an `Err` value: JoinError::Panic(Id(59), "called `Result::unwrap()` on an `Err` value: Conflict(\"missing source revoke watermark\")", ...)
+thread 'cancel_before_first_commit_has_no_business_side_effect' (11230) panicked at crates/evo-engine/tests/management_cancellation_v43.rs:283:5:
+real compatibility consumer did not close
+thread 'holdout_failure_keeps_actual_control_reference' (11256) panicked at crates/evo-engine/tests/management_cancellation_v43.rs:283:5:
+real compatibility consumer did not close
+test result: FAILED. 10 passed; 4 failed; 0 ignored; 0 measured; 0 filtered out; finished in 87.45s
+error: test failed, to rerun pass `-p evo-engine --test management_cancellation_v43`
+running 11 tests
+test development_selection_uses_same_complete_manifest_and_never_formal_types ... ok
+test host_source_authority_rejects_import_and_wrong_excerpt_range ... ok
+test legacy_run_is_explicitly_unsupported_and_never_overwritten ... ok
+test missing_model_port_is_an_explicit_gap ... ok
+test model_response_cannot_change_frozen_model_or_output_bytes ... ok
+test current_fact_source_preflight_precedes_first_dml ... ok
+test job_scope_reopen_reuses_claims_and_never_redispatches_unknown_work ... ok
+test store_journal_is_idempotent_conflict_detecting_and_reloadable ... ok
+test server_job_scope_rejects_group_or_request_substitution_before_claim ... ok
+test stage_v1_v2_history_preserves_original_ids_and_authority_split ... ok
+test g1_step_requires_journal_and_reaches_development_candidate_without_active_state ... FAILED
+thread 'g1_step_requires_journal_and_reaches_development_candidate_without_active_state' (11777) panicked at crates/evo-engine/tests/optimization.rs:1812:5:
+assertion failed: matches!(journal.reload(&fact.artifact_id).await,Err(Error::Conflict(message))
+    if message.contains("missing source revoke watermark"))
+test result: FAILED. 10 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 14.94s
+error: test failed, to rerun pass `-p evo-engine --test optimization`
+exit 101
+# changes.patch + attribution.patch; the raw-SQL fixtures also get the level-0 row
+$ env RSIA_PROBE_BACKFILL=1 cargo test --locked -p evo-engine --no-fail-fast --test management_cancellation_v43 --test optimization
+running 14 tests
+test cancel_after_control_commit_blocks_partial_and_skips_holdout ... ok
+test cancel_before_first_commit_has_no_business_side_effect ... ok
+test first_revocation_after_the_zero_read_is_seen_before_commit ... ok
+test holdout_failure_keeps_actual_control_reference ... ok
+test closure_operations_are_claimed_while_a_draining_job_holds_the_dispatch_slot ... ok
+test draining_recovery_never_claims_or_reexecutes_request ... ok
+test never_revoked_namespace_runs_optimization_step_like_an_initialized_one ... ok
+test lease_expiry_reconcile_then_restart_finishes_a_panicked_job ... ok
+test repeated_cancel_of_running_job_is_logically_zero_write ... ok
+test missing_or_foreign_fee_binding_never_becomes_known_none ... ok
+test transport_failure_then_reconcile_alone_finishes_the_job ... ok
+test partial_with_unknown_pending_stays_draining_before_blocked ... ok
+test background_exit_closes_from_real_progress_within_bound has been running for over 60 seconds
+test startup_recovery_lets_a_crashed_draining_job_reach_its_pending_terminal_state ... ok
+test background_exit_closes_from_real_progress_within_bound ... ok
+test result: ok. 14 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 88.63s
+running 11 tests
+test development_selection_uses_same_complete_manifest_and_never_formal_types ... ok
+test host_source_authority_rejects_import_and_wrong_excerpt_range ... ok
+test legacy_run_is_explicitly_unsupported_and_never_overwritten ... ok
+test missing_model_port_is_an_explicit_gap ... ok
+test model_response_cannot_change_frozen_model_or_output_bytes ... ok
+test job_scope_reopen_reuses_claims_and_never_redispatches_unknown_work ... ok
+test current_fact_source_preflight_precedes_first_dml ... ok
+test server_job_scope_rejects_group_or_request_substitution_before_claim ... ok
+test store_journal_is_idempotent_conflict_detecting_and_reloadable ... ok
+test stage_v1_v2_history_preserves_original_ids_and_authority_split ... ok
+test g1_step_requires_journal_and_reaches_development_candidate_without_active_state ... FAILED
+thread 'g1_step_requires_journal_and_reaches_development_candidate_without_active_state' (13253) panicked at crates/evo-engine/tests/optimization.rs:1812:5:
+assertion failed: matches!(journal.reload(&fact.artifact_id).await,Err(Error::Conflict(message))
+    if message.contains("missing source revoke watermark"))
+test result: FAILED. 10 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 19.85s
+error: test failed, to rerun pass `-p evo-engine --test optimization`
+exit 101

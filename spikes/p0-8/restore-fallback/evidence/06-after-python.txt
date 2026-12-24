@@ -1,0 +1,8 @@
+$ python3.12 -m unittest scripts.test_restore_backup   # changes.patch
+..................AG157_PY_SQLITE_V1 {"source_id": "2024-01-30 16:01:20 e876e51a0ed5c5b3126f52e532044363a014bc594cfefa87ffb5b82257ccalt1", "umask_after_restore": 0, "version": "3.45.1"}
+.....................................
+----------------------------------------------------------------------
+Ran 55 tests in 15.171s
+
+OK
+exit=0

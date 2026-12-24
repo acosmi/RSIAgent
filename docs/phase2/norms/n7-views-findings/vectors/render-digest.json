@@ -1,0 +1,226 @@
+{
+  "inputs_note": "输入均为示例值；仅算法具规范性",
+  "anchors": [
+    "plan2:RV-121",
+    "plan2:RV-123",
+    "plan2:H1-08",
+    "plan2:H1-11"
+  ],
+  "note": "完整 command 串未冻结，见 OQ-16",
+  "dispatch": [
+    {
+      "id": "ack",
+      "operation": "findings.ack",
+      "payload": {
+        "request_key": "ack-1",
+        "finding_key": "00000000000000000000000000000000",
+        "note": "seen"
+      },
+      "jcs_utf8": "{\"finding_key\":\"00000000000000000000000000000000\",\"note\":\"seen\",\"request_key\":\"ack-1\"}",
+      "jcs_hex": "7b2266696e64696e675f6b6579223a223030303030303030303030303030303030303030303030303030303030303030222c226e6f7465223a227365656e222c22726571756573745f6b6579223a2261636b2d31227d",
+      "request_sha256": "508372fbc288444309ad560b775beb0e255207d477633163d73c72cc6d26bfed",
+      "stdin_hex": "7b2266696e64696e675f6b6579223a223030303030303030303030303030303030303030303030303030303030303030222c226e6f7465223a227365656e222c22726571756573745f6b6579223a2261636b2d31227d0a"
+    },
+    {
+      "id": "quote",
+      "operation": "memory.policy.disable",
+      "payload": {
+        "request_key": "r-1",
+        "pointer": "base:claude:http",
+        "reason": "it's off"
+      },
+      "jcs_utf8": "{\"pointer\":\"base:claude:http\",\"reason\":\"it's off\",\"request_key\":\"r-1\"}",
+      "jcs_hex": "7b22706f696e746572223a22626173653a636c617564653a68747470222c22726561736f6e223a2269742773206f6666222c22726571756573745f6b6579223a22722d31227d",
+      "request_sha256": "5acc5dfa9b2584b6a680fc67fa6ced9475ed1f07bcbd69120a3644d27a0aa469",
+      "stdin_hex": "7b22706f696e746572223a22626173653a636c617564653a68747470222c22726561736f6e223a2269742773206f6666222c22726571756573745f6b6579223a22722d31227d0a"
+    },
+    {
+      "id": "backtick",
+      "operation": "memory.policy.disable",
+      "payload": {
+        "request_key": "r-2",
+        "pointer": "base:claude:http",
+        "reason": "`id`"
+      },
+      "jcs_utf8": "{\"pointer\":\"base:claude:http\",\"reason\":\"`id`\",\"request_key\":\"r-2\"}",
+      "jcs_hex": "7b22706f696e746572223a22626173653a636c617564653a68747470222c22726561736f6e223a2260696460222c22726571756573745f6b6579223a22722d32227d",
+      "request_sha256": "d632ca8ee33748df52de4208a34538946936c38da3fb6c18d8c48606505af7ad",
+      "stdin_hex": "7b22706f696e746572223a22626173653a636c617564653a68747470222c22726561736f6e223a2260696460222c22726571756573745f6b6579223a22722d32227d0a"
+    },
+    {
+      "id": "dollar",
+      "operation": "memory.policy.disable",
+      "payload": {
+        "request_key": "r-3",
+        "pointer": "base:claude:http",
+        "reason": "$(id)"
+      },
+      "jcs_utf8": "{\"pointer\":\"base:claude:http\",\"reason\":\"$(id)\",\"request_key\":\"r-3\"}",
+      "jcs_hex": "7b22706f696e746572223a22626173653a636c617564653a68747470222c22726561736f6e223a222428696429222c22726571756573745f6b6579223a22722d33227d",
+      "request_sha256": "f50d7df8daa806a4fde349018b9b98bad1fb6e3212f6f061f09931ebff6df2a2",
+      "stdin_hex": "7b22706f696e746572223a22626173653a636c617564653a68747470222c22726561736f6e223a222428696429222c22726571756573745f6b6579223a22722d33227d0a"
+    },
+    {
+      "id": "newline",
+      "operation": "memory.policy.disable",
+      "payload": {
+        "request_key": "r-4",
+        "pointer": "base:claude:http",
+        "reason": "a\nb"
+      },
+      "jcs_utf8": "{\"pointer\":\"base:claude:http\",\"reason\":\"a\\nb\",\"request_key\":\"r-4\"}",
+      "jcs_hex": "7b22706f696e746572223a22626173653a636c617564653a68747470222c22726561736f6e223a22615c6e62222c22726571756573745f6b6579223a22722d34227d",
+      "request_sha256": "1de4037800a9550a7a6d03be6c90b1c5d4c13899c750f82c902af1ee4c38c975",
+      "stdin_hex": "7b22706f696e746572223a22626173653a636c617564653a68747470222c22726561736f6e223a22615c6e62222c22726571756573745f6b6579223a22722d34227d0a"
+    },
+    {
+      "id": "u007f",
+      "operation": "memory.policy.disable",
+      "payload": {
+        "request_key": "r-5",
+        "pointer": "base:claude:http",
+        "reason": "ab"
+      },
+      "jcs_utf8": "{\"pointer\":\"base:claude:http\",\"reason\":\"ab\",\"request_key\":\"r-5\"}",
+      "jcs_hex": "7b22706f696e746572223a22626173653a636c617564653a68747470222c22726561736f6e223a22617f62222c22726571756573745f6b6579223a22722d35227d",
+      "request_sha256": "4a09e01368d8218d743d796aab017c3fe672fd80613541fa5f69bd020b625e7b",
+      "stdin_hex": "7b22706f696e746572223a22626173653a636c617564653a68747470222c22726561736f6e223a22617f62222c22726571756573745f6b6579223a22722d35227d0a"
+    },
+    {
+      "id": "u2028",
+      "operation": "memory.policy.disable",
+      "payload": {
+        "request_key": "r-6",
+        "pointer": "base:claude:http",
+        "reason": "a b"
+      },
+      "jcs_utf8": "{\"pointer\":\"base:claude:http\",\"reason\":\"a b\",\"request_key\":\"r-6\"}",
+      "jcs_hex": "7b22706f696e746572223a22626173653a636c617564653a68747470222c22726561736f6e223a2261e280a862222c22726571756573745f6b6579223a22722d36227d",
+      "request_sha256": "f3a47f7b930d9be10b1a2ba9554012eb02cb07adae3a1463703ef3d4bdde812a",
+      "stdin_hex": "7b22706f696e746572223a22626173653a636c617564653a68747470222c22726561736f6e223a2261e280a862222c22726571756573745f6b6579223a22722d36227d0a"
+    },
+    {
+      "id": "intmax",
+      "operation": "memory.cleanup.run",
+      "payload": {
+        "request_key": "r-7",
+        "bank_id": "bank-1",
+        "receipt_retention_days": 9007199254740991
+      },
+      "jcs_utf8": "{\"bank_id\":\"bank-1\",\"receipt_retention_days\":9007199254740991,\"request_key\":\"r-7\"}",
+      "jcs_hex": "7b2262616e6b5f6964223a2262616e6b2d31222c22726563656970745f726574656e74696f6e5f64617973223a393030373139393235343734303939312c22726571756573745f6b6579223a22722d37227d",
+      "request_sha256": "bcda6066bc6fe79016b500eb08fdb0b6189b1b8f8daee9e07f746752b801cb11",
+      "stdin_hex": "7b2262616e6b5f6964223a2262616e6b2d31222c22726563656970745f726574656e74696f6e5f64617973223a393030373139393235343734303939312c22726571756573745f6b6579223a22722d37227d0a"
+    }
+  ],
+  "formal": [
+    {
+      "id": "approve",
+      "operation": "release.approve",
+      "payload": {
+        "candidate_id": "cand-1",
+        "report_id": "rep-1",
+        "expected_bundle_digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "expected_edit_manifest_digest": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "expected_report_digest": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+      },
+      "command_jcs_utf8": "{\"candidate_id\":\"cand-1\",\"expected_bundle_digest\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"expected_edit_manifest_digest\":\"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",\"expected_report_digest\":\"cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc\",\"operation\":\"approve\",\"report_id\":\"rep-1\"}",
+      "command_jcs_hex": "7b2263616e6469646174655f6964223a2263616e642d31222c2265787065637465645f62756e646c655f646967657374223a2261616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161222c2265787065637465645f656469745f6d616e69666573745f646967657374223a2262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262222c2265787065637465645f7265706f72745f646967657374223a2263636363636363636363636363636363636363636363636363636363636363636363636363636363636363636363636363636363636363636363636363636363222c226f7065726174696f6e223a22617070726f7665222c227265706f72745f6964223a227265702d31227d",
+      "request_sha256": "a2d1725cac18d68bc310d9b0ac0b7604fe3e2873ab0b6912c229495fa2bcb611",
+      "envelope": {
+        "operation": "operator",
+        "socket": "/run/rsia/formal.sock",
+        "expected_authority_uid": 1001,
+        "credential_keychain_entry": "rsia-formal:ns_a",
+        "expected_command_sha256": "a2d1725cac18d68bc310d9b0ac0b7604fe3e2873ab0b6912c229495fa2bcb611",
+        "command": {
+          "operation": "approve",
+          "candidate_id": "cand-1",
+          "report_id": "rep-1",
+          "expected_bundle_digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "expected_edit_manifest_digest": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+          "expected_report_digest": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+        }
+      },
+      "envelope_jcs_utf8": "{\"command\":{\"candidate_id\":\"cand-1\",\"expected_bundle_digest\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"expected_edit_manifest_digest\":\"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",\"expected_report_digest\":\"cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc\",\"operation\":\"approve\",\"report_id\":\"rep-1\"},\"credential_keychain_entry\":\"rsia-formal:ns_a\",\"expected_authority_uid\":1001,\"expected_command_sha256\":\"a2d1725cac18d68bc310d9b0ac0b7604fe3e2873ab0b6912c229495fa2bcb611\",\"operation\":\"operator\",\"socket\":\"/run/rsia/formal.sock\"}",
+      "stdin_hex": "7b22636f6d6d616e64223a7b2263616e6469646174655f6964223a2263616e642d31222c2265787065637465645f62756e646c655f646967657374223a2261616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161222c2265787065637465645f656469745f6d616e69666573745f646967657374223a2262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262222c2265787065637465645f7265706f72745f646967657374223a2263636363636363636363636363636363636363636363636363636363636363636363636363636363636363636363636363636363636363636363636363636363222c226f7065726174696f6e223a22617070726f7665222c227265706f72745f6964223a227265702d31227d2c2263726564656e7469616c5f6b6579636861696e5f656e747279223a22727369612d666f726d616c3a6e735f61222c2265787065637465645f617574686f726974795f756964223a313030312c2265787065637465645f636f6d6d616e645f736861323536223a2261326431373235636163313864363862633331306439623061633062373630346665336532383733616230623639313263323239343935666132626362363131222c226f7065726174696f6e223a226f70657261746f72222c22736f636b6574223a222f72756e2f727369612f666f726d616c2e736f636b227d0a"
+    },
+    {
+      "id": "canary",
+      "operation": "release.canary",
+      "payload": {
+        "release_id": "rel-1"
+      },
+      "command_jcs_utf8": "{\"operation\":\"canary\",\"release_id\":\"rel-1\"}",
+      "command_jcs_hex": "7b226f7065726174696f6e223a2263616e617279222c2272656c656173655f6964223a2272656c2d31227d",
+      "request_sha256": "287f2c61ed9441edc5c484ce82e3899fea741b1ec4734ec8b13db237c8d02d7f",
+      "envelope": {
+        "operation": "operator",
+        "socket": "/run/rsia/formal.sock",
+        "expected_authority_uid": 1001,
+        "credential_keychain_entry": "rsia-formal:ns_a",
+        "expected_command_sha256": "287f2c61ed9441edc5c484ce82e3899fea741b1ec4734ec8b13db237c8d02d7f",
+        "command": {
+          "operation": "canary",
+          "release_id": "rel-1"
+        }
+      },
+      "envelope_jcs_utf8": "{\"command\":{\"operation\":\"canary\",\"release_id\":\"rel-1\"},\"credential_keychain_entry\":\"rsia-formal:ns_a\",\"expected_authority_uid\":1001,\"expected_command_sha256\":\"287f2c61ed9441edc5c484ce82e3899fea741b1ec4734ec8b13db237c8d02d7f\",\"operation\":\"operator\",\"socket\":\"/run/rsia/formal.sock\"}",
+      "stdin_hex": "7b22636f6d6d616e64223a7b226f7065726174696f6e223a2263616e617279222c2272656c656173655f6964223a2272656c2d31227d2c2263726564656e7469616c5f6b6579636861696e5f656e747279223a22727369612d666f726d616c3a6e735f61222c2265787065637465645f617574686f726974795f756964223a313030312c2265787065637465645f636f6d6d616e645f736861323536223a2232383766326336316564393434316564633563343834636538326533383939666561373431623165633437333465633862313364623233376338643032643766222c226f7065726174696f6e223a226f70657261746f72222c22736f636b6574223a222f72756e2f727369612f666f726d616c2e736f636b227d0a"
+    },
+    {
+      "id": "activate",
+      "operation": "release.activate",
+      "payload": {
+        "release_id": "rel-1",
+        "expected_pointer_epoch": 3
+      },
+      "command_jcs_utf8": "{\"expected_pointer_epoch\":3,\"operation\":\"activate\",\"release_id\":\"rel-1\"}",
+      "command_jcs_hex": "7b2265787065637465645f706f696e7465725f65706f6368223a332c226f7065726174696f6e223a226163746976617465222c2272656c656173655f6964223a2272656c2d31227d",
+      "request_sha256": "7cc6b916229c34c7514a740de9b4e959baa5e1f2b5f8842c0a0c155aa44e2fb6",
+      "envelope": {
+        "operation": "operator",
+        "socket": "/run/rsia/formal.sock",
+        "expected_authority_uid": 1001,
+        "credential_keychain_entry": "rsia-formal:ns_a",
+        "expected_command_sha256": "7cc6b916229c34c7514a740de9b4e959baa5e1f2b5f8842c0a0c155aa44e2fb6",
+        "command": {
+          "operation": "activate",
+          "release_id": "rel-1",
+          "expected_pointer_epoch": 3
+        }
+      },
+      "envelope_jcs_utf8": "{\"command\":{\"expected_pointer_epoch\":3,\"operation\":\"activate\",\"release_id\":\"rel-1\"},\"credential_keychain_entry\":\"rsia-formal:ns_a\",\"expected_authority_uid\":1001,\"expected_command_sha256\":\"7cc6b916229c34c7514a740de9b4e959baa5e1f2b5f8842c0a0c155aa44e2fb6\",\"operation\":\"operator\",\"socket\":\"/run/rsia/formal.sock\"}",
+      "stdin_hex": "7b22636f6d6d616e64223a7b2265787065637465645f706f696e7465725f65706f6368223a332c226f7065726174696f6e223a226163746976617465222c2272656c656173655f6964223a2272656c2d31227d2c2263726564656e7469616c5f6b6579636861696e5f656e747279223a22727369612d666f726d616c3a6e735f61222c2265787065637465645f617574686f726974795f756964223a313030312c2265787065637465645f636f6d6d616e645f736861323536223a2237636336623931363232396333346337353134613734306465396234653935396261613565316632623566383834326330613063313535616134346532666236222c226f7065726174696f6e223a226f70657261746f72222c22736f636b6574223a222f72756e2f727369612f666f726d616c2e736f636b227d0a"
+    },
+    {
+      "id": "rollback",
+      "operation": "release.rollback",
+      "payload": {
+        "profile_id": "base:claude:http",
+        "target_release_id": "rel-0",
+        "expected_pointer_epoch": 4,
+        "environment_digest": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd"
+      },
+      "command_jcs_utf8": "{\"environment_digest\":\"dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd\",\"expected_pointer_epoch\":4,\"operation\":\"rollback\",\"profile_id\":\"base:claude:http\",\"target_release_id\":\"rel-0\"}",
+      "command_jcs_hex": "7b22656e7669726f6e6d656e745f646967657374223a2264646464646464646464646464646464646464646464646464646464646464646464646464646464646464646464646464646464646464646464646464646464222c2265787065637465645f706f696e7465725f65706f6368223a342c226f7065726174696f6e223a22726f6c6c6261636b222c2270726f66696c655f6964223a22626173653a636c617564653a68747470222c227461726765745f72656c656173655f6964223a2272656c2d30227d",
+      "request_sha256": "ebeec16e3b7894ca8876262e8d9c20ddbf5322acb9d62b2ce399380f4801475e",
+      "envelope": {
+        "operation": "operator",
+        "socket": "/run/rsia/formal.sock",
+        "expected_authority_uid": 1001,
+        "credential_keychain_entry": "rsia-formal:ns_a",
+        "expected_command_sha256": "ebeec16e3b7894ca8876262e8d9c20ddbf5322acb9d62b2ce399380f4801475e",
+        "command": {
+          "operation": "rollback",
+          "profile_id": "base:claude:http",
+          "target_release_id": "rel-0",
+          "expected_pointer_epoch": 4,
+          "environment_digest": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd"
+        }
+      },
+      "envelope_jcs_utf8": "{\"command\":{\"environment_digest\":\"dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd\",\"expected_pointer_epoch\":4,\"operation\":\"rollback\",\"profile_id\":\"base:claude:http\",\"target_release_id\":\"rel-0\"},\"credential_keychain_entry\":\"rsia-formal:ns_a\",\"expected_authority_uid\":1001,\"expected_command_sha256\":\"ebeec16e3b7894ca8876262e8d9c20ddbf5322acb9d62b2ce399380f4801475e\",\"operation\":\"operator\",\"socket\":\"/run/rsia/formal.sock\"}",
+      "stdin_hex": "7b22636f6d6d616e64223a7b22656e7669726f6e6d656e745f646967657374223a2264646464646464646464646464646464646464646464646464646464646464646464646464646464646464646464646464646464646464646464646464646464222c2265787065637465645f706f696e7465725f65706f6368223a342c226f7065726174696f6e223a22726f6c6c6261636b222c2270726f66696c655f6964223a22626173653a636c617564653a68747470222c227461726765745f72656c656173655f6964223a2272656c2d30227d2c2263726564656e7469616c5f6b6579636861696e5f656e747279223a22727369612d666f726d616c3a6e735f61222c2265787065637465645f617574686f726974795f756964223a313030312c2265787065637465645f636f6d6d616e645f736861323536223a2265626565633136653362373839346361383837363236326538643963323064646266353332326163623964363262326365333939333830663438303134373565222c226f7065726174696f6e223a226f70657261746f72222c22736f636b6574223a222f72756e2f727369612f666f726d616c2e736f636b227d0a"
+    }
+  ]
+}

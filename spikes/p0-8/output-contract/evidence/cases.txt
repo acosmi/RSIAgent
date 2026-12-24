@@ -1,0 +1,159 @@
+$ cargo test --locked -p evo-engine --test management_cancellation_v43 -- p0_8 --nocapture
+     Running tests/management_cancellation_v43.rs (<target>/debug/deps/management_cancellation_v43-2411495552bd7965)
+
+running 1 test
+  [compliant] error_code="keep_incumbent_not_improved" ledger_response_holding_mark=["rsia.model_response.artifact.v1", "rsia.model_response.artifact.v1"] job_body_has_output_sha256=false
+CASE compliant
+  job=Blocked terminal=rejected/keep_incumbent_not_improved class=keep_incumbent_not_improved error=-
+  transport_calls=2 response_observed=2 parsed_suggestions=2 calls=["Finalized:Some(0)", "Finalized:Some(0)", "Finalized:Some(10)", "Finalized:Some(10)"]
+  mark_in_job_body=false mark_in_database=true mark_in_artifacts={"dispatch_observed", "response_observed"}
+  [compliant] job_body_model_calls=2 output_digest_in_stage_fact=2 output_digest_in_ledger_row=2 output_bytes=[569, 575]
+CONTROLS max_suggestions=4;max_final_edits=4;preserve_all_sources_and_counterexamples=true
+PARTS ["System:generation-strategy", "Evidence:reflection-failure", "User:parent-skill", "System:fixed-controls", "System:output-contract"]
+  contract_bytes=2061 contract_sha256=34f8a863ff5cbc36dc42bcc2bb43ac271009ca4eb69b37d3bfb011193b2409e3
+  sha256_literally_in_fact=false stage="reflect_failure"
+CONTROLS max_suggestions=4;max_final_edits=4;preserve_all_sources_and_counterexamples=true
+PARTS ["System:generation-strategy", "Evidence:reflection-success", "User:parent-skill", "System:fixed-controls", "System:output-contract"]
+  contract_bytes=2061 contract_sha256=34f8a863ff5cbc36dc42bcc2bb43ac271009ca4eb69b37d3bfb011193b2409e3
+  sha256_literally_in_fact=false stage="reflect_success"
+  [missing_field] error_code="suggestion_shape_invalid" ledger_response_holding_mark=["rsia.model_response.artifact.v1"] job_body_has_output_sha256=false
+CASE missing_field
+  job=Blocked terminal=rejected/suggestion_shape_invalid class=suggestion_shape_invalid error=-
+  transport_calls=1 response_observed=0 parsed_suggestions=0 calls=["Finalized:Some(10)"]
+  mark_in_job_body=false mark_in_database=true mark_in_artifacts={"dispatch_observed"}
+  [missing_field] job_body_model_calls=1 output_digest_in_stage_fact=1 output_digest_in_ledger_row=1 output_bytes=[534]
+  [hypothesis_4097_bytes] error_code="step_error_invalid" ledger_response_holding_mark=["rsia.model_response.artifact.v1"] job_body_has_output_sha256=false
+CASE hypothesis_4097_bytes
+  job=Blocked terminal=rejected/step_error_invalid class=step_error error=invalid
+  transport_calls=1 response_observed=0 parsed_suggestions=0 calls=["Finalized:Some(10)"]
+  mark_in_job_body=false mark_in_database=true mark_in_artifacts={"dispatch_observed"}
+  [hypothesis_4097_bytes] job_body_model_calls=1 output_digest_in_stage_fact=1 output_digest_in_ledger_row=1 output_bytes=[4632]
+  [not_json] error_code="suggestion_shape_invalid" ledger_response_holding_mark=["rsia.model_response.artifact.v1"] job_body_has_output_sha256=false
+CASE not_json
+  job=Blocked terminal=rejected/suggestion_shape_invalid class=suggestion_shape_invalid error=-
+  transport_calls=1 response_observed=0 parsed_suggestions=0 calls=["Finalized:Some(10)"]
+  mark_in_job_body=false mark_in_database=true mark_in_artifacts={"dispatch_observed"}
+  [not_json] job_body_model_calls=1 output_digest_in_stage_fact=1 output_digest_in_ledger_row=1 output_bytes=[43]
+  [id_129_bytes] error_code="step_error_invalid" ledger_response_holding_mark=["rsia.model_response.artifact.v1"] job_body_has_output_sha256=false
+CASE id_129_bytes
+  job=Blocked terminal=rejected/step_error_invalid class=step_error error=invalid
+  transport_calls=1 response_observed=0 parsed_suggestions=0 calls=["Finalized:Some(10)"]
+  mark_in_job_body=false mark_in_database=true mark_in_artifacts={"dispatch_observed"}
+  [id_129_bytes] job_body_model_calls=1 output_digest_in_stage_fact=1 output_digest_in_ledger_row=1 output_bytes=[673]
+  [insert_text_5000_bytes] error_code="edit_compile_failed" ledger_response_holding_mark=["rsia.model_response.artifact.v1", "rsia.model_response.artifact.v1"] job_body_has_output_sha256=false
+CASE insert_text_5000_bytes
+  job=Blocked terminal=rejected/edit_compile_failed class=edit_compile_failed error=-
+  transport_calls=2 response_observed=2 parsed_suggestions=2 calls=["Finalized:Some(10)", "Finalized:Some(10)"]
+  mark_in_job_body=false mark_in_database=true mark_in_artifacts={"dispatch_observed", "response_observed"}
+  [insert_text_5000_bytes] job_body_model_calls=2 output_digest_in_stage_fact=2 output_digest_in_ledger_row=2 output_bytes=[5558, 5564]
+  [output_over_256_kib] error_code="model_rejected_provider_rejected" ledger_response_holding_mark=[] job_body_has_output_sha256=false
+CASE output_over_256_kib
+  job=Blocked terminal=rejected/model_rejected_provider_rejected class=model_rejected error=-
+  transport_calls=1 response_observed=1 parsed_suggestions=0 calls=["Finalized:Some(10)"]
+  mark_in_job_body=false mark_in_database=false mark_in_artifacts={}
+  [output_over_256_kib] job_body_model_calls=1 output_digest_in_stage_fact=0 output_digest_in_ledger_row=1 output_bytes=[]
+  [code_fence] error_code="suggestion_shape_invalid" ledger_response_holding_mark=["rsia.model_response.artifact.v1"] job_body_has_output_sha256=false
+CASE code_fence
+  job=Blocked terminal=rejected/suggestion_shape_invalid class=suggestion_shape_invalid error=-
+  transport_calls=1 response_observed=0 parsed_suggestions=0 calls=["Finalized:Some(10)"]
+  mark_in_job_body=false mark_in_database=true mark_in_artifacts={"dispatch_observed"}
+  [code_fence] job_body_model_calls=1 output_digest_in_stage_fact=1 output_digest_in_ledger_row=1 output_bytes=[581]
+  [prose_around_array] error_code="suggestion_shape_invalid" ledger_response_holding_mark=["rsia.model_response.artifact.v1"] job_body_has_output_sha256=false
+CASE prose_around_array
+  job=Blocked terminal=rejected/suggestion_shape_invalid class=suggestion_shape_invalid error=-
+  transport_calls=1 response_observed=0 parsed_suggestions=0 calls=["Finalized:Some(10)"]
+  mark_in_job_body=false mark_in_database=true mark_in_artifacts={"dispatch_observed"}
+  [prose_around_array] job_body_model_calls=1 output_digest_in_stage_fact=1 output_digest_in_ledger_row=1 output_bytes=[595]
+  [extra_key_suggestion] error_code="suggestion_shape_invalid" ledger_response_holding_mark=["rsia.model_response.artifact.v1"] job_body_has_output_sha256=false
+CASE extra_key_suggestion
+  job=Blocked terminal=rejected/suggestion_shape_invalid class=suggestion_shape_invalid error=-
+  transport_calls=1 response_observed=0 parsed_suggestions=0 calls=["Finalized:Some(10)"]
+  mark_in_job_body=false mark_in_database=true mark_in_artifacts={"dispatch_observed"}
+  [extra_key_suggestion] job_body_model_calls=1 output_digest_in_stage_fact=1 output_digest_in_ledger_row=1 output_bytes=[586]
+  [extra_key_edit] error_code="suggestion_shape_invalid" ledger_response_holding_mark=["rsia.model_response.artifact.v1"] job_body_has_output_sha256=false
+CASE extra_key_edit
+  job=Blocked terminal=rejected/suggestion_shape_invalid class=suggestion_shape_invalid error=-
+  transport_calls=1 response_observed=0 parsed_suggestions=0 calls=["Finalized:Some(10)"]
+  mark_in_job_body=false mark_in_database=true mark_in_artifacts={"dispatch_observed"}
+  [extra_key_edit] job_body_model_calls=1 output_digest_in_stage_fact=1 output_digest_in_ledger_row=1 output_bytes=[582]
+  [extra_key_delete_operation] error_code="edit_compile_failed" ledger_response_holding_mark=["rsia.model_response.artifact.v1", "rsia.model_response.artifact.v1"] job_body_has_output_sha256=false
+CASE extra_key_delete_operation
+  job=Blocked terminal=rejected/edit_compile_failed class=edit_compile_failed error=-
+  transport_calls=2 response_observed=2 parsed_suggestions=2 calls=["Finalized:Some(10)", "Finalized:Some(10)"]
+  mark_in_job_body=false mark_in_database=true mark_in_artifacts={"dispatch_observed", "response_observed"}
+  [extra_key_delete_operation] job_body_model_calls=2 output_digest_in_stage_fact=2 output_digest_in_ledger_row=2 output_bytes=[561, 567]
+  [five_items_over_batch_limit] error_code="suggestion_shape_invalid" ledger_response_holding_mark=["rsia.model_response.artifact.v1"] job_body_has_output_sha256=false
+CASE five_items_over_batch_limit
+  job=Blocked terminal=rejected/suggestion_shape_invalid class=suggestion_shape_invalid error=-
+  transport_calls=1 response_observed=0 parsed_suggestions=0 calls=["Finalized:Some(10)"]
+  mark_in_job_body=false mark_in_database=true mark_in_artifacts={"dispatch_observed"}
+  [five_items_over_batch_limit] job_body_model_calls=1 output_digest_in_stage_fact=1 output_digest_in_ledger_row=1 output_bytes=[2851]
+  [wrapper_object] error_code="suggestion_shape_invalid" ledger_response_holding_mark=["rsia.model_response.artifact.v1"] job_body_has_output_sha256=false
+CASE wrapper_object
+  job=Blocked terminal=rejected/suggestion_shape_invalid class=suggestion_shape_invalid error=-
+  transport_calls=1 response_observed=0 parsed_suggestions=0 calls=["Finalized:Some(10)"]
+  mark_in_job_body=false mark_in_database=true mark_in_artifacts={"dispatch_observed"}
+  [wrapper_object] job_body_model_calls=1 output_digest_in_stage_fact=1 output_digest_in_ledger_row=1 output_bytes=[585]
+  [empty_array] error_code=null ledger_response_holding_mark=[] job_body_has_output_sha256=false
+CASE empty_array
+  job=Succeeded terminal=no_change/no_edit_suggestions class=no_edit_suggestions error=-
+  transport_calls=2 response_observed=2 parsed_suggestions=0 calls=["Finalized:Some(10)", "Finalized:Some(10)"]
+  mark_in_job_body=false mark_in_database=false mark_in_artifacts={}
+  [empty_array] job_body_model_calls=2 output_digest_in_stage_fact=2 output_digest_in_ledger_row=2 output_bytes=[2, 2]
+  [same_id_in_both_batches] error_code="step_error_invalid" ledger_response_holding_mark=["rsia.model_response.artifact.v1", "rsia.model_response.artifact.v1"] job_body_has_output_sha256=false
+CASE same_id_in_both_batches
+  job=Blocked terminal=rejected/step_error_invalid class=step_error error=invalid
+  transport_calls=2 response_observed=2 parsed_suggestions=2 calls=["Finalized:Some(10)", "Finalized:Some(10)"]
+  mark_in_job_body=false mark_in_database=true mark_in_artifacts={"dispatch_observed", "response_observed"}
+  [same_id_in_both_batches] job_body_model_calls=2 output_digest_in_stage_fact=2 output_digest_in_ledger_row=2 output_bytes=[551, 557]
+  [replace_on_empty_field] error_code="edit_compile_failed" ledger_response_holding_mark=["rsia.model_response.artifact.v1", "rsia.model_response.artifact.v1"] job_body_has_output_sha256=false
+CASE replace_on_empty_field
+  job=Blocked terminal=rejected/edit_compile_failed class=edit_compile_failed error=-
+  transport_calls=2 response_observed=2 parsed_suggestions=2 calls=["Finalized:Some(10)", "Finalized:Some(10)"]
+  mark_in_job_body=false mark_in_database=true mark_in_artifacts={"dispatch_observed", "response_observed"}
+  [replace_on_empty_field] job_body_model_calls=2 output_digest_in_stage_fact=2 output_digest_in_ledger_row=2 output_bytes=[562, 568]
+  [empty_support] error_code="step_error_forbidden" ledger_response_holding_mark=["rsia.model_response.artifact.v1"] job_body_has_output_sha256=false
+CASE empty_support
+  job=Blocked terminal=rejected/step_error_forbidden class=step_error error=forbidden
+  transport_calls=1 response_observed=0 parsed_suggestions=0 calls=["Finalized:Some(10)"]
+  mark_in_job_body=false mark_in_database=true mark_in_artifacts={"dispatch_observed"}
+  [empty_support] job_body_model_calls=1 output_digest_in_stage_fact=1 output_digest_in_ledger_row=1 output_bytes=[473]
+  [dependencies_omit_support] error_code="step_error_invalid" ledger_response_holding_mark=["rsia.model_response.artifact.v1"] job_body_has_output_sha256=false
+CASE dependencies_omit_support
+  job=Blocked terminal=rejected/step_error_invalid class=step_error error=invalid
+  transport_calls=1 response_observed=0 parsed_suggestions=0 calls=["Finalized:Some(10)"]
+  mark_in_job_body=false mark_in_database=true mark_in_artifacts={"dispatch_observed"}
+  [dependencies_omit_support] job_body_model_calls=1 output_digest_in_stage_fact=1 output_digest_in_ledger_row=1 output_bytes=[473]
+  [exact_anchor_key_absent] error_code="keep_incumbent_not_improved" ledger_response_holding_mark=["rsia.model_response.artifact.v1", "rsia.model_response.artifact.v1"] job_body_has_output_sha256=false
+CASE exact_anchor_key_absent
+  job=Blocked terminal=rejected/keep_incumbent_not_improved class=keep_incumbent_not_improved error=-
+  transport_calls=2 response_observed=2 parsed_suggestions=2 calls=["Finalized:Some(0)", "Finalized:Some(0)", "Finalized:Some(10)", "Finalized:Some(10)"]
+  mark_in_job_body=false mark_in_database=true mark_in_artifacts={"dispatch_observed", "response_observed"}
+  [exact_anchor_key_absent] job_body_model_calls=2 output_digest_in_stage_fact=2 output_digest_in_ledger_row=2 output_bytes=[549, 555]
+  [blank_output] error_code="model_rejected_provider_rejected" ledger_response_holding_mark=[] job_body_has_output_sha256=false
+CASE blank_output
+  job=Blocked terminal=rejected/model_rejected_provider_rejected class=model_rejected error=-
+  transport_calls=1 response_observed=1 parsed_suggestions=0 calls=["Finalized:Some(10)"]
+  mark_in_job_body=false mark_in_database=false mark_in_artifacts={}
+  [blank_output] job_body_model_calls=1 output_digest_in_stage_fact=0 output_digest_in_ledger_row=1 output_bytes=[]
+  [four_items_per_batch_setting_1] error_code="suggestion_pool_unranked" ledger_response_holding_mark=["rsia.model_response.artifact.v1", "rsia.model_response.artifact.v1"] job_body_has_output_sha256=false
+CASE four_items_per_batch_setting_1
+  job=Blocked terminal=rejected/suggestion_pool_unranked class=suggestion_pool_unranked error=-
+  transport_calls=2 response_observed=2 parsed_suggestions=8 calls=["Finalized:Some(10)", "Finalized:Some(10)"]
+  mark_in_job_body=false mark_in_database=true mark_in_artifacts={"dispatch_observed", "response_observed"}
+  [four_items_per_batch_setting_1] job_body_model_calls=2 output_digest_in_stage_fact=2 output_digest_in_ledger_row=2 output_bytes=[2281, 2305]
+  [both_batches_insert_content_at_0] error_code="edit_compile_failed" ledger_response_holding_mark=["rsia.model_response.artifact.v1", "rsia.model_response.artifact.v1"] job_body_has_output_sha256=false
+CASE both_batches_insert_content_at_0
+  job=Blocked terminal=rejected/edit_compile_failed class=edit_compile_failed error=-
+  transport_calls=2 response_observed=2 parsed_suggestions=2 calls=["Finalized:Some(10)", "Finalized:Some(10)"]
+  mark_in_job_body=false mark_in_database=true mark_in_artifacts={"dispatch_observed", "response_observed"}
+  [both_batches_insert_content_at_0] job_body_model_calls=2 output_digest_in_stage_fact=2 output_digest_in_ledger_row=2 output_bytes=[569, 569]
+test output_contract_probe::p0_8_output_contract_cases ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 12 filtered out; finished in 19.31s
+
+exit=0
+job body keys: ['cancel_requested', 'created_at', 'diagnostics', 'error_code', 'generation', 'id', 'lease_token', 'lease_until', 'operation', 'optimization', 'owner_actor', 'owner_role', 'payload_digest', 'private_input_ref', 'request_key', 'result', 'schema_version', 'state', 'step']
+result: {'result': 'optimization_step_completed', 'stage_fact_id': 'optstage-eee455adce1ac62ae769b908891a24aa2bdcbc37da076481cd36b4a5ac15ba4f', 'input_digest': '974db61cc4149683957aa431047874556122963f07079347ebbf89b0e01734b1'}
+state: blocked error_code: keep_incumbent_not_improved
+byte-count field present: False

@@ -1,0 +1,145 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "trusted-trace-submission",
+  "x-anchors": [
+    "plan2:D-97",
+    "plan2:D-115",
+    "plan2:RV-57",
+    "plan2:RV-58",
+    "plan2:RV-75",
+    "plan2:RV-80",
+    "plan2:AM-57",
+    "plan2:D-120",
+    "plan2:D-121"
+  ],
+  "x-see": [
+    "crates/evo-engine/src/evidence.rs:117-126@df5fc78",
+    "crates/evo-engine/src/evidence.rs:404-413@df5fc78",
+    "crates/evo-core/src/optimization.rs:225-236@df5fc78"
+  ],
+  "x-note": "capture 产出的取值面；不是路由全集",
+  "x-pending-parts": [
+    "record.body 事件行的序列化",
+    "record.body 脱敏的规则文件尚不存在"
+  ],
+  "type": "object",
+  "additionalProperties": false,
+  "x-maxBytes": 61440,
+  "required": [
+    "schema_version",
+    "record",
+    "trace",
+    "excerpt_start",
+    "excerpt_end"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "rsia.optimization.source.v1"
+    },
+    "record": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "body",
+        "parent_family",
+        "task_origin",
+        "execution_attestation",
+        "purpose"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^strace-[0-9a-f]{32}$"
+        },
+        "body": {
+          "type": "array",
+          "maxItems": 12000,
+          "items": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 255
+          },
+          "x-note": "首行为头行；上限为初值",
+          "x-processing-order": [
+            "redact",
+            "keep_tail_whole_lines",
+            "drop_head_whole_lines_if_request_over",
+            "skip_if_no_event_line"
+          ]
+        },
+        "parent_family": {
+          "const": "rsia-capture-sessions"
+        },
+        "task_origin": {
+          "const": "trusted_run"
+        },
+        "execution_attestation": {
+          "const": "trusted_host"
+        },
+        "purpose": {
+          "const": "development"
+        }
+      }
+    },
+    "trace": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "run_id",
+        "parent_family",
+        "source_digest",
+        "purpose",
+        "outcome",
+        "excerpt",
+        "seed"
+      ],
+      "properties": {
+        "run_id": {
+          "type": "string",
+          "pattern": "^strace-[0-9a-f]{32}$"
+        },
+        "parent_family": {
+          "const": "rsia-capture-sessions"
+        },
+        "source_digest": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "purpose": {
+          "const": "development"
+        },
+        "outcome": {
+          "const": "success",
+          "x-note": "其余取值不提交"
+        },
+        "diagnosis": {
+          "type": "null",
+          "x-note": "缺省或 null；带诊断被拒"
+        },
+        "excerpt": {
+          "type": "string",
+          "maxLength": 12000,
+          "x-maxBytes": 12000,
+          "pattern": "^[^\\u0000]*[^\\s\\u0000][^\\u0000]*$",
+          "x-note": "body 中头行之后的部分"
+        },
+        "seed": {
+          "const": 0
+        }
+      }
+    },
+    "excerpt_start": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 12000,
+      "x-note": "含换行的头行长度"
+    },
+    "excerpt_end": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 12000,
+      "x-note": "body 长度"
+    }
+  }
+}

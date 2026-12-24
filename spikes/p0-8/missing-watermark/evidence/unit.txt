@@ -1,0 +1,16 @@
+# changes.patch; library unit tests
+$ cargo test --locked -p evo-engine --lib -- early_report_cannot_promote evidence::
+     Running unittests src/lib.rs (evo_engine-c32e613ee6b245f1)
+
+running 7 tests
+test evidence::tests::trusted_record_metadata_and_purpose_are_verified ... ok
+test evidence::tests::two_authorized_runs_build_a_set ... ok
+test evidence::tests::unselected_or_missing_run_is_rejected ... ok
+test evidence::tests::independent_clusters_come_from_parent_family ... ok
+test release_store::tests::early_report_cannot_promote_even_with_an_improved_verdict_field ... ok
+test evidence::tests::trusted_ingest_rebuilds_members_from_complete_record_bytes ... ok
+test evidence::q03_tests::q03_evidence_validation_blocks_transitive_source ... ok
+
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 241 filtered out; finished in 0.05s
+
+exit 0

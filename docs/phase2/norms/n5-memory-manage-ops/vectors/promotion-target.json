@@ -1,0 +1,141 @@
+{
+  "x-anchors": [
+    "plan2:D-64",
+    "plan2:RV-66",
+    "plan2:RV-67"
+  ],
+  "x-see": "n4-http-routes/vectors/derivations.json",
+  "cases": [
+    {
+      "name": "revoked_first",
+      "input": {
+        "any_target_revoked": true,
+        "target_owned_by_other_intent": true,
+        "active_at_limit": false,
+        "existing_active": null
+      },
+      "expect": {
+        "http_status": 409,
+        "error_code": "source_revoked"
+      }
+    },
+    {
+      "name": "other_intent",
+      "input": {
+        "any_target_revoked": false,
+        "target_owned_by_other_intent": true,
+        "active_at_limit": false,
+        "existing_active": null
+      },
+      "expect": {
+        "http_status": 409,
+        "error_code": "promotion_owned_by_other_intent"
+      }
+    },
+    {
+      "name": "new",
+      "input": {
+        "any_target_revoked": false,
+        "target_owned_by_other_intent": false,
+        "active_at_limit": false,
+        "existing_active": null
+      },
+      "expect": {
+        "action": "write_new"
+      }
+    },
+    {
+      "name": "new_at_limit",
+      "input": {
+        "any_target_revoked": false,
+        "target_owned_by_other_intent": false,
+        "active_at_limit": true,
+        "existing_active": null
+      },
+      "expect": {
+        "action": "skip",
+        "skip_reason": "active_capacity"
+      }
+    },
+    {
+      "name": "human",
+      "input": {
+        "any_target_revoked": false,
+        "target_owned_by_other_intent": false,
+        "active_at_limit": false,
+        "existing_active": {
+          "origin": "human",
+          "same_summary": false,
+          "same_details": false
+        }
+      },
+      "expect": {
+        "action": "skip",
+        "skip_reason": "human_record_protected"
+      }
+    },
+    {
+      "name": "unchanged",
+      "input": {
+        "any_target_revoked": false,
+        "target_owned_by_other_intent": false,
+        "active_at_limit": false,
+        "existing_active": {
+          "origin": "extracted",
+          "same_summary": true,
+          "same_details": true
+        }
+      },
+      "expect": {
+        "action": "skip",
+        "skip_reason": "unchanged"
+      }
+    },
+    {
+      "name": "details_differ",
+      "input": {
+        "any_target_revoked": false,
+        "target_owned_by_other_intent": false,
+        "active_at_limit": false,
+        "existing_active": {
+          "origin": "extracted",
+          "same_summary": true,
+          "same_details": false
+        }
+      },
+      "expect": {
+        "action": "supersede_then_write",
+        "parent_record_id": "existing"
+      }
+    }
+  ],
+  "source_archive": [
+    {
+      "name": "session_moves_all",
+      "source_is_session": true,
+      "selected_record_ids": [
+        "rec_a",
+        "rec_b"
+      ],
+      "skipped_record_ids": [
+        "rec_b"
+      ],
+      "archived_record_ids": [
+        "rec_a",
+        "rec_b"
+      ]
+    },
+    {
+      "name": "other_scope_keeps",
+      "source_is_session": false,
+      "selected_record_ids": [
+        "rec_a",
+        "rec_b"
+      ],
+      "skipped_record_ids": [
+        "rec_b"
+      ],
+      "archived_record_ids": []
+    }
+  ]
+}

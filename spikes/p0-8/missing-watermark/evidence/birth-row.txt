@@ -1,0 +1,137 @@
+# changes.patch (birth-row prototype); nothing preset
+$ env RSIA_PROBE_WATERMARK=none cargo test --locked -p evo-engine -p evo-storage --no-fail-fast --test exploration_v41 --test import_v41 --test replay_root_source_v43 --test streaming_evaluator --test replay --test birth_row_guard_v42
+     Running tests/exploration_v41.rs (exploration_v41-63807abbcb8124ba)
+
+running 5 tests
+test intermediate_world_cannot_be_presented_as_final_candidate ... ok
+test persistent_world_reconnects_to_the_same_pure_decision ... ok
+test history_is_persisted_bounded_and_hidden_feedback_is_rejected ... ok
+test run_next_refuses_a_new_node_at_capacity_before_any_model_call ... ok
+test coordinator_calls_the_existing_optimization_consumer_before_observing ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 5.74s
+
+     Running tests/import_v41.rs (import_v41-33bc778e8d6f3a5e)
+
+running 41 tests
+test f13_paths_must_be_absolute_normalised_and_component_prefixed_by_a_root ... ok
+test excerpt_limit_is_global_and_failed_reads_are_counted ... ok
+test f14_filesystem_root_home_and_home_ancestors_are_refused_as_roots ... ok
+test f15_nested_suffixes_and_content_copies_collapse_to_one_cluster ... ok
+test f16_tool_output_is_never_preference_for_any_role_and_missing_content_fails_closed ... ok
+test f14_persistent_registration_refuses_home_and_filesystem_roots ... ok
+test large_json_probe_duplicate_keys_and_role_guessing_are_strict ... ok
+test f13_persistent_registration_refuses_relative_path_before_opening_it ... ok
+test locator_uses_top_level_event_and_round_trips_utf8_bytes ... ok
+test current_import_result_keeps_unverified_provenance_and_failure_coverage ... ok
+test management_blob_import_matches_same_pinned_reader_normalization ... ok
+test legacy_import_bytes_stay_readable_without_current_material_authority ... ok
+test identical_persistent_copies_keep_one_cluster_across_restart_and_reselection ... ok
+test persistent_import_over_total_budget_is_failed_without_publishing_blob ... ok
+test persistent_import_cleanup_removes_raw_blob_and_derived_records ... ok
+test persistent_import_is_idempotent_restart_safe_and_revocation_closed ... ok
+test raw_span_limit_does_not_count_unchanged_content_as_shortened ... ok
+test persistent_invalid_source_records_failed_coverage_without_fake_evidence ... ok
+test test_f01_probe_must_not_guess_format_from_user_words ... ok
+test test_f01_unknown_trace_version_must_be_rejected ... ok
+test test_f02_event_truncation_must_not_panic_inside_utf8 ... ok
+test test_f02_probe_must_not_panic_inside_utf8 ... ok
+test test_f03_generated_locator_must_extract_unchanged_source ... ok
+test test_v005_three_trust_axes_separated_and_no_privilege_escalation ... ok
+test test_v006_malicious_log_commands_and_injections_treated_strictly_as_data ... ok
+test test_v017_revoking_non_primary_source_invalidates_imported_evidence_and_derived_jobs ... ok
+test test_v051_unauthorized_roots_path_traversal_and_home_scan_rejected ... ok
+test test_v052_coverage_dimensions_and_resource_bounds_truncation ... ok
+test test_v052_coverage_omitted_sources_are_not_shortened_events ... ok
+test test_v052_coverage_requires_separate_parameter_counters ... ok
+test test_v053_format_normalization_and_unsupported_rejection ... ok
+test test_v054_tool_results_in_user_role_not_treated_as_human_preference ... ok
+test test_v055_cross_session_incident_retries_and_forks_clustered_together ... ok
+test test_v056_evidence_locator_rejects_modified_source_and_revocation ... ok
+test test_v076_full_end_to_end_chain_from_history_import_to_revocation ... ok
+test test_v087_import_claiming_used_cannot_become_trusted_host_receipt ... ok
+test test_v090_import_does_not_leak_formal_hidden_tests_or_anchors ... ok
+test test_v098_traceability_and_clean_reader_failure_isolation ... ok
+test raw_span_limit_stays_partial_across_local_only_replay ... ok
+test persistent_import_rejects_namespace_event_capacity_atomically ... ok
+test persistent_import_accepts_source_larger_than_one_mib_and_rechecks_revocation ... ok
+
+test result: ok. 41 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.09s
+
+     Running tests/replay_root_source_v43.rs (replay_root_source_v43-df6fb38d73d90bd6)
+
+running 9 tests
+test actual_baseline_source_cannot_cross_partition_even_with_identical_s0 ... ok
+test caller_role_and_s0_are_not_authority_and_seal_requires_an_actual_draft ... ok
+test actual_collecting_seal_reopen_preserves_original_sources_and_full_binding ... ok
+test actual_current_collecting_and_sealed_world_cleanup_removes_original_root_material ... ok
+test actual_current_world_backup_restore_reuses_the_full_loader_in_a_new_store ... ok
+test existing_observation_cannot_be_rewritten_or_appended_after_seal ... ok
+test missing_or_legacy_baseline_never_creates_a_world_or_consumed_fact ... ok
+test later_valid_original_keeps_the_existing_genuine_proof_choice ... ok
+test committed_root_slot_branch_and_action_identity_are_each_checked_before_append ... ok
+
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.29s
+
+     Running tests/streaming_evaluator.rs (streaming_evaluator-3c29f92da945a4ef)
+
+running 15 tests
+test another_authorized_namespace_cannot_reset_the_research_family ... ok
+test dispatch_updates_exposure_ledger_before_receipt_and_survives_restart ... ok
+test dropped_start_transaction_rolls_back_dispatch_and_slot_side_effects ... ok
+test fully_undispatched_invalidation_releases_money_but_keeps_exposure_entry ... ok
+test completed_receipt_retry_is_idempotent_and_output_id_is_immutable ... ok
+test management_dispatch_recovers_registered_inputs_and_existing_ticket_without_hidden_output ... ok
+test missing_rows_become_persistent_invalid_and_cannot_reconnect_as_complete ... ok
+test forged_bindings_and_score_rewrites_are_rejected ... ok
+test new_epoch_does_not_refund_query_or_alpha_claim ... ok
+test old_control_cannot_issue_a_new_ticket_after_a_plan_switch ... ok
+test registration_progress_is_digest_only_actor_scoped_and_preserves_partial_state ... ok
+test unattributed_dispatched_group_call_prevents_clean_terminal_accounting ... ok
+test recursive_duplicate_json_key_persists_an_invalid_terminal ... ok
+test critical_anchor_stops_at_zero_and_complete_batch_uses_real_receipts ... ok
+test out_of_order_stop_is_persistent_and_blocks_new_dispatch ... ok
+
+test result: ok. 15 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 36.97s
+
+     Running tests/birth_row_guard_v42.rs (birth_row_guard_v42-e7dc4dfcb083219e)
+
+running 1 test
+test every_namespace_state_insert_is_preceded_by_the_birth_row_call ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.25s
+
+     Running tests/replay.rs (replay-169628dd845617fb)
+
+running 14 tests
+test changed_q0_is_rejected_when_trusted_baseline_source_body_does_not_match ... ok
+test baseline_source_revocation_blocks_pool_and_stored_report_view ... ok
+test draft_seal_is_idempotent_and_reopen_preserves_immutable_world ... ok
+test claimed_legacy_dto_cannot_create_a_new_report_or_grant_current_qualification ... ok
+test pool_registration_derives_content_and_evaluator_is_read_only ... ok
+test hundredth_replay_world_is_admitted_and_sealing_it_is_not_a_new_world ... ok
+test old_observation_body_rejects_changed_guidance_and_reduced_source_closure ... ok
+test replay_store_envelope_must_match_row_namespace_kind_and_id ... ok
+test revoked_baseline_source_blocks_live_world ... ok
+test replay_world_capacity_cannot_be_split_across_namespaces ... ok
+test replay_world_capacity_refuses_a_new_draft_at_the_limit_and_writes_nothing ... ok
+test sealed_legacy_schema_is_not_v2_authority ... ok
+test reports_require_complete_partition_and_are_immutable ... ok
+test secondary_source_revoke_blocks_load_and_edges_are_indexed ... ok
+
+test result: ok. 14 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.66s
+
+exit 0
+$ env RSIA_PROBE_WATERMARK=none cargo test --locked -p evo-engine --test management_cancellation_v43 -- never_revoked first_revocation --nocapture
+     Running tests/management_cancellation_v43.rs (management_cancellation_v43-2411495552bd7965)
+
+running 2 tests
+state=Failed step=failed error_code=Some("conflict") result=false model_calls=1 stages=["step_prepared", "request_prepared", "dispatch_prepared", "dispatch_observed"]
+test first_revocation_after_the_zero_read_is_seen_before_commit ... ok
+initialized=true state=Blocked step=optimization_completed error_code=Some("keep_incumbent_not_improved") result=true model_calls=2 watermark_row=Some(1) rows_added=["audit+45", "dependencies+172", "idempotency+17", "objects+30", "root_budget_calls+4", "root_budget_dispatch_groups+1", "root_budget_events+19"]
+initialized=false state=Blocked step=optimization_completed error_code=Some("keep_incumbent_not_improved") result=true model_calls=2 watermark_row=Some(0) rows_added=["audit+45", "dependencies+172", "idempotency+17", "objects+30", "root_budget_calls+4", "root_budget_dispatch_groups+1", "root_budget_events+19"]
+test never_revoked_namespace_runs_optimization_step_like_an_initialized_one ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 12 filtered out; finished in 3.04s
+
+exit 0

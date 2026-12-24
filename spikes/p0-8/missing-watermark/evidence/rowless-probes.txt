@@ -1,0 +1,40 @@
+# baseline with the no-row test tree + rowless-probes.patch
+$ env TMPDIR=<work>/grant RSIA_PROBE_NO_EXCERPTS=1 cargo test --locked -p evo-engine --test management_cancellation_v43 -- probe_grant_refused --nocapture
+     Running tests/management_cancellation_v43.rs (management_cancellation_v43-2411495552bd7965)
+
+running 1 test
+state=Failed step=failed error_code=Some("forbidden") model_calls=0 watermark_row=None
+db=<work>/grant/.tmpCNmFb4/paid.sqlite3
+test probe_grant_refused_step_without_a_row ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 12 filtered out; finished in 0.27s
+
+exit 0
+$ env TMPDIR=<work>/grant cargo test --locked -p evo-engine --test management_cancellation_v43 -- probe_grant_refused --nocapture
+     Running tests/management_cancellation_v43.rs (management_cancellation_v43-2411495552bd7965)
+
+running 1 test
+state=Failed step=failed error_code=Some("conflict") model_calls=0 watermark_row=None
+db=<work>/grant/.tmpZCsKpN/paid.sqlite3
+test probe_grant_refused_step_without_a_row ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 12 filtered out; finished in 0.23s
+
+exit 0
+$ python3 spikes/p0-8/missing-watermark/precheck_rowless_bindings.py --compare <work>/grant
+databases=2 unreadable=0 listed=0 not_caught=0
+exit 0
+$ cargo test --locked -p evo-engine --test step_terminal_classes_v42 -- probe_rowless --nocapture
+     Running tests/step_terminal_classes_v42.rs (step_terminal_classes_v42-7b2c6e3899f05389)
+
+running 1 test
+without a row: Rejected(GrantUnavailable)
+without a row, same episode again: Rejected(GrantUnavailable)
+db=<work><path>
+level-0 row added; same episode again: Err(state conflict: legacy unbound continuation; quarantine)
+level-0 row added; a new episode: Rejected(GrantUnavailable)
+test probe_rowless_terminal_then_level_zero_row ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 20 filtered out; finished in 0.32s
+
+exit 0

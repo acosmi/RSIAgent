@@ -1,0 +1,67 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "memory-signal.v1",
+  "x-anchors": [
+    "plan2:D-64",
+    "plan2:A1-05"
+  ],
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "family",
+    "subject",
+    "qualifier"
+  ],
+  "properties": {
+    "schema": {
+      "const": "rsia.memory_signal.v1"
+    },
+    "family": {
+      "enum": [
+        "command",
+        "fix",
+        "path"
+      ]
+    },
+    "subject": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 512,
+      "x-maxBytes": 512
+    },
+    "qualifier": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "minLength": 1,
+      "maxLength": 256,
+      "x-maxBytes": 256
+    }
+  },
+  "if": {
+    "properties": {
+      "family": {
+        "const": "fix"
+      }
+    },
+    "required": [
+      "family"
+    ]
+  },
+  "then": {
+    "properties": {
+      "qualifier": {
+        "type": "string"
+      }
+    }
+  },
+  "else": {
+    "properties": {
+      "qualifier": {
+        "type": "null"
+      }
+    }
+  }
+}

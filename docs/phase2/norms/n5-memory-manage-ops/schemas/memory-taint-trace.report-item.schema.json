@@ -1,0 +1,181 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "memory-taint-trace.report-item",
+  "x-anchors": [
+    "plan2:RV-71"
+  ],
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "kind",
+    "id",
+    "digest",
+    "state",
+    "role"
+  ],
+  "properties": {
+    "kind": {
+      "enum": [
+        "record",
+        "run",
+        "ingest",
+        "receipt",
+        "snapshot"
+      ]
+    },
+    "id": {
+      "type": "string"
+    },
+    "digest": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "state": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "role": {
+      "enum": [
+        "root",
+        "offered",
+        "delivered",
+        "version",
+        "promotion",
+        "derived",
+        "receipt_run",
+        "receipt_snapshot"
+      ]
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "kind": {
+            "const": "record"
+          }
+        },
+        "required": [
+          "kind"
+        ]
+      },
+      "then": {
+        "properties": {
+          "digest": {
+            "type": "string"
+          },
+          "state": {
+            "enum": [
+              "active",
+              "superseded",
+              "archived",
+              "revoked"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "kind": {
+            "const": "ingest"
+          }
+        },
+        "required": [
+          "kind"
+        ]
+      },
+      "then": {
+        "properties": {
+          "digest": {
+            "type": "string"
+          },
+          "state": {
+            "enum": [
+              "committed",
+              "no_candidates"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "kind": {
+            "const": "run"
+          }
+        },
+        "required": [
+          "kind"
+        ]
+      },
+      "then": {
+        "properties": {
+          "digest": {
+            "type": "null"
+          },
+          "state": {
+            "enum": [
+              "live",
+              "archived",
+              "redacted"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "kind": {
+            "const": "receipt"
+          }
+        },
+        "required": [
+          "kind"
+        ]
+      },
+      "then": {
+        "properties": {
+          "digest": {
+            "type": "null"
+          },
+          "state": {
+            "type": "null"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "kind": {
+            "const": "snapshot"
+          }
+        },
+        "required": [
+          "kind"
+        ]
+      },
+      "then": {
+        "properties": {
+          "digest": {
+            "type": "string"
+          },
+          "state": {
+            "enum": [
+              "live",
+              "expired"
+            ]
+          }
+        }
+      }
+    }
+  ]
+}

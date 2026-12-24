@@ -1,0 +1,23 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "POST /api/commands/render 响应",
+  "x-anchors": [
+    "plan2:RV-121",
+    "plan2:H1-08"
+  ],
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "command",
+    "request_sha256"
+  ],
+  "properties": {
+    "command": {
+      "type": "string"
+    },
+    "request_sha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    }
+  }
+}

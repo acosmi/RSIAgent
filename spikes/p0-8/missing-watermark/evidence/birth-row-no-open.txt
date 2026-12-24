@@ -1,0 +1,123 @@
+# changes.patch; nothing preset and the import fixtures do not open the namespace
+$ env RSIA_PROBE_WATERMARK=none RSIA_PROBE_NO_OPEN=1 cargo test --locked -p evo-engine --test import_v41
+     Running tests/import_v41.rs (import_v41-33bc778e8d6f3a5e)
+
+running 41 tests
+test f13_paths_must_be_absolute_normalised_and_component_prefixed_by_a_root ... ok
+test excerpt_limit_is_global_and_failed_reads_are_counted ... ok
+test f14_filesystem_root_home_and_home_ancestors_are_refused_as_roots ... ok
+test f15_nested_suffixes_and_content_copies_collapse_to_one_cluster ... ok
+test f16_tool_output_is_never_preference_for_any_role_and_missing_content_fails_closed ... ok
+test f13_persistent_registration_refuses_relative_path_before_opening_it ... ok
+test large_json_probe_duplicate_keys_and_role_guessing_are_strict ... ok
+test current_import_result_keeps_unverified_provenance_and_failure_coverage ... FAILED
+test locator_uses_top_level_event_and_round_trips_utf8_bytes ... ok
+test f14_persistent_registration_refuses_home_and_filesystem_roots ... ok
+test identical_persistent_copies_keep_one_cluster_across_restart_and_reselection ... FAILED
+test legacy_import_bytes_stay_readable_without_current_material_authority ... FAILED
+test persistent_import_cleanup_removes_raw_blob_and_derived_records ... FAILED
+test management_blob_import_matches_same_pinned_reader_normalization ... FAILED
+test persistent_import_is_idempotent_restart_safe_and_revocation_closed ... FAILED
+test persistent_import_over_total_budget_is_failed_without_publishing_blob ... FAILED
+test persistent_import_rejects_namespace_event_capacity_atomically ... FAILED
+test raw_span_limit_does_not_count_unchanged_content_as_shortened ... ok
+test test_f01_probe_must_not_guess_format_from_user_words ... ok
+test test_f01_unknown_trace_version_must_be_rejected ... ok
+test test_f02_event_truncation_must_not_panic_inside_utf8 ... ok
+test persistent_import_accepts_source_larger_than_one_mib_and_rechecks_revocation ... FAILED
+test persistent_invalid_source_records_failed_coverage_without_fake_evidence ... FAILED
+test test_v005_three_trust_axes_separated_and_no_privilege_escalation ... ok
+test test_f02_probe_must_not_panic_inside_utf8 ... ok
+test test_f03_generated_locator_must_extract_unchanged_source ... ok
+test test_v006_malicious_log_commands_and_injections_treated_strictly_as_data ... ok
+test test_v052_coverage_dimensions_and_resource_bounds_truncation ... ok
+test test_v052_coverage_omitted_sources_are_not_shortened_events ... ok
+test test_v051_unauthorized_roots_path_traversal_and_home_scan_rejected ... ok
+test test_v017_revoking_non_primary_source_invalidates_imported_evidence_and_derived_jobs ... ok
+test test_v052_coverage_requires_separate_parameter_counters ... ok
+test raw_span_limit_stays_partial_across_local_only_replay ... FAILED
+test test_v053_format_normalization_and_unsupported_rejection ... ok
+test test_v054_tool_results_in_user_role_not_treated_as_human_preference ... ok
+test test_v055_cross_session_incident_retries_and_forks_clustered_together ... ok
+test test_v056_evidence_locator_rejects_modified_source_and_revocation ... ok
+test test_v087_import_claiming_used_cannot_become_trusted_host_receipt ... ok
+test test_v090_import_does_not_leak_formal_hidden_tests_or_anchors ... ok
+test test_v098_traceability_and_clean_reader_failure_isolation ... ok
+test test_v076_full_end_to_end_chain_from_history_import_to_revocation ... ok
+
+failures:
+
+---- current_import_result_keeps_unverified_provenance_and_failure_coverage stdout ----
+
+thread 'current_import_result_keeps_unverified_provenance_and_failure_coverage' (18910) panicked at crates/evo-engine/tests/import_v41.rs:1937:10:
+called `Result::unwrap()` on an `Err` value: Conflict("missing source revoke watermark")
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- identical_persistent_copies_keep_one_cluster_across_restart_and_reselection stdout ----
+
+thread 'identical_persistent_copies_keep_one_cluster_across_restart_and_reselection' (18924) panicked at crates/evo-engine/tests/import_v41.rs:1547:10:
+called `Result::unwrap()` on an `Err` value: Conflict("missing source revoke watermark")
+
+---- legacy_import_bytes_stay_readable_without_current_material_authority stdout ----
+
+thread 'legacy_import_bytes_stay_readable_without_current_material_authority' (18928) panicked at crates/evo-engine/tests/import_v41.rs:1937:10:
+called `Result::unwrap()` on an `Err` value: Conflict("missing source revoke watermark")
+
+---- persistent_import_cleanup_removes_raw_blob_and_derived_records stdout ----
+
+thread 'persistent_import_cleanup_removes_raw_blob_and_derived_records' (18936) panicked at crates/evo-engine/tests/import_v41.rs:1164:10:
+called `Result::unwrap()` on an `Err` value: Conflict("missing source revoke watermark")
+
+---- management_blob_import_matches_same_pinned_reader_normalization stdout ----
+
+thread 'management_blob_import_matches_same_pinned_reader_normalization' (18932) panicked at crates/evo-engine/tests/import_v41.rs:1937:10:
+called `Result::unwrap()` on an `Err` value: Conflict("missing source revoke watermark")
+
+---- persistent_import_is_idempotent_restart_safe_and_revocation_closed stdout ----
+
+thread 'persistent_import_is_idempotent_restart_safe_and_revocation_closed' (18940) panicked at crates/evo-engine/tests/import_v41.rs:1035:31:
+called `Result::unwrap()` on an `Err` value: Conflict("missing source revoke watermark")
+
+---- persistent_import_over_total_budget_is_failed_without_publishing_blob stdout ----
+
+thread 'persistent_import_over_total_budget_is_failed_without_publishing_blob' (18944) panicked at crates/evo-engine/tests/import_v41.rs:1481:10:
+called `Result::unwrap()` on an `Err` value: Conflict("missing source revoke watermark")
+
+---- persistent_import_rejects_namespace_event_capacity_atomically stdout ----
+
+thread 'persistent_import_rejects_namespace_event_capacity_atomically' (18946) panicked at crates/evo-engine/tests/import_v41.rs:1326:10:
+called `Result::unwrap()` on an `Err` value: Conflict("missing source revoke watermark")
+
+---- persistent_import_accepts_source_larger_than_one_mib_and_rechecks_revocation stdout ----
+
+thread 'persistent_import_accepts_source_larger_than_one_mib_and_rechecks_revocation' (18935) panicked at crates/evo-engine/tests/import_v41.rs:1398:10:
+called `Result::unwrap()` on an `Err` value: Conflict("missing source revoke watermark")
+
+---- persistent_invalid_source_records_failed_coverage_without_fake_evidence stdout ----
+
+thread 'persistent_invalid_source_records_failed_coverage_without_fake_evidence' (18952) panicked at crates/evo-engine/tests/import_v41.rs:1268:10:
+called `Result::unwrap()` on an `Err` value: Conflict("missing source revoke watermark")
+
+---- raw_span_limit_stays_partial_across_local_only_replay stdout ----
+
+thread 'raw_span_limit_stays_partial_across_local_only_replay' (18956) panicked at crates/evo-engine/tests/import_v41.rs:287:61:
+called `Result::unwrap()` on an `Err` value: Conflict("missing source revoke watermark")
+
+
+failures:
+    current_import_result_keeps_unverified_provenance_and_failure_coverage
+    identical_persistent_copies_keep_one_cluster_across_restart_and_reselection
+    legacy_import_bytes_stay_readable_without_current_material_authority
+    management_blob_import_matches_same_pinned_reader_normalization
+    persistent_import_accepts_source_larger_than_one_mib_and_rechecks_revocation
+    persistent_import_cleanup_removes_raw_blob_and_derived_records
+    persistent_import_is_idempotent_restart_safe_and_revocation_closed
+    persistent_import_over_total_budget_is_failed_without_publishing_blob
+    persistent_import_rejects_namespace_event_capacity_atomically
+    persistent_invalid_source_records_failed_coverage_without_fake_evidence
+    raw_span_limit_stays_partial_across_local_only_replay
+
+test result: FAILED. 30 passed; 11 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.34s
+
+error: test failed, to rerun pass `-p evo-engine --test import_v41`
+exit 101

@@ -1,0 +1,79 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "执行器配置目录摘要原像",
+  "x-anchors": [
+    "plan2:D-85",
+    "plan2:D-96",
+    "plan2:RV-101"
+  ],
+  "type": "array",
+  "minItems": 3,
+  "maxItems": 3,
+  "prefixItems": [
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "path",
+        "sha256"
+      ],
+      "properties": {
+        "path": {
+          "const": "hooks.json"
+        },
+        "sha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        }
+      }
+    },
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "path",
+        "sha256"
+      ],
+      "properties": {
+        "path": {
+          "const": "mcp.json"
+        },
+        "sha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        }
+      }
+    },
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "path",
+        "sha256"
+      ],
+      "properties": {
+        "path": {
+          "const": "moved-paths.json"
+        },
+        "sha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        }
+      }
+    }
+  ],
+  "items": false,
+  "x-order": "path 按 UTF-8 字节序升序",
+  "x-derive": "hex(SHA-256(JCS(array)))",
+  "x-dir": "eval/runner/host-config/<registration_id>/",
+  "x-required-files": [
+    "hooks.json",
+    "mcp.json",
+    "moved-paths.json"
+  ],
+  "x-path": "目录内相对名，不带前导 ./",
+  "x-sha256": "文件字节的 SHA-256",
+  "x-reject-class": "R-18",
+  "x-registration-field": "exec_profile.harness.hook_config_sha256",
+  "x-forbidden": "任一文件中出现臂名"
+}

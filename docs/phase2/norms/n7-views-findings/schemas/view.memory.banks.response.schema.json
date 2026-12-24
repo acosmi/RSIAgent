@@ -1,0 +1,133 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "view.memory.banks.response",
+  "x-anchors": [
+    "plan2:AM-27",
+    "plan2:D-69",
+    "plan2:D-75",
+    "plan2:H1-04",
+    "plan2:A2-17"
+  ],
+  "type": "object",
+  "required": [
+    "items",
+    "next_cursor",
+    "as_of_ms",
+    "as_of_seq"
+  ],
+  "properties": {
+    "items": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "x-maxBytes": 456704,
+        "anyOf": [
+          {
+            "type": "object",
+            "required": [
+              "bank_id"
+            ],
+            "properties": {
+              "bank_id": {
+                "type": "string"
+              },
+              "namespace": {
+                "type": "string"
+              },
+              "repo_id": {
+                "type": "string"
+              },
+              "bank_label": {
+                "type": "string"
+              },
+              "data_use": {
+                "enum": [
+                  "development",
+                  "replay",
+                  "ephemeral_eval"
+                ]
+              },
+              "bank_epoch_id": {
+                "type": "string"
+              },
+              "current_seq": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "record_count": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "active_count": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "session_active_count": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "state": {
+                "enum": [
+                  "active",
+                  "archived"
+                ]
+              },
+              "allow_host_scope_promotion": {
+                "x-note": "0/1 或布尔见 OQ-09b"
+              },
+              "extraction_enabled": {
+                "x-note": "0/1 或布尔见 OQ-09b"
+              },
+              "created_at_ms": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "updated_at_ms": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "item_truncated": {
+                "type": "boolean"
+              }
+            },
+            "x-note": "未过期快照数键名见 OQ-08"
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "id",
+              "state"
+            ],
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "state": {
+                "const": "revoked"
+              }
+            }
+          }
+        ],
+        "x-note": "已撤判定依据见 OQ-26"
+      },
+      "maxItems": 100
+    },
+    "next_cursor": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "maxLength": 512,
+      "x-maxBytes": 512
+    },
+    "as_of_ms": {
+      "type": "integer"
+    },
+    "as_of_seq": {
+      "type": "integer",
+      "x-note": "取值口径见 OQ-04"
+    }
+  },
+  "x-maxBytes": 458752
+}

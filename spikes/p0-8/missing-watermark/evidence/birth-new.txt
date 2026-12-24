@@ -1,0 +1,19 @@
+# changes.patch; new cases
+$ cargo test --locked -p evo-engine --test missing_watermark_v42 -- --nocapture
+     Running tests/missing_watermark_v42.rs (missing_watermark_v42-0c2d0543ca9c3bc5)
+
+running 5 tests
+write after the row is lost: Err("state conflict: missing source revoke watermark")
+test first_state_births_the_level_zero_row_and_a_lost_row_is_refused ... ok
+tombstone: {"id":"unrelated","schema_version":"rsia.revoke_tombstone.v1","source_kind":"run","reason":"first revocation of the namespace","watermark_seq":1,"watermark_digest":"e92e21d91018911e2ff85d84d2820615d2b4afbe2fa029aa687a264a35ea10bb","created_at":1798087783}
+test first_revocation_moves_the_level_zero_row_to_one ... ok
+test blob_producer_reads_the_level_zero_row_and_stays_pinned_to_it ... ok
+backup: ok; protected_objects=1
+stage_package, namespace with no state: Err("state conflict: missing current revocation watermark")
+test born_namespace_backs_up_and_is_covered_by_control_plane_facts ... ok
+stage_package, after the first state: Ok(())
+test package_stage_needs_the_row_that_the_first_state_births ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.21s
+
+exit 0

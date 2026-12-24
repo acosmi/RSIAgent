@@ -1,0 +1,33 @@
+diff --git a/crates/evo-engine/src/formal_authority.rs b/crates/evo-engine/src/formal_authority.rs
+index bc99057..799f6f3 100644
+--- a/crates/evo-engine/src/formal_authority.rs
++++ b/crates/evo-engine/src/formal_authority.rs
+@@ -3938,7 +3938,7 @@ pub async fn resolve_compiler_inputs(
+         attested_read(s, ctx, "artifact", &selection.registration_id, Role::Admin).await?;
+     profile.validate(ctx)?;
+     let watermark = s.watermark(ctx).await?;
+-    if watermark.is_none() && request.revoke_watermark != 0 {
++    if watermark.is_none() {
+         return Err(Error::Conflict("missing source revoke watermark".into()));
+     }
+     let sequence = watermark
+@@ -5975,7 +5975,9 @@ pub(crate) async fn issue_complete_authority_in_session(
+         grader_captures,
+         closure_roots: roots,
+         closure,
+-        watermark: s.watermark(ctx).await?,
++        watermark: Some(s.watermark(ctx).await?.ok_or_else(|| {
++            Error::Conflict("missing source revoke watermark".into())
++        })?),
+         issued_by: ctx.actor().into(),
+     })?;
+     immutable(s, ctx, "artifact", &record.id, &record).await?;
+@@ -7954,7 +7956,7 @@ pub(crate) async fn resolve_current_compiler_inputs_inner(
+         profile.validate(ctx)?;
+         require_complete_profile_adapter(s, ctx, &profile).await?;
+         let watermark = s.watermark(ctx).await?;
+-        if watermark.is_none() && request.revoke_watermark != 0 {
++        if watermark.is_none() {
+             return Err(Error::Conflict("missing source revoke watermark".into()));
+         }
+         let sequence = watermark

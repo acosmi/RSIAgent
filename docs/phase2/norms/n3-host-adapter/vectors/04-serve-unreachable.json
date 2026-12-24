@@ -1,0 +1,63 @@
+{
+  "id": "host-adapter-04-serve-unreachable",
+  "sequence": 4,
+  "anchors": [
+    "plan2:AM-55",
+    "plan2:D-96",
+    "plan2:D-115",
+    "plan2:RV-72",
+    "plan2:A2-28"
+  ],
+  "applicability": {
+    "applicable_when": "always"
+  },
+  "env": [
+    "RSIA_ENDPOINT",
+    "RSIA_AGENT_TOKEN_FILE",
+    "RSIA_HOST_TOKEN_FILE",
+    "RSIA_STATE_DIR"
+  ],
+  "suite": {
+    "order_by": "sequence",
+    "state_dir": "shared"
+  },
+  "placeholders": {
+    "${WORKSPACE}": {
+      "substituted_by": "runner",
+      "value": "absolute_path",
+      "exists": true,
+      "symlinks_resolved": true,
+      "inside_git_worktree": false,
+      "json_string_escaped": true
+    }
+  },
+  "status_source": {
+    "stream": "stderr",
+    "line": "last",
+    "format": "json",
+    "field": "status"
+  },
+  "preconditions": [
+    "执行前停止 serve"
+  ],
+  "steps": [
+    {
+      "step": 1,
+      "command": "recall_command",
+      "stdin": {
+        "schema": "rsia.hook_input.v1",
+        "session_id": "conformance-session-b",
+        "prompt": "cargo test 失败时如何处理",
+        "event": "user_prompt",
+        "cwd": "${WORKSPACE}",
+        "host_model": null,
+        "host_version": null
+      },
+      "expect": {
+        "exit_code": 0,
+        "stdout": "empty",
+        "status": "failed"
+      }
+    }
+  ]
+}

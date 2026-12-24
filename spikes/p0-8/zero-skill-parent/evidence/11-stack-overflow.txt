@@ -1,0 +1,30 @@
+$ [final + overflow-claim-checks] RUST_MIN_STACK=default <test binary> --nocapture --test-threads=1 
+running 10 tests
+test active_zero_truncated_and_missing_projection_evidence_are_invalid ... ok
+test both_explicit_full_bundles_are_required_and_loaded_from_frozen_request ... ok
+test changed_projection_policy_changes_fd_resolver_behavior ... ok
+test config_projection_control_requires_complete_development_registration_and_separated_roles ... ok
+test development_replay_and_recovery_leave_active_and_production_projection_unchanged ... ok
+test different_loaded_content_can_keep_behavior_and_quality_equal ... ok
+test equal_content_reaches_equal_real_projection_inputs_across_execution_identities ... ok
+test forged_output_or_projection_does_not_verify_even_with_recomputed_outer_digests ... 
+thread 'forged_output_or_projection_does_not_verify_even_with_recomputed_outer_digests' (3089) has overflowed its stack
+fatal runtime error: stack overflow, aborting
+<report>/run.sh: line 21:  3041 Aborted                 setpriv --reuid=65534 --regid=65534 --clear-groups "$@"
+exit=134
+
+$ [final + overflow-claim-checks-boxed] RUST_MIN_STACK=default <test binary> --nocapture --test-threads=1 
+running 10 tests
+test active_zero_truncated_and_missing_projection_evidence_are_invalid ... ok
+test both_explicit_full_bundles_are_required_and_loaded_from_frozen_request ... ok
+test changed_projection_policy_changes_fd_resolver_behavior ... ok
+test config_projection_control_requires_complete_development_registration_and_separated_roles ... ok
+test development_replay_and_recovery_leave_active_and_production_projection_unchanged ... ok
+test different_loaded_content_can_keep_behavior_and_quality_equal ... ok
+test equal_content_reaches_equal_real_projection_inputs_across_execution_identities ... ok
+test forged_output_or_projection_does_not_verify_even_with_recomputed_outer_digests ... 
+thread 'forged_output_or_projection_does_not_verify_even_with_recomputed_outer_digests' (3265) has overflowed its stack
+fatal runtime error: stack overflow, aborting
+<report>/run.sh: line 21:  3236 Aborted                 setpriv --reuid=65534 --regid=65534 --clear-groups "$@"
+exit=134
+

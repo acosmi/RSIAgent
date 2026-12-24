@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
 """Read-only validator for the frozen rsia.support_scope.v2 derivative.
 
-The checker never executes manifest commands, starts subprocesses, accesses the
-network, or writes repository files. Exit 0 means structure plus, unless
+The checker never executes manifest commands, accesses the network, or writes
+repository files. It starts no subprocess except read-only git in the separate
+--verify-git-ancestry mode (D-12, D-62). Exit 0 means structure plus, unless
 --structure-only is given, the local evidence judgment; it is not an acceptance,
 effect, license, host, deployment, or merge decision. Without --evidence-root the
 check fails closed once an out/ evidence path is unjudged, unless --structure-only
@@ -13,7 +14,9 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import os
 import re
+import subprocess
 import sys
 import tomllib
 from dataclasses import dataclass, field
@@ -63,7 +66,11 @@ SKILLOPT_COMMIT = "79124b37e9a6371e13b753f8bcd7adb1e493ade1"
 HEX40 = re.compile(r"^[0-9a-f]{40}$")
 HEX64 = re.compile(r"^[0-9a-f]{64}$")
 # Digits are ASCII [0-9] in every pattern: the regex digit class also matches other Unicode digits, which the Rust checker rejects.
-PR_RE = re.compile(r"^https://github\.com/acosmi/RSIAgent/pull/([0-9]+)$")
+# Two repositories own records: the historical one and the current canonical one (A0A-13, D-101). Their pull request
+# numbers are independent sequences, so a pull request is identified by (owner, number), never by the number alone.
+HISTORICAL_PR_OWNER = "acosmi"
+CANONICAL_PR_OWNER = "openwrok"
+PR_RE = re.compile(rf"^https://github\.com/({HISTORICAL_PR_OWNER}|{CANONICAL_PR_OWNER})/RSIAgent/pull/([0-9]+)$")
 IDENT_RE = re.compile(r"^[A-Za-z0-9_-]+$")
 # Progress order used for the parent/child gate rule. blocked and in_progress are the same level
 # ("started, unfinished"); explicitly_out_of_scope has no rank and neither constrains nor is constrained.
@@ -73,6 +80,31 @@ PR_STATES = {"draft", "open", "closed", "merged"}
 # Records of pull requests numbered above this value (fifth round onward) must carry `execution`; earlier records may
 # omit it and are not backfilled or guessed.
 EXECUTION_REQUIRED_ABOVE_PR = 141
+
+def pr_ref(match: re.Match[str]) -> tuple[str, int]:
+    """(owner, number) of a PR_RE match."""
+    return match.group(1), int(match.group(2))
+
+def pr_label(ref: tuple[str, int]) -> str:
+    """'#N' for the historical repository (unchanged messages), 'openwrok#N' for the canonical one."""
+    owner, number = ref
+    return f"#{number}" if owner == HISTORICAL_PR_OWNER else f"{owner}#{number}"
+
+def no_merge_status(ref: tuple[str, int]) -> str:
+    """Same text as the Rust fact tables' fallback arms."""
+    owner, number = ref
+    subject = "PR" if owner == HISTORICAL_PR_OWNER else f"{owner} PR"
+    return f"no reviewed merge status for {subject} {number}"
+
+def execution_required(ref: tuple[str, int]) -> bool:
+    """The threshold numbers the historical repository; every canonical pull request is later than all of those."""
+    owner, number = ref
+    return owner != HISTORICAL_PR_OWNER or number > EXECUTION_REQUIRED_ABOVE_PR
+
+def execution_required_reason(ref: tuple[str, int]) -> str:
+    if ref[0] == HISTORICAL_PR_OWNER:
+        return f"PR #{ref[1]} is above #{EXECUTION_REQUIRED_ABOVE_PR}"
+    return f"PR {pr_label(ref)} is later than {HISTORICAL_PR_OWNER}#{EXECUTION_REQUIRED_ABOVE_PR}"
 # Machine fields must not read as execution records when they are not (plan E16.6: a derived index that conflicts with
 # the body is rejected, and E00: real exit codes only). `command`, `exit_code` and `log_path` describe the declared
 # single target; the optional record-level `execution` object states what was literally run. The meaning of every such
@@ -1050,12 +1082,12 @@ def validate_field_semantics(value: Any) -> None:
         if value[key] != expected:
             raise CheckerError(f"field_semantics.{key} differs from the definition pinned by the checker; a machine field may not be redefined to read as stronger evidence than it is")
 
-def validate_execution(record: dict[str, Any], identifier: str, pr_number: int) -> None:
+def validate_execution(record: dict[str, Any], identifier: str, ref: tuple[str, int]) -> None:
     """Record-level `execution`: what was literally run, kept apart from the declared single target in command/exit_code/log_path."""
     if "execution" not in record:
-        if pr_number > EXECUTION_REQUIRED_ABOVE_PR:
+        if execution_required(ref):
             raise CheckerError(
-                f"{identifier}: PR #{pr_number} is above #{EXECUTION_REQUIRED_ABOVE_PR}, so the record must carry an 'execution' object "
+                f"{identifier}: {execution_required_reason(ref)}, so the record must carry an 'execution' object "
                 "(runner, literally executed command, scope, real exit code, evidence); command/exit_code/log_path only describe the declared target"
             )
         return
@@ -1147,18 +1179,30 @@ def _rust_code_mask(source: str) -> str:
             index += 1
     return "".join(masked)
 
-def reviewed_merge_facts(repo_root: Path) -> dict[int, str | None]:
-    """Read the Rust checker's single finite fact table, without executing Rust."""
+MERGE_FACT_TABLES = {
+    HISTORICAL_PR_OWNER: ("expected_merge_for_pr", "PR"),
+    CANONICAL_PR_OWNER: ("expected_merge_for_openwrok_pr", "openwrok PR"),
+}
+
+def reviewed_merge_facts(repo_root: Path) -> dict[tuple[str, int], str | None]:
+    """Read the Rust checker's finite fact tables, one per owner, without executing Rust."""
     path = inspect_relative(repo_root, "crates/evo-core/tests/support_scope.rs", "reviewed merge facts", True)
     try:
         source = path.read_text(encoding="utf-8")
     except (OSError, UnicodeError) as exc:
         raise CheckerError(f"reviewed merge facts are unreadable: {exc}") from exc
-    # Any second declaration is ambiguous, even if it would be cfg-disabled.
     code = _rust_code_mask(source)
-    declarations = list(re.finditer(r"\bfn\s+(?:r#)?expected_merge_for_pr\b", code))
+    facts: dict[tuple[str, int], str | None] = {}
+    for owner, (function_name, subject) in MERGE_FACT_TABLES.items():
+        table = _merge_fact_table(source, code, function_name, subject)
+        facts.update({(owner, number): merged for number, merged in table.items()})
+    return facts
+
+def _merge_fact_table(source: str, code: str, function_name: str, subject: str) -> dict[int, str | None]:
+    # Any second declaration is ambiguous, even if it would be cfg-disabled.
+    declarations = list(re.finditer(rf"\bfn\s+(?:r#)?{function_name}\b", code))
     if len(declarations) != 1:
-        raise CheckerError("reviewed merge facts require exactly one expected_merge_for_pr function")
+        raise CheckerError(f"reviewed merge facts require exactly one {function_name} function")
     start = declarations[0].start()
     # A semicolon inside any token tree is not a top-level item boundary.
     stack, item_start = [], 0
@@ -1181,13 +1225,18 @@ def reviewed_merge_facts(repo_root: Path) -> dict[int, str | None]:
     if stack:
         raise CheckerError("reviewed merge facts have unclosed delimiters")
     function = re.match(
-        r"(?ms)^fn\s+expected_merge_for_pr\s*\(\s*pr\s*:\s*u64\s*\)\s*"
+        rf"(?ms)^fn\s+{function_name}\s*\(\s*pr\s*:\s*u64\s*\)\s*"
         r"->\s*Result\s*<\s*Option\s*<\s*&'static\s+str\s*>\s*,\s*String\s*>\s*\{(.*?)^\}",
         source[start:],
     )
+    # A table other than the historical one may review nothing yet: one bare Err, no match.
+    if function and function_name != MERGE_FACT_TABLES[HISTORICAL_PR_OWNER][0] and re.fullmatch(
+        rf'\s*Err\s*\(\s*format!\s*\(\s*"no reviewed merge status for {subject} \{{pr\}}"\s*\)\s*\)\s*', function.group(1)
+    ):
+        return {}
     body = re.fullmatch(
         r'\s*Ok\s*\(\s*match\s+pr\s*\{(.*?)'
-        r'\s*_\s*=>\s*return\s+Err\s*\(\s*format!\s*\(\s*"no reviewed merge status for PR \{pr\}"\s*\)\s*\)\s*,\s*\}\s*\)\s*',
+        rf'\s*_\s*=>\s*return\s+Err\s*\(\s*format!\s*\(\s*"no reviewed merge status for {subject} \{{pr\}}"\s*\)\s*\)\s*,\s*\}}\s*\)\s*',
         function.group(1) if function else "",
         re.S,
     )
@@ -1315,7 +1364,7 @@ def validate_evidence(record: Any, task: str, repo_root: Path, packages: dict[st
         raise CheckerError(f"{identifier}: verified execution must have integer exit_code 0")
     for field in ("description", "actual_result", "scope", "risk", "rollback"):
         nonempty(record.get(field), f"{identifier} {field}")
-    validate_execution(record, identifier, int(PR_RE.fullmatch(pr).group(1)))
+    validate_execution(record, identifier, pr_ref(PR_RE.fullmatch(pr)))
     validate_production_consumer(record, identifier)
     return identifier
 
@@ -1352,7 +1401,7 @@ def task_of(identifier: str) -> str | None:
     """Owner task of an evidence id by the longest registered E-task prefix (E16.5.x belongs to E16.5, not E16)."""
     return max((tid for tid in EXPECTED_E_IDS if identifier.startswith(tid + ".")), key=len, default=None)
 
-def validate_withdrawn_records(value: Any, evidence_records: list[dict[str, Any]], evidence_owner: dict[str, str], reviewed: dict[int, str | None]) -> dict[str, dict[str, Any]]:
+def validate_withdrawn_records(value: Any, evidence_records: list[dict[str, Any]], evidence_owner: dict[str, str], reviewed: dict[tuple[str, int], str | None]) -> dict[str, dict[str, Any]]:
     """plan §18.10 (v4.5 Q-50): the reviewed withdrawn list; withdrawn ids never reappear; supersedes/completes point at the right records."""
     if not isinstance(value, list):
         raise CheckerError("withdrawn_records must be an array of {id, withdrawn_in_pr, clause, owner_task, status} entries")
@@ -1372,8 +1421,8 @@ def validate_withdrawn_records(value: Any, evidence_records: list[dict[str, Any]
         match = PR_RE.fullmatch(pr) if isinstance(pr, str) else None
         if match is None:
             raise CheckerError(f"{identifier}: withdrawn_in_pr must be a pull request URL")
-        if int(match.group(1)) not in reviewed:
-            raise CheckerError(f"{identifier}: withdrawn_in_pr names PR {match.group(1)}, which has no reviewed merge status")
+        if pr_ref(match) not in reviewed:
+            raise CheckerError(f"{identifier}: withdrawn_in_pr names PR {pr_label(pr_ref(match)).lstrip('#')}, which has no reviewed merge status")
         clause = nonempty(entry["clause"], f"{identifier} clause")
         if not clause.startswith("§"):
             raise CheckerError(f"{identifier}: clause must cite the plan section (§...) of the changed behavior")
@@ -1391,7 +1440,9 @@ def validate_withdrawn_records(value: Any, evidence_records: list[dict[str, Any]
             f"extra={sorted(set(withdrawn) - expected_ids)}; an entry is never dropped and a new withdrawal is reviewed in both checkers"
         )
     for identifier, entry in withdrawn.items():
-        actual = (int(PR_RE.fullmatch(entry["withdrawn_in_pr"]).group(1)), entry["clause"], entry["owner_task"], entry["status"])
+        owner, number = pr_ref(PR_RE.fullmatch(entry["withdrawn_in_pr"]))
+        # The reviewed tuples number the historical repository; a canonical-repository number never matches them.
+        actual = (number if owner == HISTORICAL_PR_OWNER else pr_label((owner, number)), entry["clause"], entry["owner_task"], entry["status"])
         if actual != EXPECTED_WITHDRAWN[identifier]:
             raise CheckerError(f"{identifier}: withdrawn entry (withdrawn_in_pr, clause, owner_task, status) {actual} differs from the reviewed tuple {EXPECTED_WITHDRAWN[identifier]}; withdrawn entries are pinned in both checkers")
     revived = sorted(set(withdrawn) & set(evidence_owner))
@@ -1680,9 +1731,9 @@ def _validate_manifest(manifest: Any, repo_root: Path, known_missing: str) -> tu
     evidence_owner: dict[str, str] = {}
     log_owner: dict[str, tuple[str, str]] = {}
     run_owner: dict[tuple[str, str], tuple[str, str]] = {}
-    pr_merge: dict[int, tuple[str | None, str]] = {}
-    merged_owner: dict[str, tuple[int, str]] = {}
-    source_owner: dict[str, tuple[int, str]] = {}
+    pr_merge: dict[tuple[str, int], tuple[str | None, str]] = {}
+    merged_owner: dict[str, tuple[tuple[str, int], str]] = {}
+    source_owner: dict[str, tuple[tuple[str, int], str]] = {}
     for task, entry in scopes.items():
         known_keys(entry, SCOPE_KEYS, f"{task} scope entry")
         nonempty(entry.get("title"), f"{task} title")
@@ -1733,19 +1784,19 @@ def _validate_manifest(manifest: Any, repo_root: Path, known_missing: str) -> tu
             run = run_owner.setdefault((source_sha, test_entry), (identifier, task))
             if run[1] != task:
                 raise CheckerError(f"{identifier}: the same test run ({test_entry} at source_sha {source_sha}) is already claimed by {run[0]} of task {run[1]}; evidence sets may not be duplicated across tasks")
-            number, merged = int(PR_RE.fullmatch(record["pr"]).group(1)), record["merged_sha"]
-            known = pr_merge.setdefault(number, (merged, identifier))
+            ref, merged = pr_ref(PR_RE.fullmatch(record["pr"])), record["merged_sha"]
+            known = pr_merge.setdefault(ref, (merged, identifier))
             if known[0] != merged:
-                raise CheckerError(f"{identifier}: PR #{number} carries merged_sha {merged!r} here but {known[0]!r} in {known[1]}; one PR cannot be both merged and unmerged or merged twice")
+                raise CheckerError(f"{identifier}: PR {pr_label(ref)} carries merged_sha {merged!r} here but {known[0]!r} in {known[1]}; one PR cannot be both merged and unmerged or merged twice")
             if merged is not None:
-                claim = merged_owner.setdefault(merged, (number, identifier))
-                if claim[0] != number:
-                    raise CheckerError(f"{identifier}: merged_sha {merged} is already recorded as the merge commit of PR #{claim[0]} ({claim[1]}); one merge commit cannot also merge PR #{number}")
-                if merged in source_owner and source_owner[merged][0] != number:
-                    raise CheckerError(f"{identifier}: merged_sha {merged} is the source_sha of PR #{source_owner[merged][0]} ({source_owner[merged][1]}), not a merge of PR #{number}")
-            if source_sha in merged_owner and merged_owner[source_sha][0] != number:
-                raise CheckerError(f"{identifier}: source_sha {source_sha} is recorded as the merge commit of PR #{merged_owner[source_sha][0]} ({merged_owner[source_sha][1]})")
-            source_owner.setdefault(source_sha, (number, identifier))
+                claim = merged_owner.setdefault(merged, (ref, identifier))
+                if claim[0] != ref:
+                    raise CheckerError(f"{identifier}: merged_sha {merged} is already recorded as the merge commit of PR {pr_label(claim[0])} ({claim[1]}); one merge commit cannot also merge PR {pr_label(ref)}")
+                if merged in source_owner and source_owner[merged][0] != ref:
+                    raise CheckerError(f"{identifier}: merged_sha {merged} is the source_sha of PR {pr_label(source_owner[merged][0])} ({source_owner[merged][1]}), not a merge of PR {pr_label(ref)}")
+            if source_sha in merged_owner and merged_owner[source_sha][0] != ref:
+                raise CheckerError(f"{identifier}: source_sha {source_sha} is recorded as the merge commit of PR {pr_label(merged_owner[source_sha][0])} ({merged_owner[source_sha][1]})")
+            source_owner.setdefault(source_sha, (ref, identifier))
         if status == "verified":
             completion = string_set(
                 entry.get("completion_evidence_refs"),
@@ -1759,10 +1810,10 @@ def _validate_manifest(manifest: Any, repo_root: Path, known_missing: str) -> tu
 
     reviewed = reviewed_merge_facts(repo_root)
     for record in evidence_records:
-        number = int(PR_RE.fullmatch(record["pr"]).group(1))
-        if number not in reviewed:
-            raise CheckerError(f"{record['id']}: no reviewed merge status for PR {number}")
-        if record["merged_sha"] != reviewed[number]:
+        ref = pr_ref(PR_RE.fullmatch(record["pr"]))
+        if ref not in reviewed:
+            raise CheckerError(f"{record['id']}: {no_merge_status(ref)}")
+        if record["merged_sha"] != reviewed[ref]:
             raise CheckerError(f"{record['id']}: merged_sha differs from the reviewed PR merge")
     validate_withdrawn_records(manifest.get("withdrawn_records"), evidence_records, evidence_owner, reviewed)
     register = validate_missing_register(manifest, repo_root, known_missing, {record["id"]: record for record in evidence_records})
@@ -2037,9 +2088,9 @@ def run_check(repo_root: Path, manifest_rel: str, source_of_truth: Path | None, 
             report.evidence_judgment = "judged"
         for record in evidence:
             if record["merged_sha"] is not None:
-                number = PR_RE.fullmatch(record["pr"]).group(1)
+                label = pr_label(pr_ref(PR_RE.fullmatch(record["pr"])))
                 state = record.get("pr_state") or "unrecorded"
-                report.needs_verification.append(f"{record['id']}: merged_sha {record['merged_sha']} for PR #{number} (pr_state {state}) is a manifest assertion; git ancestry (merge commit on main containing source_sha {record['source_sha']}) was not checked")
+                report.needs_verification.append(f"{record['id']}: merged_sha {record['merged_sha']} for PR {label} (pr_state {state}) is a manifest assertion; git ancestry (merge commit on main containing source_sha {record['source_sha']}) was not checked")
         report.needs_verification.extend([
             "manifest commands were parsed but never executed; exit codes and actual results require controller verification",
             "source_sha, PR ancestry, merge state, upstream SO objects, and license conclusions require independent verification",
@@ -2049,6 +2100,167 @@ def run_check(repo_root: Path, manifest_rel: str, source_of_truth: Path | None, 
         report.fail(str(exc))
     return report
 
+ANCESTRY_EXCEPTIONS_PATH = "reports/support-scope-ancestry-exceptions.json"
+ANCESTRY_EXCEPTIONS_SHA256 = "a848488b5019faf0a374ae7ef022dbaa901c6f2f1a871e49b20053a7ada6b39d"
+ANCESTRY_EXCEPTION_KEYS = {"record_id", "kind", "source_sha", "merged_sha", "checked_at_sha", "predicates"}
+ANCESTRY_PREDICATE_KEYS = ("source_object_present", "merged_object_missing", "is_first_parent_merge", "source_is_ancestor")
+ANCESTRY_KINDS = {"source_object_missing", "source_not_ancestor_of_merge", "merged_object_missing"}
+# The record set R24 is bounded by these immutable first-parent merge commits (D-62), never by pull request numbers.
+R24_MERGES = frozenset((
+    "4f4dc6a2bd6a202e527b51bd5de3d629cca41b4b",
+    "d8849117c9c22f92bf7e3230600a176e55584046",
+    "b88367b6a6e4c7fe8ab3feb05f27c0b7835c8207",
+    "dd5907f2d824e132c4348ec388bf47a87b69050a",
+    "1d3e466051f8524b0cf8fcaebed6dd1c74d27a70",
+))
+
+
+def _ancestry_git(repo_root: Path, *args: str, stdin: str = "", ok: tuple[int, ...] = (0,)) -> subprocess.CompletedProcess[str]:
+    """One read-only git call that neither inherits GIT_* nor fetches objects, and reads parents from the commit objects
+    themselves: replace refs, the graft file and the commit-graph are all ignored."""
+    env = {key: value for key, value in os.environ.items() if not key.startswith("GIT_")}
+    env.update(GIT_NO_REPLACE_OBJECTS="1", GIT_GRAFT_FILE=os.devnull, GIT_NO_LAZY_FETCH="1", GIT_OPTIONAL_LOCKS="0", GIT_TERMINAL_PROMPT="0")
+    result = subprocess.run(["git", "-C", str(repo_root), "-c", "core.commitGraph=false", *args], input=stdin, env=env, capture_output=True, text=True, check=False)
+    if result.returncode not in ok:
+        raise CheckerError(f"git {args[0]} failed: {result.stderr.strip() or result.returncode}")
+    return result
+
+
+def refuse_shallow_clone(repo_root: Path) -> None:
+    """Ancestry answers on a shallow clone are wrong, not merely incomplete (A0A-13)."""
+    if _ancestry_git(repo_root, "rev-parse", "--is-shallow-repository").stdout.strip() != "false":
+        raise CheckerError("shallow_clone_not_supported: ancestry verification needs a clone with full history")
+
+
+def _ancestry_records(manifest: Any) -> dict[str, dict[str, Any]]:
+    """Every current record by id, whichever repository its pull request belongs to."""
+    scopes = manifest.get("e_scopes") if isinstance(manifest, dict) else None
+    if not isinstance(scopes, dict) or not scopes:
+        raise CheckerError("ancestry: e_scopes must be a non-empty object")
+    records: dict[str, dict[str, Any]] = {}
+    for task, entry in scopes.items():
+        items = entry.get("verified_subscopes") if isinstance(entry, dict) else None
+        if not isinstance(items, list):
+            raise CheckerError(f"ancestry: {task}: verified_subscopes must be an array")
+        for record in items:
+            if not isinstance(record, dict):
+                raise CheckerError(f"ancestry: {task}: evidence record is not an object")
+            identifier = nonempty(record.get("id"), f"ancestry: {task} evidence id")
+            if identifier in records:
+                raise CheckerError(f"ancestry: duplicate evidence id {identifier}")
+            if "merged_sha" not in record:
+                raise CheckerError(f"ancestry: {identifier}: merged_sha is absent")
+            fields = ["source_sha"] + (["merged_sha"] if record["merged_sha"] is not None else [])
+            for name in fields:
+                if not isinstance(record.get(name), str) or not HEX40.fullmatch(record[name]):
+                    raise CheckerError(f"ancestry: {identifier}: {name} must be lowercase 40-hex")
+            records[identifier] = record
+    return records
+
+
+def ancestry_predicates(repo_root: Path, commit: str, records: dict[str, dict[str, Any]]) -> dict[str, dict[str, bool]]:
+    """The four predicates of every record that carries a merged_sha, judged on the first-parent chain of `commit`."""
+    merged_records = {identifier: record for identifier, record in records.items() if record["merged_sha"] is not None}
+    wanted = sorted({record[name] for record in merged_records.values() for name in ("source_sha", "merged_sha")})
+    listing = _ancestry_git(repo_root, "cat-file", "--batch-check=%(objectname) %(objecttype)", stdin="".join(f"{sha}\n" for sha in wanted))
+    commits = {line.split(" ")[0] for line in listing.stdout.splitlines() if line.endswith(" commit")}
+    first_parent = set(_ancestry_git(repo_root, "rev-list", "--first-parent", commit).stdout.split())
+    merges = sorted({record["merged_sha"] for record in merged_records.values()} & commits)
+    parents: dict[str, int] = {}
+    if merges:
+        walked = _ancestry_git(repo_root, "rev-list", "--no-walk", "--parents", "--stdin", stdin="".join(f"{sha}\n" for sha in merges))
+        parents = {line.split()[0]: len(line.split()) - 1 for line in walked.stdout.splitlines()}
+    result = {}
+    for identifier, record in merged_records.items():
+        source, merged = record["source_sha"], record["merged_sha"]
+        source_present, merged_present = source in commits, merged in commits
+        ancestor = source_present and merged_present and _ancestry_git(repo_root, "merge-base", "--is-ancestor", source, merged, ok=(0, 1)).returncode == 0
+        result[identifier] = {
+            "source_object_present": source_present,
+            "merged_object_missing": not merged_present,
+            "is_first_parent_merge": merged in first_parent and parents.get(merged, 0) >= 2,
+            "source_is_ancestor": ancestor,
+        }
+    return result
+
+
+def ancestry_passes(predicates: dict[str, bool]) -> bool:
+    return not predicates["merged_object_missing"] and predicates["is_first_parent_merge"] and predicates["source_is_ancestor"]
+
+
+def _ancestry_kinds(predicates: dict[str, bool]) -> set[str]:
+    """The exception kinds that truthfully name a failure; a failure none of them names cannot be excused."""
+    kinds = set()
+    if predicates["merged_object_missing"]:
+        kinds.add("merged_object_missing")
+    if not predicates["source_object_present"]:
+        kinds.add("source_object_missing")
+    if predicates["source_object_present"] and not predicates["merged_object_missing"] and not predicates["source_is_ancestor"]:
+        kinds.add("source_not_ancestor_of_merge")
+    return kinds
+
+
+def load_ancestry_exceptions(repo_root: Path, pin: str) -> dict[str, dict[str, Any]]:
+    path = inspect_relative(repo_root, ANCESTRY_EXCEPTIONS_PATH, "ancestry exception file", True)
+    raw = path.read_bytes()
+    if hashlib.sha256(raw).hexdigest() != pin:
+        raise CheckerError("ancestry exception file differs from its pinned SHA-256")
+    entries = load_json_strict(raw.decode("utf-8"))
+    if not isinstance(entries, list):
+        raise CheckerError("ancestry exception file must be an array")
+    exceptions: dict[str, dict[str, Any]] = {}
+    for index, entry in enumerate(entries):
+        what = f"ancestry_exceptions[{index}]"
+        if not isinstance(entry, dict) or set(entry) != ANCESTRY_EXCEPTION_KEYS:
+            raise CheckerError(f"{what}: keys must be exactly {sorted(ANCESTRY_EXCEPTION_KEYS)}")
+        identifier = nonempty(entry["record_id"], f"{what} record_id")
+        if identifier in exceptions:
+            raise CheckerError(f"{what}: duplicate record_id {identifier}")
+        if not isinstance(entry["kind"], str) or entry["kind"] not in ANCESTRY_KINDS:
+            raise CheckerError(f"{what}: kind must be one of {sorted(ANCESTRY_KINDS)}")
+        for name in ("source_sha", "merged_sha", "checked_at_sha"):
+            if not isinstance(entry[name], str) or not HEX40.fullmatch(entry[name]):
+                raise CheckerError(f"{what}: {name} must be lowercase 40-hex")
+        predicates = entry["predicates"]
+        if not isinstance(predicates, dict) or set(predicates) != set(ANCESTRY_PREDICATE_KEYS) or any(type(value) is not bool for value in predicates.values()):
+            raise CheckerError(f"{what}: predicates must be exactly the booleans {list(ANCESTRY_PREDICATE_KEYS)}")
+        exceptions[identifier] = entry
+    return exceptions
+
+
+def verify_git_ancestry(repo_root: Path, commit: str, manifest_rel: str, pin: str | None = None) -> dict[str, Any]:
+    """Check every merged_sha against git; a failing record needs a matching pinned exception, a passing one none."""
+    refuse_shallow_clone(repo_root)
+    resolved = _ancestry_git(repo_root, "rev-parse", "--verify", "--end-of-options", f"{commit}^{{commit}}").stdout.strip()
+    manifest = load_json_strict(inspect_relative(repo_root, manifest_rel, "manifest", True).read_text(encoding="utf-8"))
+    records = _ancestry_records(manifest)
+    exceptions = load_ancestry_exceptions(repo_root, ANCESTRY_EXCEPTIONS_SHA256 if pin is None else pin)
+    judged = ancestry_predicates(repo_root, resolved, records)
+    errors, applied = [], []
+    for identifier, predicates in judged.items():
+        record, entry = records[identifier], exceptions.get(identifier)
+        observed = f"source_sha {record['source_sha']}, merged_sha {record['merged_sha']}, predicates {json.dumps(predicates, sort_keys=True)}"
+        if ancestry_passes(predicates):
+            if entry is not None:
+                errors.append(f"{identifier}: stale ancestry exception: the record passes git ancestry ({observed})")
+        elif entry is None:
+            errors.append(f"{identifier}: git ancestry failed and no exception is registered ({observed})")
+        elif (entry["source_sha"], entry["merged_sha"]) != (record["source_sha"], record["merged_sha"]) or entry["predicates"] != predicates or entry["kind"] not in _ancestry_kinds(predicates):
+            errors.append(f"{identifier}: ancestry exception (kind {entry['kind']}) does not match the recomputed facts ({observed})")
+        else:
+            applied.append(identifier)
+    errors.extend(f"{identifier}: stale ancestry exception: no current record with a merged_sha has this id" for identifier in sorted(set(exceptions) - set(judged)))
+    r24 = [records[identifier] for identifier in judged if records[identifier]["merged_sha"] in R24_MERGES]
+    return {
+        "commit": resolved,
+        "records_with_merged_sha": len(judged),
+        "records_passing": sum(ancestry_passes(predicates) for predicates in judged.values()),
+        "exceptions_applied": sorted(applied),
+        "r24_records": len(r24),
+        "r24_with_supersedes": sum(bool(record.get("supersedes")) for record in r24),
+        "errors": errors,
+    }
+
 def build_arg_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description="Read-only rsia.support_scope.v2 structural checker")
     parser.add_argument("--repo-root", required=True, type=Path)
@@ -2056,6 +2268,11 @@ def build_arg_parser() -> argparse.ArgumentParser:
     parser.add_argument("--project-license-metadata-only", action="store_true")
     parser.add_argument("--workspace-packages-only", action="store_true")
     parser.add_argument("--source-of-truth", type=Path)
+    parser.add_argument(
+        "--verify-git-ancestry",
+        metavar="COMMIT",
+        help=f"only check every record's merged_sha against git history as seen from COMMIT (needs a full clone); failures need an entry in {ANCESTRY_EXCEPTIONS_PATH}",
+    )
     parser.add_argument("--known-missing", help=f"missing-evidence register relative to --repo-root (default {DEFAULT_KNOWN_MISSING}, the only reviewed register); must equal evidence_missing_register.path")
     judgment = parser.add_mutually_exclusive_group()
     judgment.add_argument("--evidence-root", type=Path, help="directory that holds the local evidence store out/ (normally the primary checkout); every out/ evidence path is judged against it")
@@ -2071,6 +2288,17 @@ def main(argv: list[str] | None = None) -> int:
     parser = build_arg_parser()
     args = parser.parse_args(argv)
     manifest_only = (args.known_missing, args.evidence_root, True if args.structure_only else None)
+    if args.verify_git_ancestry is not None:
+        other_modes = (args.project_license_metadata_only, args.workspace_packages_only)
+        if any(other_modes) or args.source_of_truth is not None or any(item is not None for item in manifest_only):
+            parser.error("verify-git-ancestry accepts only --repo-root and --manifest")
+        try:
+            result = verify_git_ancestry(args.repo_root.absolute(), args.verify_git_ancestry, args.manifest or "reports/support-scope.json")
+        except (CheckerError, OSError, UnicodeError) as exc:
+            print(json.dumps({"errors": [str(exc)]}))
+            return 1
+        print(json.dumps(result, indent=2, sort_keys=True))
+        return 1 if result["errors"] else 0
     if args.workspace_packages_only:
         if args.project_license_metadata_only or args.manifest is not None or args.source_of_truth is not None or any(item is not None for item in manifest_only):
             parser.error("workspace-packages-only accepts only --repo-root")

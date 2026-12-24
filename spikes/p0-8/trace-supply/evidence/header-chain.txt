@@ -1,0 +1,28 @@
+$ P08_DB=<tmp>/chain.sqlite3 cargo test --locked -p evo-http --test p0_8_trace_supply -- p08_a_ --nocapture
+
+running 1 test
+submit strace-p08-a excerpt_start=190 body=234 bytes: 200 OK {"id":"strace-p08-a","stored":true}
+submit strace-p08-b excerpt_start=190 body=234 bytes: 200 OK {"id":"strace-p08-b","stored":true}
+stored excerpt equals body[excerpt_start..]; digest covers the header line
+  independent_clusters={"rsia-capture-sessions"}
+  batch reflection-success runs=["strace-p08-a"] families={"rsia-capture-sessions"}
+  excluded=["strace-p08-b"]
+replay unchanged: 200 OK
+same id, one header byte changed, digest recomputed: 409 Conflict {"error":{"code":"conflict"}}
+same id, one header byte changed, old digest: 403 Forbidden {"error":{"code":"forbidden"}}
+test p08_a_header_line_outside_the_excerpt_over_http ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 4 filtered out; finished in 0.08s
+
+exit code: 0
+
+$ P08_DB=<tmp>/chain.sqlite3 cargo test --locked -p evo-engine --test management_cancellation_v43 -- p08_a_ --ignored --nocapture
+
+running 1 test
+session sources submitted over HTTP: state=Blocked step=optimization_completed error_code=Some("keep_incumbent_not_improved") model_calls=1 stages=["step_prepared", "request_prepared", "dispatch_prepared", "dispatch_observed", "response_observed", "edit_compiled", "development_request_prepared", "dispatch_prepared", "dispatch_observed", "development_observed", "terminal_rejected", "step_completed"]
+model requests=1 bytes=2330 header markers found=0
+test p08_a_real_job_over_http_submitted_sources ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 13 filtered out; finished in 2.15s
+
+exit code: 0

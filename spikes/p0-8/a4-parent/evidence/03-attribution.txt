@@ -1,0 +1,29 @@
+$ [prereqs] RUST_MIN_STACK=16777216 <test binary> --nocapture --test-threads=1 a_losing_candidate
+running 1 test
+test a_losing_candidate_of_a_world_with_a_winner ... loser decision: {"action_ids":["root-1"],"action_seqs":[1],"decision":"dispatch","estimated_cost_upper_micros":10,"reason":"first_preregistered_root"}
+loser: outcome=development_execution_outcome_unknown model_calls=2 ledger=[("finalized", 3), ("released", 1)]
+loser: node=node-world-r1-1 status={"status":"usage_uncertain"} evidence="not_observed" candidate=null
+winner decision: {"action_ids":["root-2"],"action_seqs":[2],"decision":"dispatch","estimated_cost_upper_micros":10,"reason":"only_legal_authorized_action"}
+winner: outcome=candidate_observed model_calls=2 ledger=[("finalized", 9), ("released", 1)]
+winner: node=node-world-r1-2 status={"quality_micros":1000000,"status":"valid"} evidence="trusted" candidate="a429ed724bc07c4bab0c57a1bced6241780bc6f7250cff49113208fd5e180f08"
+stage(losing candidate): Ok("dev-candidate-0bc06bd8c7ff4aa2")
+enable(losing candidate): Ok("enabled")
+ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 11 filtered out; finished in 5.18s
+
+exit=0
+
+$ [prereqs] RUST_MIN_STACK=16777216 <test binary> --nocapture --test-threads=1 a_keep_incumbent
+running 1 test
+test a_keep_incumbent_candidate_can_still_be_staged ... node-1: outcome=candidate_observed model_calls=2 ledger=[("finalized", 6)]
+node-1: node=node-world-r1-1 status={"quality_micros":500000,"status":"valid"} evidence="trusted" candidate="1c4343c20b58e6323c72edab17ec78084bf9bf8d6216cf24666469716c31ed03"
+node-2: outcome=keep_incumbent_not_improved model_calls=2 ledger=[("finalized", 12)]
+node-2: node=node-world-r1-2 status={"status":"hard_failure"} evidence="not_observed" candidate=null
+stage(keep_incumbent candidate): Ok("dev-candidate-c65666f27f8f78d5")
+ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 11 filtered out; finished in 6.51s
+
+exit=0
+

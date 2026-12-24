@@ -1,0 +1,15 @@
+$ [changes] RUST_MIN_STACK=16777216 <test binary> --nocapture --test-threads=1 restart_after
+running 1 test
+test restart_after_the_step_completed ... generation 1: recovered jobs=1
+generation 1: after restart state=succeeded error_code=None new_model_calls=0
+r1: outcome=candidate_observed model_calls=2 ledger=[("finalized", 6)]
+r1: node=node-world-r1-1 status={"quality_micros":500000,"status":"valid"} evidence="trusted" candidate="1c4343c20b58e6323c72edab17ec78084bf9bf8d6216cf24666469716c31ed03"
+enabled candidate 1c4343c2.. source_ids=["run-failure-r1", "run-success-r1"]
+generation 2: recovered jobs=1
+generation 2: after restart state=succeeded error_code=None new_model_calls=0
+ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 7 filtered out; finished in 35.12s
+
+exit=0
+

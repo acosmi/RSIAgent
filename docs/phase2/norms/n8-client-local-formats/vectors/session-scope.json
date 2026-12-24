@@ -1,0 +1,44 @@
+{
+  "anchors": [
+    "plan2:D-21",
+    "plan2:D-53"
+  ],
+  "input_note": "输入为示例值，仅算法为规范性；normative_input 除外",
+  "algorithm": "sess: + hex(sha256(JCS(input)))[0:32]",
+  "cases": [
+    {
+      "input": {
+        "schema": "rsia.session_scope.v1",
+        "namespace": "ns_vec",
+        "actor": "agent-a",
+        "session_id": "00000000000000000000000000000000"
+      },
+      "jcs": "{\"actor\":\"agent-a\",\"namespace\":\"ns_vec\",\"schema\":\"rsia.session_scope.v1\",\"session_id\":\"00000000000000000000000000000000\"}",
+      "sha256": "e3889dd150b1af1be523f48386a6aff56afa49d2db6d5c56d6208f1b55e9efb1",
+      "scope_id": "sess:e3889dd150b1af1be523f48386a6aff5",
+      "normative_input": true
+    },
+    {
+      "input": {
+        "schema": "rsia.session_scope.v1",
+        "namespace": "ns_vec",
+        "actor": "agent-b",
+        "session_id": "00000000000000000000000000000000"
+      },
+      "jcs": "{\"actor\":\"agent-b\",\"namespace\":\"ns_vec\",\"schema\":\"rsia.session_scope.v1\",\"session_id\":\"00000000000000000000000000000000\"}",
+      "sha256": "dd60bee642b5eb1b9160f74c3fd0919253287d2e7e57d7f3e08fa3552ef4e04e",
+      "scope_id": "sess:dd60bee642b5eb1b9160f74c3fd09192"
+    },
+    {
+      "input": {
+        "schema": "rsia.session_scope.v1",
+        "namespace": "default",
+        "actor": "claude-code",
+        "session_id": "80e1389982d550e59904e270c13f226e"
+      },
+      "jcs": "{\"actor\":\"claude-code\",\"namespace\":\"default\",\"schema\":\"rsia.session_scope.v1\",\"session_id\":\"80e1389982d550e59904e270c13f226e\"}",
+      "sha256": "015216ce15b1487a069f5e3a06736a271ce06f02400f75ec7f6ec67ec69e8d81",
+      "scope_id": "sess:015216ce15b1487a069f5e3a06736a27"
+    }
+  ]
+}

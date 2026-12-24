@@ -1,0 +1,261 @@
+{
+  "anchors": [
+    "plan2:AM-54",
+    "plan2:D-95",
+    "plan2:D-111",
+    "plan2:H3-05"
+  ],
+  "input_note": "输入为示例值，仅算法为规范性；normative_input 除外",
+  "logical_note": "items 只列判定所需字段；reported_before 为逻辑集合",
+  "exit_cases": [
+    {
+      "name": "no_findings",
+      "serve_reachable": true,
+      "severity_arg": null,
+      "exit_code": 0,
+      "items": []
+    },
+    {
+      "name": "info_only",
+      "serve_reachable": true,
+      "severity_arg": null,
+      "exit_code": 0,
+      "items": [
+        {
+          "finding_key": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "severity": "info",
+          "acked": false
+        }
+      ]
+    },
+    {
+      "name": "unacked_warn",
+      "serve_reachable": true,
+      "severity_arg": null,
+      "exit_code": 1,
+      "items": [
+        {
+          "finding_key": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "severity": "warn",
+          "acked": false
+        }
+      ]
+    },
+    {
+      "name": "unacked_critical",
+      "serve_reachable": true,
+      "severity_arg": null,
+      "exit_code": 1,
+      "items": [
+        {
+          "finding_key": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "severity": "critical",
+          "acked": false
+        }
+      ]
+    },
+    {
+      "name": "acked_only",
+      "serve_reachable": true,
+      "severity_arg": null,
+      "exit_code": 0,
+      "items": [
+        {
+          "finding_key": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "severity": "critical",
+          "acked": true
+        },
+        {
+          "finding_key": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+          "severity": "warn",
+          "acked": true
+        }
+      ]
+    },
+    {
+      "name": "acked_and_unacked",
+      "serve_reachable": true,
+      "severity_arg": null,
+      "exit_code": 1,
+      "items": [
+        {
+          "finding_key": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "severity": "critical",
+          "acked": true
+        },
+        {
+          "finding_key": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+          "severity": "warn",
+          "acked": false
+        }
+      ]
+    },
+    {
+      "name": "unreachable",
+      "serve_reachable": false,
+      "severity_arg": null,
+      "exit_code": 3
+    },
+    {
+      "name": "critical_filter_warn_only",
+      "serve_reachable": true,
+      "severity_arg": "critical",
+      "exit_code": 0,
+      "items": [
+        {
+          "finding_key": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "severity": "warn",
+          "acked": false
+        }
+      ]
+    },
+    {
+      "name": "critical_filter_critical",
+      "serve_reachable": true,
+      "severity_arg": "critical",
+      "exit_code": 1,
+      "items": [
+        {
+          "finding_key": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "severity": "critical",
+          "acked": false
+        }
+      ]
+    },
+    {
+      "name": "critical_filter_acked_critical",
+      "serve_reachable": true,
+      "severity_arg": "critical",
+      "exit_code": 0,
+      "items": [
+        {
+          "finding_key": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "severity": "critical",
+          "acked": true
+        },
+        {
+          "finding_key": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+          "severity": "warn",
+          "acked": false
+        }
+      ]
+    }
+  ],
+  "on_new_cases": [
+    {
+      "name": "first_seen",
+      "state_file": true,
+      "reported_before": [],
+      "items": [
+        {
+          "finding_key": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "severity": "warn",
+          "acked": false
+        }
+      ],
+      "runs": 1,
+      "stdin_keys_set": [
+        "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      ]
+    },
+    {
+      "name": "already_reported",
+      "state_file": true,
+      "reported_before": [
+        "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      ],
+      "items": [
+        {
+          "finding_key": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "severity": "warn",
+          "acked": false
+        }
+      ],
+      "runs": 0,
+      "stdin_keys_set": []
+    },
+    {
+      "name": "one_new_one_reported",
+      "state_file": true,
+      "reported_before": [
+        "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      ],
+      "items": [
+        {
+          "finding_key": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "severity": "critical",
+          "acked": false
+        },
+        {
+          "finding_key": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+          "severity": "warn",
+          "acked": false
+        }
+      ],
+      "runs": 1,
+      "stdin_keys_set": [
+        "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+      ]
+    },
+    {
+      "name": "no_state_file_first",
+      "state_file": false,
+      "reported_before": null,
+      "items": [
+        {
+          "finding_key": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "severity": "warn",
+          "acked": false
+        }
+      ],
+      "runs": 1,
+      "stdin_keys_set": [
+        "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      ]
+    },
+    {
+      "name": "no_state_file_again",
+      "state_file": false,
+      "reported_before": null,
+      "items": [
+        {
+          "finding_key": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "severity": "warn",
+          "acked": false
+        }
+      ],
+      "runs": 1,
+      "stdin_keys_set": [
+        "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      ]
+    },
+    {
+      "name": "info_only",
+      "state_file": true,
+      "reported_before": [],
+      "items": [
+        {
+          "finding_key": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "severity": "info",
+          "acked": false
+        }
+      ],
+      "runs": 0,
+      "stdin_keys_set": []
+    },
+    {
+      "name": "acked_only",
+      "state_file": true,
+      "reported_before": [],
+      "items": [
+        {
+          "finding_key": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "severity": "warn",
+          "acked": true
+        }
+      ],
+      "runs": 0,
+      "stdin_keys_set": []
+    }
+  ]
+}

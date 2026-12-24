@@ -1,0 +1,66 @@
+diff --git a/crates/evo-engine/src/development_projection.rs b/crates/evo-engine/src/development_projection.rs
+index 583e3a3..a14ad25 100644
+--- a/crates/evo-engine/src/development_projection.rs
++++ b/crates/evo-engine/src/development_projection.rs
+@@ -1507,6 +1507,7 @@ async fn execute_side(
+     let frozen = freeze_request(c, request, bundles, task, case, side)?;
+     let receipt_id =
+         config_projection_execution_receipt_id(&request.request_id, &task.task_id, side)?;
++    let call_id = execution_budget_call_id(&request.request_id, &task.task_id, side)?;
+     let mut s = store.session().await?;
+     if get_record::<serde_json::Value>(&mut s, ctx, EXECUTION_RECEIPT_KIND, &receipt_id)
+         .await?
+@@ -1514,11 +1515,21 @@ async fn execute_side(
+     {
+         let current = load_bundles(&mut s, ctx, c, request).await?;
+         let verified = verify_side(&mut s, ctx, c, request, &current, (task, case), side).await?;
++        if let Some(claim) = management {
++            let call = s
++                .budget_call(ctx, &c.record.billing_scope, &call_id)
++                .await?
++                .ok_or(Error::NotFound)?;
++            let artifact = call
++                .request_artifact
++                .as_ref()
++                .ok_or_else(|| Error::Conflict("management_optimization_origin_unknown".into()))?;
++            claim.require_call(&mut s, &call, artifact).await?;
++        }
+         s.commit().await?;
+         return Ok(verified.receipt);
+     }
+     let request_digest = fingerprint(&frozen)?;
+-    let call_id = execution_budget_call_id(&request.request_id, &task.task_id, side)?;
+     let reservation = BudgetCallReservation {
+         billing_scope: c.record.billing_scope.clone(),
+         call_id: call_id.clone(),
+@@ -1541,10 +1552,27 @@ async fn execute_side(
+     if fingerprint(&freeze_request(c, request, &current, task, case, side)?)? != request_digest {
+         return Err(projection_mismatch());
+     }
+-    let new_call = s
++    let existing = s
+         .budget_call(ctx, &c.record.billing_scope, &call_id)
+-        .await?
+-        .is_none();
++        .await?;
++    let new_call = existing.is_none();
++    // Under `optimization.step` an existing call must already belong to the job,
++    // and nothing new is reserved for a job that may no longer pay.
++    if let Some(claim) = management {
++        let artifact = reservation
++            .request_artifact
++            .as_ref()
++            .ok_or(Error::Internal)?;
++        if let Some(call) = &existing {
++            claim.require_call(&mut s, call, artifact).await?;
++        }
++        if existing
++            .as_ref()
++            .is_none_or(|call| call.state == BudgetCallState::Reserved)
++        {
++            claim.admit_new(&mut s).await?;
++        }
++    }
+     let attribution = StagePlanAttribution::Control(StagePlanControlSelector {
+         control_kind: CONTROL_KIND.into(),
+         namespace: ctx.namespace().into(),

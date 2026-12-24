@@ -1,0 +1,316 @@
+{
+  "task": "n1-error-codes",
+  "source": {
+    "spec_sha256": [
+      "30adae9a948263c5f86773cd4a5b0e35ce96819486636477e7fba85294f65e6c",
+      "5685d41409912ce4bffbeefe109072b21808b88336653c847ca9c6eb1a831431"
+    ],
+    "code_baseline": "df5fc783d9df03d0ef5385b7b27ff0e0de2e5af6"
+  },
+  "items": [
+    {
+      "id": "n1-error-codes-table",
+      "path": "error-codes.toml",
+      "sha256": "e6e90520230e44cd95aa072d7861aa5aca8c5711257bf66569b33fa3efc27871",
+      "anchors": [
+        "plan2:D-107",
+        "plan2:D-114",
+        "plan2:RV-59",
+        "plan2:RV-62",
+        "plan2:RV-64",
+        "plan2:MT-03",
+        "plan2:MT-14",
+        "plan2:AM-57",
+        "plan2:D-121"
+      ],
+      "target_path": "governance/error-codes.toml",
+      "status": "candidate",
+      "scope": "dependency",
+      "needed_by": [
+        "plan2:D-107"
+      ],
+      "rulings": [
+        "E02",
+        "E03",
+        "E05",
+        "E23",
+        "E24",
+        "E25",
+        "E27",
+        "E35"
+      ]
+    },
+    {
+      "id": "n1-error-codes-schema",
+      "path": "error-codes.schema.json",
+      "sha256": "e4c5eebda1da61c000f9f5518edf34af22d3e0c3762df694368d5c78affd57f6",
+      "anchors": [
+        "plan2:D-107",
+        "plan2:RV-59",
+        "plan2:RV-62"
+      ],
+      "target_path": "governance/error-codes.schema.json",
+      "status": "candidate",
+      "scope": "dependency",
+      "needed_by": [
+        "plan2:D-107"
+      ],
+      "rulings": [
+        "E05"
+      ]
+    }
+  ],
+  "pending": [
+    {
+      "id": "dev_channel_digest_mismatch",
+      "reason": "定义属于退回重写的开发通道条文",
+      "blocked_by": "plan2:D-112"
+    },
+    {
+      "id": "dev_channel_subject_not_pending",
+      "reason": "定义属于退回重写的开发通道条文",
+      "blocked_by": "plan2:D-112"
+    },
+    {
+      "id": "dev_channel_skill_too_long",
+      "reason": "定义属于退回重写的开发通道条文",
+      "blocked_by": "plan2:D-112"
+    },
+    {
+      "id": "dev_channel_not_enabled",
+      "reason": "定义属于退回重写的开发通道条文",
+      "blocked_by": "plan2:D-112"
+    },
+    {
+      "id": "dev_channel_run_not_evidence",
+      "reason": "定义属于退回重写的开发通道条文",
+      "blocked_by": "plan2:D-112"
+    },
+    {
+      "id": "dev_channel_active",
+      "reason": "定义属于退回重写的开发通道条文",
+      "blocked_by": "plan2:D-112"
+    },
+    {
+      "id": "formal_state_conflict",
+      "reason": "定义属于退回重写的套接字命令表",
+      "blocked_by": "plan2:D-113"
+    },
+    {
+      "id": "formal_grader_not_independent",
+      "reason": "定义属于退回重写的套接字命令表",
+      "blocked_by": "plan2:D-113"
+    },
+    {
+      "id": "improver_not_registered",
+      "reason": "定义属于退回重写的递归改进条文",
+      "blocked_by": "plan2:D-112"
+    },
+    {
+      "id": "improver_candidate_rejected",
+      "reason": "定义属于退回重写的递归改进条文",
+      "blocked_by": "plan2:D-112"
+    },
+    {
+      "id": "meta_depth_reached",
+      "reason": "定义属于退回重写的递归改进条文",
+      "blocked_by": "plan2:D-112"
+    },
+    {
+      "id": "meta_group_limit_reached",
+      "reason": "定义属于退回重写的递归改进条文",
+      "blocked_by": "plan2:D-112"
+    },
+    {
+      "id": "stale_decision_round",
+      "reason": "定义属于退回重写的递归改进条文",
+      "blocked_by": "plan2:D-112"
+    }
+  ],
+  "open_questions": [
+    {
+      "id": "n1-q1",
+      "anchors": [
+        "plan2:D-107"
+      ],
+      "question": "无 HTTP 状态的行如何表示",
+      "readings": [
+        "省略 http_status",
+        "用固定字符串"
+      ],
+      "handled_as": "每行必带 http_status，无 HTTP 状态记 none；状态未写明的行不冻结",
+      "resolution": "determined"
+    },
+    {
+      "id": "n1-q2",
+      "anchors": [
+        "plan2:D-107"
+      ],
+      "question": "称为错误类名或只写入标准错误的名字是否入表",
+      "readings": [
+        "属于错误码",
+        "不是错误码"
+      ],
+      "handled_as": "不入表：identity_file_invalid_permissions identity_file_owner_mismatch identity_file_symlink identity_schema_invalid identity_namespace_mismatch identity_count_out_of_range identity_duplicate_actor identity_reserved_actor identity_host_class_invalid identity_token_invalid identity_token_duplicate identity_source_conflict admin_credential_source_conflict admin_token_digest_invalid reachability_file_unset reachability_file_missing reachability_file_invalid_permissions reachability_file_owner_mismatch reachability_file_symlink reachability_file_schema_invalid reachability_file_stale reachability_file_time_in_future request_digest_mismatch credential_access_denied bank_not_found bank_not_selected skill_exceeds_hook_limit run_id_unavailable payload_schema_changed project_scope_unavailable trace_submit_failed trace_quota_skipped batch_trimmed patch_too_large projection_backfill_mismatch draft_migrations_not_frozen",
+      "resolution": "determined"
+    },
+    {
+      "id": "n1-q2b",
+      "anchors": [
+        "plan2:D-107"
+      ],
+      "question": "只与退出码同时出现、没有称谓的名字是否入表",
+      "readings": [
+        "属于错误码",
+        "不是错误码"
+      ],
+      "handled_as": "不入表也不作约束：eval_arm_invalid eval_arm_invalid_args eval_arm_requires_ephemeral_eval eval_arm_skill_too_long init_dir_not_empty bff_forbidden_credential_env hooks_not_available_before_v2 projection_backfill_required shallow_clone_not_supported",
+      "resolution": "not_frozen"
+    },
+    {
+      "id": "n1-q3",
+      "anchors": [
+        "plan2:D-107",
+        "plan2:RV-36"
+      ],
+      "question": "作业终态类名是否算错误码",
+      "readings": [
+        "不入表",
+        "入表，只收点名者",
+        "入表，收源码枚举全量"
+      ],
+      "handled_as": "点名的 9 个与同族另外 4 个入表，落在作业 error_code",
+      "resolution": "determined"
+    },
+    {
+      "id": "n1-q4",
+      "anchors": [
+        "plan2:D-57"
+      ],
+      "question": "两个宿主登记拒绝码是提交时返回还是作业落点",
+      "readings": [
+        "提交时返回 4xx",
+        "作业的 error_code"
+      ],
+      "handled_as": "两码入表，记 409，提交时拒绝；作业内重核不过时用同名 error_code",
+      "resolution": "ruled",
+      "ruling": "E02"
+    },
+    {
+      "id": "n1-q5",
+      "anchors": [
+        "plan2:D-107",
+        "plan2:D-114"
+      ],
+      "question": "现行源码有而规范未点名的码是否入表",
+      "readings": [
+        "表的下限是规范点名的码",
+        "表覆盖实现返回的全部码"
+      ],
+      "handled_as": "不入表：authentication_not_configured bearer_token_required shutting_down review_unavailable review_internal_error cancelled clock_regressed occurrence_time_column_invalid internal_error。表外的现行线上码保持现有行为不变，本表不是封闭集合",
+      "resolution": "determined"
+    },
+    {
+      "id": "n1-q6",
+      "anchors": [
+        "plan2:D-114"
+      ],
+      "question": "新增记忆路由的请求体解析错误码名未给出",
+      "readings": [
+        "各自另给 invalid_<路由>_payload 名",
+        "统一用 invalid_input"
+      ],
+      "handled_as": "新增 5 个 invalid_memory_* 解析失败码，名字取自路径",
+      "resolution": "ruled",
+      "ruling": "E05"
+    },
+    {
+      "id": "n1-q7",
+      "anchors": [
+        "plan2:D-107",
+        "plan2:D-113"
+      ],
+      "question": "命令表退回重写时表外有依据的正式平面码能否冻结",
+      "readings": [
+        "可冻结",
+        "随命令表一起待定"
+      ],
+      "handled_as": "四个码按表外依据记 candidate；套接字接口名待重写稿复核",
+      "resolution": "determined"
+    },
+    {
+      "id": "n1-q8",
+      "anchors": [
+        "plan2:D-112"
+      ],
+      "question": "退回条文之外有依据的两个开发通道码能否冻结",
+      "readings": [
+        "可冻结",
+        "随开发通道一起待定"
+      ],
+      "handled_as": "记 candidate，只冻结码名、状态与接口；退回条文中点名的其他码与接口不收",
+      "resolution": "determined"
+    },
+    {
+      "id": "n1-q9",
+      "anchors": [
+        "plan2:D-104",
+        "plan2:RV-133"
+      ],
+      "question": "已退役 service_id 再登记的码两处写法不一致",
+      "readings": [
+        "同步 409 service_id_retired",
+        "作业以 service_already_registered 结束"
+      ],
+      "handled_as": "只收 service_already_registered，含已退役的；service_id_retired 不入表",
+      "resolution": "ruled",
+      "ruling": "E27"
+    },
+    {
+      "id": "n1-q10",
+      "anchors": [
+        "plan2:D-107"
+      ],
+      "question": "budget_unavailable 是否入表及所在接口",
+      "readings": [
+        "入表，接口待指定",
+        "不入表"
+      ],
+      "handled_as": "不入表：不在登记表的必收范围内",
+      "resolution": "determined"
+    },
+    {
+      "id": "n1-q11",
+      "anchors": [
+        "plan2:D-107"
+      ],
+      "question": "三个码的所在接口或落点未写明",
+      "readings": [
+        "由规范补接口",
+        "保持未定"
+      ],
+      "handled_as": "write_deadline_exceeded 入表；另两个不入表",
+      "resolution": "ruled",
+      "ruling": "E03"
+    },
+    {
+      "id": "n1-q12",
+      "anchors": [
+        "plan2:D-112"
+      ],
+      "question": "blocked_feature 是否算错误码",
+      "readings": [
+        "入表",
+        "它是作业的步骤名，不入表"
+      ],
+      "handled_as": "不入表：现行源码只把它写在作业的 step；伴随的 error_code 随重写稿核对",
+      "resolution": "determined"
+    }
+  ],
+  "scope_note": "冻结范围口径见 plan2:D-103；逐条看 scope",
+  "ruling_note": "ruled 表示条文未写明，按授权裁决定稿，尚未并入规范",
+  "pending_anchors": [
+    "plan2:AM-57",
+    "plan2:D-121"
+  ]
+}

@@ -1,0 +1,9 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "memory-promotion.response",
+  "x-anchors": [
+    "plan2:AM-26",
+    "plan2:D-83"
+  ],
+  "$ref": "memory-promote-scope.response.schema.json"
+}

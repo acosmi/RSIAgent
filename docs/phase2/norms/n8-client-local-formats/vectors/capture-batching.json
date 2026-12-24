@@ -1,0 +1,54 @@
+{
+  "anchors": [
+    "plan2:RV-80",
+    "plan2:D-115"
+  ],
+  "input_note": "输入为示例值，仅算法为规范性；normative_input 除外",
+  "max_events_per_batch": 2000,
+  "flush_threshold_events": 1500,
+  "cases": [
+    {
+      "buffered": 0,
+      "batch_sizes": [],
+      "diff_on_batch": null
+    },
+    {
+      "buffered": 1,
+      "batch_sizes": [
+        1
+      ],
+      "diff_on_batch": 1
+    },
+    {
+      "buffered": 1500,
+      "batch_sizes": [
+        1500
+      ],
+      "diff_on_batch": 1
+    },
+    {
+      "buffered": 2000,
+      "batch_sizes": [
+        2000
+      ],
+      "diff_on_batch": 1
+    },
+    {
+      "buffered": 2001,
+      "batch_sizes": [
+        2000,
+        1
+      ],
+      "diff_on_batch": 2
+    },
+    {
+      "buffered": 4500,
+      "batch_sizes": [
+        2000,
+        2000,
+        500
+      ],
+      "diff_on_batch": 3
+    }
+  ]
+}

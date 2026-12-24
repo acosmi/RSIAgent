@@ -1,0 +1,1805 @@
+diff --git a/crates/evo-engine/tests/exploration_a4_parent_p08.rs b/crates/evo-engine/tests/exploration_a4_parent_p08.rs
+new file mode 100644
+index 0000000..1f7e49e
+--- /dev/null
++++ b/crates/evo-engine/tests/exploration_a4_parent_p08.rs
+@@ -0,0 +1,647 @@
++//! P0-8 spike (k): probes that need the two prerequisite patches only.
++#[path = "support/a4_explore.rs"]
++mod a4;
++use a4::*;
++
++/// Round two on round one's candidate, before and after it is enabled.
++#[tokio::test]
++async fn candidate_parent_before_and_after_enable() {
++    let fx = dev_fixture().await;
++    let mut lineage = Vec::new();
++    let c1 = first_world(&fx, "r1", LOW, &mut lineage).await;
++
++    // Not enabled: there is no parent authority for the candidate.
++    let derived = derive(&fx, &c1).await;
++    println!(
++        "derive(unenabled candidate): {:?}",
++        derived.as_ref().map(|_| "ok")
++    );
++    assert!(derived.is_err());
++    let compiler = handmade(&fx, &c1).await;
++    let round = prepare(&fx, "r2a", compiler, &mut lineage).await;
++    let registered = register(&fx, &round, "world-r2a", 1).await;
++    println!("register_world(parent=unenabled candidate): {registered:?}");
++    set_edit(&fx, edit_of(LOW, "lowest", Some("highest")));
++    let before = fx.gate.calls.load(Ordering::SeqCst);
++    let result = advance(&fx, &round, "world-r2a", 1, &round.compiler, &c1).await;
++    report(&fx, "unenabled", before, &result).await;
++    assert!(result.is_err());
++    assert_eq!(fx.gate.calls.load(Ordering::SeqCst), before);
++
++    // Enabled: the same request goes through with no further change.
++    enable(&fx, &c1).await;
++    let before = fx.gate.calls.load(Ordering::SeqCst);
++    let result = advance(&fx, &round, "world-r2a", 1, &round.compiler, &c1).await;
++    let node = report(&fx, "enabled", before, &result).await.unwrap();
++    // Authorization and payment go through; the observation gate then refuses.
++    assert_eq!(result.unwrap().outcome, "development_evidence_rejected");
++    assert_eq!(node["evidence"], "evidence_rejected");
++    println!(
++        "control sources = {:?}; step sources = {:?}",
++        lineage, round.runs
++    );
++
++    // Admission of `optimization.step` is not called on this path: after the
++    // channel is disabled the once-enabled candidate is still dispatched.
++    dev::disable(&fx.admin, &fx.store, PROFILE).await.unwrap();
++    let compiler = derive(&fx, &c1).await.unwrap();
++    let round = prepare(&fx, "r2b", compiler, &mut lineage).await;
++    register(&fx, &round, "world-r2b", 1).await.unwrap();
++    let before = fx.gate.calls.load(Ordering::SeqCst);
++    let result = advance(&fx, &round, "world-r2b", 1, &round.compiler, &c1).await;
++    report(&fx, "disabled-afterwards", before, &result).await;
++    assert_eq!(fx.gate.calls.load(Ordering::SeqCst), before + 2);
++}
++
++/// No product change: does it help if the step also selects the lineage sources?
++#[tokio::test]
++async fn lineage_sources_in_the_selection() {
++    let fx = dev_fixture().await;
++    let mut lineage = Vec::new();
++    let c1 = first_world(&fx, "r1", LOW, &mut lineage).await;
++    enable(&fx, &c1).await;
++    let compiler = derive(&fx, &c1).await.unwrap();
++    let mut round = prepare(&fx, "r2", compiler, &mut lineage).await;
++    let selection = SourceSelection {
++        roots: vec![],
++        run_ids: lineage.clone(),
++        purpose: Purpose::Development,
++        allow_model_excerpts: true,
++    };
++    store_source_selection(&fx.store, &fx.host, &selection)
++        .await
++        .unwrap();
++    round.selection = selection;
++    round.runs = lineage.clone();
++    register(&fx, &round, "world-r2", 1).await.unwrap();
++    set_edit(&fx, edit_of(LOW, "lowest", Some("highest")));
++    let before = fx.gate.calls.load(Ordering::SeqCst);
++    let result = advance(&fx, &round, "world-r2", 1, &round.compiler, &c1).await;
++    report(&fx, "lineage-in-selection", before, &result).await;
++}
++
++fn differing(a: &CompilerInputRequest, b: &CompilerInputRequest) -> Vec<String> {
++    let a = serde_json::to_value(a).unwrap();
++    let b = serde_json::to_value(b).unwrap();
++    assert_eq!(a.as_object().unwrap().len(), 10);
++    let mut differing = Vec::new();
++    for (field, value) in a.as_object().unwrap() {
++        println!("  field {field}: equal={}", value == &b[field]);
++        if value != &b[field] {
++            differing.push(field.clone());
++        }
++    }
++    differing
++}
++
++/// The derived compiler against a hand-built one, then a deeper node, where the
++/// search parent is a node of the world and not the world's parent.
++#[tokio::test]
++async fn derived_compiler_at_the_root_and_at_a_deeper_node() {
++    let fx = dev_fixture().await;
++    let mut lineage = Vec::new();
++    let root = derive(&fx, &fx.zero).await.unwrap();
++    println!("root action under the zero parent, derived vs handmade:");
++    assert!(differing(&root, &handmade(&fx, &fx.zero).await).is_empty());
++    let round = prepare(&fx, "r1", root, &mut lineage).await;
++    register(&fx, &round, "world-r1", 1).await.unwrap();
++    set_edit(&fx, edit_of("", "", Some(LOW)));
++    let before = fx.gate.calls.load(Ordering::SeqCst);
++    let result = advance(
++        &fx,
++        &round,
++        "world-r1",
++        1,
++        &round.compiler,
++        &round.parent_bundle,
++    )
++    .await;
++    let node = report(&fx, "root-with-derived", before, &result)
++        .await
++        .unwrap();
++    let node_bundle = node["candidate_bundle_digest"].as_str().unwrap().to_owned();
++
++    let decision = coordinator(&fx).decide_next("world-r1").await.unwrap();
++    println!(
++        "next decision: {}",
++        serde_json::to_value(&decision.action).unwrap()
++    );
++    let stored = record(&fx, &node_bundle).await;
++    let mut wanted = round.compiler.clone();
++    wanted.search_parent = serde_json::from_value(stored["bundle"]["skill"].clone()).unwrap();
++    wanted.search_parent_strategy =
++        serde_json::from_value(stored["bundle"]["improver"].clone()).unwrap();
++    println!("deeper action, derived(profile, parent ref, watermark) vs required:");
++    let fields = differing(&derive(&fx, &fx.zero).await.unwrap(), &wanted);
++    println!("  differing fields: {fields:?}");
++    println!(
++        "  node strategy differs from parent strategy: {}",
++        fingerprint(&wanted.search_parent_strategy).unwrap()
++            != fingerprint(&round.compiler.search_parent_strategy).unwrap()
++    );
++    println!(
++        "  node record parent_digest is the world's parent: {}",
++        stored["bundle"]["parent_digest"] == fx.zero.as_str()
++    );
++
++    // With the parent's skill the request is refused before payment.
++    set_edit(&fx, edit_of(LOW, "lowest", Some("highest")));
++    let before = fx.gate.calls.load(Ordering::SeqCst);
++    let result = advance(&fx, &round, "world-r1", 2, &round.compiler, &node_bundle).await;
++    report(&fx, "deeper-with-parent-skill", before, &result).await;
++    assert!(result.is_err());
++    assert_eq!(fx.gate.calls.load(Ordering::SeqCst), before);
++    // With the node's skill and strategy it runs.
++    let before = fx.gate.calls.load(Ordering::SeqCst);
++    let result = advance(&fx, &round, "world-r1", 2, &wanted, &node_bundle).await;
++    report(&fx, "deeper-with-node-skill", before, &result).await;
++    assert_eq!(result.unwrap().outcome, "candidate_observed");
++}
++
++/// All steps of a world share one episode id: is a candidate that lost the
++/// development selection still attributed as selected?
++#[tokio::test]
++async fn a_losing_candidate_of_a_world_with_a_winner() {
++    let fx = dev_fixture().await;
++    let mut lineage = Vec::new();
++    let compiler = derive(&fx, &fx.zero).await.unwrap();
++    let round = prepare(&fx, "r1", compiler, &mut lineage).await;
++    register(&fx, &round, "world-r1", 2).await.unwrap();
++    for (label, step, content) in [("loser", 1, "note: says nothing"), ("winner", 2, HIGH)] {
++        let decision = coordinator(&fx).decide_next("world-r1").await.unwrap();
++        println!(
++            "{label} decision: {}",
++            serde_json::to_value(&decision.action).unwrap()
++        );
++        set_edit(&fx, edit_of("", "", Some(content)));
++        let before = fx.gate.calls.load(Ordering::SeqCst);
++        let result = advance(
++            &fx,
++            &round,
++            "world-r1",
++            step,
++            &round.compiler,
++            &round.parent_bundle,
++        )
++        .await;
++        report(&fx, label, before, &result).await;
++    }
++    let pool = sqlx::SqlitePool::connect(&format!(
++        "sqlite://{}",
++        fx.dir.path().join("p08.sqlite3").display()
++    ))
++    .await
++    .unwrap();
++    let loser: String = sqlx::query_scalar(
++        "SELECT json_extract(body,'$.payload.candidate_bundle_digest') FROM objects \
++         WHERE kind='artifact' AND json_extract(body,'$.kind')='development_request_prepared' \
++         AND json_extract(body,'$.step')=1",
++    )
++    .fetch_one(&pool)
++    .await
++    .unwrap();
++    pool.close().await;
++    let staged = stage(&fx, &loser).await.map(|record| record.id);
++    println!("stage(losing candidate): {staged:?}");
++    let enabled = dev::enable(&fx.admin, &fx.store, PROFILE, &candidate_id(&loser))
++        .await
++        .map(|_| "enabled");
++    println!("enable(losing candidate): {enabled:?}");
++}
++
++/// Revocation of a round-one source before the next world is registered.
++#[tokio::test]
++async fn revoked_before_the_world_is_registered() {
++    let fx = dev_fixture().await;
++    let mut lineage = Vec::new();
++    let c1 = first_world(&fx, "r1", LOW, &mut lineage).await;
++    enable(&fx, &c1).await;
++    management_revoke(&fx, "run-failure-r1").await;
++    let derived = derive(&fx, &c1).await.map(|_| "ok");
++    println!("derive(candidate parent after revoke): {derived:?}");
++    let compiler = handmade(&fx, &c1).await;
++    // Only this round's runs, none of the revoked lineage.
++    let mut own = Vec::new();
++    let mut round = prepare(&fx, "r2", compiler, &mut own).await;
++    round.name = "r2".into();
++    let registered = register(&fx, &round, "world-r2", 1).await;
++    println!("register_world: {registered:?}");
++    set_edit(&fx, edit_of(LOW, "lowest", Some("highest")));
++    let before = fx.gate.calls.load(Ordering::SeqCst);
++    let result = advance(&fx, &round, "world-r2", 1, &round.compiler, &c1).await;
++    report(&fx, "revoked-before-registration", before, &result).await;
++    assert!(result.is_err());
++    assert_eq!(fx.gate.calls.load(Ordering::SeqCst), before);
++}
++
++/// Revocation between registration and the step, lineage and unrelated.
++#[tokio::test]
++async fn revoked_between_registration_and_the_step() {
++    for (label, victim) in [
++        ("lineage-source", "run-failure-r1"),
++        ("unrelated-source", "run-failure-other"),
++    ] {
++        let fx = dev_fixture().await;
++        let mut lineage = Vec::new();
++        let c1 = first_world(&fx, "r1", LOW, &mut lineage).await;
++        enable(&fx, &c1).await;
++        let parent = fx.zero.clone();
++        sources(&fx, "other", &parent).await;
++        let compiler = derive(&fx, &c1).await.unwrap();
++        let round = prepare(&fx, "r2", compiler, &mut lineage).await;
++        register(&fx, &round, "world-r2", 1).await.unwrap();
++        management_revoke(&fx, victim).await;
++        set_edit(&fx, edit_of(LOW, "lowest", Some("highest")));
++        let before = fx.gate.calls.load(Ordering::SeqCst);
++        let result = advance(&fx, &round, "world-r2", 1, &round.compiler, &c1).await;
++        report(&fx, &format!("{label} old-world"), before, &result).await;
++        assert!(result.is_err());
++        assert_eq!(fx.gate.calls.load(Ordering::SeqCst), before);
++        let fresh = handmade(&fx, &c1).await;
++        let result = advance(&fx, &round, "world-r2", 1, &fresh, &c1).await;
++        report(
++            &fx,
++            &format!("{label} old-world, new-watermark request"),
++            before,
++            &result,
++        )
++        .await;
++        assert!(result.is_err());
++        // A new world at the new watermark, sources of its own.
++        let compiler = handmade(&fx, &c1).await;
++        let mut own = vec!["run-failure-r1".to_owned(), "run-success-r1".to_owned()];
++        if label == "lineage-source" {
++            own.clear();
++        }
++        let round = prepare(&fx, "r3", compiler, &mut own).await;
++        let registered = register(&fx, &round, "world-r3", 1).await;
++        println!("{label} register_world(new): {registered:?}");
++        let before = fx.gate.calls.load(Ordering::SeqCst);
++        let result = advance(&fx, &round, "world-r3", 1, &round.compiler, &c1).await;
++        report(&fx, &format!("{label} new-world"), before, &result).await;
++    }
++}
++
++/// Revocation while the first model call of the round-two step is in flight.
++#[tokio::test]
++async fn revoked_while_the_step_runs() {
++    for victim in ["run-failure-r1", "run-failure-other"] {
++        let fx = dev_fixture().await;
++        let mut lineage = Vec::new();
++        let c1 = first_world(&fx, "r1", LOW, &mut lineage).await;
++        enable(&fx, &c1).await;
++        let parent = fx.zero.clone();
++        sources(&fx, "other", &parent).await;
++        let compiler = derive(&fx, &c1).await.unwrap();
++        let round = prepare(&fx, "r2", compiler, &mut lineage).await;
++        register(&fx, &round, "world-r2", 1).await.unwrap();
++        set_edit(&fx, edit_of(LOW, "lowest", Some("highest")));
++        let entered = Arc::new(tokio::sync::Notify::new());
++        let release = Arc::new(tokio::sync::Notify::new());
++        *fx.gate.hook.lock().unwrap() = Some((entered.clone(), release.clone()));
++        let before = fx.gate.calls.load(Ordering::SeqCst);
++        let (result, ()) = tokio::join!(
++            advance(&fx, &round, "world-r2", 1, &round.compiler, &c1),
++            async {
++                entered.notified().await;
++                management_revoke(&fx, victim).await;
++                release.notify_one();
++            }
++        );
++        report(&fx, &format!("in-flight {victim}"), before, &result).await;
++    }
++}
++
++/// Round one in a fresh instance with one root: node one, then the policy
++/// deepens it. Returns everything needed to drive the second step.
++async fn deepen_ready(fx: &Fx) -> (Round, String, CompilerInputRequest) {
++    let mut lineage = Vec::new();
++    let root = derive(fx, &fx.zero).await.unwrap();
++    let round = prepare(fx, "r1", root, &mut lineage).await;
++    register(fx, &round, "world-r1", 1).await.unwrap();
++    set_edit(fx, edit_of("", "", Some(LOW)));
++    let before = fx.gate.calls.load(Ordering::SeqCst);
++    let result = advance(
++        fx,
++        &round,
++        "world-r1",
++        1,
++        &round.compiler,
++        &round.parent_bundle,
++    )
++    .await;
++    let node = report(fx, "node-1", before, &result).await.unwrap();
++    let node_bundle = node["candidate_bundle_digest"].as_str().unwrap().to_owned();
++    let stored = record(fx, &node_bundle).await;
++    let mut wanted = round.compiler.clone();
++    wanted.search_parent = serde_json::from_value(stored["bundle"]["skill"].clone()).unwrap();
++    wanted.search_parent_strategy =
++        serde_json::from_value(stored["bundle"]["improver"].clone()).unwrap();
++    (round, node_bundle, wanted)
++}
++
++/// A deeper node with the node's compiler: the template registered for the
++/// world as it is, and the same template with `input_digest` rewritten.
++#[tokio::test]
++async fn deeper_node_template_not_rewritten_and_rewritten() {
++    for rewrite in [false, true] {
++        let fx = dev_fixture().await;
++        let (round, node_bundle, wanted) = deepen_ready(&fx).await;
++        REWRITE_TEMPLATE.store(rewrite, Ordering::SeqCst);
++        set_edit(&fx, edit_of(LOW, "lowest", Some("highest")));
++        let before = fx.gate.calls.load(Ordering::SeqCst);
++        let result = advance(&fx, &round, "world-r1", 2, &wanted, &node_bundle).await;
++        REWRITE_TEMPLATE.store(true, Ordering::SeqCst);
++        report(&fx, &format!("rewrite={rewrite}"), before, &result).await;
++        assert_eq!(
++            result.unwrap().outcome,
++            if rewrite {
++                "candidate_observed"
++            } else {
++                "edit_compile_failed"
++            }
++        );
++    }
++}
++
++/// A step that did not beat its parent, in a world where another step did.
++#[tokio::test]
++async fn a_keep_incumbent_candidate_can_still_be_staged() {
++    let fx = dev_fixture().await;
++    let (round, node_bundle, wanted) = deepen_ready(&fx).await;
++    set_edit(&fx, edit_of(LOW, "note: a", Some("note: b")));
++    let before = fx.gate.calls.load(Ordering::SeqCst);
++    let result = advance(&fx, &round, "world-r1", 2, &wanted, &node_bundle).await;
++    report(&fx, "node-2", before, &result).await;
++    assert_eq!(result.unwrap().outcome, "keep_incumbent_not_improved");
++    let pool = sqlx::SqlitePool::connect(&format!(
++        "sqlite://{}",
++        fx.dir.path().join("p08.sqlite3").display()
++    ))
++    .await
++    .unwrap();
++    let loser: String = sqlx::query_scalar(
++        "SELECT json_extract(body,'$.payload.candidate_bundle_digest') FROM objects \
++         WHERE kind='artifact' AND json_extract(body,'$.kind')='development_request_prepared' \
++         AND json_extract(body,'$.step')=2",
++    )
++    .fetch_one(&pool)
++    .await
++    .unwrap();
++    pool.close().await;
++    let staged = stage(&fx, &loser).await.map(|record| record.id);
++    println!("stage(keep_incumbent candidate): {staged:?}");
++    assert!(staged.is_ok());
++}
++
++/// Round two with a control that lists one unrelated run more, or one lineage
++/// run less, than "this step's runs plus the parent's lineage".
++#[tokio::test]
++async fn control_with_one_run_too_many_or_too_few() {
++    for (label, in_selection) in [
++        ("extra-run/own-selection", false),
++        ("extra-run/union-selection", true),
++        ("missing-lineage-run/own-selection", false),
++        ("missing-lineage-run/union-selection", true),
++    ] {
++        let fx = dev_fixture().await;
++        let mut lineage = Vec::new();
++        let c1 = first_world(&fx, "r1", LOW, &mut lineage).await;
++        enable(&fx, &c1).await;
++        let parent = fx.zero.clone();
++        sources(&fx, "other", &parent).await;
++        if label.starts_with("extra") {
++            lineage.push("run-failure-other".into());
++        } else {
++            lineage.retain(|run| run != "run-success-r1");
++        }
++        let compiler = derive(&fx, &c1).await.unwrap();
++        let mut round = prepare(&fx, "r2", compiler, &mut lineage).await;
++        if in_selection {
++            // Selection: this round plus both lineage runs.
++            let mut runs = vec!["run-failure-r1".to_owned(), "run-success-r1".to_owned()];
++            runs.extend(round.runs.clone());
++            let selection = SourceSelection {
++                roots: vec![],
++                run_ids: runs.clone(),
++                purpose: Purpose::Development,
++                allow_model_excerpts: true,
++            };
++            store_source_selection(&fx.store, &fx.host, &selection)
++                .await
++                .unwrap();
++            round.selection = selection;
++            round.runs = runs;
++        }
++        register(&fx, &round, "world-r2", 1).await.unwrap();
++        set_edit(&fx, edit_of(LOW, "lowest", Some("highest")));
++        let before = fx.gate.calls.load(Ordering::SeqCst);
++        let result = advance(&fx, &round, "world-r2", 1, &round.compiler, &c1).await;
++        report(&fx, label, before, &result).await;
++    }
++}
++
++/// Where the parent's content still sits after one round-one source is revoked
++/// and the cleanup has run to its end. The round-two control either lists the
++/// whole lineage or lacks the run that is then revoked.
++#[tokio::test]
++async fn cleanup_after_revoking_a_lineage_run() {
++    const MARKED: &str = "note: lineage-marker\nconfig_precedence.v1: lowest_layer_first";
++    for (label, listed, union) in [
++        ("control-lists-the-run", true, true),
++        ("control-lacks-the-run", false, true),
++        ("own-selection-only", true, false),
++    ] {
++        let fx = dev_fixture().await;
++        let mut lineage = Vec::new();
++        let c1 = first_world(&fx, "r1", MARKED, &mut lineage).await;
++        enable(&fx, &c1).await;
++        if !listed {
++            lineage.retain(|run| run != "run-success-r1");
++        }
++        let compiler = derive(&fx, &c1).await.unwrap();
++        // The first two controls run with the union selection of this round and
++        // lineage; the third selects this round's runs only.
++        let mut round = prepare(&fx, "r2", compiler, &mut lineage).await;
++        if union {
++            let mut runs = vec!["run-failure-r1".to_owned(), "run-success-r1".to_owned()];
++            runs.extend(round.runs.clone());
++            let selection = SourceSelection {
++                roots: vec![],
++                run_ids: runs.clone(),
++                purpose: Purpose::Development,
++                allow_model_excerpts: true,
++            };
++            store_source_selection(&fx.store, &fx.host, &selection)
++                .await
++                .unwrap();
++            round.selection = selection;
++            round.runs = runs;
++        }
++        register(&fx, &round, "world-r2", 1).await.unwrap();
++        set_edit(&fx, edit_of(MARKED, "lowest", Some("highest")));
++        let before = fx.gate.calls.load(Ordering::SeqCst);
++        let result = advance(&fx, &round, "world-r2", 1, &round.compiler, &c1).await;
++        report(&fx, label, before, &result).await;
++
++        let pool = sqlx::SqlitePool::connect(&format!(
++            "sqlite://{}",
++            fx.dir.path().join("p08.sqlite3").display()
++        ))
++        .await
++        .unwrap();
++        let count = |sql: &'static str| {
++            let pool = pool.clone();
++            async move {
++                sqlx::query_scalar::<_, i64>(sql)
++                    .fetch_one(&pool)
++                    .await
++                    .unwrap()
++            }
++        };
++        const CALLS: &str = "SELECT COUNT(*) FROM root_budget_calls \
++            WHERE instr(request_artifact_body,'lineage-marker')>0";
++        const ALL_CALLS: &str =
++            "SELECT COUNT(*) FROM root_budget_calls WHERE request_artifact_body IS NOT NULL";
++        const OBJECTS: &str = "SELECT COUNT(*) FROM objects WHERE instr(body,'lineage-marker')>0";
++        println!(
++            "{label}: before revoke: call bodies with parent text={} of {} stored; object rows={}",
++            count(CALLS).await,
++            count(ALL_CALLS).await,
++            count(OBJECTS).await
++        );
++        let jobs = revoke_and_clean(&fx, "run-success-r1").await;
++        println!("{label}: cleanup pages={jobs}");
++        println!(
++            "{label}: after cleanup: call bodies with parent text={} of {} stored; object rows={}",
++            count(CALLS).await,
++            count(ALL_CALLS).await,
++            count(OBJECTS).await
++        );
++        let left: Vec<(String, String)> = sqlx::query_as(
++            "SELECT stage, state FROM root_budget_calls \
++             WHERE instr(request_artifact_body,'lineage-marker')>0 ORDER BY rowid",
++        )
++        .fetch_all(&pool)
++        .await
++        .unwrap();
++        println!("{label}: calls still holding it: {left:?}");
++        let named: Vec<(String,)> = sqlx::query_as(
++            "SELECT COALESCE(json_extract(request_artifact_body,'$.source_closure'), \
++                    json_extract(request_artifact_body,'$.request.source_closure'), \
++                    json_extract(request_artifact_body,'$.source_ids')) \
++             FROM root_budget_calls WHERE instr(request_artifact_body,'lineage-marker')>0",
++        )
++        .fetch_all(&pool)
++        .await
++        .unwrap();
++        for (closure,) in named {
++            let ids: Vec<String> = serde_json::from_str::<Value>(&closure)
++                .unwrap()
++                .as_array()
++                .unwrap()
++                .iter()
++                .map(|s| {
++                    s["id"]
++                        .as_str()
++                        .or(s.as_str())
++                        .unwrap_or_default()
++                        .to_owned()
++                })
++                .collect();
++            println!("{label}: sources that call names: {ids:?}");
++        }
++        let kinds: Vec<(String, i64)> = sqlx::query_as(
++            "SELECT kind, COUNT(*) FROM objects WHERE instr(body,'lineage-marker')>0 \
++             GROUP BY kind ORDER BY kind",
++        )
++        .fetch_all(&pool)
++        .await
++        .unwrap();
++        println!("{label}: object rows still holding it: {kinds:?}");
++        let unknown: Vec<(String, String, String)> = sqlx::query_as(
++            "SELECT node_kind, node_id, details FROM revoke_cleanup_events \
++             WHERE event_kind='blocked_unknown_scope' ORDER BY seq",
++        )
++        .fetch_all(&pool)
++        .await
++        .unwrap();
++        println!("{label}: unknown scopes: {unknown:?}");
++        residue(&pool, label, "lineage-marker").await;
++        objects_named(&pool, label, "compiler-use-", "lineage-marker").await;
++        objects_named(&pool, label, "formal-bundle-", "lineage-marker").await;
++        pool.close().await;
++    }
++}
++
++/// Node one's candidate carries a marker, node two deepens it, then one of this
++/// world's own sources is revoked and the cleanup runs to its end.
++#[tokio::test]
++async fn deepen_residue_after_revoking_a_world_source() {
++    const MARKED: &str = "note: lineage-marker\nconfig_precedence.v1: lowest_layer_first";
++    for revoked in ["run-success-r1", "run-failure-r1"] {
++        let label = format!("revoke-{revoked}");
++        let fx = dev_fixture().await;
++        let mut lineage = Vec::new();
++        let root = derive(&fx, &fx.zero).await.unwrap();
++        let round = prepare(&fx, "r1", root, &mut lineage).await;
++        register(&fx, &round, "world-r1", 1).await.unwrap();
++        set_edit(&fx, edit_of("", "", Some(MARKED)));
++        let before = fx.gate.calls.load(Ordering::SeqCst);
++        let result = advance(
++            &fx,
++            &round,
++            "world-r1",
++            1,
++            &round.compiler,
++            &round.parent_bundle,
++        )
++        .await;
++        let node = report(&fx, "node-1", before, &result).await.unwrap();
++        let node_bundle = node["candidate_bundle_digest"].as_str().unwrap().to_owned();
++        let stored = record(&fx, &node_bundle).await;
++        let mut wanted = round.compiler.clone();
++        wanted.search_parent = serde_json::from_value(stored["bundle"]["skill"].clone()).unwrap();
++        wanted.search_parent_strategy =
++            serde_json::from_value(stored["bundle"]["improver"].clone()).unwrap();
++        // Node two inserts its own words, so its calls' replies hold the marker too.
++        set_edit(
++            &fx,
++            edit_of(
++                MARKED,
++                "lineage-marker\nconfig_precedence.v1: lowest",
++                Some("lineage-marker node-two\nconfig_precedence.v1: highest"),
++            ),
++        );
++        let before = fx.gate.calls.load(Ordering::SeqCst);
++        let result = advance(&fx, &round, "world-r1", 2, &wanted, &node_bundle).await;
++        let node_two = report(&fx, "node-2", before, &result).await.unwrap();
++        println!(
++            "{label}: node-1 bundle={node_bundle}\n{label}: node-2 bundle={}",
++            node_two["candidate_bundle_digest"]
++        );
++
++        let pool = sqlx::SqlitePool::connect(&format!(
++            "sqlite://{}",
++            fx.dir.path().join("p08.sqlite3").display()
++        ))
++        .await
++        .unwrap();
++        println!("{label}: BEFORE revocation");
++        residue(&pool, &label, "lineage-marker").await;
++        let pages = revoke_and_clean(&fx, revoked).await;
++        println!("{label}: AFTER cleanup (pages={pages})");
++        residue(&pool, &label, "lineage-marker").await;
++        objects_named(&pool, &label, "compiler-use-", "lineage-marker").await;
++        objects_named(&pool, &label, "formal-bundle-", "lineage-marker").await;
++        let unknown: Vec<(String, String, String)> = sqlx::query_as(
++            "SELECT node_kind, node_id, details FROM revoke_cleanup_events \
++             WHERE event_kind='blocked_unknown_scope' ORDER BY seq",
++        )
++        .fetch_all(&pool)
++        .await
++        .unwrap();
++        println!("{label}: unknown scopes: {unknown:?}");
++        pool.close().await;
++    }
++}
+diff --git a/crates/evo-engine/tests/support/a4_explore.rs b/crates/evo-engine/tests/support/a4_explore.rs
+new file mode 100644
+index 0000000..1f861ad
+--- /dev/null
++++ b/crates/evo-engine/tests/support/a4_explore.rs
+@@ -0,0 +1,1146 @@
++//! P0-8 spike: the next exploration world takes the previous round's candidate as
++//! parent. Shared fixture; the helpers up to `stage` are copied from the dev-lane
++//! spike tests. Loopback transport only.
++#![allow(dead_code, unused_imports)]
++#[path = "trusted_compiler_inputs.rs"]
++mod trusted_compiler_inputs;
++use async_trait::async_trait;
++pub use evo_core::contract::{HostCapabilities, ImproverPatch, SkillSnapshot, SystemSnapshot};
++pub use evo_core::evidence::{ExecutionAttestation, Purpose, SourceSelection, TaskOrigin};
++use evo_core::strategy::{ElasticPolicyV1, ExplorationCapsV1, SimulationContext};
++
++pub use evo_core::optimization::{EditSuggestion, ModelRequest, ModelRequestContext, ModelStage};
++pub use evo_core::optimization::{
++    OptimizationTrace, SkillFailureDiagnosis, SkillFailureKind, TraceOutcome, TrustedSourceBinding,
++};
++pub use evo_core::skill_edit::{
++    EvidenceClosure, EvidenceRef, SKILL_EDIT_COMPILER_VERSION, SKILL_EDIT_SCHEMA, SkillEditBatch,
++    SkillTextEdit, SkillTextField, TextEditOperation, TrustedEditContext, compile_skill_edit_batch,
++    skill_snapshot_digest,
++};
++pub use evo_core::{Context, Error, Result, Role, Strategy, fingerprint, hash};
++pub use evo_engine::broker::{
++    BrokerConfig, ModelTransport, PersistentModelBroker, TransportCompletion,
++};
++pub use evo_engine::compiler::compile_current_in_session;
++
++pub use evo_engine::development::projection::{
++    ConfigProjectionControlV1, ConfigProjectionDevelopmentRunner, ConfigProjectionTaskV1,
++    config_projection_grader_digest, register_config_projection_control,
++};
++pub use evo_engine::dispatch::{ManagementDispatcher, OptimizationStepManagementRequest};
++pub use evo_engine::evidence::{
++    StoredRunRecord, StoredTraceAuthority, ingest_trusted_run_records, load_stored_source,
++    store_source_selection, store_trace_authority,
++};
++pub use evo_engine::exploration::{
++    CoordinatorStepResult, ExplorationDependency, ExplorationWorldV1, PersistentCoordinator,
++    RootOpportunity, WorldState, exploration_world_storage_id,
++};
++pub use evo_engine::formal_authority::dev::{
++    self, DEV_PROFILE_SCHEMA, DEV_ROOT_SCHEMA, DevCompilerProfile, DevRootRecord,
++};
++pub use evo_engine::formal_authority::{
++    CompilerInputRequest, derive_compiler_input, empty_root_strategy,
++};
++pub use evo_engine::model::ModelExecutionProvenance;
++pub use evo_engine::optimization::{
++    BundleCompileContext, DevelopmentManifest, DevelopmentRunRequest,
++    ManagementOptimizationRuntime, ManagementOptimizationSettings, OptimizationStepRequest,
++    StoreOptimizationJournal,
++};
++pub use evo_engine::release_store::{
++    CurrentReleaseCandidateRecord, CurrentStageBundleRequest, ReleaseStore, TypedSourceRef,
++};
++use evo_storage::budget::RootBudgetAuthorization;
++pub use evo_storage::{Store, sqlx};
++pub use serde_json::{Value, json};
++pub use std::collections::BTreeSet;
++pub use std::sync::atomic::{AtomicUsize, Ordering};
++pub use std::sync::{Arc, Mutex};
++use std::time::Duration;
++
++type Hook = Arc<Mutex<Option<(Arc<tokio::sync::Notify>, Arc<tokio::sync::Notify>)>>>;
++
++pub const NS: &str = "p08";
++pub const ADMIN: &str = "admin";
++pub const PROPOSER: &str = "rsia-engine-worker";
++pub const EXECUTOR: &str = "rsia-dev-executor";
++pub const GRADER: &str = "rsia-dev-grader";
++pub const SCOPE: &str = "p08-scope";
++pub const ROOT: &str = "p08-root";
++pub const PROFILE: &str = "p08-dev-profile";
++pub const GEN1: &str = "note: draft\nconfig_precedence.v1: lowest_layer_first";
++
++#[derive(Clone)]
++pub struct Loopback {
++    pub calls: Arc<AtomicUsize>,
++    /// The one edit proposed by the next ReflectFailure call.
++    pub edit: Arc<Mutex<SkillTextEdit>>,
++    /// Taken by the next model call: it reports `.0` and waits for `.1`.
++    pub hook: Hook,
++}
++
++#[async_trait]
++impl ModelTransport for Loopback {
++    fn provenance(&self) -> Option<ModelExecutionProvenance> {
++        Some(ModelExecutionProvenance::Fixture)
++    }
++    async fn execute(&self, request: &ModelRequest, _d: &str) -> Result<TransportCompletion> {
++        self.calls.fetch_add(1, Ordering::SeqCst);
++        let hook = self.hook.lock().unwrap().take();
++        if let Some((entered, release)) = hook {
++            entered.notify_one();
++            release.notified().await;
++        }
++        let output = if request.stage == ModelStage::ReflectFailure {
++            let source = request
++                .source_closure
++                .first()
++                .ok_or(Error::NotFound)?
++                .clone();
++            serde_json::to_string(&vec![EditSuggestion {
++                id: "one-edit".into(),
++                hypothesis: "change the layer order".into(),
++                batch_ids: vec!["reflection-failure".into()],
++                support: vec![source.clone()],
++                counterexamples: vec![],
++                dependencies: vec![source],
++                edit: self.edit.lock().unwrap().clone(),
++            }])
++            .map_err(|_| Error::Internal)?
++        } else {
++            "[]".into()
++        };
++        Ok(TransportCompletion {
++            response_id: format!("loopback-response-{}", request.request_id),
++            provider_request_id: format!("loopback-provider-{}", request.request_id),
++            usage_record_id: format!("loopback-usage-{}", request.request_id),
++            actual_model_digest: request.model_digest.clone(),
++            output,
++            actual_cost_micros: 10,
++            currency: "USD".into(),
++            pricing_version: "price-v1".into(),
++        })
++    }
++}
++
++/// Offsets and preimage digest computed from the parent text by this script:
++/// the fixture is not a model and takes no part in that arithmetic.
++pub fn edit_of(parent: &str, old: &str, new: Option<&str>) -> SkillTextEdit {
++    let start = parent.find(old).unwrap();
++    let end = start + old.len();
++    let operation = match new {
++        Some(text) if old.is_empty() => TextEditOperation::Insert { text: text.into() },
++        Some(text) => TextEditOperation::Replace { text: text.into() },
++        None => TextEditOperation::Delete,
++    };
++    SkillTextEdit {
++        field: SkillTextField::Content,
++        start,
++        end,
++        expected_text_digest: hash(&parent.as_bytes()[start..end]),
++        exact_anchor: None,
++        operation,
++    }
++}
++
++pub struct Fx {
++    pub dir: tempfile::TempDir,
++    pub store: Store,
++    pub admin: Context,
++    pub host: Context,
++    pub gate: Loopback,
++    pub zero: String,
++}
++
++pub fn caps() -> HostCapabilities {
++    HostCapabilities {
++        available: BTreeSet::new(),
++        granted: BTreeSet::new(),
++    }
++}
++
++pub fn dev_records() -> (DevCompilerProfile, DevRootRecord) {
++    let profile = DevCompilerProfile {
++        id: "p08-dev-registration".into(),
++        schema_version: DEV_PROFILE_SCHEMA.into(),
++        namespace: NS.into(),
++        profile_id: PROFILE.into(),
++        version: 1,
++        system_snapshot: SystemSnapshot {
++            schema_version: "rsia.system_snapshot.v1".into(),
++            profile_id: PROFILE.into(),
++            host_id: "p08-dev-host".into(),
++            host_version: "v1".into(),
++            model_id: "fixture-model".into(),
++            tools: vec![],
++            mandatory_context_digest: hash(b"mandatory"),
++        },
++        capabilities: caps(),
++        environment_digest: hash(b"environment"),
++        baseline_skill: SkillSnapshot::empty(),
++        baseline_strategy: Strategy::default(),
++        purpose: Purpose::Development,
++        application_order: vec!["mandatory_context".into(), "skill".into(), "task".into()],
++        authorized_by: ADMIN.into(),
++    };
++    let root = DevRootRecord {
++        id: "p08-dev-root".into(),
++        schema_version: DEV_ROOT_SCHEMA.into(),
++        namespace: NS.into(),
++        profile_registration_id: profile.id.clone(),
++        profile_digest: fingerprint(&profile).unwrap(),
++        skill: SkillSnapshot::empty(),
++        strategy: empty_root_strategy(),
++        authorized_by: ADMIN.into(),
++    };
++    (profile, root)
++}
++
++/// Presets shared by every case: budget root, improver patch, watermark row.
++pub async fn presets(store: &Store, admin: &Context) {
++    let mut s = store.session().await.unwrap();
++    // Preset: the revoke watermark row (seq 1); missing-row behaviour is another probe.
++    s.bump_watermark(admin, &hash(b"initial-watermark"))
++        .await
++        .unwrap();
++    s.put(
++        admin,
++        "artifact",
++        "p08-improver-patch",
++        admin.actor(),
++        &ImproverPatch::default(),
++    )
++    .await
++    .unwrap();
++    s.commit().await.unwrap();
++    store
++        .authorize_root_budget(
++            admin,
++            &RootBudgetAuthorization {
++                root_budget_id: ROOT.into(),
++                billing_scope: SCOPE.into(),
++                allowed_namespaces: vec![NS.into()],
++                currency: "USD".into(),
++                pricing_version: "price-v1".into(),
++                payment_subject: "fixture-only".into(),
++                authorization_receipt_digest: hash(b"software-authorization"),
++                per_call_cap_micros: 20,
++                total_limit_micros: 1000,
++                created_at: 1,
++            },
++        )
++        .await
++        .unwrap();
++}
++
++pub async fn blank() -> (tempfile::TempDir, Store, Context, Context) {
++    let dir = tempfile::tempdir().unwrap();
++    let store = Store::open(&dir.path().join("p08.sqlite3")).await.unwrap();
++    let admin = Context::new(NS, ADMIN, Role::Admin).unwrap();
++    let host = Context::new(NS, "host", Role::Host).unwrap();
++    (dir, store, admin, host)
++}
++
++/// A dev instance: no formal host, provider, profile or root is ever written.
++pub async fn dev_fixture() -> Fx {
++    let (dir, store, admin, host) = blank().await;
++    presets(&store, &admin).await;
++    let (profile, root) = dev_records();
++    let zero = dev::register(&admin, &store, profile, root).await.unwrap();
++    let gate = Loopback {
++        calls: Arc::new(AtomicUsize::new(0)),
++        edit: Arc::new(Mutex::new(edit_of("", "", Some(GEN1)))),
++        hook: Arc::new(Mutex::new(None)),
++    };
++    Fx {
++        dir,
++        store,
++        admin,
++        host,
++        gate,
++        zero,
++    }
++}
++
++pub async fn derive(fx: &Fx, parent: &str) -> Result<CompilerInputRequest> {
++    let mut s = fx.store.session().await?;
++    let request = derive_compiler_input(&mut s, &fx.admin, PROFILE, parent).await?;
++    s.commit().await?;
++    Ok(request)
++}
++
++/// Two traces of one round, both observed on `parent`.
++pub async fn sources(fx: &Fx, round: &str, parent: &str) -> (SourceSelection, Vec<String>) {
++    let ids = [
++        format!("run-failure-{round}"),
++        format!("run-success-{round}"),
++    ];
++    for (id, family, outcome) in [
++        (&ids[0], "family-a", TraceOutcome::TaskFailure),
++        (&ids[1], "family-b", TraceOutcome::Success),
++    ] {
++        let trace = OptimizationTrace {
++            run_id: id.clone(),
++            parent_family: family.into(),
++            source_digest: hash(id.as_bytes()),
++            purpose: Purpose::Development,
++            outcome,
++            diagnosis: (outcome == TraceOutcome::TaskFailure).then(|| SkillFailureDiagnosis {
++                kind: SkillFailureKind::SkillDefect,
++                skill_id: "skill-a".into(),
++                bundle_digest: parent.into(),
++                request_digest: hash(b"task-request"),
++                rule_id: Some("rule-a".into()),
++                support: vec![EvidenceRef {
++                    id: id.clone(),
++                    digest: hash(id.as_bytes()),
++                }],
++                counterexamples: vec![],
++                reason: "fixture defect".into(),
++            }),
++            excerpt: id.clone(),
++            seed: 1,
++        };
++        store_trace_authority(
++            &fx.store,
++            &fx.host,
++            &StoredTraceAuthority {
++                schema_version: "rsia.optimization.source.v1".into(),
++                record: StoredRunRecord {
++                    id: id.clone(),
++                    body: id.as_bytes().to_vec(),
++                    parent_family: family.into(),
++                    task_origin: TaskOrigin::TrustedRun,
++                    execution_attestation: ExecutionAttestation::TrustedHost,
++                    purpose: Purpose::Development,
++                },
++                trace,
++                excerpt_start: 0,
++                excerpt_end: id.len(),
++            },
++        )
++        .await
++        .unwrap();
++    }
++    let selection = SourceSelection {
++        roots: vec![],
++        run_ids: ids.to_vec(),
++        purpose: Purpose::Development,
++        allow_model_excerpts: true,
++    };
++    store_source_selection(&fx.store, &fx.host, &selection)
++        .await
++        .unwrap();
++    (selection, ids.to_vec())
++}
++
++pub async fn control(fx: &Fx, id: &str, mut source_ids: Vec<String>) -> DevelopmentManifest {
++    source_ids.sort();
++    // Placement M: both layer orders are right. Placement E: only highest-first is.
++    let tasks = [("family-m", "M"), ("family-e", "E")]
++        .map(|(family, placement)| {
++            ConfigProjectionTaskV1::registered(
++                family,
++                json!({"template":"F","layer_count":2,"key_type":"B","placement":placement,"seed":1}),
++            )
++            .unwrap()
++        })
++        .to_vec();
++    let control = ConfigProjectionControlV1::registered(
++        id,
++        NS,
++        SCOPE,
++        ROOT,
++        EXECUTOR,
++        GRADER,
++        PROPOSER,
++        format!("manifest-{id}"),
++        tasks,
++        hash(b"environment"),
++        hash(b"rules"),
++        hash(b"tools"),
++        source_ids,
++        1,
++    )
++    .unwrap();
++    let manifest = control.manifest().unwrap();
++    register_config_projection_control(&fx.admin, &fx.store, control)
++        .await
++        .unwrap();
++    manifest
++}
++
++/// (e): the template of one round, built from that round's compiler input.
++pub async fn template(fx: &Fx, id: &str, compiler: &CompilerInputRequest) -> SkillEditBatch {
++    let template = SkillEditBatch {
++        schema_version: SKILL_EDIT_SCHEMA.into(),
++        compiler_version: SKILL_EDIT_COMPILER_VERSION.into(),
++        namespace: NS.into(),
++        profile_id: compiler.profile.id.clone(),
++        skill_id: "skill-a".into(),
++        skill_version: "v1".into(),
++        input_digest: skill_snapshot_digest(&compiler.search_parent).unwrap(),
++        approved_parent_digest: compiler.profile.parent_digest.clone(),
++        safe_baseline_digest: compiler.profile.baseline_digest.clone(),
++        evidence: EvidenceClosure {
++            support: vec![],
++            counterexamples: vec![],
++            dependencies: vec![],
++        },
++        edits: vec![],
++    };
++    let mut s = fx.store.session().await.unwrap();
++    s.put(&fx.admin, "artifact", id, fx.admin.actor(), &template)
++        .await
++        .unwrap();
++    s.commit().await.unwrap();
++    template
++}
++
++pub fn settings() -> ManagementOptimizationSettings {
++    ManagementOptimizationSettings {
++        model_digest: hash(b"fixture-model"),
++        sampling_digest: hash(b"sampling"),
++        max_suggestions: 1,
++        protected_ranges: vec![],
++        allow_rank_call: false,
++    }
++}
++
++pub async fn wait(
++    dispatcher: &ManagementDispatcher,
++    admin: &Context,
++    id: &str,
++) -> (String, Option<String>) {
++    let mut state = String::new();
++    let mut error = None;
++    let started = std::time::Instant::now();
++    while started.elapsed() < Duration::from_secs(90) {
++        tokio::time::sleep(Duration::from_millis(20)).await;
++        // The view refuses a job that changes while it is projected; poll again.
++        let Ok(job) = dispatcher.status_view(admin, id).await else {
++            continue;
++        };
++        let view = serde_json::to_value(&job).unwrap();
++        state = view["state"].as_str().unwrap_or_default().to_owned();
++        error = view["error_code"].as_str().map(str::to_owned);
++        if !matches!(state.as_str(), "queued" | "running" | "draining") {
++            break;
++        }
++    }
++    (state, error)
++}
++
++pub fn dispatcher(fx: &Fx, control_id: &str) -> ManagementDispatcher {
++    let broker = Arc::new(
++        PersistentModelBroker::new(
++            fx.store.clone(),
++            fx.gate.clone(),
++            BrokerConfig {
++                billing_scope: SCOPE.into(),
++                actor: PROPOSER.into(),
++                currency: "USD".into(),
++                pricing_version: "price-v1".into(),
++                max_cost_micros: 20,
++                lease_seconds: 180,
++            },
++        )
++        .unwrap(),
++    );
++    let runner = Arc::new(
++        ConfigProjectionDevelopmentRunner::new(
++            fx.store.clone(),
++            Context::new(NS, EXECUTOR, Role::Worker).unwrap(),
++            Context::new(NS, GRADER, Role::Evaluator).unwrap(),
++            control_id,
++            180,
++        )
++        .unwrap(),
++    );
++    // The runtime is bound to one control id at construction.
++    let runtime = ManagementOptimizationRuntime::with_config_projection(
++        broker,
++        runner,
++        Context::new(NS, PROPOSER, Role::Worker).unwrap(),
++        settings(),
++    )
++    .unwrap();
++    ManagementDispatcher::with_optimization_runtime(
++        fx.store.clone(),
++        vec![fx.admin.clone()],
++        Some(runtime),
++    )
++    .unwrap()
++}
++
++/// The production revocation entry: the `source.revoke` management job.
++pub async fn management_revoke(fx: &Fx, source_id: &str) {
++    let dispatcher = dispatcher(fx, "control-r1");
++    let request = json!({"schema_version":"rsia.management.source_revoke.v1",
++        "request_key": format!("revoke-{source_id}"), "source_kind":"run", "source_id": source_id});
++    let id = dispatcher
++        .submit(&fx.admin, "source.revoke", request)
++        .await
++        .unwrap()
++        .identity()
++        .id
++        .to_owned();
++    let (state, error) = wait(&dispatcher, &fx.admin, &id).await;
++    let mut s = fx.store.session().await.unwrap();
++    let watermark = s.watermark(&fx.admin).await.unwrap().map(|w| w.0);
++    println!("  source.revoke {source_id}: {state} {error:?} watermark={watermark:?}");
++    assert_eq!(state, "succeeded");
++}
++
++pub fn candidate_id(digest: &str) -> String {
++    format!("dev-candidate-{}", &digest[..16])
++}
++
++/// Stand-in for the missing TerminalCandidate write: stage the selected bundle as
++/// a candidate record, in its own transaction.
++pub async fn stage(fx: &Fx, digest: &str) -> Result<CurrentReleaseCandidateRecord> {
++    let mut s = fx.store.session().await?;
++    let mut sources = Vec::new();
++    for id in dev::selected_sources(&mut s, &fx.admin, digest).await? {
++        let authority = load_stored_source(&mut s, &fx.admin, &id).await?;
++        sources.push(TypedSourceRef {
++            kind: "run".into(),
++            id,
++            content_digest: authority.trace.source_digest.clone(),
++        });
++    }
++    let watermark = u64::try_from(s.watermark(&fx.admin).await?.unwrap().0).unwrap();
++    let record: Value = s
++        .need(&fx.admin, "artifact", &format!("formal-bundle-{digest}"))
++        .await?;
++    drop(s);
++    let worker = Context::new(NS, "stager", Role::Worker).unwrap();
++    ReleaseStore::stage_current_bundle(
++        &worker,
++        &fx.store,
++        CurrentStageBundleRequest {
++            candidate_id: candidate_id(digest),
++            bundle: serde_json::from_value(record["bundle"].clone()).unwrap(),
++            environment_digest: hash(b"environment"),
++            sources,
++            proposer_actor: "stager".into(),
++            revoke_watermark: watermark,
++        },
++    )
++    .await
++}
++
++pub async fn enable(fx: &Fx, digest: &str) {
++    let record = stage(fx, digest).await.unwrap();
++    let row = dev::enable(&fx.admin, &fx.store, PROFILE, &record.id)
++        .await
++        .unwrap();
++    println!(
++        "enabled candidate {}.. source_ids={:?}",
++        &digest[..8],
++        row.source_ids
++    );
++}
++
++// ---- exploration ----------------------------------------------------------
++
++/// Off: the stored per-world template is submitted as it was registered.
++pub static REWRITE_TEMPLATE: std::sync::atomic::AtomicBool =
++    std::sync::atomic::AtomicBool::new(true);
++
++/// Everything one `exploration.step` would take from the server.
++pub struct Round {
++    pub name: String,
++    /// The world's approved parent (compiler `profile.parent_digest`).
++    pub parent: String,
++    /// The bundle the evaluator reads as the parent side of a root action.
++    pub parent_bundle: String,
++    pub compiler: CompilerInputRequest,
++    pub selection: SourceSelection,
++    pub runs: Vec<String>,
++    pub manifest: DevelopmentManifest,
++}
++
++pub async fn watermark(fx: &Fx) -> u64 {
++    let mut s = fx.store.session().await.unwrap();
++    u64::try_from(s.watermark(&fx.admin).await.unwrap().unwrap().0).unwrap()
++}
++
++/// A stored candidate bundle record.
++pub async fn record(fx: &Fx, digest: &str) -> Value {
++    let mut s = fx.store.session().await.unwrap();
++    s.get::<Value>(&fx.admin, "artifact", &format!("formal-bundle-{digest}"))
++        .await
++        .unwrap()
++        .unwrap()
++}
++
++/// The compiler input written out by hand from the registered dev profile and,
++/// for a candidate parent, from the candidate's stored bundle record. Nothing
++/// here goes through the derivation.
++pub async fn handmade(fx: &Fx, parent: &str) -> CompilerInputRequest {
++    let (profile, root) = dev_records();
++    let (skill, strategy) = if parent == fx.zero {
++        (root.skill.clone(), root.strategy.clone())
++    } else {
++        let stored = record(fx, parent).await;
++        (
++            serde_json::from_value(stored["bundle"]["skill"].clone()).unwrap(),
++            serde_json::from_value(stored["bundle"]["improver"].clone()).unwrap(),
++        )
++    };
++    let baseline_digest = derive(fx, &fx.zero).await.map_or_else(
++        |_| hash(b"unused"),
++        |request| request.profile.baseline_digest,
++    );
++    CompilerInputRequest {
++        profile: evo_core::contract::Profile {
++            id: PROFILE.into(),
++            evolution_enabled: true,
++            parent_digest: parent.into(),
++            baseline_digest,
++        },
++        search_parent: skill,
++        baseline: profile.baseline_skill,
++        search_parent_strategy: strategy,
++        expected_parent_strategy_digest: None,
++        baseline_strategy: profile.baseline_strategy,
++        capabilities: profile.capabilities,
++        environment_digest: profile.environment_digest,
++        purpose: profile.purpose,
++        revoke_watermark: watermark(fx).await,
++    }
++}
++
++/// Sources, control and per-world template of one round on `compiler`'s parent.
++/// The control lists `lineage`, which gains this round's runs.
++pub async fn prepare(
++    fx: &Fx,
++    name: &str,
++    compiler: CompilerInputRequest,
++    lineage: &mut Vec<String>,
++) -> Round {
++    let parent = compiler.profile.parent_digest.clone();
++    // Under the empty root the evaluator's parent is the zero skill package. Only
++    // `optimization.step` writes it today; an exploration step handler has to.
++    let parent_bundle = if parent == fx.zero {
++        let mut s = fx.store.session().await.unwrap();
++        let zero = compile_current_in_session(
++            &mut s,
++            &fx.admin,
++            &compiler,
++            &Default::default(),
++            &Default::default(),
++        )
++        .await
++        .unwrap()
++        .digest;
++        s.commit().await.unwrap();
++        zero
++    } else {
++        parent.clone()
++    };
++    let (selection, runs) = sources(fx, name, &parent_bundle).await;
++    lineage.extend(runs.clone());
++    let manifest = control(fx, &format!("control-{name}"), lineage.clone()).await;
++    template(fx, &format!("template-{name}"), &compiler).await;
++    Round {
++        name: name.into(),
++        parent,
++        parent_bundle,
++        compiler,
++        selection,
++        runs,
++        manifest,
++    }
++}
++
++/// An online world on the round's parent, depending on this round's runs only.
++pub fn world(round: &Round, id: &str, roots: u8) -> ExplorationWorldV1 {
++    let parent_skill_digest = skill_snapshot_digest(&round.compiler.search_parent).unwrap();
++    let digests = [
++        hash(b"environment"),
++        hash(b"fixture-model"),
++        hash(b"tools"),
++        config_projection_grader_digest().unwrap(),
++        hash(b"rules"),
++    ];
++    let [environment, model, tools, grader, rules] = digests;
++    let watermark = round.compiler.revoke_watermark;
++    let context_signature = fingerprint(&(
++        &parent_skill_digest,
++        &round.parent_bundle,
++        &environment,
++        &model,
++        &tools,
++        &grader,
++        &rules,
++        watermark,
++    ))
++    .unwrap();
++    ExplorationWorldV1 {
++        schema_version: ExplorationWorldV1::SCHEMA.into(),
++        id: id.into(),
++        approved_parent_digest: round.parent.clone(),
++        context_signature,
++        parent_skill_digest,
++        parent_bundle_digest: round.parent_bundle.clone(),
++        environment_digest: environment,
++        model_digest: model,
++        tools_digest: tools,
++        grader_digest: grader,
++        rules_digest: rules,
++        source_watermark: watermark,
++        caps: ExplorationCapsV1::online(),
++        policy: ElasticPolicyV1::default(),
++        simulation: SimulationContext::Online { fixed_seed: 7 },
++        root_opportunities: (1..=roots)
++            .map(|slot| RootOpportunity {
++                root_slot: u32::from(slot),
++                branch_seq: u32::from(slot),
++                action_seq: u32::from(slot),
++                estimated_cost_upper_micros: 10,
++            })
++            .collect(),
++        dependencies: round
++            .runs
++            .iter()
++            .map(|run| ExplorationDependency {
++                kind: "run".into(),
++                id: run.clone(),
++            })
++            .collect(),
++        successor_cost_upper_micros: 10,
++        initial_baseline_quality_micros: 0,
++        remaining_root_micros: 1_000,
++        remaining_recovery_dispatches: 2,
++        state: WorldState::Collecting,
++        node_ids: vec![],
++        dispatch_ids: vec![],
++        history_ids: vec![],
++        current_branch_seq: None,
++        current_branch_focus_actions: 0,
++        decision_round: 0,
++        waits: vec![],
++    }
++}
++
++pub fn coordinator(fx: &Fx) -> PersistentCoordinator {
++    PersistentCoordinator::new(fx.store.clone(), fx.admin.clone(), ADMIN).unwrap()
++}
++
++pub async fn register(fx: &Fx, round: &Round, id: &str, roots: u8) -> Result<()> {
++    coordinator(fx)
++        .register_world(world(round, id, roots))
++        .await
++}
++
++/// One node through `PersistentCoordinator::run_next` with the persistent broker,
++/// the configuration evaluator and the stored journal. `compiler` is what is
++/// submitted; `search_bundle` is the bundle of the node (or parent) searched from.
++pub async fn advance(
++    fx: &Fx,
++    round: &Round,
++    world_id: &str,
++    step: u32,
++    compiler: &CompilerInputRequest,
++    search_bundle: &str,
++) -> Result<CoordinatorStepResult> {
++    let mut session = fx.store.session().await?;
++    let mut records = Vec::new();
++    let mut bindings = Vec::new();
++    let mut traces = Vec::new();
++    for id in &round.selection.run_ids {
++        // Read the fixture's own originals; a revoked one is refused inside run_next.
++        let original = load_stored_source(&mut session, &fx.admin, id).await?;
++        bindings.push(TrustedSourceBinding {
++            source_id: original.record.id.clone(),
++            source_digest: original.trace.source_digest.clone(),
++            parent_family: original.record.parent_family.clone(),
++        });
++        traces.push(original.trace);
++        records.push(original.record);
++    }
++    let template: SkillEditBatch = session
++        .need(&fx.admin, "artifact", &format!("template-{}", round.name))
++        .await?;
++    session.commit().await?;
++    let evidence = ingest_trusted_run_records(&round.selection, &records)?;
++    let closure: Vec<EvidenceRef> = traces
++        .iter()
++        .map(|trace| EvidenceRef {
++            id: trace.run_id.clone(),
++            digest: trace.source_digest.clone(),
++        })
++        .collect();
++    // The template is bound to the parent it was built for; rebind it to the
++    // skill actually searched from (a deeper node).
++    let mut template = template;
++    if REWRITE_TEMPLATE.load(Ordering::SeqCst) {
++        template.input_digest = skill_snapshot_digest(&compiler.search_parent)?;
++    }
++    let edit_context = TrustedEditContext::new(
++        NS,
++        &compiler.profile.id,
++        &template.skill_id,
++        &template.skill_version,
++        &compiler.profile.parent_digest,
++        &compiler.profile.baseline_digest,
++        &compiler.search_parent,
++        closure.clone(),
++    )?;
++    let improver = ImproverPatch::default();
++    let revoked = BTreeSet::new();
++    let request_id = format!("explore-{world_id}-{step}");
++    let model_context = ModelRequestContext {
++        request_id: request_id.clone(),
++        namespace: NS.into(),
++        purpose: Purpose::Development,
++        stage: ModelStage::Merge,
++        episode_id: world_id.into(),
++        step,
++        attempt: 1,
++        parent_skill_digest: skill_snapshot_digest(&compiler.search_parent)?,
++        bundle_digest: search_bundle.into(),
++        source_closure: closure,
++        model_digest: hash(b"fixture-model"),
++        tools_digest: hash(b"tools"),
++        rules_digest: hash(b"rules"),
++        sampling_digest: hash(b"sampling"),
++        revoke_watermark: compiler.revoke_watermark,
++        max_suggestions: 1,
++    };
++    let development_request = DevelopmentRunRequest {
++        request_id: format!("dev-{world_id}-{step}"),
++        namespace: NS.into(),
++        purpose: Purpose::Development,
++        episode_id: world_id.into(),
++        step,
++        attempt: 1,
++        manifest: round.manifest.clone(),
++        candidate_bundle_digest: search_bundle.into(),
++        parent_bundle_digest: search_bundle.into(),
++        environment_digest: compiler.environment_digest.clone(),
++        grader_digest: config_projection_grader_digest()?,
++        rules_digest: hash(b"rules"),
++        tools_digest: hash(b"tools"),
++        revoke_watermark: compiler.revoke_watermark,
++        idempotency_key: format!("dev-{world_id}-{step}"),
++    };
++    let broker = PersistentModelBroker::new(
++        fx.store.clone(),
++        fx.gate.clone(),
++        BrokerConfig {
++            billing_scope: SCOPE.into(),
++            actor: PROPOSER.into(),
++            currency: "USD".into(),
++            pricing_version: "price-v1".into(),
++            max_cost_micros: 20,
++            lease_seconds: 180,
++        },
++    )?;
++    let runner = ConfigProjectionDevelopmentRunner::new(
++        fx.store.clone(),
++        Context::new(NS, EXECUTOR, Role::Worker)?,
++        Context::new(NS, GRADER, Role::Evaluator)?,
++        format!("control-{}", round.name),
++        180,
++    )?;
++    let journal = StoreOptimizationJournal::new(
++        fx.store.clone(),
++        Context::new(NS, PROPOSER, Role::Worker)?,
++        PROPOSER,
++    )?;
++    coordinator(fx)
++        .run_next(
++            Some(&broker),
++            Some(&runner),
++            Some(&journal),
++            OptimizationStepRequest {
++                evidence: &evidence,
++                source_selection: &round.selection,
++                source_bindings: &bindings,
++                traces,
++                model_context,
++                parent_skill: &compiler.search_parent,
++                edit_context: &edit_context,
++                edit_batch_template: template,
++                protected_ranges: &[],
++                bundle_context: BundleCompileContext {
++                    profile: &compiler.profile,
++                    baseline: &compiler.baseline,
++                    parent_strategy: &compiler.search_parent_strategy,
++                    baseline_strategy: &compiler.baseline_strategy,
++                    improver_patch: &improver,
++                    caps: &compiler.capabilities,
++                    revoked: &revoked,
++                },
++                development_request,
++                allow_rank_call: false,
++            },
++        )
++        .await
++}
++
++/// The stored payload of one exploration record.
++pub async fn exploration_record(fx: &Fx, kind: &str, id: &str) -> Value {
++    let mut s = fx.store.session().await.unwrap();
++    s.need::<Value>(
++        &fx.admin,
++        "artifact",
++        &format!("e09-{}", fingerprint(&(kind, id)).unwrap()),
++    )
++    .await
++    .unwrap()["payload"]
++        .clone()
++}
++
++pub async fn ledger(fx: &Fx) -> String {
++    let pool = sqlx::SqlitePool::connect(&format!(
++        "sqlite://{}",
++        fx.dir.path().join("p08.sqlite3").display()
++    ))
++    .await
++    .unwrap();
++    let rows: Vec<(String, i64)> = sqlx::query_as(
++        "SELECT state, count(*) FROM root_budget_calls GROUP BY state ORDER BY state",
++    )
++    .fetch_all(&pool)
++    .await
++    .unwrap();
++    pool.close().await;
++    format!("{rows:?}")
++}
++
++/// Prints what a step left behind and returns the node payload, if any.
++pub async fn report(
++    fx: &Fx,
++    label: &str,
++    calls_before: usize,
++    result: &Result<CoordinatorStepResult>,
++) -> Option<Value> {
++    let calls = fx.gate.calls.load(Ordering::SeqCst) - calls_before;
++    let ledger = ledger(fx).await;
++    match result {
++        Err(error) => {
++            println!("{label}: error={error:?} model_calls={calls} ledger={ledger}");
++            None
++        }
++        Ok(step) => {
++            println!(
++                "{label}: outcome={} model_calls={calls} ledger={ledger}",
++                step.outcome
++            );
++            let node_id = step.node_id.as_deref()?;
++            let node = exploration_record(fx, "exploration_node_v1", node_id).await;
++            println!(
++                "{label}: node={node_id} status={} evidence={} candidate={}",
++                node["node"]["status"], node["evidence"], node["candidate_bundle_digest"]
++            );
++            Some(node)
++        }
++    }
++}
++
++pub fn set_edit(fx: &Fx, edit: SkillTextEdit) {
++    *fx.gate.edit.lock().unwrap() = edit;
++}
++
++pub const LOW: &str = "note: a\nconfig_precedence.v1: lowest_layer_first";
++pub const HIGH: &str = "note: a\nconfig_precedence.v1: highest_layer_first";
++
++/// Round one of one group: a world on the zero parent, one node, the candidate
++/// staged as a candidate record. Returns the candidate bundle digest.
++pub async fn first_world(fx: &Fx, name: &str, content: &str, lineage: &mut Vec<String>) -> String {
++    let compiler = derive(fx, &fx.zero).await.unwrap();
++    let round = prepare(fx, name, compiler, lineage).await;
++    let id = format!("world-{name}");
++    register(fx, &round, &id, 1).await.unwrap();
++    set_edit(fx, edit_of("", "", Some(content)));
++    let before = fx.gate.calls.load(Ordering::SeqCst);
++    let result = advance(fx, &round, &id, 1, &round.compiler, &round.parent_bundle).await;
++    let node = report(fx, name, before, &result).await.unwrap();
++    let digest = node["candidate_bundle_digest"].as_str().unwrap().to_owned();
++    stage(fx, &digest).await.unwrap();
++    digest
++}
++
++/// `source.revoke` followed by `cleanup.continue` pages until nothing is left.
++pub async fn revoke_and_clean(fx: &Fx, source_id: &str) -> usize {
++    let dispatcher = dispatcher(fx, "control-r1");
++    let request = json!({"schema_version":"rsia.management.source_revoke.v1",
++        "request_key": format!("revoke-{source_id}"), "source_kind":"run", "source_id": source_id});
++    let mut operation = "source.revoke";
++    let mut next = request;
++    for page in 0..64 {
++        let id = dispatcher
++            .submit(&fx.admin, operation, next)
++            .await
++            .unwrap()
++            .identity()
++            .id
++            .to_owned();
++        let (state, error) = wait(&dispatcher, &fx.admin, &id).await;
++        let view =
++            serde_json::to_value(dispatcher.status_view(&fx.admin, &id).await.unwrap()).unwrap();
++        println!("  {operation}: {state} {error:?} result={}", view["result"]);
++        // A cleanup that met a record it cannot read ends `failed` with nothing pending.
++        let cleanup_state = view["result"]["cleanup_state"].as_str().unwrap().to_owned();
++        if cleanup_state == "complete"
++            || cleanup_state == "completed"
++            || (cleanup_state == "failed" && view["result"]["pending_nodes"] == 0)
++        {
++            return page + 1;
++        }
++        assert_eq!(state, "succeeded");
++        let cleanup = view["result"]["cleanup_job_id"]
++            .as_str()
++            .unwrap()
++            .to_owned();
++        operation = "cleanup.continue";
++        next = json!({"schema_version":"rsia.management.cleanup_continue.v1",
++            "request_key": format!("cleanup-{source_id}-{page}"),
++            "cleanup_job_id": cleanup, "edge_page_limit": 128});
++    }
++    panic!("cleanup did not finish");
++}
++
++async fn texts(pool: &sqlx::SqlitePool, sql: &str) -> Vec<String> {
++    sqlx::query_scalar::<_, String>(sql)
++        .fetch_all(pool)
++        .await
++        .unwrap()
++}
++
++/// What the cleanup did with one object: its frontier row and its events.
++async fn disposition(pool: &sqlx::SqlitePool, kind: &str, id: &str) -> String {
++    let at = format!("node_kind='{kind}' AND node_id='{id}'");
++    let frontier = texts(
++        pool,
++        &format!("SELECT 'expanded='||expanded FROM revoke_cleanup_frontier WHERE {at}"),
++    )
++    .await;
++    let events = texts(
++        pool,
++        &format!("SELECT event_kind FROM revoke_cleanup_events WHERE {at} ORDER BY seq"),
++    )
++    .await;
++    if frontier.is_empty() && events.is_empty() {
++        "not-reached".into()
++    } else {
++        format!("frontier={frontier:?} events={events:?}")
++    }
++}
++
++/// One line for one object: identity, whether it still holds `marker`, its
++/// outgoing dependency edges and what the cleanup did with it.
++async fn describe_object(pool: &sqlx::SqlitePool, kind: &str, id: &str, marker: &str) -> String {
++    let at = format!("kind='{kind}' AND id='{id}'");
++    let field = |path: &str| {
++        format!("SELECT COALESCE(json_extract(body,'{path}'),'-') FROM objects WHERE {at}")
++    };
++    let schema = texts(pool, &field("$.schema_version")).await.join(",");
++    let record = texts(pool, &field("$.record_kind")).await.join(",");
++    let holds = texts(
++        pool,
++        &format!("SELECT CAST(instr(body,'{marker}')>0 AS TEXT) FROM objects WHERE {at}"),
++    )
++    .await
++    .join(",");
++    let edges = texts(
++        pool,
++        &format!(
++            "SELECT dst_kind||':'||dst_id FROM dependencies \
++             WHERE src_kind='{kind}' AND src_id='{id}' ORDER BY 1"
++        ),
++    )
++    .await;
++    format!(
++        "kind={kind} id={id}\n      schema_version={schema} record_kind={record} holds_marker={holds}\n      cleanup: {}\n      edges: {edges:?}",
++        disposition(pool, kind, id).await
++    )
++}
++
++/// Every place in every table that still holds `marker`.
++pub async fn residue(pool: &sqlx::SqlitePool, label: &str, marker: &str) {
++    let tables = texts(
++        pool,
++        "SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%' ORDER BY 1",
++    )
++    .await;
++    println!(
++        "{label}: residue of the marker, all {} tables searched",
++        tables.len()
++    );
++    for table in tables {
++        let columns = texts(
++            pool,
++            &format!("SELECT name FROM pragma_table_info('{table}')"),
++        )
++        .await;
++        for column in columns {
++            let hit = format!("instr(CAST(\"{column}\" AS TEXT),'{marker}')>0");
++            if table == "objects" && column == "body" {
++                let rows = texts(
++                    pool,
++                    &format!("SELECT kind||'|'||id FROM objects WHERE {hit} ORDER BY rowid"),
++                )
++                .await;
++                for row in rows {
++                    let (kind, id) = row.split_once('|').unwrap();
++                    println!(
++                        "  objects.body {}",
++                        describe_object(pool, kind, id, marker).await
++                    );
++                }
++            } else if table == "root_budget_calls" {
++                let rows = texts(
++                    pool,
++                    &format!(
++                        "SELECT stage||' state='||state||' call_id='||call_id||' schema='||\
++                         COALESCE(request_artifact_schema,'-')||' registered_sources='||\
++                         COALESCE((SELECT group_concat(json_extract(body,'$.source_ids')) FROM objects \
++                           WHERE id LIKE 'budget-ref-%' \
++                             AND json_extract(body,'$.call_id')=root_budget_calls.call_id),'-')||\
++                         ' request_sources='||\
++                         COALESCE((SELECT group_concat(CASE type WHEN 'object' THEN json_extract(value,'$.id') ELSE value END) \
++                           FROM json_each(COALESCE(\
++                             json_extract(request_artifact_body,'$.source_closure'),\
++                             json_extract(request_artifact_body,'$.request.source_closure'),\
++                             json_extract(request_artifact_body,'$.source_ids')))),'-') \
++                         FROM root_budget_calls WHERE {hit} ORDER BY rowid"
++                    ),
++                )
++                .await;
++                for row in rows {
++                    println!("  root_budget_calls.{column} {row}");
++                }
++            } else {
++                let count = texts(
++                    pool,
++                    &format!("SELECT CAST(COUNT(*) AS TEXT) FROM \"{table}\" WHERE {hit}"),
++                )
++                .await;
++                if count[0] != "0" {
++                    println!("  {table}.{column}: {} rows", count[0]);
++                }
++            }
++        }
++    }
++}
++
++/// Every object whose id starts with `prefix`, whether or not it holds the marker.
++pub async fn objects_named(pool: &sqlx::SqlitePool, label: &str, prefix: &str, marker: &str) {
++    let rows = texts(
++        pool,
++        &format!("SELECT kind||'|'||id FROM objects WHERE id LIKE '{prefix}%' ORDER BY rowid"),
++    )
++    .await;
++    println!("{label}: {} objects named {prefix}*", rows.len());
++    for row in rows {
++        let (kind, id) = row.split_once('|').unwrap();
++        println!("  {}", describe_object(pool, kind, id, marker).await);
++    }
++}

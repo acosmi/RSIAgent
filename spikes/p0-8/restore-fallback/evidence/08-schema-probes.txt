@@ -1,0 +1,33 @@
+$ python3.12 table_change_probe.py $ROOT   # later schema changes on the trusted database, patched script
+column added to root_budgets: exit=1 ISOLATE consumed query/alpha/dispatch/accounting facts changed; make a fresh backup; not mounting
+new empty table matching root_budget%: exit=1 ISOLATE consumed query/alpha/dispatch/accounting facts changed; make a fresh backup; not mounting
+column added to objects: exit=0 RESTORE_OK events=0 migrations_applied=none
+column added to revoke_watermark: exit=0 RESTORE_OK events=0 migrations_applied=none
+.
+----------------------------------------------------------------------
+Ran 1 test in 1.169s
+
+OK
+exit=0
+
+$ python3.12 ns_probe.py $ROOT   # later management job: namespace with vs. without a watermark in the backup
+later management job in legacy-a: exit=1 ISOLATE consumed query/alpha/dispatch/accounting facts changed; make a fresh backup; not mounting
+later management job in namespace-not-in-backup: exit=0 RESTORE_OK events=0 migrations_applied=none
+.
+----------------------------------------------------------------------
+Ran 1 test in 0.583s
+
+OK
+exit=0
+
+$ python3.12 ddl_probe.py $ROOT 0009.sql   # draft 0009 DDL applied to the trusted database, patched script
+pre-existing table rows unchanged: True
+pre-existing schema objects unchanged: True
+pre-existing tables gained only indexes among new objects attached to them: True
+restore exit 0 RESTORE_OK events=0 migrations_applied=none 
+.
+----------------------------------------------------------------------
+Ran 1 test in 0.361s
+
+OK
+exit=0

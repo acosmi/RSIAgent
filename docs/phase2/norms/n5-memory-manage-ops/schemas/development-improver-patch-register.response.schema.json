@@ -1,0 +1,22 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "development-improver-patch-register.response",
+  "x-anchors": [
+    "plan2:D-107"
+  ],
+  "type": "object",
+  "required": [
+    "improver_patch_ref"
+  ],
+  "properties": {
+    "improver_patch_ref": {
+      "type": "string",
+      "pattern": "^imppatch-[0-9a-f]{64}$"
+    },
+    "replayed": {
+      "type": "boolean",
+      "x-note": "首次是否必带见 N5-Q05"
+    }
+  },
+  "x-note": "未知键处置见 N5-Q01"
+}

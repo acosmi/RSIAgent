@@ -18,6 +18,9 @@ from check_build_inputs import ACTIONS, LOCK_GATE, TOOLCHAIN, _parse_workflow, i
 
 ROOT = Path(__file__).resolve().parents[1]
 
+# A stand-in for the removed merge notification (A0A-13): any workflow under that name is refused.
+REMOVED_NOTIFY_WORKFLOW = "name: notify-merge\non:\n  pull_request:\n    types: [closed]\njobs:\n  notify:\n    if: github.event.pull_request.merged == true\n    runs-on: ubuntu-latest\n    steps:\n      - run: curl -sf -X POST https://notify.invalid/hook --data-binary @\"$GITHUB_EVENT_PATH\"\n"
+
 
 class BuildInputsTest(unittest.TestCase):
     def setUp(self) -> None:
@@ -135,6 +138,51 @@ class BuildInputsTest(unittest.TestCase):
         exact = "actions/checkout@" + ACTIONS["actions/checkout"]
         self.mutate_ci(exact, '"' + exact + '"')
         self.assertEqual(self.errors(), [])
+
+    def test_ci_checkout_fetches_full_history_only_in_the_reviewed_form(self) -> None:
+        path = self.root / ".github/workflows/ci.yml"
+        source = path.read_text()
+        action = "      - uses: actions/checkout@" + ACTIONS["actions/checkout"]
+        reviewed = "        with:\n          fetch-depth: 0\n"
+        self.assertEqual(source.count(reviewed), 1)
+        for value in [
+            "",
+            "        with:\n          fetch-depth: 1\n",
+            "        with:\n          fetch-depth: 0\n          ref: main\n",
+            "        with:\n          fetch-tags: true\n",
+        ]:
+            with self.subTest(value=value):
+                path.write_text(source.replace(reviewed, value, 1))
+                self.assertTrue(any("critical step" in x for x in self.errors()))
+        path.write_text(source)
+        for name in ["dependency-audit.yml", "offline-build-kit.yml"]:
+            with self.subTest(name=name):
+                other = self.root / ".github/workflows" / name
+                original = other.read_text()
+                self.assertIn(action, original)
+                lines = original.split("\n")
+                index = next(i for i, line in enumerate(lines) if line.startswith(action))
+                lines.insert(index + 1, reviewed.rstrip("\n"))
+                other.write_text("\n".join(lines))
+                self.assertTrue(any("critical step" in x for x in self.errors()))
+                other.write_text(original)
+        self.assertEqual(self.errors(), [])
+
+    def test_ancestry_check_and_its_quality_gate_line_cannot_be_weakened(self) -> None:
+        path = self.root / ".github/workflows/ci.yml"
+        source = path.read_text()
+        for old, new, gate in [
+            ("--verify-git-ancestry HEAD", "--verify-git-ancestry HEAD~1", "Ancestry check"),
+            ('          test "$ANCESTRY_CHECK" = success\n', "", "Quality gate"),
+        ]:
+            with self.subTest(gate=gate):
+                self.assertIn(old, source)
+                path.write_text(source.replace(old, new, 1))
+                self.assertTrue(any(f"required {gate}" in x for x in self.errors()))
+        start = source.index("      - name: Ancestry check\n")
+        end = source.index("      - name: CLI smoke\n")
+        path.write_text(source[:start] + source[end:])
+        self.assertTrue(any("required Ancestry check" in x for x in self.errors()))
 
     def test_dependency_commands_must_be_locked(self) -> None:
         for name in ["ci.yml", "dependency-audit.yml", "offline-build-kit.yml"]:
@@ -485,21 +533,26 @@ class BuildInputsTest(unittest.TestCase):
         workflow.write_bytes(original)
         self.assertEqual(self.errors(), [])
         register = self.root / "docs/ci-egress-register.json"
-        data = json.loads(register.read_bytes())
-        data["entries"] = []
-        register.write_text(json.dumps(data))
-        self.assertTrue(any("egress register" in error for error in self.errors()))
+        original_register = register.read_bytes()
+        self.assertEqual(json.loads(original_register)["entries"], [])
+        for entry in ({}, {"id": "new_sender", "confirmed": True}, {"id": "notify_merge", "workflow": ".github/workflows/ci.yml"}):
+            with self.subTest(entry=entry):
+                data = json.loads(original_register)
+                data["entries"] = [entry]
+                register.write_text(json.dumps(data))
+                self.assertTrue(any("egress register" in error for error in self.errors()))
+        register.unlink()
+        self.assertTrue(self.errors())
 
-    def test_notify_cannot_remove_merged_guard_and_self_approve_new_hash(self) -> None:
+    def test_removed_notify_workflow_cannot_be_re_added(self) -> None:
         self.assertEqual(self.errors(), [])
         workflow = self.root / ".github/workflows/notify-merge.yml"
-        source = workflow.read_text()
-        workflow.write_text(source.replace("if: github.event.pull_request.merged == true", "if: true", 1))
-        register = self.root / "docs/ci-egress-register.json"
-        data = json.loads(register.read_bytes())
-        data["entries"][0]["workflow_sha256"] = hashlib.sha256(workflow.read_bytes()).hexdigest()
-        register.write_text(json.dumps(data))
-        self.assertTrue(any("approved" in error for error in self.errors()))
+        for text in (REMOVED_NOTIFY_WORKFLOW, "name: notify-merge\n"):
+            with self.subTest(text=text):
+                workflow.write_text(text)
+                errors = self.errors()
+                self.assertTrue(any("notify-merge.yml: unknown workflow" in error for error in errors), errors)
+                self.assertTrue(any("unknown or missing workflow" in error for error in errors), errors)
 
     def test_unparsed_headers_and_unknown_workflow_cannot_hide_execution(self) -> None:
         self.assertEqual(self.errors(), [])
@@ -519,7 +572,7 @@ class BuildInputsTest(unittest.TestCase):
         hidden.write_text(original)
         self.assertTrue(any("unknown" in error for error in self.errors()))
 
-    def test_extra_egress_and_unknown_action_do_not_borrow_notify_confirmation(self) -> None:
+    def test_extra_egress_and_unknown_action_in_a_build_workflow_refuse(self) -> None:
         self.assertEqual(self.errors(), [])
         path = self.root / ".github/workflows/ci.yml"
         original = path.read_text()
@@ -559,7 +612,7 @@ for _name, _case in R3_FIXED_INPUTS.items():
 
 
 # R4 single mutations reconstruct the four independently frozen healthy R3 inputs.
-R4_STRUCTURE_CASES = {'global_defaults_shell': ('jobs:\n', 'defaults:\n  run:\n    shell: bash --noprofile --norc {0}\njobs:\n', 'unsupported workflow/job execution default'), 'quoted_job_defaults_shell': ('    timeout-minutes: 300\n', '    timeout-minutes: 300\n    "defaults":\n      run:\n        shell: bash --noprofile --norc {0}\n', 'unsupported workflow/job execution default'), 'drop_quality_gate': ('      - name: Quality gate\n        if: always()\n        env:\n          BUILD_INPUTS: ${{ steps.build_inputs.outcome }}\n          DEPENDENCY_INPUTS: ${{ steps.dependency_inputs.outcome }}\n          DEPENDENCY_PRIMARY: ${{ steps.dependency_primary.outcome }}\n          LOCKED_INPUTS: ${{ steps.locked_inputs.outcome }}\n          FORMAT: ${{ steps.format.outcome }}\n          CHECK: ${{ steps.check.outcome }}\n          TESTS: ${{ steps.tests.outcome }}\n          CLIPPY: ${{ steps.clippy.outcome }}\n          SMOKE_WORKSPACE: ${{ steps.smoke_workspace.outcome }}\n          SMOKE: ${{ steps.smoke.outcome }}\n          MCP_STDIO: ${{ steps.mcp_stdio.outcome }}\n          PYTHON_TESTS: ${{ steps.python_tests.outcome }}\n          STATISTICS_REFERENCE: ${{ steps.statistics_reference.outcome }}\n          MIGRATION_CHECKSUMS: ${{ steps.migration_checksums.outcome }}\n          V123_CHECK: ${{ steps.v123_check.outcome }}\n          LEDGER_DRIFT_CHECK: ${{ steps.ledger_drift_check.outcome }}\n          README_BADGE_CHECK: ${{ steps.readme_badge_check.outcome }}\n          INVENTORY: ${{ steps.inventory.outcome }}\n          ARCHIVE: ${{ steps.archive.outcome }}\n        run: |\n          set -e\n          test "$BUILD_INPUTS" = success\n          test "$DEPENDENCY_INPUTS" = success\n          test "$DEPENDENCY_PRIMARY" = success\n          test "$LOCKED_INPUTS" = success\n          test "$FORMAT" = success\n          test "$CHECK" = success\n          test "$TESTS" = success\n          test "$CLIPPY" = success\n          test "$SMOKE_WORKSPACE" = success\n          test "$SMOKE" = success\n          test "$MCP_STDIO" = success\n          test "$PYTHON_TESTS" = success\n          test "$STATISTICS_REFERENCE" = success\n          test "$MIGRATION_CHECKSUMS" = success\n          test "$V123_CHECK" = success\n          test "$LEDGER_DRIFT_CHECK" = success\n          test "$README_BADGE_CHECK" = success\n          test "$INVENTORY" = success\n          test "$ARCHIVE" = success\n', '', 'unsupported required Quality gate'), 'drop_workspace_smoke': ('      - name: Workspace smoke\n        id: smoke_workspace\n        continue-on-error: true\n        run: python3 scripts/smoke_workspace.py > out/smoke-workspace.txt 2>&1\n', '', 'unsupported required Workspace smoke'), 'drop_ledger_drift_check': ('      - name: Ledger drift check\n        id: ledger_drift_check\n        continue-on-error: true\n        run: |\n          python3 scripts/gen_ledger.py > out/ledger-drift.txt 2>&1\n          git diff --exit-code reports/generated-ledger.json docs/generated-ledger.md >> out/ledger-drift.txt 2>&1\n', '', 'unsupported required Ledger drift check'), 'drop_readme_badge_check': ('      - name: README badge check\n        id: readme_badge_check\n        continue-on-error: true\n        run: |\n          python3 - > out/readme-badge-check.txt 2>&1 <<\'PY\'\n          import re\n          from pathlib import Path\n\n          pattern = re.compile(r"machine--?verified", re.IGNORECASE)\n          files = sorted(\n              p for p in Path(".").rglob("README*.md")\n              if p.is_file() and not any(part in {".git", "target", "out"} for part in p.parts)\n          )\n          if not files or Path("README.md") not in files:\n              raise SystemExit(f"README badge check failed: expected README.md in scanned files, got {len(files)}")\n          hits = []\n          for path in files:\n              for lineno, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):\n                  if pattern.search(line):\n                      hits.append(f"{path}:{lineno}: {line.strip()}")\n          if hits:\n              for hit in hits:\n                  print(f"FORBIDDEN_README_BADGE: {hit}")\n              raise SystemExit(f"Found {len(hits)} forbidden machine-verified/machine--verified match(es) across {len(files)} README*.md files")\n          print(f"README_BADGE_CHECK_OK files={len(files)} hits=0")\n          PY\n', '', 'unsupported required README badge check')}
+R4_STRUCTURE_CASES = {'global_defaults_shell': ('jobs:\n', 'defaults:\n  run:\n    shell: bash --noprofile --norc {0}\njobs:\n', 'unsupported workflow/job execution default'), 'quoted_job_defaults_shell': ('    timeout-minutes: 300\n', '    timeout-minutes: 300\n    "defaults":\n      run:\n        shell: bash --noprofile --norc {0}\n', 'unsupported workflow/job execution default'), 'drop_quality_gate': ('      - name: Quality gate\n        if: always()\n        env:\n          BUILD_INPUTS: ${{ steps.build_inputs.outcome }}\n          DEPENDENCY_INPUTS: ${{ steps.dependency_inputs.outcome }}\n          DEPENDENCY_PRIMARY: ${{ steps.dependency_primary.outcome }}\n          LOCKED_INPUTS: ${{ steps.locked_inputs.outcome }}\n          FORMAT: ${{ steps.format.outcome }}\n          CHECK: ${{ steps.check.outcome }}\n          TESTS: ${{ steps.tests.outcome }}\n          CLIPPY: ${{ steps.clippy.outcome }}\n          SMOKE_WORKSPACE: ${{ steps.smoke_workspace.outcome }}\n          SMOKE: ${{ steps.smoke.outcome }}\n          MCP_STDIO: ${{ steps.mcp_stdio.outcome }}\n          PYTHON_TESTS: ${{ steps.python_tests.outcome }}\n          STATISTICS_REFERENCE: ${{ steps.statistics_reference.outcome }}\n          MIGRATION_CHECKSUMS: ${{ steps.migration_checksums.outcome }}\n          V123_CHECK: ${{ steps.v123_check.outcome }}\n          LEDGER_DRIFT_CHECK: ${{ steps.ledger_drift_check.outcome }}\n          README_BADGE_CHECK: ${{ steps.readme_badge_check.outcome }}\n          ANCESTRY_CHECK: ${{ steps.ancestry_check.outcome }}\n          INVENTORY: ${{ steps.inventory.outcome }}\n          ARCHIVE: ${{ steps.archive.outcome }}\n        run: |\n          set -e\n          test "$BUILD_INPUTS" = success\n          test "$DEPENDENCY_INPUTS" = success\n          test "$DEPENDENCY_PRIMARY" = success\n          test "$LOCKED_INPUTS" = success\n          test "$FORMAT" = success\n          test "$CHECK" = success\n          test "$TESTS" = success\n          test "$CLIPPY" = success\n          test "$SMOKE_WORKSPACE" = success\n          test "$SMOKE" = success\n          test "$MCP_STDIO" = success\n          test "$PYTHON_TESTS" = success\n          test "$STATISTICS_REFERENCE" = success\n          test "$MIGRATION_CHECKSUMS" = success\n          test "$V123_CHECK" = success\n          test "$LEDGER_DRIFT_CHECK" = success\n          test "$README_BADGE_CHECK" = success\n          test "$ANCESTRY_CHECK" = success\n          test "$INVENTORY" = success\n          test "$ARCHIVE" = success\n', '', 'unsupported required Quality gate'), 'drop_workspace_smoke': ('      - name: Workspace smoke\n        id: smoke_workspace\n        continue-on-error: true\n        run: python3 scripts/smoke_workspace.py > out/smoke-workspace.txt 2>&1\n', '', 'unsupported required Workspace smoke'), 'drop_ledger_drift_check': ('      - name: Ledger drift check\n        id: ledger_drift_check\n        continue-on-error: true\n        run: |\n          python3 scripts/gen_ledger.py > out/ledger-drift.txt 2>&1\n          git diff --exit-code reports/generated-ledger.json docs/generated-ledger.md >> out/ledger-drift.txt 2>&1\n', '', 'unsupported required Ledger drift check'), 'drop_readme_badge_check': ('      - name: README badge check\n        id: readme_badge_check\n        continue-on-error: true\n        run: |\n          python3 - > out/readme-badge-check.txt 2>&1 <<\'PY\'\n          import re\n          from pathlib import Path\n\n          pattern = re.compile(r"machine--?verified", re.IGNORECASE)\n          files = sorted(\n              p for p in Path(".").rglob("README*.md")\n              if p.is_file() and not any(part in {".git", "target", "out"} for part in p.parts)\n          )\n          if not files or Path("README.md") not in files:\n              raise SystemExit(f"README badge check failed: expected README.md in scanned files, got {len(files)}")\n          hits = []\n          for path in files:\n              for lineno, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):\n                  if pattern.search(line):\n                      hits.append(f"{path}:{lineno}: {line.strip()}")\n          if hits:\n              for hit in hits:\n                  print(f"FORBIDDEN_README_BADGE: {hit}")\n              raise SystemExit(f"Found {len(hits)} forbidden machine-verified/machine--verified match(es) across {len(files)} README*.md files")\n          print(f"README_BADGE_CHECK_OK files={len(files)} hits=0")\n          PY\n', '', 'unsupported required README badge check')}
 
 
 def _fixed_r4_case(case):

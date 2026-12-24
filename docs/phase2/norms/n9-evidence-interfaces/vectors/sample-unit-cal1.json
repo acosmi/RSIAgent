@@ -1,0 +1,47 @@
+{
+  "anchors": [
+    "plan2:RV-101"
+  ],
+  "note": "合成占位",
+  "cases": [
+    {
+      "name": "a",
+      "input": {
+        "schema": "rsia.sample_unit.v1",
+        "purpose": "cal1",
+        "candidate_id": "cand-1",
+        "cluster_id": "syn-c1"
+      },
+      "canonical_utf8": "{\"candidate_id\":\"cand-1\",\"cluster_id\":\"syn-c1\",\"purpose\":\"cal1\",\"schema\":\"rsia.sample_unit.v1\"}",
+      "canonical_hex": "7b2263616e6469646174655f6964223a2263616e642d31222c22636c75737465725f6964223a2273796e2d6331222c22707572706f7365223a2263616c31222c22736368656d61223a22727369612e73616d706c655f756e69742e7631227d",
+      "sha256": "2701243cb322f7400a29137fbcb532e168e8e31f94ad043bda072410aba4dad4",
+      "expected": "2701243cb322f7400a29137fbcb532e168e8e31f94ad043bda072410aba4dad4"
+    },
+    {
+      "name": "b",
+      "input": {
+        "schema": "rsia.sample_unit.v1",
+        "purpose": "cal1",
+        "candidate_id": "cand-2",
+        "cluster_id": "syn-c1"
+      },
+      "canonical_utf8": "{\"candidate_id\":\"cand-2\",\"cluster_id\":\"syn-c1\",\"purpose\":\"cal1\",\"schema\":\"rsia.sample_unit.v1\"}",
+      "canonical_hex": "7b2263616e6469646174655f6964223a2263616e642d32222c22636c75737465725f6964223a2273796e2d6331222c22707572706f7365223a2263616c31222c22736368656d61223a22727369612e73616d706c655f756e69742e7631227d",
+      "sha256": "d6b37b494e48affcd50eb2b378e2d80e072f185f86d1b61cfdf103162a251b70",
+      "expected": "d6b37b494e48affcd50eb2b378e2d80e072f185f86d1b61cfdf103162a251b70"
+    },
+    {
+      "name": "non_ascii",
+      "input": {
+        "schema": "rsia.sample_unit.v1",
+        "purpose": "cal1",
+        "candidate_id": "cand-1",
+        "cluster_id": "簇-α"
+      },
+      "canonical_utf8": "{\"candidate_id\":\"cand-1\",\"cluster_id\":\"簇-α\",\"purpose\":\"cal1\",\"schema\":\"rsia.sample_unit.v1\"}",
+      "canonical_hex": "7b2263616e6469646174655f6964223a2263616e642d31222c22636c75737465725f6964223a22e7b0872dceb1222c22707572706f7365223a2263616c31222c22736368656d61223a22727369612e73616d706c655f756e69742e7631227d",
+      "sha256": "85e34b8bf6ce549507b8c567b2e1cd39ef33863a5ec0b8c2aba6f798b4994115",
+      "expected": "85e34b8bf6ce549507b8c567b2e1cd39ef33863a5ec0b8c2aba6f798b4994115"
+    }
+  ]
+}

@@ -1,0 +1,241 @@
+diff --git a/crates/evo-core/src/replay_economics.rs b/crates/evo-core/src/replay_economics.rs
+index a2f3851..7d49084 100644
+--- a/crates/evo-core/src/replay_economics.rs
++++ b/crates/evo-core/src/replay_economics.rs
+@@ -400,7 +400,6 @@ impl ReplayEconomicExperimentV1 {
+         .into_iter()
+         .collect();
+         if actors.len() != 4
+-            || self.source_watermark == 0
+             || self.min_gain_micros == 0
+             || self.min_gain_micros > 1_000_000
+             || self.noninferiority_margin_micros > 1_000_000
+diff --git a/crates/evo-engine/src/seeds.rs b/crates/evo-engine/src/seeds.rs
+index f0bda3c..86f9159 100644
+--- a/crates/evo-engine/src/seeds.rs
++++ b/crates/evo-engine/src/seeds.rs
+@@ -742,7 +742,6 @@ impl SeedAccess {
+         watermark: u64,
+     ) -> Result<bool> {
+         if !matches!(self, Self::CurrentReset)
+-            || record.revoke_watermark == 0
+             || record.revoke_watermark > watermark
+             || record.source_refs.is_empty()
+         {
+diff --git a/crates/evo-engine/tests/replay_economics.rs b/crates/evo-engine/tests/replay_economics.rs
+index 2a057c2..aa1a2f5 100644
+--- a/crates/evo-engine/tests/replay_economics.rs
++++ b/crates/evo-engine/tests/replay_economics.rs
+@@ -158,7 +158,7 @@ fn world(id: &str, cluster: &str, source_id: &str, partition: WorldPartition) ->
+                     content_digest: String::new(),
+                 },
+             ],
+-            revoke_watermark: 1,
++            revoke_watermark: level(),
+             prefix_coverage: vec![
+                 PrefixCoverageV1 {
+                     context_signature: d("baseline-context"),
+@@ -252,10 +252,16 @@ fn experiment(report: &StoredReplayReportV2) -> ReplayEconomicExperimentV1 {
+             id: "source-1".into(),
+             digest: fingerprint(&economic_source_body()).unwrap(),
+         }],
+-        source_watermark: 1,
++        source_watermark: level(),
+     }
+ }
+ 
++/// Probe switch RSIA_PROBE_WATERMARK: unset keeps this fixture's bumped row (1);
++/// set leaves the namespace at the level-0 row it was born with.
++fn level() -> u64 {
++    u64::from(std::env::var_os("RSIA_PROBE_WATERMARK").is_none())
++}
++
+ async fn setup() -> (
+     tempfile::TempDir,
+     Store,
+@@ -359,10 +365,12 @@ async fn setup() -> (
+         )
+         .await
+         .unwrap();
+-    session
+-        .bump_watermark(&admin, "economic-initial-watermark")
+-        .await
+-        .unwrap();
++    if level() == 1 {
++        session
++            .bump_watermark(&admin, "economic-initial-watermark")
++            .await
++            .unwrap();
++    }
+     session.commit().await.unwrap();
+     for world in [&train, &select] {
+         let mut draft = world.clone();
+@@ -406,7 +414,7 @@ async fn setup() -> (
+         &profile,
+         &caps,
+         &LiveWorldAuthority {
+-            revoke_watermark: 1,
++            revoke_watermark: level(),
+             revoked_source_ids: BTreeSet::new(),
+         },
+     )
+@@ -2696,7 +2704,7 @@ async fn ag163_pairing_setup(
+         &profile,
+         &caps,
+         &LiveWorldAuthority {
+-            revoke_watermark: 1,
++            revoke_watermark: level(),
+             revoked_source_ids: BTreeSet::new(),
+         },
+     )
+@@ -3149,13 +3157,13 @@ async fn derived_economic_audit_propagates_real_formal_source_legacy() {
+     );
+ }
+ 
+-/// plan2:D-112: economic experiments keep refusing watermark 0.
++/// plan2:D-112 with the level-0 check lifted: level 0 is a valid watermark.
+ #[tokio::test]
+-async fn level_zero_experiment_is_invalid() {
++async fn level_zero_experiment_is_valid() {
+     let (_directory, _store, _admin, _evaluator, mut experiment) = setup().await;
+     experiment.validate().unwrap();
+     experiment.source_watermark = 0;
+-    let refused = experiment.validate();
+-    println!("source_watermark=0: {refused:?}");
+-    assert!(matches!(refused, Err(evo_core::Error::Invalid(_))));
++    let checked = experiment.validate();
++    println!("source_watermark=0: {checked:?}");
++    assert!(checked.is_ok());
+ }
+diff --git a/crates/evo-engine/tests/seeds_v41.rs b/crates/evo-engine/tests/seeds_v41.rs
+index bb207dc..9dd5a60 100644
+--- a/crates/evo-engine/tests/seeds_v41.rs
++++ b/crates/evo-engine/tests/seeds_v41.rs
+@@ -996,12 +996,31 @@ async fn legacy_install_read_confers_no_current_authority() {
+     store.close().await;
+ }
+ 
+-/// plan2:D-112: a seed installed at level 0 is reset at level 0, but not after
+-/// any later revocation; an install at level 1 survives an unrelated one.
++/// plan2:D-112 with both level-0 checks lifted: an install at level 0 or 1 is
++/// reset after an unrelated revocation, and refused once its source is revoked.
+ #[tokio::test]
+-async fn level_zero_install_cannot_reset_after_an_unrelated_revocation() {
+-    for bump in [true, false] {
++async fn level_zero_install_resets_until_its_source_is_revoked() {
++    for (bump, revoke_source) in [(true, false), (false, false), (true, true), (false, true)] {
+         let (_directory, store, admin, sources) = seed_store_with(bump).await;
++        // The seed's own source is derived from a run; another run is unrelated.
++        let mut session = store.session().await.unwrap();
++        for id in ["source-run", "unrelated"] {
++            session
++                .put(
++                    &admin,
++                    "run",
++                    id,
++                    admin.actor(),
++                    &serde_json::json!({"id":id}),
++                )
++                .await
++                .unwrap();
++        }
++        session
++            .put_edge(&admin, "artifact", "seed-source", "run", "source-run")
++            .await
++            .unwrap();
++        session.commit().await.unwrap();
+         let installed = PersistentSeedStore::install_current(
+             &admin,
+             &store,
+@@ -1024,27 +1043,19 @@ async fn level_zero_install_cannot_reset_after_an_unrelated_revocation() {
+             .map_err(|error| error.to_string())
+         };
+         let before = reset("before").await;
+-        // A revocation of something the seed never used.
+-        let mut session = store.session().await.unwrap();
+-        session
+-            .put(
+-                &admin,
+-                "run",
+-                "unrelated",
+-                admin.actor(),
+-                &serde_json::json!({"id":"unrelated"}),
+-            )
+-            .await
+-            .unwrap();
+-        session.commit().await.unwrap();
+         evo_storage::lifecycle::LifecycleStore::begin_revoke(
+             &admin,
+             &store,
+             evo_storage::lifecycle::TypedObjectRef {
+                 kind: "run".into(),
+-                id: "unrelated".into(),
++                id: if revoke_source {
++                    "source-run"
++                } else {
++                    "unrelated"
++                }
++                .into(),
+             },
+-            "unrelated revocation",
++            "probe revocation",
+             evo_core::now().unwrap(),
+         )
+         .await
+@@ -1054,10 +1065,54 @@ async fn level_zero_install_cannot_reset_after_an_unrelated_revocation() {
+         session.commit().await.unwrap();
+         let after = reset("after").await;
+         println!(
+-            "install_watermark={} before={before:?} after_revocation_seq={seq} after={after:?}",
++            "install_watermark={} revoke_source={revoke_source} before={before:?} after_revocation_seq={seq} after={after:?}",
+             u8::from(bump)
+         );
+         assert_eq!(before, Ok(()));
+-        assert_eq!(after.is_ok(), bump, "{after:?}");
++        assert_eq!(after.is_ok(), !revoke_source, "{after:?}");
++    }
++}
++
++/// With the level-0 check lifted, a lost row and a row behind the install are
++/// still refused.
++#[tokio::test]
++async fn level_zero_reset_refuses_a_lost_row_and_a_row_behind_the_install() {
++    for (bump, damage) in [
++        (false, "DELETE FROM revoke_watermark"),
++        (true, "UPDATE revoke_watermark SET seq=0"),
++    ] {
++        let (directory, store, admin, sources) = seed_store_with(bump).await;
++        let installed = PersistentSeedStore::install_current(
++            &admin,
++            &store,
++            install_request("install-key", sources),
++        )
++        .await
++        .map(|comparison| comparison.install)
++        .unwrap();
++        let pool = evo_storage::sqlx::SqlitePool::connect(&format!(
++            "sqlite://{}",
++            directory.path().join("seeds.sqlite3").display()
++        ))
++        .await
++        .unwrap();
++        evo_storage::sqlx::query(damage)
++            .execute(&pool)
++            .await
++            .unwrap();
++        pool.close().await;
++        let reset = PersistentSeedStore::stage_reset_to_baseline(
++            &admin,
++            &store,
++            &installed.id,
++            "after-damage",
++            &hash(b"environment"),
++            "compiler-v1",
++        )
++        .await
++        .map(|_| ())
++        .map_err(|error| error.to_string());
++        println!("install_watermark={} {damage:?}: {reset:?}", u8::from(bump));
++        assert!(reset.is_err());
+     }
+ }

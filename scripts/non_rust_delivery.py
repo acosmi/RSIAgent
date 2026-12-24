@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Finite non-Rust declaration, approved CI egress, and actual console evidence."""
+"""Finite non-Rust declaration, empty CI egress register, and actual console evidence."""
 from __future__ import annotations
 
 import base64
@@ -49,6 +49,7 @@ PYTHON_PATHS = (
     'scripts/gen_ledger.py',
     'scripts/inventory_baseline_tests.py',
     'scripts/non_rust_delivery.py',
+    'scripts/owner_approval.py',
     'scripts/restore_backup.py',
     'scripts/sampler_sha256_rank.py',
     'scripts/signflip_descriptive.py',
@@ -67,6 +68,7 @@ PYTHON_PATHS = (
     'scripts/test_gen_ledger.py',
     'scripts/test_mcp_stdio.py',
     'scripts/test_non_rust_delivery.py',
+    'scripts/test_owner_approval.py',
     'scripts/test_restore_backup.py',
     'scripts/test_sampler_sha256_rank.py',
     'scripts/test_signflip_descriptive.py',
@@ -79,16 +81,12 @@ CI_PATHS = (
     '.github/workflows/ci.yml',
     '.github/workflows/dependency-audit.yml',
     '.github/workflows/non-rust-delivery.yml',
-    '.github/workflows/notify-merge.yml',
     '.github/workflows/offline-build-kit.yml',
     'docs/ci-egress-register.json',
     'docs/non-rust-delivery-register.json',
 )
 NODE_SOURCES = tuple(path for path in FRONTEND_PATHS if path.endswith(".mjs"))
 WORKFLOW = "name: Non-Rust delivery\non:\n  push:\n    branches: [main]\n    paths: ['frontend/**', 'scripts/**', '.github/workflows/**', 'docs/non-rust-delivery-register.json', 'docs/ci-egress-register.json']\n  pull_request:\n    paths: ['frontend/**', 'scripts/**', '.github/workflows/**', 'docs/non-rust-delivery-register.json', 'docs/ci-egress-register.json']\n  workflow_dispatch:\npermissions:\n  contents: read\njobs:\n  frontend:\n    runs-on: ubuntu-latest\n    timeout-minutes: 15\n    env:\n      PYTHONOPTIMIZE: '0'\n      PYTHONDONTWRITEBYTECODE: '1'\n    steps:\n      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262\n      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065\n        with:\n          python-version: '3.12'\n      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38\n        with:\n          node-version: '26.10.0'\n          package-manager-cache: false\n      - name: Non-Rust commands and complete console receipt\n        run: python3 -B scripts/non_rust_delivery.py\n"
-APPROVED_NOTIFY_SHA256 = "468dfeef8130ca28043cb755df1651f82db56af1f154bc60233bc06d6a654eaa"
-APPROVED_NOTIFY = {'id': 'notify_merge', 'workflow': '.github/workflows/notify-merge.yml', 'workflow_sha256': '468dfeef8130ca28043cb755df1651f82db56af1f154bc60233bc06d6a654eaa', 'job': 'notify', 'step_index': 0, 'purpose': 'Existing merge notification to the repository owner automation', 'recipient': 'https://api2.cursor.sh/automations/webhook/aa6a72de-742e-5146-978d-b5a01ee6c101', 'trigger': 'pull_request closed, only if merged == true', 'method': 'POST', 'content_type': 'application/json', 'data_scope': 'Complete GitHub pull_request event JSON from GITHUB_EVENT_PATH; includes PR title/body, author, repository and commit metadata', 'secret_names': ['GROKBOT_WEBHOOK_KEY'], 'confirmed': True, 'confirmation': {'authority': 'direct_user_confirmation_current_session', 'observed_at': '2026-10-12T23:05:53.222058+00:00', 'scope': 'existing unchanged merge notification and its registration'}}
-APPROVED_NOTIFY_RUN = 'curl -sf -X POST "https://api2.cursor.sh/automations/webhook/aa6a72de-742e-5146-978d-b5a01ee6c101" \\\n  -H "Authorization: Bearer ${{ secrets.GROKBOT_WEBHOOK_KEY }}" \\\n  -H "Content-Type: application/json" \\\n  --data-binary @"$GITHUB_EVENT_PATH"'
 
 
 def _unique(pairs):
@@ -268,18 +266,8 @@ def inspect_contract(root):
         errors.append(str(error))
     try:
         egress = _json(_regular(root, "docs/ci-egress-register.json"))
-        if json.dumps(egress, sort_keys=True) != json.dumps({"schema_version": "rsia.ci_egress_register.v1", "entries": [APPROVED_NOTIFY]}, sort_keys=True):
-            raise ValueError("CI egress register differs from the sole independently approved notify entry")
-        text = _regular(root, APPROVED_NOTIFY["workflow"])
-        actual_sha = _sha(text)
-        if actual_sha != APPROVED_NOTIFY_SHA256 or actual_sha != egress["entries"][0]["workflow_sha256"]:
-            raise ValueError("notify workflow differs from the independently approved complete bytes")
-        # The old finite parser still checks the actual job/step. Header/trigger/
-        # condition are independently bound by the complete approved byte digest.
-        from check_build_inputs import _parse_workflow
-        jobs, steps = _parse_workflow(text.decode())
-        if jobs != [APPROVED_NOTIFY["job"]] or steps != [{"run": APPROVED_NOTIFY_RUN}] or APPROVED_NOTIFY["step_index"] != 0:
-            raise ValueError("notify job/step/recipient/body/secret differs from its approval")
+        if json.dumps(egress, sort_keys=True) != json.dumps({"schema_version": "rsia.ci_egress_register.v1", "entries": []}, sort_keys=True):
+            raise ValueError("CI egress register must be exactly empty: no CI egress is approved")
     except (OSError, ValueError, TypeError, KeyError, UnicodeError) as error:
         errors.append(str(error))
     return errors

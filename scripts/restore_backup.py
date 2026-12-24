@@ -524,9 +524,19 @@ def code_migrations():
 def current_migrations():
     return {version: checksum for version,(_,_,checksum) in code_migrations().items()}
 
-def verify_db_schema(con, expected):
+def verify_db_schema(con, expected, *, revocation_source=False):
+    """Strict by default: exactly `expected`. Only the trusted revocation source, which is
+    read and never restored, may also hold further migrations, each with an integer version above
+    every expected one."""
     rows = con.execute("SELECT version,checksum,success FROM _sqlx_migrations ORDER BY version").fetchall()
-    if {v: bytes(c).hex() for v,c,ok in rows if ok==1} != expected or len(rows)!=len(expected):
+    found = {v: bytes(c).hex() for v,c,ok in rows if ok==1}
+    if revocation_source:
+        newest = max(expected)
+        differs = (any(found.get(version)!=checksum for version,checksum in expected.items())
+            or any(type(version) is not int or version<newest for version in set(found)-set(expected)))
+    else:
+        differs = found != expected
+    if differs or len(rows)!=len(found):
         raise IsolationError("database migration checksums differ from current code")
     if con.execute("PRAGMA integrity_check").fetchone() != ("ok",):
         raise IsolationError("database integrity failed")
@@ -707,7 +717,7 @@ def verify_delta(path,manifest_raw,base,anchor,backup,database=None):
     anchored_tombstones=[]
     with readonly(anchor) as trusted, readonly(database or backup/"rsia.sqlite3") as old:
         trusted.execute("BEGIN")
-        verify_db_schema(trusted,current_migrations())
+        verify_db_schema(trusted,current_migrations(),revocation_source=True)
         accounting=protected_facts(trusted,base)
         if accounting!=protected_facts(old,base):
             raise IsolationError("consumed query/alpha/dispatch/accounting facts changed; make a fresh backup")
