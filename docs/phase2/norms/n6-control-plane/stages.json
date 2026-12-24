@@ -1,0 +1,248 @@
+{
+  "schema": "rsia.norms.stages.v1",
+  "source": {
+    "budget_stage": "crates/evo-storage/src/budget.rs:19-37@df5fc78",
+    "optimization_stage": "crates/evo-core/src/evaluation.rs:2106-2118@df5fc78",
+    "model_stage": "crates/evo-core/src/optimization.rs:631-640@df5fc78",
+    "model_stage_budget": "crates/evo-engine/src/broker.rs:2037-2044@df5fc78"
+  },
+  "stages": [
+    {
+      "stage": "reflection",
+      "non_routable_reason": null,
+      "routable": true,
+      "slot_in_phase2": true,
+      "model_stages": [
+        "reflect_failure",
+        "reflect_success"
+      ],
+      "in_source_optimization_stage": true,
+      "anchors": [
+        "plan2:AM-29",
+        "plan2:RV-140",
+        "plan2:RV-136"
+      ]
+    },
+    {
+      "stage": "merge",
+      "non_routable_reason": null,
+      "routable": true,
+      "slot_in_phase2": true,
+      "model_stages": [
+        "merge"
+      ],
+      "in_source_optimization_stage": true,
+      "anchors": [
+        "plan2:AM-29",
+        "plan2:RV-140",
+        "plan2:RV-136"
+      ]
+    },
+    {
+      "stage": "ranking",
+      "non_routable_reason": null,
+      "routable": true,
+      "slot_in_phase2": true,
+      "model_stages": [
+        "rank"
+      ],
+      "in_source_optimization_stage": true,
+      "anchors": [
+        "plan2:AM-29",
+        "plan2:RV-140",
+        "plan2:RV-136"
+      ]
+    },
+    {
+      "stage": "development_execution",
+      "non_routable_reason": null,
+      "routable": true,
+      "slot_in_phase2": true,
+      "model_stages": [],
+      "in_source_optimization_stage": true,
+      "anchors": [
+        "plan2:AM-29",
+        "plan2:RV-140",
+        "plan2:RV-136"
+      ]
+    },
+    {
+      "stage": "development_scoring",
+      "non_routable_reason": null,
+      "routable": true,
+      "slot_in_phase2": false,
+      "model_stages": [],
+      "in_source_optimization_stage": true,
+      "anchors": [
+        "plan2:AM-29",
+        "plan2:RV-140",
+        "plan2:RV-136"
+      ]
+    },
+    {
+      "stage": "practice",
+      "non_routable_reason": null,
+      "routable": true,
+      "slot_in_phase2": false,
+      "model_stages": [],
+      "in_source_optimization_stage": true,
+      "anchors": [
+        "plan2:AM-29",
+        "plan2:RV-140",
+        "plan2:RV-136"
+      ]
+    },
+    {
+      "stage": "consolidation",
+      "non_routable_reason": null,
+      "routable": true,
+      "slot_in_phase2": true,
+      "model_stages": [
+        "consolidate"
+      ],
+      "in_source_optimization_stage": true,
+      "anchors": [
+        "plan2:AM-29",
+        "plan2:RV-140",
+        "plan2:RV-136"
+      ]
+    },
+    {
+      "stage": "guidance",
+      "non_routable_reason": null,
+      "routable": true,
+      "slot_in_phase2": false,
+      "model_stages": [],
+      "in_source_optimization_stage": true,
+      "anchors": [
+        "plan2:AM-29",
+        "plan2:RV-140",
+        "plan2:RV-136"
+      ]
+    },
+    {
+      "stage": "task_execution",
+      "non_routable_reason": "formal_and_acceptance",
+      "routable": false,
+      "slot_in_phase2": false,
+      "model_stages": [],
+      "in_source_optimization_stage": false,
+      "anchors": [
+        "plan2:AM-29",
+        "plan2:RV-140"
+      ]
+    },
+    {
+      "stage": "candidate_generation",
+      "non_routable_reason": null,
+      "routable": true,
+      "slot_in_phase2": false,
+      "model_stages": [],
+      "in_source_optimization_stage": false,
+      "anchors": [
+        "plan2:AM-29",
+        "plan2:RV-140",
+        "plan2:RV-136"
+      ]
+    },
+    {
+      "stage": "formal_evaluation",
+      "non_routable_reason": "formal_and_acceptance",
+      "routable": false,
+      "slot_in_phase2": false,
+      "model_stages": [],
+      "in_source_optimization_stage": false,
+      "anchors": [
+        "plan2:AM-29",
+        "plan2:RV-140"
+      ]
+    },
+    {
+      "stage": "curriculum",
+      "non_routable_reason": null,
+      "routable": true,
+      "slot_in_phase2": false,
+      "model_stages": [],
+      "in_source_optimization_stage": false,
+      "anchors": [
+        "plan2:AM-29",
+        "plan2:RV-140",
+        "plan2:RV-136"
+      ]
+    },
+    {
+      "stage": "meta_evaluation",
+      "non_routable_reason": "registration_locked",
+      "routable": false,
+      "slot_in_phase2": false,
+      "model_stages": [],
+      "in_source_optimization_stage": false,
+      "anchors": [
+        "plan2:AM-29",
+        "plan2:RV-140"
+      ]
+    },
+    {
+      "stage": "history_collection",
+      "non_routable_reason": null,
+      "routable": true,
+      "slot_in_phase2": false,
+      "model_stages": [],
+      "in_source_optimization_stage": true,
+      "anchors": [
+        "plan2:AM-29",
+        "plan2:RV-140",
+        "plan2:RV-136"
+      ]
+    },
+    {
+      "stage": "storage_cpu",
+      "non_routable_reason": "no_model_call",
+      "routable": false,
+      "slot_in_phase2": false,
+      "model_stages": [],
+      "in_source_optimization_stage": true,
+      "anchors": [
+        "plan2:AM-29",
+        "plan2:RV-140"
+      ]
+    },
+    {
+      "stage": "gray_operations",
+      "non_routable_reason": "no_model_call",
+      "routable": false,
+      "slot_in_phase2": false,
+      "model_stages": [],
+      "in_source_optimization_stage": false,
+      "anchors": [
+        "plan2:AM-29",
+        "plan2:RV-140"
+      ]
+    },
+    {
+      "stage": "human_review",
+      "non_routable_reason": "no_model_call",
+      "routable": false,
+      "slot_in_phase2": false,
+      "model_stages": [],
+      "in_source_optimization_stage": true,
+      "anchors": [
+        "plan2:AM-29",
+        "plan2:RV-140"
+      ]
+    }
+  ],
+  "differences": {
+    "routable_not_in_optimization_stage": [
+      "curriculum",
+      "candidate_generation"
+    ],
+    "optimization_stage_not_routable": [
+      "human_review",
+      "storage_cpu"
+    ],
+    "slot_without_model_stage": [
+      "development_execution"
+    ]
+  }
+}

@@ -1,0 +1,178 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "edit-suggestions.output.schema.json",
+  "title": "候选生成输出（EditSuggestion 数组）",
+  "type": "array",
+  "maxItems": 8,
+  "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "id",
+      "hypothesis",
+      "batch_ids",
+      "support",
+      "counterexamples",
+      "dependencies",
+      "edit"
+    ],
+    "properties": {
+      "id": {
+        "type": "string",
+        "pattern": "^[A-Za-z0-9_.:-]{1,128}$",
+        "x-maxBytes": 128
+      },
+      "hypothesis": {
+        "type": "string",
+        "maxLength": 4096,
+        "x-maxBytes": 4096,
+        "pattern": "\\S"
+      },
+      "batch_ids": {
+        "type": "array",
+        "minItems": 1,
+        "items": {
+          "type": "string"
+        }
+      },
+      "support": {
+        "type": "array",
+        "items": {
+          "$ref": "#/$defs/evidence_ref"
+        },
+        "minItems": 1
+      },
+      "counterexamples": {
+        "type": "array",
+        "items": {
+          "$ref": "#/$defs/evidence_ref"
+        }
+      },
+      "dependencies": {
+        "type": "array",
+        "items": {
+          "$ref": "#/$defs/evidence_ref"
+        }
+      },
+      "edit": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "field",
+          "start",
+          "end",
+          "expected_text_digest",
+          "operation"
+        ],
+        "properties": {
+          "field": {
+            "enum": [
+              "content",
+              "applicability",
+              "counterexample"
+            ]
+          },
+          "start": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "end": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "expected_text_digest": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$"
+          },
+          "exact_anchor": {
+            "anyOf": [
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "text"
+                ],
+                "properties": {
+                  "text": {
+                    "type": "string"
+                  }
+                }
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "operation": {
+            "oneOf": [
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "op",
+                  "text"
+                ],
+                "properties": {
+                  "op": {
+                    "enum": [
+                      "insert",
+                      "replace"
+                    ]
+                  },
+                  "text": {
+                    "type": "string",
+                    "minLength": 1,
+                    "pattern": "^[^\\u0000]+$",
+                    "x-note": "单字段字节上限仅收现行校验值"
+                  }
+                }
+              },
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "op"
+                ],
+                "properties": {
+                  "op": {
+                    "const": "delete"
+                  }
+                }
+              }
+            ]
+          }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "evidence_ref": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "digest"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_.:-]{1,128}$",
+          "x-maxBytes": 128
+        },
+        "digest": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        }
+      }
+    }
+  },
+  "x-source": [
+    "crates/evo-core/src/optimization.rs:390-400,565-626@df5fc78",
+    "crates/evo-core/src/skill_edit.rs:28-105@df5fc78"
+  ],
+  "x-per-batch-maxItems": "floor(8 / batch_count)",
+  "x-max-final-edits": 4,
+  "x-errors": {
+    "parse_failure": "suggestion_shape_invalid"
+  }
+}

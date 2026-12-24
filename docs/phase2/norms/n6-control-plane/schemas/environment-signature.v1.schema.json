@@ -1,0 +1,374 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "environment-signature.v1.schema.json",
+  "title": "rsia.environment_signature.v1",
+  "type": "object",
+  "required": [
+    "schema_version",
+    "id",
+    "created_at_ms",
+    "subject",
+    "host_class",
+    "ingress",
+    "host_surface_id",
+    "host_surface_digest",
+    "harness",
+    "host_model",
+    "effort",
+    "tool_surface_digest",
+    "routing_policy_digest",
+    "routing_component_sha256",
+    "routing_model_digest",
+    "memory_policy_sha256",
+    "delivery",
+    "execution_profile_sha256",
+    "grader_isolation"
+  ],
+  "x-note": "生效待重写稿；细节见 n6-q6b、n6-q11",
+  "x-pending-parts": [
+    "harness.name",
+    "harness.version",
+    "harness.launch_args_sha256",
+    "effort",
+    "execution_profile_sha256"
+  ],
+  "anyOf": [
+    {
+      "properties": {
+        "routing_policy_digest": {
+          "type": "null"
+        },
+        "routing_component_sha256": {
+          "type": "null"
+        },
+        "routing_model_digest": {
+          "type": "null"
+        }
+      }
+    },
+    {
+      "properties": {
+        "routing_policy_digest": {
+          "not": {
+            "type": "null"
+          }
+        },
+        "routing_component_sha256": {
+          "not": {
+            "type": "null"
+          }
+        },
+        "routing_model_digest": {
+          "not": {
+            "type": "null"
+          }
+        }
+      }
+    }
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "rsia.environment_signature.v1"
+    },
+    "id": {
+      "type": "string",
+      "pattern": "^envsig-[0-9a-f]{32}$"
+    },
+    "created_at_ms": {
+      "type": "integer"
+    },
+    "subject": {
+      "type": "object",
+      "required": [
+        "kind",
+        "id",
+        "digest"
+      ],
+      "properties": {
+        "kind": {
+          "type": "string",
+          "x-note": "正式报告为 formal_report"
+        },
+        "id": {
+          "type": "string"
+        },
+        "digest": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        }
+      }
+    },
+    "host_class": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "const": "unknown"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "ingress": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "const": "unknown"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "host_surface_id": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "const": "unknown"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "host_surface_digest": {
+      "anyOf": [
+        {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        {
+          "const": "unknown"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "harness": {
+      "anyOf": [
+        {
+          "type": "object",
+          "required": [
+            "name",
+            "version",
+            "launch_args_sha256",
+            "hook_config_sha256"
+          ],
+          "properties": {
+            "name": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "const": "unknown"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "version": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "const": "unknown"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "launch_args_sha256": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "pattern": "^[0-9a-f]{64}$"
+                },
+                {
+                  "const": "unknown"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "hook_config_sha256": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "pattern": "^[0-9a-f]{64}$"
+                },
+                {
+                  "const": "unknown"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "x-note": "原像见分量向量"
+            }
+          }
+        },
+        {
+          "const": "unknown"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "host_model": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "effort": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "tool_surface_digest": {
+      "anyOf": [
+        {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        {
+          "const": "unknown"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "routing_policy_digest": {
+      "anyOf": [
+        {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        {
+          "const": "unknown"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "routing_component_sha256": {
+      "anyOf": [
+        {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        {
+          "const": "unknown"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "routing_model_digest": {
+      "anyOf": [
+        {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        {
+          "const": "unknown"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "memory_policy_sha256": {
+      "anyOf": [
+        {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        {
+          "const": "unknown"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "delivery": {
+      "anyOf": [
+        {
+          "type": "object",
+          "required": [
+            "channel",
+            "event"
+          ],
+          "properties": {
+            "channel": {
+              "enum": [
+                "hook",
+                "tool_response",
+                "unknown"
+              ],
+              "x-note": "unknown 的适用见 n6-q11"
+            },
+            "event": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64,
+              "x-maxBytes": 64
+            }
+          }
+        },
+        {
+          "const": "unknown"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "execution_profile_sha256": {
+      "anyOf": [
+        {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        {
+          "const": "unknown"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "grader_isolation": {
+      "enum": [
+        "distinct_uid",
+        null
+      ]
+    }
+  }
+}

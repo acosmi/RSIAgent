@@ -1,0 +1,56 @@
+{
+  "schema": "rsia.norms.dev_evaluators.v1",
+  "anchors": [
+    "plan2:D-97",
+    "plan2:D-58",
+    "plan2:RV-38",
+    "plan2:RV-39",
+    "plan2:H2-14"
+  ],
+  "consumption_modes": [
+    "identity_only",
+    "projection_consumed"
+  ],
+  "registry": {
+    "key": "evaluation_contract_digest",
+    "value": "consumption_mode",
+    "kind": "compile_time"
+  },
+  "selected_by": "control_record_type_of_development_control_id",
+  "type_parse": "strict",
+  "control_types": [
+    {
+      "control": "ConfigProjectionControlV1",
+      "runner": "ConfigProjectionDevelopmentRunner",
+      "consumption": "projection_consumed",
+      "target": "config_precedence.v1",
+      "model_calls": false,
+      "budget_stage": "development_execution",
+      "budget_row_per_execution": true
+    },
+    {
+      "control": "rsia.model_projection_control.v1",
+      "runner": "ModelProjectionDevelopmentRunner",
+      "consumption": "projection_consumed",
+      "from_window": "A-3",
+      "model_calls": true,
+      "slot": "development_execution",
+      "budget_stage": "development_execution",
+      "idempotency_key": [
+        "control_id",
+        "task_id",
+        "bundle_digest"
+      ]
+    }
+  ],
+  "otherwise": {
+    "job_state": "Blocked",
+    "error_code": "development_runner_identity_only",
+    "model_calls": 0
+  },
+  "target_digest": {
+    "scope_file": "crates/evo-engine/src/config_precedence_target.rs",
+    "on_change": "bump_contract_version_to_config_precedence.v2"
+  },
+  "accept_candidate_rule_unchanged": true
+}

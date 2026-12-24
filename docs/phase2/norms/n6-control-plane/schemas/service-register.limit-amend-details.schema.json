@@ -1,0 +1,43 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "service-register.limit-amend-details.schema.json",
+  "title": "烟测扣父授权事件的 details",
+  "type": "object",
+  "required": [
+    "origin",
+    "smoke_billing_scope",
+    "old_total",
+    "new_total",
+    "old_per_call_cap",
+    "new_per_call_cap"
+  ],
+  "not": {
+    "required": [
+      "request_key"
+    ]
+  },
+  "properties": {
+    "origin": {
+      "const": "service.register"
+    },
+    "smoke_billing_scope": {
+      "type": "string",
+      "pattern": "^smoke:[a-z0-9-]{1,64}:[0-9a-f]{16}$",
+      "maxLength": 87
+    },
+    "old_total": {
+      "type": "integer"
+    },
+    "new_total": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "old_per_call_cap": {
+      "type": "integer"
+    },
+    "new_per_call_cap": {
+      "type": "integer",
+      "minimum": 1
+    }
+  }
+}

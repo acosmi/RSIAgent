@@ -1,0 +1,716 @@
+{
+  "scope_note": "标 extra 的文件是草稿，不属于本次冻结",
+  "task": "n6-control-plane",
+  "source": {
+    "spec_sha256": [
+      "30adae9a948263c5f86773cd4a5b0e35ce96819486636477e7fba85294f65e6c",
+      "5685d41409912ce4bffbeefe109072b21808b88336653c847ca9c6eb1a831431"
+    ],
+    "code_baseline": "df5fc783d9df03d0ef5385b7b27ff0e0de2e5af6"
+  },
+  "items": [
+    {
+      "id": "n6-model-routing-policy.v1",
+      "path": "schemas/model-routing-policy.v1.schema.json",
+      "sha256": "53cd4d68753db3ac4ed2640ba6ec9eb0deb617546eddada67b38c0f52489460e",
+      "anchors": [
+        "plan2:AM-29",
+        "plan2:AM-49",
+        "plan2:RV-136",
+        "plan2:RV-140"
+      ],
+      "target_path": "conformance-vectors/control-plane/schemas/model-routing-policy.v1.schema.json",
+      "status": "candidate",
+      "scope": "dependency",
+      "needed_by": [
+        "plan2:RV-136",
+        "plan2:RV-139",
+        "plan2:RV-140"
+      ],
+      "pending_parts": [
+        "properties.schema",
+        "properties.namespace",
+        "x-maxBytes",
+        "x-errors.missing_stage",
+        "x-errors.not_routable",
+        "x-errors.unknown_key"
+      ],
+      "rulings": [
+        "E11"
+      ]
+    },
+    {
+      "id": "n6-service-routing-bind.request",
+      "path": "schemas/service-routing-bind.request.schema.json",
+      "sha256": "56eafb5ad5d65f743e9c97ad8f588d17018b3aaeb556084514edfd65eb58b362",
+      "anchors": [
+        "plan2:AM-29",
+        "plan2:AM-38"
+      ],
+      "target_path": "conformance-vectors/control-plane/schemas/service-routing-bind.request.schema.json",
+      "status": "pending",
+      "scope": "extra",
+      "blocked_by": "plan2:D-103",
+      "rulings": [
+        "E01"
+      ]
+    },
+    {
+      "id": "n6-service-routing-bind.response",
+      "path": "schemas/service-routing-bind.response.schema.json",
+      "sha256": "83c2bd7e4a31c4295f6a0d4e3043ed5d569afdb0c9695143b63982f99c5ddf37",
+      "anchors": [
+        "plan2:AM-38"
+      ],
+      "target_path": "conformance-vectors/control-plane/schemas/service-routing-bind.response.schema.json",
+      "status": "pending",
+      "scope": "extra",
+      "blocked_by": "plan2:D-103"
+    },
+    {
+      "id": "n6-budget-root-amend.request",
+      "path": "schemas/budget-root-amend.request.schema.json",
+      "sha256": "f19d434a048fe0de898b645d7f0b0abada3f38ca60fdd3b7244d9a4136c608ad",
+      "anchors": [
+        "plan2:AM-28",
+        "plan2:AM-37"
+      ],
+      "target_path": "conformance-vectors/control-plane/schemas/budget-root-amend.request.schema.json",
+      "status": "pending",
+      "scope": "extra",
+      "blocked_by": "plan2:D-103",
+      "rulings": [
+        "E01"
+      ]
+    },
+    {
+      "id": "n6-budget-root-amend.response",
+      "path": "schemas/budget-root-amend.response.schema.json",
+      "sha256": "d690edb44b85689056b4950a50c6bdf583a2e971cceca0ac0a4c1ebe6204369a",
+      "anchors": [
+        "plan2:AM-28",
+        "plan2:AM-37"
+      ],
+      "target_path": "conformance-vectors/control-plane/schemas/budget-root-amend.response.schema.json",
+      "status": "pending",
+      "scope": "extra",
+      "blocked_by": "plan2:D-103"
+    },
+    {
+      "id": "n6-service-register.request",
+      "path": "schemas/service-register.request.schema.json",
+      "sha256": "0fb64d65557f5117d93add3f3aee7662b3957f1e392daa0220d8d49bab7e64ef",
+      "anchors": [
+        "plan2:AM-38",
+        "plan2:D-70",
+        "plan2:RV-134",
+        "plan2:RV-135"
+      ],
+      "target_path": "conformance-vectors/control-plane/schemas/service-register.request.schema.json",
+      "status": "candidate",
+      "scope": "indexed",
+      "rulings": [
+        "E01",
+        "E12"
+      ]
+    },
+    {
+      "id": "n6-model-service-registration.v1",
+      "path": "schemas/model-service-registration.v1.schema.json",
+      "sha256": "8e84007e1b94795fc93f0f4260a3d866cef96aac8239ffc33ef9e09bc95f869a",
+      "anchors": [
+        "plan2:RV-134"
+      ],
+      "target_path": "conformance-vectors/control-plane/schemas/model-service-registration.v1.schema.json",
+      "status": "candidate",
+      "scope": "indexed",
+      "rulings": [
+        "E12"
+      ]
+    },
+    {
+      "id": "n6-service-register.limit-amend-details",
+      "path": "schemas/service-register.limit-amend-details.schema.json",
+      "sha256": "5865d471381b03ab62597cc5e844dfa52ba33aa79fa3181b07eed1d3bc8f3502",
+      "anchors": [
+        "plan2:RV-132"
+      ],
+      "target_path": "conformance-vectors/control-plane/schemas/service-register.limit-amend-details.schema.json",
+      "status": "candidate",
+      "scope": "indexed"
+    },
+    {
+      "id": "n6-host-surface-register.request",
+      "path": "schemas/host-surface-register.request.schema.json",
+      "sha256": "640d9ac4d6d75930e058a3b0de8e66ab2aacb0d82e769013077d59182d8c8f0f",
+      "anchors": [
+        "plan2:D-57",
+        "plan2:AM-41"
+      ],
+      "target_path": "conformance-vectors/control-plane/schemas/host-surface-register.request.schema.json",
+      "status": "pending",
+      "scope": "extra",
+      "blocked_by": "plan2:D-103",
+      "rulings": [
+        "E01",
+        "E13"
+      ]
+    },
+    {
+      "id": "n6-host-certification.v1",
+      "path": "schemas/host-certification.v1.schema.json",
+      "sha256": "d732286c431b948fb2480292dd1c26768058910a6838cafeb5a83789e982b085",
+      "anchors": [
+        "plan2:D-57",
+        "plan2:AM-41"
+      ],
+      "target_path": "conformance-vectors/control-plane/schemas/host-certification.v1.schema.json",
+      "status": "pending",
+      "scope": "extra",
+      "blocked_by": "plan2:D-103"
+    },
+    {
+      "id": "n6-environment-signature.v1",
+      "path": "schemas/environment-signature.v1.schema.json",
+      "sha256": "6b6343adc917f30fda408a85594cc98fae37acafb45d0a1763a69d4096eb27fb",
+      "anchors": [
+        "plan2:AM-52",
+        "plan2:D-87",
+        "plan2:RV-137",
+        "plan2:RV-138",
+        "plan2:RV-139",
+        "plan2:RV-143"
+      ],
+      "target_path": "conformance-vectors/control-plane/schemas/environment-signature.v1.schema.json",
+      "status": "pending",
+      "pending_parts": [
+        "harness.name",
+        "harness.version",
+        "harness.launch_args_sha256",
+        "effort",
+        "execution_profile_sha256"
+      ],
+      "scope": "indexed",
+      "blocked_by": "plan2:D-113",
+      "rulings": [
+        "E20"
+      ]
+    },
+    {
+      "id": "n6-edit-suggestions.output",
+      "path": "schemas/edit-suggestions.output.schema.json",
+      "sha256": "4a5f68967b121955a465f10955a077a795ff7b406222ee2fc058235befbf05a8",
+      "anchors": [
+        "plan2:D-97",
+        "plan2:RV-36"
+      ],
+      "target_path": "conformance-vectors/control-plane/schemas/edit-suggestions.output.schema.json",
+      "status": "candidate",
+      "scope": "indexed"
+    },
+    {
+      "id": "n6-stages",
+      "path": "stages.json",
+      "sha256": "941886d3207a23393b178fc5225c570a62e2fb0664910dd6f3ef2efcfc0c13ec",
+      "anchors": [
+        "plan2:AM-29",
+        "plan2:RV-136",
+        "plan2:RV-140"
+      ],
+      "target_path": "conformance-vectors/control-plane/stages.json",
+      "status": "candidate",
+      "scope": "indexed"
+    },
+    {
+      "id": "n6-operations",
+      "path": "operations.json",
+      "sha256": "6a7704474639555c4f9a2ffa283088e5e26cc8813c4508c78e0ed67fab742a5c",
+      "anchors": [
+        "plan2:AM-28",
+        "plan2:AM-29",
+        "plan2:AM-38",
+        "plan2:D-57",
+        "plan2:D-97"
+      ],
+      "target_path": "conformance-vectors/control-plane/operations.json",
+      "status": "candidate",
+      "scope": "mixed",
+      "pending_parts": [
+        "operations.service.routing.bind",
+        "operations.budget.root.amend",
+        "operations.host_surface.register",
+        "operations.optimization.step.errors.optimization_backend_unconfigured",
+        "operations.optimization.step.errors.suggestion_pool_unranked"
+      ],
+      "rulings": [
+        "E01",
+        "E02",
+        "E11",
+        "E14"
+      ]
+    },
+    {
+      "id": "n6-dev-evaluators",
+      "path": "dev-evaluators.json",
+      "sha256": "ab5a9e59aae1b56aa95b5708bc3e5ca78c06c75a8b0e68fcc04384b4976fc8cf",
+      "anchors": [
+        "plan2:D-97",
+        "plan2:D-58",
+        "plan2:RV-38",
+        "plan2:RV-39"
+      ],
+      "target_path": "conformance-vectors/control-plane/dev-evaluators.json",
+      "status": "candidate",
+      "scope": "indexed"
+    },
+    {
+      "id": "n6-routing-vectors",
+      "path": "vectors/routing.json",
+      "sha256": "f9721cb0b9ce6d6d7989d63638c0289fd8a51f9eabab837d271b71ae3ea8780b",
+      "anchors": [
+        "plan2:RV-139"
+      ],
+      "target_path": "conformance-vectors/control-plane/vectors/routing.json",
+      "status": "candidate",
+      "scope": "dependency",
+      "needed_by": [
+        "plan2:RV-139"
+      ]
+    },
+    {
+      "id": "n6-service-registration-vectors",
+      "path": "vectors/service-registration.json",
+      "sha256": "963deabe7d83fa4be77388710ee25a74d32f3a00db328043bb866d11e966c5a1",
+      "anchors": [
+        "plan2:RV-131",
+        "plan2:RV-134"
+      ],
+      "target_path": "conformance-vectors/control-plane/vectors/service-registration.json",
+      "status": "candidate",
+      "scope": "indexed"
+    },
+    {
+      "id": "n6-environment-signature-components-vectors",
+      "path": "vectors/environment-signature-components.json",
+      "sha256": "8536f32a5a883dedafaee52de42a6988ee071c7b2bce9f3eaf7ff4109792cfc4",
+      "anchors": [
+        "plan2:D-87",
+        "plan2:RV-138"
+      ],
+      "target_path": "conformance-vectors/control-plane/vectors/environment-signature-components.json",
+      "status": "candidate",
+      "scope": "indexed",
+      "rulings": [
+        "E20"
+      ]
+    },
+    {
+      "id": "n6-environment-signature-vectors",
+      "path": "vectors/environment-signature.json",
+      "sha256": "60a3530483ee7487195834b8f57db143b18d738ef2a0dbf34ca5d2b8581e40a2",
+      "anchors": [
+        "plan2:RV-137"
+      ],
+      "target_path": "conformance-vectors/control-plane/vectors/environment-signature.json",
+      "status": "pending",
+      "scope": "indexed",
+      "blocked_by": "plan2:D-113"
+    },
+    {
+      "id": "n6-routing-price-set-vectors",
+      "path": "vectors/routing-price-set.json",
+      "sha256": "4ca4e1e89e54be9071929d22fc4612484227da935858d42f5450215d51499b36",
+      "anchors": [
+        "plan2:H2-03",
+        "plan2:AM-49"
+      ],
+      "target_path": "conformance-vectors/control-plane/vectors/routing-price-set.json",
+      "status": "pending",
+      "scope": "extra",
+      "blocked_by": "plan2:D-103"
+    }
+  ],
+  "pending": [
+    {
+      "id": "environment-signature-activation",
+      "reason": "记录随套接字命令表重写稿生效，结构同列 pending",
+      "blocked_by": "plan2:D-113"
+    },
+    {
+      "id": "rsia-evolve",
+      "reason": "编排命令退回重写",
+      "blocked_by": "plan2:D-112"
+    },
+    {
+      "id": "dev-only-parent",
+      "reason": "依赖开发通道请求结构",
+      "blocked_by": "plan2:D-112"
+    },
+    {
+      "id": "output-contract-text",
+      "reason": "固定文字未给出",
+      "blocked_by": "implementation constant"
+    },
+    {
+      "id": "zero-skill-parent-changes",
+      "reason": "三处改法须先经探路确认",
+      "blocked_by": "plan2:P0-8, plan2:UV-29"
+    },
+    {
+      "id": "smoke-cost-cap-value",
+      "reason": "阈值能否入仓待裁",
+      "blocked_by": "ruling pending"
+    }
+  ],
+  "open_questions": [
+    {
+      "id": "n6-q1",
+      "anchors": [
+        "plan2:D-107",
+        "plan2:RV-36"
+      ],
+      "question": "优化作业的终态类名是否入错误码表",
+      "readings": [
+        "不入表",
+        "入表"
+      ],
+      "handled_as": "入表；落在作业 error_code，状态 Blocked",
+      "resolution": "determined"
+    },
+    {
+      "id": "n6-q2",
+      "anchors": [
+        "plan2:D-57",
+        "plan2:H2-10"
+      ],
+      "question": "两个宿主登记拒绝码是 HTTP 4xx 还是作业 error_code",
+      "readings": [
+        "提交时 4xx",
+        "作业 error_code"
+      ],
+      "handled_as": "提交时返回 409 不建作业；作业内重核失败带同名码",
+      "resolution": "ruled",
+      "scope": "extra",
+      "ruling": "E02"
+    },
+    {
+      "id": "n6-q3",
+      "anchors": [
+        "plan2:RV-133",
+        "plan2:D-104"
+      ],
+      "question": "已退役 service_id 再登记的码名两处不一致",
+      "readings": [
+        "409 service_id_retired",
+        "作业 service_already_registered"
+      ],
+      "handled_as": "作业以 service_already_registered 结束",
+      "resolution": "determined"
+    },
+    {
+      "id": "n6-q4",
+      "anchors": [
+        "plan2:D-70",
+        "plan2:H2-02"
+      ],
+      "question": "凭据类型越界与闭合规则违反用哪个码",
+      "readings": [
+        "两码分管",
+        "二选一"
+      ],
+      "handled_as": "值域外与闭合违反各记一码，优先级不编码",
+      "resolution": "determined"
+    },
+    {
+      "id": "n6-q5a",
+      "anchors": [
+        "plan2:AM-29",
+        "plan2:RV-139"
+      ],
+      "question": "策略顶层键是否必带（影响策略摘要）",
+      "readings": [
+        "三键必带",
+        "仅 stages 必带"
+      ],
+      "handled_as": "四个顶层键必带，缺键 invalid_routing_policy",
+      "resolution": "ruled",
+      "ruling": "E11"
+    },
+    {
+      "id": "n6-q5b",
+      "anchors": [
+        "plan2:AM-29",
+        "plan2:RV-140"
+      ],
+      "question": "命名空间约束，采样档越界与超限的码",
+      "readings": [
+        "各有码",
+        "未限定"
+      ],
+      "handled_as": "待定，不指定码",
+      "resolution": "not_frozen",
+      "scope": "extra"
+    },
+    {
+      "id": "n6-q6a",
+      "anchors": [
+        "plan2:AM-28",
+        "plan2:AM-29",
+        "plan2:D-57"
+      ],
+      "question": "请求对象的未知键是否拒绝",
+      "readings": [
+        "拒绝",
+        "忽略"
+      ],
+      "handled_as": "请求封闭，未知键与非法 null 返 invalid_input",
+      "resolution": "ruled",
+      "ruling": "E01"
+    },
+    {
+      "id": "n6-q6b",
+      "anchors": [
+        "plan2:D-87",
+        "plan2:AM-41"
+      ],
+      "question": "记录与响应的未知键是否拒绝",
+      "readings": [
+        "拒绝",
+        "忽略"
+      ],
+      "handled_as": "未写明者不设 additionalProperties",
+      "resolution": "not_frozen"
+    },
+    {
+      "id": "n6-q7",
+      "anchors": [
+        "plan2:AM-28",
+        "plan2:AM-37"
+      ],
+      "question": "空收紧、stop 为 false、校验失败的码与响应 stopped 类型",
+      "readings": [
+        "并入既有码",
+        "另设码"
+      ],
+      "handled_as": "不约束，不造码",
+      "resolution": "not_frozen",
+      "scope": "extra"
+    },
+    {
+      "id": "n6-q8a",
+      "anchors": [
+        "plan2:RV-134",
+        "plan2:RV-135"
+      ],
+      "question": "登记请求哪些键可确定必带",
+      "readings": [
+        "按摘要原像与闭合规则",
+        "不设必带"
+      ],
+      "handled_as": "九键按条文可定；其余见 n6-q8b",
+      "resolution": "determined"
+    },
+    {
+      "id": "n6-q8b",
+      "anchors": [
+        "plan2:RV-134",
+        "plan2:RV-135"
+      ],
+      "question": "其余三键是否必带，回环凭据变量省略是否等于 null",
+      "readings": [
+        "全部必带",
+        "可省略"
+      ],
+      "handled_as": "除父授权键外十三键必带，回环凭据变量写 null",
+      "resolution": "ruled",
+      "ruling": "E12"
+    },
+    {
+      "id": "n6-q8c",
+      "anchors": [
+        "plan2:RV-134",
+        "plan2:RV-135"
+      ],
+      "question": "采样数组重复与次序、回环路径、退役形多余键",
+      "readings": [
+        "严格",
+        "宽松"
+      ],
+      "handled_as": "退役形已封闭；重复次序与路径不约束",
+      "resolution": "not_frozen",
+      "rulings": [
+        "E01"
+      ]
+    },
+    {
+      "id": "n6-q9a",
+      "anchors": [
+        "plan2:AM-41",
+        "plan2:H2-10"
+      ],
+      "question": "请求中的认证内容是否即认证记录体",
+      "readings": [
+        "即记录体",
+        "另一结构"
+      ],
+      "handled_as": "倾向记录体，请求内不约束",
+      "resolution": "not_frozen",
+      "scope": "extra"
+    },
+    {
+      "id": "n6-q9b",
+      "anchors": [
+        "plan2:AM-41"
+      ],
+      "question": "三个摘要指哪三个字段、两个时间字段的表示",
+      "readings": [
+        "由规范补齐",
+        "取现行实现"
+      ],
+      "handled_as": "只约束两个可定摘要",
+      "resolution": "not_frozen",
+      "scope": "extra"
+    },
+    {
+      "id": "n6-q9c",
+      "anchors": [
+        "plan2:AM-41"
+      ],
+      "question": "续期键省略还是写 null",
+      "readings": [
+        "省略",
+        "写 null"
+      ],
+      "handled_as": "两者都接受",
+      "resolution": "not_frozen",
+      "scope": "extra"
+    },
+    {
+      "id": "n6-q10",
+      "anchors": [
+        "plan2:D-57"
+      ],
+      "question": "登记请求的 source 是对象还是 JSON 字符串",
+      "readings": [
+        "对象",
+        "字符串"
+      ],
+      "handled_as": "恰含五个字符串键的封闭对象",
+      "resolution": "ruled",
+      "scope": "extra",
+      "ruling": "E13"
+    },
+    {
+      "id": "n6-q11",
+      "anchors": [
+        "plan2:D-87",
+        "plan2:RV-138",
+        "plan2:D-113"
+      ],
+      "question": "签名记录分量的可空与 unknown 适用范围",
+      "readings": [
+        "逐字段限定",
+        "任意分量可用"
+      ],
+      "handled_as": "宽松定义",
+      "resolution": "not_frozen"
+    },
+    {
+      "id": "n6-q12a",
+      "anchors": [
+        "plan2:D-97",
+        "plan2:RV-36"
+      ],
+      "question": "各文本字段的字节上限取值",
+      "readings": [
+        "取现行校验值",
+        "另行给定"
+      ],
+      "handled_as": "取现行解析校验值",
+      "resolution": "determined"
+    },
+    {
+      "id": "n6-q12b",
+      "anchors": [
+        "plan2:D-97"
+      ],
+      "question": "输出契约的固定文字",
+      "readings": [
+        "实现时写成常量",
+        "冻结包给出"
+      ],
+      "handled_as": "不收",
+      "resolution": "not_frozen"
+    },
+    {
+      "id": "n6-q13",
+      "anchors": [
+        "plan2:D-87"
+      ],
+      "question": "JCS 是否即 RFC 8785",
+      "readings": [
+        "RFC 8785",
+        "现行按键排序的序列化"
+      ],
+      "handled_as": "向量按 RFC 8785",
+      "resolution": "determined"
+    },
+    {
+      "id": "n6-q14",
+      "anchors": [
+        "plan2:D-58",
+        "plan2:H2-09"
+      ],
+      "question": "ranking 未配置时作业是否在预留前阻塞",
+      "readings": [
+        "照常执行",
+        "阻塞"
+      ],
+      "handled_as": "不在预留前阻塞，阻塞情形五种",
+      "resolution": "ruled",
+      "ruling": "E14"
+    },
+    {
+      "id": "n6-q15",
+      "anchors": [
+        "plan2:RV-130",
+        "plan2:RV-133"
+      ],
+      "question": "回环登记是否做成本阈值前置校验",
+      "readings": [
+        "适用",
+        "只对非回环"
+      ],
+      "handled_as": "三项前置校验对回环同样适用",
+      "resolution": "determined"
+    },
+    {
+      "id": "n6-q16",
+      "anchors": [
+        "plan2:RV-132"
+      ],
+      "question": "烟测子授权的授权命名空间取值",
+      "readings": [
+        "当前命名空间",
+        "父授权值"
+      ],
+      "handled_as": "取当前命名空间",
+      "resolution": "determined"
+    },
+    {
+      "id": "n6-q17",
+      "anchors": [
+        "plan2:D-70",
+        "plan2:H2-09"
+      ],
+      "question": "烟测成本阈值能否入公开仓库",
+      "readings": [
+        "接口数值上限",
+        "预算数字"
+      ],
+      "handled_as": "暂不写入",
+      "resolution": "escalated"
+    }
+  ],
+  "ruling_note": "ruled 表示条文未写明，按授权裁决定稿，尚未并入规范"
+}
