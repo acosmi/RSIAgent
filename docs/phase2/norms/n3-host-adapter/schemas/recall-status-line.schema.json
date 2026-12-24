@@ -1,0 +1,28 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "rsia recall --tool generic status line",
+  "$comment": "plan2:RV-72 plan2:AM-55",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "status": {
+      "enum": [
+        "delivered",
+        "empty",
+        "counted",
+        "failed"
+      ]
+    },
+    "error_class": {
+      "type": [
+        "string",
+        "null"
+      ]
+    }
+  },
+  "required": [
+    "status",
+    "error_class"
+  ],
+  "description": "仅约束输出方，不作适配器判败依据"
+}
