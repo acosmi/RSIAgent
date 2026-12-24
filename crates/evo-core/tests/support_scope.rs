@@ -2632,7 +2632,7 @@ const ORIGINAL_RECORDS_PATH: &str =
 const ANCESTRY_EXCEPTIONS: &str =
     include_str!("../../../reports/support-scope-ancestry-exceptions.json");
 const ANCESTRY_EXCEPTIONS_SHA256: &str =
-    "32084d2d299873f9bb332a6dd022de83a0da66d53f3150267761aa1196ccd4bb";
+    "a848488b5019faf0a374ae7ef022dbaa901c6f2f1a871e49b20053a7ada6b39d";
 
 /// The reviewed V080.d pins shared by both checkers: withdrawn tuples, relation pairs, original
 /// and public record digests, missing-register triples and the register file SHA-256.

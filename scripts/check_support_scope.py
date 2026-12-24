@@ -2101,7 +2101,7 @@ def run_check(repo_root: Path, manifest_rel: str, source_of_truth: Path | None, 
     return report
 
 ANCESTRY_EXCEPTIONS_PATH = "reports/support-scope-ancestry-exceptions.json"
-ANCESTRY_EXCEPTIONS_SHA256 = "32084d2d299873f9bb332a6dd022de83a0da66d53f3150267761aa1196ccd4bb"
+ANCESTRY_EXCEPTIONS_SHA256 = "a848488b5019faf0a374ae7ef022dbaa901c6f2f1a871e49b20053a7ada6b39d"
 ANCESTRY_EXCEPTION_KEYS = {"record_id", "kind", "source_sha", "merged_sha", "checked_at_sha", "predicates"}
 ANCESTRY_PREDICATE_KEYS = ("source_object_present", "merged_object_missing", "is_first_parent_merge", "source_is_ancestor")
 ANCESTRY_KINDS = {"source_object_missing", "source_not_ancestor_of_merge", "merged_object_missing"}
