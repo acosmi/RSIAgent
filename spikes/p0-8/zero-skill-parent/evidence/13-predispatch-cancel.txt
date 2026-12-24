@@ -1,0 +1,21 @@
+$ [final + probe] RUST_MIN_STACK=16777216 <test binary> --nocapture --test-threads=1 cancel_after_a_reservation
+running 1 test
+test cancel_after_a_reservation_and_before_its_dispatch ... before cancel: development rows=["reserved"]; cancel accepted: state=Draining; after cancel returned: development rows=["cancelled"]
+p08-trace: execute Parent: Internal
+job state=blocked error_code=Some("blocked_partial_commit") probes_reached=1
+ledger stage=DevelopmentExecution state=Cancelled cost=None
+ledger stage=Reflection state=Finalized cost=Some(10)
+ledger stage=Reflection state=Finalized cost=Some(10)
+raw job state="blocked" step="optimization_partial_commit" error_code="blocked_partial_commit" pending_terminal_state=null
+job call producer=Model actor=rsia-engine-worker
+job call producer=Model actor=rsia-engine-worker
+job call producer=Development actor=rsia-dev-executor
+ledger rows=3 job-recorded calls=3 journal_actor=rsia-engine-worker
+development row state=cancelled dispatched=false
+development rows=1 ledger=3 job=3
+ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 14 filtered out; finished in 19.75s
+
+exit=0
+

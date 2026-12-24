@@ -76,6 +76,23 @@ sweep() {
 }
 
 reset() { git -C "$wt" reset --quiet --hard "$base" && git -C "$wt" clean --quiet -fd; }
+
+# 6. A cancel between the committed reservation and the dispatch transaction. The
+# probe patch adds a callback and one test on top of the final patch.
+predispatch() {
+  reset
+  git -C "$wt" apply "$here/changes.patch"
+  git -C "$wt" apply "$here/steps/predispatch-cancel.patch"
+  bin=$(build --test "$test")
+  run 13-predispatch-cancel.txt "final + probe" "$bin" 16777216 user cancel_after_a_reservation
+}
+# P08_ONLY=13 writes that one file and leaves the other evidence as it is.
+if [ "${P08_ONLY:-}" = 13 ]; then
+  rm -f "$out/13-predispatch-cancel.txt"
+  predispatch
+  exit 0
+fi
+
 rm -f "$out"/*.txt
 
 # 1. Baseline product code (plus one diagnostic print), baseline public API only.
@@ -155,4 +172,5 @@ run 09-refusals.txt "final + diagnostics" "$bin" 16777216 user a_reserved_call
 if [ "$(id -u)" -eq 0 ]; then
   run 10-uid-zero.txt "final + diagnostics, run as uid 0" "$bin" 16777216 self zero_skill_parent_reaches
 fi
+predispatch
 echo "evidence written to <evidence-output-dir>"
