@@ -1,0 +1,125 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:rsia:schema:rsia.memory_policy_patch.v1",
+  "title": "rsia.memory_policy_patch.v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "memory_policy"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "rsia.memory_policy_patch.v1"
+    },
+    "memory_policy": {
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "op"
+          ],
+          "properties": {
+            "op": {
+              "const": "inherit"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "op"
+          ],
+          "properties": {
+            "op": {
+              "const": "reset_to_baseline"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "op",
+            "value"
+          ],
+          "properties": {
+            "op": {
+              "const": "set"
+            },
+            "value": {
+              "oneOf": [
+                {
+                  "type": "null"
+                },
+                {
+                  "$ref": "#/$defs/memoryPolicy"
+                }
+              ]
+            }
+          }
+        }
+      ]
+    }
+  },
+  "x-constraints": [
+    "No record currently nests this value; its carrier is undecided",
+    "set with value null means explicitly no policy",
+    "Baseline content (empty root, frozen profile) reads as no policy; v3 parents too"
+  ],
+  "$defs": {
+    "memoryPolicy": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "schema",
+        "bm25plus",
+        "max_delivered",
+        "max_context_bytes"
+      ],
+      "properties": {
+        "schema": {
+          "const": "rsia.memory_policy.v1"
+        },
+        "bm25plus": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "k1_milli",
+            "b_milli",
+            "delta_milli"
+          ],
+          "properties": {
+            "k1_milli": {
+              "type": "integer",
+              "minimum": 500,
+              "maximum": 2000
+            },
+            "b_milli": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 1000
+            },
+            "delta_milli": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 2000
+            }
+          }
+        },
+        "max_delivered": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 5
+        },
+        "max_context_bytes": {
+          "type": "integer",
+          "minimum": 512,
+          "maximum": 4096
+        }
+      }
+    }
+  }
+}
