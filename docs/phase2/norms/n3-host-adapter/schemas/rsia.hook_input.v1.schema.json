@@ -16,7 +16,8 @@
       "description": "宿主会话标识原值"
     },
     "prompt": {
-      "type": "string"
+      "type": "string",
+      "x-note": "user_prompt 配空串未定处置，见 n3-Q05"
     },
     "event": {
       "enum": [

@@ -74,6 +74,24 @@
         "exit_code": 1,
         "stdout": "empty"
       }
+    },
+    {
+      "step": 3,
+      "command": "recall_command",
+      "invalid_reason": "missing_key",
+      "missing_key": "host_model",
+      "stdin": {
+        "schema": "rsia.hook_input.v1",
+        "session_id": "conformance-session-c",
+        "prompt": "cargo test",
+        "event": "user_prompt",
+        "cwd": "${WORKSPACE}",
+        "host_version": null
+      },
+      "expect": {
+        "exit_code": 1,
+        "stdout": "empty"
+      }
     }
   ]
 }

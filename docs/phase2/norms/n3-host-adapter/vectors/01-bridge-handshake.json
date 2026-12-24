@@ -70,7 +70,8 @@
             "items": {
               "type": "string"
             }
-          }
+          },
+          "x-note": "仅一行命令数组；输入结构说明归 --part hooks"
         },
         "tools": [
           "evo_prepare",
