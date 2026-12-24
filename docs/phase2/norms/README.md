@@ -59,6 +59,7 @@ P0-9 关闭判据逐项见 `closure`，目前有未满足项。
 ## 待定事项在哪里看
 
 - 等待裁决的：`index.json` 的 `open_rulings`。
+  其中 `reopens` 指出哪条已有结论可能改动，编码前先看。
 - 全部未决问题：各 `freeze.json` 的 `open_questions`。
 - 暂缺内容与原因：各 `freeze.json` 的 `pending`。
 - 引用写法 `plan2:<编号>` 指二期规范条目。

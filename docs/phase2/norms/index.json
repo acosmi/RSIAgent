@@ -159,6 +159,7 @@
       ],
       "status": "partial",
       "pending": [
+        "n2:memory-policy-patch.v1",
         "n2:authenticated-bundle-v4-replay-vector",
         "n2:outer-record-vectors",
         "n2:staging-execution"
@@ -428,8 +429,11 @@
         "n9-evidence-interfaces/schemas/f1-variance-output.schema.json",
         "n9-evidence-interfaces/vectors/f1-variance.json"
       ],
-      "status": "candidate",
-      "pending": []
+      "status": "partial",
+      "pending": [
+        "n9:N9-f1-variance-output-schema",
+        "n9:N9-f1-variance-v"
+      ]
     },
     {
       "no": 16,
@@ -444,8 +448,12 @@
         "n9-evidence-interfaces/metering-proxy.dispositions.json",
         "n9-evidence-interfaces/vectors/metering.json"
       ],
-      "status": "candidate",
-      "pending": []
+      "status": "partial",
+      "pending": [
+        "n9:N9-metering-proxy-dispositions",
+        "n9:N9-metering-v",
+        "n9:P-10"
+      ]
     },
     {
       "no": 17,
@@ -847,6 +855,7 @@
       ],
       "status": "partial",
       "pending": [
+        "n9:N9-pool-verify-contract",
         "n9:N9-dispatch-record-schema",
         "n9:N9-outcome-row-schema",
         "n9:P-04"
@@ -864,8 +873,11 @@
         "n9-evidence-interfaces/schemas/dst-capacity-profile.schema.json",
         "n9-evidence-interfaces/vectors/dst-selection.json"
       ],
-      "status": "candidate",
-      "pending": []
+      "status": "partial",
+      "pending": [
+        "n9:N9-dst-capacity",
+        "n9:N9-dst-capacity-profile-schema"
+      ]
     },
     {
       "no": 37,
@@ -882,7 +894,8 @@
       ],
       "status": "partial",
       "pending": [
-        "n9:N9-budget-authorization-reauth-schema"
+        "n9:N9-budget-authorization-reauth-schema",
+        "n9:N9-budget-authorization-v"
       ]
     }
   ],
@@ -1002,7 +1015,27 @@
         "plan2:P0-9"
       ],
       "status": "not_met",
-      "reason": "候选结构有提案人字段，两类主体的对应未定义。",
+      "reason": "条文已定两者的对应，本包还没有机器可读定义。",
+      "tasks": []
+    },
+    {
+      "item": "裁定行全部并入正文",
+      "anchors": [
+        "plan2:D-110",
+        "plan2:P0-9"
+      ],
+      "status": "not_met",
+      "reason": "17 行随 5 段重写稿一起补。",
+      "tasks": []
+    },
+    {
+      "item": "待复核的段落清零",
+      "anchors": [
+        "plan2:D-110",
+        "plan2:P0-9"
+      ],
+      "status": "met",
+      "reason": "目前没有这类段落。",
       "tasks": []
     },
     {
@@ -1024,6 +1057,7 @@
         "n4:N4-Q13",
         "n5:N5-Q01b",
         "n6:n6-q6a",
+        "n6:n6-q8c",
         "n7:OQ-01a",
         "n7:OQ-01b"
       ],
@@ -1409,6 +1443,66 @@
       "blocks": [
         "n9:P-10"
       ]
+    },
+    {
+      "id": "OR-09",
+      "question": "记忆策略的补丁由哪条记录承载，是否落库？",
+      "ids": [
+        "n2:OQ-4"
+      ],
+      "blocks": [
+        "n2:memory-policy-patch-carrier"
+      ]
+    },
+    {
+      "id": "OR-10",
+      "question": "投影不符码是否仍须入错误码表？",
+      "ids": [],
+      "blocks": [],
+      "reopens": [
+        "E03"
+      ]
+    },
+    {
+      "id": "OR-11",
+      "question": "排序服务未配置是否也算预留前的拒绝情形？",
+      "ids": [],
+      "blocks": [],
+      "reopens": [
+        "E14"
+      ]
+    },
+    {
+      "id": "OR-12",
+      "question": "已退役的服务标识再登记时返哪个码？",
+      "ids": [],
+      "blocks": [],
+      "reopens": [
+        "n6:n6-q3",
+        "n1:n1-q9"
+      ]
+    },
+    {
+      "id": "OR-13",
+      "question": "通用工具的桥命令是否还须输出输入结构说明；可空键是否必带？",
+      "ids": [],
+      "blocks": [],
+      "reopens": [
+        "E08",
+        "n3:n3-Q04"
+      ]
+    },
+    {
+      "id": "OR-14",
+      "question": "客户端是否要清除摘录里的 NUL？",
+      "ids": [],
+      "blocks": []
+    },
+    {
+      "id": "OR-15",
+      "question": "采集命令的端点是否只许回环？",
+      "ids": [],
+      "blocks": []
     }
   ]
 }
