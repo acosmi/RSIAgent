@@ -323,5 +323,19 @@
       "jcs_bytes": null,
       "key_omitted": true
     }
+  ],
+  "backup_stale_age": [
+    {
+      "id": "at-7d",
+      "created_at": 1700000000,
+      "as_of_ms": 1700604800000,
+      "listed": true
+    },
+    {
+      "id": "1s-short",
+      "created_at": 1700000000,
+      "as_of_ms": 1700604799000,
+      "listed": false
+    }
   ]
 }

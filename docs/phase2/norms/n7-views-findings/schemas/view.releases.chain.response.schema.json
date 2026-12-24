@@ -128,6 +128,17 @@
                 "type": "string",
                 "pattern": "^[0-9a-f]{64}$"
               }
+            },
+            "additionalProperties": false,
+            "not": {
+              "required": [
+                "state"
+              ],
+              "properties": {
+                "state": {
+                  "const": "revoked"
+                }
+              }
             }
           },
           {
@@ -152,12 +163,8 @@
       "maxItems": 200
     },
     "next_cursor": {
-      "type": [
-        "string",
-        "null"
-      ],
-      "maxLength": 512,
-      "x-maxBytes": 512
+      "type": "null",
+      "x-note": "不分页，恒为 null"
     },
     "as_of_ms": {
       "type": "integer"
@@ -205,9 +212,13 @@
       ]
     },
     "uncertified": {
-      "type": "boolean",
-      "x-note": "无宿主类后缀的指针见 OQ-06b"
+      "type": [
+        "boolean",
+        "null"
+      ],
+      "x-note": "指针无宿主类后缀时为 null"
     }
   },
-  "x-maxBytes": 458752
+  "x-maxBytes": 458752,
+  "additionalProperties": false
 }

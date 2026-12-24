@@ -25,6 +25,10 @@
           "http_status": 400
         },
         {
+          "code": "invalid_input",
+          "http_status": 400
+        },
+        {
           "code": "invalid_cursor",
           "http_status": 400
         }
@@ -46,6 +50,10 @@
         },
         {
           "code": "view_bound_exceeded",
+          "http_status": 400
+        },
+        {
+          "code": "invalid_input",
           "http_status": 400
         },
         {
@@ -77,6 +85,15 @@
           "http_status": 400
         },
         {
+          "code": "invalid_input",
+          "http_status": 400
+        },
+        {
+          "code": "invalid_cursor",
+          "http_status": 400,
+          "when": "带 cursor"
+        },
+        {
           "code": "not_found",
           "http_status": 404
         }
@@ -101,6 +118,15 @@
           "http_status": 400
         },
         {
+          "code": "invalid_input",
+          "http_status": 400
+        },
+        {
+          "code": "invalid_cursor",
+          "http_status": 400,
+          "when": "带 cursor"
+        },
+        {
           "code": "not_found",
           "http_status": 404
         }
@@ -122,6 +148,10 @@
         },
         {
           "code": "view_bound_exceeded",
+          "http_status": 400
+        },
+        {
+          "code": "invalid_input",
           "http_status": 400
         },
         {
@@ -150,6 +180,10 @@
           "http_status": 400
         },
         {
+          "code": "invalid_input",
+          "http_status": 400
+        },
+        {
           "code": "invalid_cursor",
           "http_status": 400
         }
@@ -172,6 +206,10 @@
         },
         {
           "code": "view_bound_exceeded",
+          "http_status": 400
+        },
+        {
+          "code": "invalid_input",
           "http_status": 400
         },
         {
@@ -199,6 +237,10 @@
           "http_status": 400
         },
         {
+          "code": "invalid_input",
+          "http_status": 400
+        },
+        {
           "code": "invalid_cursor",
           "http_status": 400
         }
@@ -220,6 +262,10 @@
         },
         {
           "code": "view_bound_exceeded",
+          "http_status": 400
+        },
+        {
+          "code": "invalid_input",
           "http_status": 400
         },
         {
@@ -247,6 +293,10 @@
           "http_status": 400
         },
         {
+          "code": "invalid_input",
+          "http_status": 400
+        },
+        {
           "code": "invalid_cursor",
           "http_status": 400
         }
@@ -268,6 +318,10 @@
         },
         {
           "code": "view_bound_exceeded",
+          "http_status": 400
+        },
+        {
+          "code": "invalid_input",
           "http_status": 400
         },
         {
@@ -296,6 +350,10 @@
         },
         {
           "code": "view_bound_exceeded",
+          "http_status": 400
+        },
+        {
+          "code": "invalid_input",
           "http_status": 400
         },
         {
@@ -372,7 +430,40 @@
           "http_status": 409
         }
       ],
-      "scope": "indexed"
+      "scope": "indexed",
+      "idempotency": {
+        "key": "finding_key",
+        "record_id": "fack-<finding_key>",
+        "replay_returns": "first_result",
+        "replayed": true,
+        "recompute_on_replay": false
+      },
+      "check_order": [
+        {
+          "step": "replay",
+          "when": "record_exists"
+        },
+        {
+          "step": "recompute_candidates",
+          "source": "view.findings.list",
+          "before_truncation": true
+        },
+        {
+          "step": "membership",
+          "code": "not_found"
+        },
+        {
+          "step": "ackable",
+          "code": "finding_not_ackable"
+        },
+        {
+          "step": "capacity",
+          "max_records": 10000,
+          "first": "delete_records_not_in_candidates",
+          "same_transaction": true,
+          "code": "finding_ack_capacity_exceeded"
+        }
+      ]
     },
     {
       "operation": "POST /api/commands/render",

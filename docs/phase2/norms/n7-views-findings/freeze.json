@@ -13,7 +13,7 @@
     {
       "id": "N7-findings-kinds",
       "path": "findings-kinds.json",
-      "sha256": "ccbb30c79d981497ae3f801fdbc87e10a24f4cec03f2e2d102930301eac6f96f",
+      "sha256": "9db18156d7e1950ee28f20dd52d2e990d4c1beec669fcb4828c0b9415ca2016a",
       "anchors": [
         "plan2:AM-54",
         "plan2:D-95",
@@ -25,19 +25,19 @@
       "target_path": "governance/findings-kinds.json",
       "status": "candidate",
       "pending_parts": [
-        "summary_templates.others（OQ-17 不冻结）",
-        "backup_stale 的 7 天时间列（ruling pending）"
+        "summary_templates.others（OQ-17 不冻结）"
       ],
       "scope": "indexed",
       "rulings": [
         "E17",
-        "E19"
+        "E19",
+        "E31"
       ]
     },
     {
       "id": "N7-operations",
       "path": "operations.json",
-      "sha256": "25fd62ac82442d643e0ce9b62d48c99731b4aa282c6856715f82e285674eabef",
+      "sha256": "cd03a85e3a6b7317afc95b6e89d2d7568e9a1998c35bde1cc59a8a74d052bb95",
       "anchors": [
         "plan2:AM-54",
         "plan2:RV-18",
@@ -63,7 +63,8 @@
         "hub-bff.upstream_and_startup（extra）"
       ],
       "rulings": [
-        "E18"
+        "E18",
+        "E38"
       ]
     },
     {
@@ -247,7 +248,7 @@
     {
       "id": "N7-s-view.candidate.diff.request",
       "path": "schemas/view.candidate.diff.request.schema.json",
-      "sha256": "11b547901db9bafd1389276945661a8de34ee46725400afc2ad8201af2f2e686",
+      "sha256": "29eda78e4f36f01872a5f9ef3b154f04175096c682087b47fb7f5de05c768e7f",
       "anchors": [
         "plan2:AM-27",
         "plan2:D-69",
@@ -259,7 +260,8 @@
       "scope": "extra",
       "blocked_by": "plan2:D-103",
       "rulings": [
-        "E01"
+        "E01",
+        "E38"
       ]
     },
     {
@@ -283,7 +285,7 @@
     {
       "id": "N7-s-view.candidates.list.response",
       "path": "schemas/view.candidates.list.response.schema.json",
-      "sha256": "9aedc202bfe8673bcd308c091243cdf28d461b955642059f612832bc78b8367b",
+      "sha256": "ac0fd2fa41bbcd44418830c96fb0e9b2404e6dd4caad17a0210cff06591bfe02",
       "anchors": [
         "plan2:AM-27",
         "plan2:D-69",
@@ -515,7 +517,7 @@
     {
       "id": "N7-s-view.releases.chain.request",
       "path": "schemas/view.releases.chain.request.schema.json",
-      "sha256": "af66bc0b5043a56546f00bdc916cb1ad5d68f4e312b18f065862174aacafb9d0",
+      "sha256": "8ee455227f36a2bc511e9d74dc02d6b32914fd6097f042f5a9bdeea59cc9475c",
       "anchors": [
         "plan2:AM-27",
         "plan2:D-69",
@@ -527,13 +529,14 @@
       "scope": "extra",
       "blocked_by": "plan2:D-103",
       "rulings": [
-        "E01"
+        "E01",
+        "E38"
       ]
     },
     {
       "id": "N7-s-view.releases.chain.response",
       "path": "schemas/view.releases.chain.response.schema.json",
-      "sha256": "9139fbd693591b2dfb681a7b6c4f41088dc12d53f7542bd3c278493112d795be",
+      "sha256": "198d1707d28c011b2fa713419b2b1f4f211106d787c382043377fa76ac9cdbb1",
       "anchors": [
         "plan2:AM-27",
         "plan2:D-69",
@@ -544,13 +547,12 @@
       ],
       "target_path": "conformance-vectors/phase2/views/schemas/view.releases.chain.response.schema.json",
       "status": "pending",
-      "pending_parts": [
-        "无宿主类后缀指针的 uncertified 取值（ruling pending）"
-      ],
       "scope": "extra",
       "blocked_by": "plan2:D-103",
       "rulings": [
-        "E15"
+        "E15",
+        "E30",
+        "E38"
       ]
     },
     {
@@ -682,7 +684,7 @@
     {
       "id": "N7-v-findings-selection",
       "path": "vectors/findings-selection.json",
-      "sha256": "8d74b86d76c2babd7040f3198aa63c138badc49ecbeb2fbf7886285258da1529",
+      "sha256": "c7d954bc4384b34ee09df07db659988d8f35462e22b4372d39f5bf6bc26096f7",
       "anchors": [
         "plan2:D-111",
         "plan2:RV-11",
@@ -692,7 +694,10 @@
       ],
       "target_path": "conformance-vectors/phase2/views/vectors/findings-selection.json",
       "status": "candidate",
-      "scope": "indexed"
+      "scope": "indexed",
+      "rulings": [
+        "E31"
+      ]
     },
     {
       "id": "N7-v-render-digest",
@@ -728,7 +733,7 @@
     {
       "id": "N7-views",
       "path": "views.json",
-      "sha256": "ad3b251eab32b8f5d73d4cbd0efc967b7aaa73513645e4e4b0213b9112993864",
+      "sha256": "50571710f21f5862e820c7f0116e85296a0340f63732edbb9eccda1f344299b4",
       "anchors": [
         "plan2:AM-27",
         "plan2:AM-54",
@@ -753,7 +758,10 @@
         "view.memory.records（extra）",
         "view.memory.recall（extra）"
       ],
-      "scope": "mixed"
+      "scope": "mixed",
+      "rulings": [
+        "E38"
+      ]
     }
   ],
   "pending": [
@@ -1129,9 +1137,10 @@
       "readings": [
         "含"
       ],
-      "handled_as": "按通用信封设为必带",
-      "resolution": "not_frozen",
-      "scope": "extra"
+      "handled_as": "next_cursor 为必带键",
+      "resolution": "ruled",
+      "scope": "extra",
+      "ruling": "E38"
     },
     {
       "id": "OQ-22b",
@@ -1143,9 +1152,10 @@
         "恒为 null",
         "可非空"
       ],
-      "handled_as": "不约束取值",
-      "resolution": "not_frozen",
-      "scope": "extra"
+      "handled_as": "page_size 忽略，cursor 拒收，next_cursor 恒 null",
+      "resolution": "ruled",
+      "scope": "extra",
+      "ruling": "E38"
     },
     {
       "id": "OQ-23a",
@@ -1211,7 +1221,7 @@
         "按 state 取值",
         "另有判定"
       ],
-      "handled_as": "完整项与占位形态任一即可",
+      "handled_as": "state=revoked 的完整项不接受；其余认定方式不约束",
       "resolution": "not_frozen"
     },
     {
@@ -1251,8 +1261,9 @@
         "false",
         "另定"
       ],
-      "handled_as": "ruling pending",
-      "resolution": "escalated"
+      "handled_as": "指针无宿主类后缀时为 null",
+      "resolution": "ruled",
+      "ruling": "E30"
     },
     {
       "id": "OQ-29",
@@ -1265,8 +1276,9 @@
         "created_at",
         "finished_at"
       ],
-      "handled_as": "ruling pending",
-      "resolution": "escalated"
+      "handled_as": "按作业 created_at，满 7 天即列",
+      "resolution": "ruled",
+      "ruling": "E31"
     }
   ]
 }

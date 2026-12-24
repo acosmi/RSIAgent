@@ -18,11 +18,11 @@
     },
     "page_size": {
       "type": "integer",
-      "x-note": "不分页视图的处置见 OQ-22b"
+      "x-note": "只查类型，不影响结果"
     },
     "cursor": {
       "type": "string",
-      "x-note": "不分页视图的处置见 OQ-22b"
+      "x-note": "带值即返 invalid_cursor"
     }
   },
   "x-maxBytes": 16384,

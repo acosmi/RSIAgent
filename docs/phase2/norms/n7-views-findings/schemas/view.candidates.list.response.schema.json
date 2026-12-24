@@ -84,6 +84,17 @@
               "item_truncated": {
                 "type": "boolean"
               }
+            },
+            "additionalProperties": false,
+            "not": {
+              "required": [
+                "state"
+              ],
+              "properties": {
+                "state": {
+                  "const": "revoked"
+                }
+              }
             }
           },
           {
@@ -119,5 +130,6 @@
       "type": "integer"
     }
   },
-  "x-maxBytes": 458752
+  "x-maxBytes": 458752,
+  "additionalProperties": false
 }
