@@ -27,6 +27,7 @@
 - `candidate`：候选定义，可供实现参照。
 - `pending`：未定，不得据以编码。
 - `pending_parts`：候选文件里仍未定的部分，同样不得编码。
+- `pending_anchors`：引用了但尚未并入规范的条款编号。
 
 `index.json` 的段落行另用 `partial`：有定也有未定。
 
@@ -53,12 +54,13 @@ P0-9 关闭判据逐项见 `closure`，目前有未满足项。
 
 有些取值条文没有写明，由 owner 授权的裁决定稿。
 这些问题在 `freeze.json` 里标 `ruled`，受影响的文件标 `rulings`。
-编号 `E01`～`E22` 与结论汇总在 `index.json` 的 `rulings`。
+已写回的编号与结论汇总在 `index.json` 的 `rulings`；编号有空缺的尚未写回。
 它们尚未并入规范；日后并入时若文字不同，以规范为准，并回改此处。
 
 ## 待定事项在哪里看
 
-- 等待裁决的：`index.json` 的 `open_rulings`。
+- 等待裁决、复看或写回的：`index.json` 的 `open_rulings`。
+  `ruled_not_written` 是已裁而未写回，`under_review` 是待复看。
   其中 `reopens` 指出哪条已有结论可能改动，编码前先看。
 - 全部未决问题：各 `freeze.json` 的 `open_questions`。
 - 暂缺内容与原因：各 `freeze.json` 的 `pending`。

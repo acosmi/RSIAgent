@@ -155,11 +155,12 @@
         "n2-resolved-bundle/vectors/g7-ninth-set-policy.json",
         "n2-resolved-bundle/vectors/x1-v3-parent-v4-child.json",
         "n2-resolved-bundle/vectors/x2-v3-bytes-stable.json",
-        "n2-resolved-bundle/vectors/x3-v4-strict-and-origin-set.json"
+        "n2-resolved-bundle/vectors/x3-v4-strict-and-origin-set.json",
+        "n2-resolved-bundle/vectors/x4-v4-origins-reversed.json",
+        "n2-resolved-bundle/vectors/x5-v4-ninth-baseline-with-policy.json"
       ],
       "status": "partial",
       "pending": [
-        "n2:memory-policy-patch.v1",
         "n2:authenticated-bundle-v4-replay-vector",
         "n2:outer-record-vectors",
         "n2:staging-execution"
@@ -318,6 +319,7 @@
       ],
       "files": [
         "n8-client-local-formats/schemas/trusted-trace-submission.schema.json",
+        "n8-client-local-formats/schemas/rsia.capture_source_header.v1.schema.json",
         "n8-client-local-formats/vectors/trusted-trace.json"
       ],
       "status": "partial",
@@ -325,7 +327,6 @@
         "n8:n8-trusted-trace-submission-schema",
         "n8:n8-trusted-trace",
         "n8:n8-P04",
-        "n8:n8-P05",
         "n8:n8-P06",
         "n8:n8-P07"
       ]
@@ -343,10 +344,8 @@
         "n8-client-local-formats/vectors/project-scope.json",
         "n3-host-adapter/vectors/02-memory-recall.json"
       ],
-      "status": "partial",
-      "pending": [
-        "n8:n8-P09"
-      ]
+      "status": "candidate",
+      "pending": []
     },
     {
       "no": 12,
@@ -1361,21 +1360,151 @@
         "n9-evidence-interfaces/schemas/outcome-row-l1l2.schema.json",
         "n9-evidence-interfaces/schemas/outcome-row.schema.json"
       ]
+    },
+    {
+      "id": "E23",
+      "topic": "补读超限",
+      "result": "不设专用码；跳过该候选并记带计数的缺口",
+      "ids": [],
+      "files": [
+        "n1-error-codes/error-codes.toml",
+        "n4-http-routes/schemas/ingest-trace.response.schema.json"
+      ]
+    },
+    {
+      "id": "E24",
+      "topic": "归档中途到达容量上限",
+      "result": "提交时 409；执行中到顶则作业 blocked，码同名",
+      "ids": [],
+      "files": [
+        "n1-error-codes/error-codes.toml"
+      ]
+    },
+    {
+      "id": "E25",
+      "topic": "路由策略的越界取值",
+      "result": "命名空间须等于调用者；越界、超长同返一个码",
+      "ids": [],
+      "files": [
+        "n1-error-codes/error-codes.toml"
+      ]
+    },
+    {
+      "id": "E27",
+      "topic": "已退役的服务标识再登记",
+      "result": "与同名在用的同一处理，不另设码",
+      "ids": [
+        "n1:n1-q9"
+      ],
+      "files": [
+        "n1-error-codes/error-codes.toml"
+      ]
+    },
+    {
+      "id": "E28",
+      "topic": "取回请求的 capabilities",
+      "result": "可省略，缺省空数组",
+      "ids": [
+        "n4:N4-Q04"
+      ],
+      "files": [
+        "n4-http-routes/schemas/prepare-v2.request.schema.json"
+      ]
+    },
+    {
+      "id": "E30",
+      "topic": "没有宿主类后缀的旧指针",
+      "result": "uncertified 为 null，键不省略",
+      "ids": [
+        "n7:OQ-06b"
+      ],
+      "files": [
+        "n7-views-findings/schemas/view.releases.chain.response.schema.json"
+      ]
+    },
+    {
+      "id": "E31",
+      "topic": "备份过期的计时",
+      "result": "按作业的 created_at，满 7 天即列",
+      "ids": [
+        "n7:OQ-29"
+      ],
+      "files": [
+        "n7-views-findings/findings-kinds.json",
+        "n7-views-findings/vectors/findings-selection.json"
+      ]
+    },
+    {
+      "id": "E32",
+      "topic": "固定向量的示例标识",
+      "result": "改用自造值",
+      "ids": [
+        "n8:n8-Q29"
+      ],
+      "files": [
+        "n8-client-local-formats/vectors/session-id.json"
+      ]
+    },
+    {
+      "id": "E34",
+      "topic": "通用工具的钩子输出与输入键",
+      "result": "单行 JSON，三个键；中立输入的可空键必带",
+      "ids": [
+        "n3:n3-Q04"
+      ],
+      "files": [
+        "n3-host-adapter/schemas/rsia.hook_event.v1.schema.json",
+        "n3-host-adapter/schemas/rsia.hook_input.v1.schema.json",
+        "n3-host-adapter/vectors/01-bridge-handshake.json",
+        "n3-host-adapter/vectors/05-invalid-input.json",
+        "n8-client-local-formats/cli.json"
+      ]
+    },
+    {
+      "id": "E35",
+      "topic": "轨迹摘录含 NUL",
+      "result": "服务端拒收；客户端只按 JSON 转义",
+      "ids": [],
+      "files": [
+        "n1-error-codes/error-codes.toml",
+        "n4-http-routes/routes.json",
+        "n4-http-routes/schemas/host-trace.request-constraints.schema.json",
+        "n8-client-local-formats/schemas/trusted-trace-submission.schema.json",
+        "n8-client-local-formats/vectors/trusted-trace.json"
+      ]
+    },
+    {
+      "id": "E36",
+      "topic": "客户端命令的端点",
+      "result": "只接受两种回环写法",
+      "ids": [
+        "n8:n8-Q25"
+      ],
+      "files": [
+        "n8-client-local-formats/cli.json"
+      ]
+    },
+    {
+      "id": "E38",
+      "topic": "不分页视图的分页键",
+      "result": "page_size 只查类型，cursor 拒收，next_cursor 恒为 null",
+      "ids": [
+        "n7:OQ-22a",
+        "n7:OQ-22b"
+      ],
+      "files": [
+        "n7-views-findings/operations.json",
+        "n7-views-findings/schemas/view.candidate.diff.request.schema.json",
+        "n7-views-findings/schemas/view.releases.chain.request.schema.json",
+        "n7-views-findings/schemas/view.releases.chain.response.schema.json",
+        "n7-views-findings/views.json"
+      ]
     }
   ],
   "open_rulings": [
     {
-      "id": "OR-01",
-      "question": "fragment_budget_exhausted 删去还是保留？",
-      "ids": [
-        "n1:n1-q11"
-      ],
-      "blocks": [
-        "n1:fragment_budget_exhausted"
-      ]
-    },
-    {
       "id": "OR-02",
+      "state": "ruled_not_written",
       "question": "归档作业执行中途到达容量上限怎样处置？",
       "ids": [
         "n5:N5-P08"
@@ -1386,6 +1515,7 @@
     },
     {
       "id": "OR-03",
+      "state": "ruled_not_written",
       "question": "策略命名空间是否须等于调用者，越界与超长返什么码？",
       "ids": [
         "n6:n6-q5b"
@@ -1396,6 +1526,7 @@
     },
     {
       "id": "OR-04",
+      "state": "ruled_not_written",
       "question": "烟测成本阈值能否写进公开仓库？",
       "ids": [
         "n6:n6-q17"
@@ -1405,37 +1536,8 @@
       ]
     },
     {
-      "id": "OR-05",
-      "question": "没有宿主类后缀的旧指针，uncertified 取什么值？",
-      "ids": [
-        "n7:OQ-06b"
-      ],
-      "blocks": [
-        "n7:N7-s-view.releases.chain.response"
-      ]
-    },
-    {
-      "id": "OR-06",
-      "question": "备份过期的 7 天按哪个时间列量？",
-      "ids": [
-        "n7:OQ-29"
-      ],
-      "blocks": [
-        "n7:N7-findings-kinds"
-      ]
-    },
-    {
-      "id": "OR-07",
-      "question": "一条固定向量里的示例标识能否公开？",
-      "ids": [
-        "n8:n8-Q29"
-      ],
-      "blocks": [
-        "n8:n8-P09"
-      ]
-    },
-    {
       "id": "OR-08",
+      "state": "ruled_not_written",
       "question": "探针集的文件格式、计长字节串与缓存标记怎么定？",
       "ids": [
         "n9:OQ-10"
@@ -1445,63 +1547,40 @@
       ]
     },
     {
-      "id": "OR-09",
-      "question": "记忆策略的补丁由哪条记录承载，是否落库？",
+      "id": "OR-16",
+      "state": "under_review",
+      "question": "冷启动登记请求的多余键，忽略还是拒收？",
+      "ids": [],
+      "blocks": [],
+      "reopens": [
+        "n5:N5-Q14"
+      ]
+    },
+    {
+      "id": "OR-17",
+      "state": "under_review",
+      "question": "以前各份授权的累计实付，取自哪份记录、怎样核对？",
       "ids": [
-        "n2:OQ-4"
+        "n9:OQ-23"
       ],
-      "blocks": [
-        "n2:memory-policy-patch-carrier"
-      ]
-    },
-    {
-      "id": "OR-10",
-      "question": "投影不符码是否仍须入错误码表？",
-      "ids": [],
-      "blocks": [],
-      "reopens": [
-        "E03"
-      ]
-    },
-    {
-      "id": "OR-11",
-      "question": "排序服务未配置是否也算预留前的拒绝情形？",
-      "ids": [],
-      "blocks": [],
-      "reopens": [
-        "E14"
-      ]
-    },
-    {
-      "id": "OR-12",
-      "question": "已退役的服务标识再登记时返哪个码？",
-      "ids": [],
-      "blocks": [],
-      "reopens": [
-        "n6:n6-q3",
-        "n1:n1-q9"
-      ]
-    },
-    {
-      "id": "OR-13",
-      "question": "通用工具的桥命令是否还须输出输入结构说明；可空键是否必带？",
-      "ids": [],
-      "blocks": [],
-      "reopens": [
-        "E08",
-        "n3:n3-Q04"
-      ]
-    },
-    {
-      "id": "OR-14",
-      "question": "客户端是否要清除摘录里的 NUL？",
-      "ids": [],
       "blocks": []
     },
     {
-      "id": "OR-15",
-      "question": "采集命令的端点是否只许回环？",
+      "id": "OR-18",
+      "state": "under_review",
+      "question": "包凭证的 id 是否只由包摘要决定？",
       "ids": [],
+      "blocks": [
+        "n2:authenticated-bundle.v4"
+      ]
+    },
+    {
+      "id": "OR-19",
+      "state": "under_review",
+      "question": "Host 可否提交诊断？",
+      "ids": [
+        "n4:N4-Q14"
+      ],
       "blocks": []
     }
   ]
