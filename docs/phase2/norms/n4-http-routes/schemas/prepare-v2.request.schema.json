@@ -8,7 +8,8 @@
     "plan2:D-53",
     "plan2:D-56",
     "plan2:D-64",
-    "plan2:RV-68"
+    "plan2:RV-68",
+    "plan2:D-121"
   ],
   "type": "object",
   "additionalProperties": false,
@@ -41,7 +42,8 @@
       "items": {
         "$ref": "common.schema.json#/$defs/identifier"
       },
-      "maxItems": 32
+      "maxItems": 32,
+      "default": []
     },
     "session_id": {
       "$ref": "common.schema.json#/$defs/identifier"
@@ -57,7 +59,8 @@
         {
           "type": "null"
         }
-      ]
+      ],
+      "x-note": "条文写明可省略，也可为 null"
     },
     "memory": {
       "type": "object",

@@ -13,11 +13,13 @@
     {
       "id": "N4-routes",
       "path": "routes.json",
-      "sha256": "25068c3c84e50713fd61b9be4a3767e6711e95c66f46fa164bdd9db68af49fb3",
+      "sha256": "d14b4c74f4969993ef0f03d76cc3c0c58df21275e19c6b0b9c1ae319c7ee5c96",
       "anchors": [
         "plan2:MT-19",
         "plan2:AM-34",
-        "plan2:D-114"
+        "plan2:D-114",
+        "plan2:AM-57",
+        "plan2:D-121"
       ],
       "target_path": "governance/http-routes.json",
       "status": "candidate",
@@ -27,7 +29,8 @@
       ],
       "rulings": [
         "E03",
-        "E05"
+        "E05",
+        "E35"
       ]
     },
     {
@@ -66,6 +69,24 @@
       ]
     },
     {
+      "id": "N4-schema-host-trace.request-constraints",
+      "path": "schemas/host-trace.request-constraints.schema.json",
+      "sha256": "4729aae390801ad49c28ad162945fd6ceaffaee59f36dcacad7f5233d6c576b7",
+      "anchors": [
+        "plan2:AM-57",
+        "plan2:D-121"
+      ],
+      "target_path": "conformance-vectors/phase2/http/schemas/host-trace.request-constraints.schema.json",
+      "status": "candidate",
+      "scope": "dependency",
+      "needed_by": [
+        "plan2:D-97"
+      ],
+      "rulings": [
+        "E35"
+      ]
+    },
+    {
       "id": "N4-schema-ingest-trace.request",
       "path": "schemas/ingest-trace.request.schema.json",
       "sha256": "0785fe91d02e8e1e13e22edaaea46d5f2c5854cd67e15b62494dc17c477487ce",
@@ -85,20 +106,24 @@
     {
       "id": "N4-schema-ingest-trace.response",
       "path": "schemas/ingest-trace.response.schema.json",
-      "sha256": "0e297b085c48a937d8bb6ac1352971b194e1f22790b18503d58f7a477babe850",
+      "sha256": "beac89ae990c71a91535904967c012d28c1c9405ca6d27115b81b0a9294a897a",
       "anchors": [
         "plan2:RV-43",
         "plan2:RV-66",
-        "plan2:AM-42"
+        "plan2:AM-42",
+        "plan2:D-121"
       ],
       "target_path": "conformance-vectors/phase2/http/schemas/ingest-trace.response.schema.json",
       "status": "candidate",
-      "scope": "indexed"
+      "scope": "indexed",
+      "rulings": [
+        "E23"
+      ]
     },
     {
       "id": "N4-schema-memory-promote-scope.request",
       "path": "schemas/memory-promote-scope.request.schema.json",
-      "sha256": "ad21bd9f543c426b1c4e0b0e55194b2532db1a64d114d4a83cbc493b55dd8d41",
+      "sha256": "f9aafdf0f46ec5090729c7175dcb77b4debf7fdad6fbf8aa32bd9eb643c1f812",
       "anchors": [
         "plan2:D-83",
         "plan2:RV-66",
@@ -196,7 +221,7 @@
     {
       "id": "N4-schema-prepare-v2.request",
       "path": "schemas/prepare-v2.request.schema.json",
-      "sha256": "78692ecacb8765b971125e1472a0d35be23e7402187537e3b6d652efe8de947d",
+      "sha256": "e6a3687af2e98115d17d8badb529b97296cbed77572000937acd6b56835b66e7",
       "anchors": [
         "plan2:AM-12",
         "plan2:AM-17",
@@ -204,11 +229,15 @@
         "plan2:D-53",
         "plan2:D-56",
         "plan2:D-64",
-        "plan2:RV-68"
+        "plan2:RV-68",
+        "plan2:D-121"
       ],
       "target_path": "conformance-vectors/phase2/http/schemas/prepare-v2.request.schema.json",
       "status": "candidate",
-      "scope": "indexed"
+      "scope": "indexed",
+      "rulings": [
+        "E28"
+      ]
     },
     {
       "id": "N4-schema-prepare-v2.response",
@@ -366,8 +395,9 @@
         "同 v1 可省略",
         "必填"
       ],
-      "handled_as": "可省略",
-      "resolution": "determined"
+      "handled_as": "可省略，缺省空数组",
+      "resolution": "ruled",
+      "ruling": "E28"
     },
     {
       "id": "N4-Q05",
@@ -490,5 +520,9 @@
       "resolution": "ruled",
       "ruling": "E01"
     }
+  ],
+  "pending_anchors": [
+    "plan2:AM-57",
+    "plan2:D-121"
   ]
 }

@@ -1,0 +1,32 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "host-trace.request-constraints",
+  "x-anchors": [
+    "plan2:AM-57",
+    "plan2:D-121",
+    "crates/evo-core/src/lib.rs:104@df5fc78",
+    "crates/evo-engine/src/service.rs:689@df5fc78"
+  ],
+  "x-note": "只表达新增拒收条件，其余按现行类型",
+  "type": "object",
+  "properties": {
+    "trace": {
+      "type": "object",
+      "properties": {
+        "diagnosis": {
+          "type": "null"
+        },
+        "excerpt": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 16384,
+          "x-maxBytes": 16384,
+          "pattern": "\\S",
+          "not": {
+            "pattern": "\\u0000"
+          }
+        }
+      }
+    }
+  }
+}
