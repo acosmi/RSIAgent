@@ -68,9 +68,6 @@
     "In-memory compiler input; never stored. Recovered from memory_policy and the ninth origin",
     "set with value null means explicitly no policy",
     "Baseline content (empty root, frozen profile) reads as no policy; v3 parents too",
-    "Extra keys in an op object are rejected here; current PatchOp silently drops them",
-    "Extra keys in an op object are rejected here; current PatchOp silently drops them",
-    "Extra keys in an op object are rejected here; current PatchOp silently drops them",
     "Extra keys in an op object are rejected here; current PatchOp silently drops them"
   ],
   "$defs": {

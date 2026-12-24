@@ -27,7 +27,7 @@
     {
       "id": "memory-policy-patch.v1",
       "path": "schemas/memory-policy-patch.v1.schema.json",
-      "sha256": "74d28cc23b13d1505a6b585f3272b92d53087d4d8b39da666d91d39949f3b46b",
+      "sha256": "c6afddf724beb87a4da1c811a54861bc4f4ceee30547b0210b6c15e8678e223d",
       "anchors": [
         "plan2:AM-48",
         "plan2:D-107",
@@ -276,7 +276,7 @@
     {
       "id": "x3-v4-strict-and-origin-set",
       "path": "vectors/x3-v4-strict-and-origin-set.json",
-      "sha256": "e5c11922a605294fb739f0a7b4daca542a4b26ab6b44acd92f41007d7d6aa393",
+      "sha256": "c326d661fba8f6db5e9b2cb77702e1813b7f521b0693006c4c113f39f550746e",
       "anchors": [
         "plan2:AM-48",
         "plan2:D-107",
@@ -284,6 +284,34 @@
         "plan2:A1-18"
       ],
       "target_path": "conformance-vectors/resolved-bundle/x3-v4-strict-and-origin-set.json",
+      "status": "candidate",
+      "scope": "indexed"
+    },
+    {
+      "id": "x4-v4-origins-reversed",
+      "path": "vectors/x4-v4-origins-reversed.json",
+      "sha256": "d6f897fd5023754d9bb473cedeb06a8392cb43f389148164024e985d2f4800d5",
+      "anchors": [
+        "plan2:AM-48",
+        "plan2:D-107",
+        "plan2:RV-44",
+        "plan2:A1-18"
+      ],
+      "target_path": "conformance-vectors/resolved-bundle/x4-v4-origins-reversed.json",
+      "status": "candidate",
+      "scope": "indexed"
+    },
+    {
+      "id": "x5-v4-ninth-baseline-with-policy",
+      "path": "vectors/x5-v4-ninth-baseline-with-policy.json",
+      "sha256": "1d4608bf7d2f2239808b42f13385834cfec79ce842ef73aa7aefe48ace681756",
+      "anchors": [
+        "plan2:AM-48",
+        "plan2:D-107",
+        "plan2:RV-44",
+        "plan2:A1-18"
+      ],
+      "target_path": "conformance-vectors/resolved-bundle/x5-v4-ninth-baseline-with-policy.json",
       "status": "candidate",
       "scope": "indexed"
     }
