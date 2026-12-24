@@ -1,0 +1,64 @@
+$ python3.12 e2e.py $ROOT rsia startup_gate_v42-test 0009.sql   # patched script, baseline rsia; probe as embedded in run.sh
+[init] rsia serve listening=True exit=None health_http=200
+[init]   stderr: rsia startup: code_execution=disabled sandbox=unavailable recovery=normal
+[init]   stderr: rsia startup interrupted dispatch recovery: recovered=0
+[init]   stderr: rsia startup budget recovery: closed=0 open_without_artifact=0
+[A] new instance, nothing preset:
+[A] backup.create job state=failed error_code=conflict
+[preset] journal_mode=wal; inserting revoke_watermark row for namespace 'default'
+[B] backup.create job state=succeeded error_code=None
+[B] job states in the backup database: [('backup.create', 'running'), ('backup.create', 'failed')]
+[B] job states in the live database:   [('backup.create', 'succeeded'), ('backup.create', 'failed')]
+[B1 backup.create backup, trusted=live directory, no upgrade] restore_backup.py exit=1 stdout='' stderr='ISOLATE consumed query/alpha/dispatch/accounting facts changed; make a fresh backup; not mounting'
+[B1 backup.create backup, trusted=live directory, no upgrade]   dest exists=False trusted directory diff={'changed': ['rsia.sqlite3-shm'], 'added': [], 'removed': []}
+[preset] upgraded directory files before any old program touches it: ['.rsia.lock', 'backups/managed/backup-manifest.json', 'backups/managed/rsia.sqlite3', 'rsia.sqlite3']
+[C1 old binary on upgraded directory] rsia serve listening=False exit=1 health_http=None
+[C1 old binary on upgraded directory]   stderr: rsia startup: code_execution=disabled sandbox=unavailable recovery=normal
+[C1 old binary on upgraded directory]   stderr: Error: internal storage or transport failure
+[C1]   upgraded directory diff={'changed': [], 'added': [], 'removed': []}
+[C2 offline backup, trusted=upgraded directory] restore_backup.py exit=0 stdout='RESTORE_OK events=0 migrations_applied=none' stderr=''
+[C2 offline backup, trusted=upgraded directory]   dest exists=True trusted directory diff={'changed': [], 'added': ['rsia.sqlite3-shm', 'rsia.sqlite3-wal'], 'removed': []}
+[C3 control: offline backup, trusted=not-upgraded directory] restore_backup.py exit=0 stdout='RESTORE_OK events=0 migrations_applied=none' stderr=''
+[C3 control: offline backup, trusted=not-upgraded directory]   dest exists=True trusted directory diff={'changed': [], 'added': [], 'removed': []}
+[E] backup.create job state=succeeded error_code=None
+[E1 offline backup, trusted=upgraded directory with one later management job] restore_backup.py exit=1 stdout='' stderr='ISOLATE consumed query/alpha/dispatch/accounting facts changed; make a fresh backup; not mounting'
+[E1 offline backup, trusted=upgraded directory with one later management job]   dest exists=False trusted directory diff={'changed': ['rsia.sqlite3-shm'], 'added': [], 'removed': []}
+[preset] upgraded directory files before any old program touches it: ['.rsia.lock', 'backups/managed/backup-manifest.json', 'backups/managed/rsia.sqlite3', 'rsia.sqlite3']
+[H offline backup, trusted=upgraded directory with the given 0009 DDL] restore_backup.py exit=0 stdout='RESTORE_OK events=0 migrations_applied=none' stderr=''
+[H offline backup, trusted=upgraded directory with the given 0009 DDL]   dest exists=True trusted directory diff={'changed': [], 'added': ['rsia.sqlite3-shm', 'rsia.sqlite3-wal'], 'removed': []}
+[H first start, trusted=upgraded with the given 0009 DDL] rsia serve listening=False exit=1 health_http=None
+[H first start, trusted=upgraded with the given 0009 DDL]   stderr: Error: recovery_quarantine: trusted anchor database: migration set is not the compiled-in set (backup migration checksums differ from current code); not mounting
+[W] before: files={'rsia.sqlite3': 253952, 'rsia.sqlite3-shm': 32768, 'rsia.sqlite3-wal': 197792} main_sha256=c567e740fa101820 ledger=[1, 2, 4, 5, 6, 7, 8, 9]
+[W old binary on upgraded directory with unmerged WAL] rsia serve listening=False exit=1 health_http=None
+[W old binary on upgraded directory with unmerged WAL]   stderr: rsia startup: code_execution=disabled sandbox=unavailable recovery=normal
+[W old binary on upgraded directory with unmerged WAL]   stderr: Error: internal storage or transport failure
+[W] after:  files={'rsia.sqlite3': 270336} main_sha256=0f1d90b4bf9d50cc ledger=[1, 2, 4, 5, 6, 7, 8, 9]
+[F init] rsia serve listening=True exit=None health_http=200
+[F init]   stderr: rsia startup: code_execution=disabled sandbox=unavailable recovery=normal
+[F init]   stderr: rsia startup interrupted dispatch recovery: recovered=0
+[F init]   stderr: rsia startup budget recovery: closed=0 open_without_artifact=0
+[F] direct Store helper step=backup exit=101 called `Result::unwrap()` on an `Err` value: Conflict("namespace lacks revoke watermark")
+[F] direct Store helper step=seed exit=0 
+[F] direct Store helper step=backup exit=101 called `Result::unwrap()` on an `Err` value: Conflict("namespace lacks revoke watermark")
+[F] offline step: inserted level-0 watermark rows for ['default']
+[F] direct Store helper step=backup exit=0 
+[F] manifest blobs=1 watermarks=[('default', 0)]
+[preset] upgraded directory files before any old program touches it: ['.rsia.lock', 'backups/direct/backup-manifest.json', 'backups/direct/blobs/37a8eec1ce19687d132fe29051dca629d164e2c4958ba141d5f4133a33f0688f/3b7f64a4aa4e2d25dbcc6c0e1c77097ea9bcbdd20072b6cc4d8f6fcd87b40e4e', 'backups/direct/rsia.sqlite3', 'blobs/37a8eec1ce19687d132fe29051dca629d164e2c4958ba141d5f4133a33f0688f/3b7f64a4aa4e2d25dbcc6c0e1c77097ea9bcbdd20072b6cc4d8f6fcd87b40e4e', 'rsia.sqlite3']
+[F restore: direct backup, trusted=upgraded directory] restore_backup.py exit=0 stdout='RESTORE_OK events=0 migrations_applied=none' stderr=''
+[F restore: direct backup, trusted=upgraded directory]   dest exists=True trusted directory diff={'changed': [], 'added': ['rsia.sqlite3-shm', 'rsia.sqlite3-wal'], 'removed': []}
+[F] blobs in restored directory=1
+[F first start, trusted=upgraded] rsia serve listening=False exit=1 health_http=None
+[F first start, trusted=upgraded]   stderr: Error: recovery_quarantine: trusted anchor database: migration set is not the compiled-in set (backup migration checksums differ from current code); not mounting
+[R] source.revoke on the live directory after the backup exit=0
+[R1 trusted=live directory as the product left it] restore with 1 revocation event exit=1 stdout='' stderr='ISOLATE consumed query/alpha/dispatch/accounting facts changed; make a fresh backup; not mounting' dest exists=False
+[R2 control: same database with the job object deleted] restore with 1 revocation event exit=0 stdout='RESTORE_OK events=1 migrations_applied=none' stderr='' dest exists=True
+[D0 control: first start, trusted=not-upgraded] rsia serve listening=True exit=None health_http=200
+[D0 control: first start, trusted=not-upgraded]   stderr: rsia startup: code_execution=disabled sandbox=unavailable recovery=restored_verified
+[D0 control: first start, trusted=not-upgraded]   stderr: rsia startup interrupted dispatch recovery: recovered=0
+[D0 control: first start, trusted=not-upgraded]   stderr: rsia startup budget recovery: closed=0 open_without_artifact=0
+[D1 first start, no trusted db] rsia serve listening=False exit=1 health_http=None
+[D1 first start, no trusted db]   stderr: Error: recovery_quarantine: restored data directory has no admission record and no --trusted-revocations-db anchor was given; not mounting
+[D2 first start, trusted=upgraded] rsia serve listening=False exit=1 health_http=None
+[D2 first start, trusted=upgraded]   stderr: Error: recovery_quarantine: trusted anchor database: migration set is not the compiled-in set (backup migration checksums differ from current code); not mounting
+[D2]   upgraded directory diff={'changed': [], 'added': [], 'removed': []}
+exit=0
