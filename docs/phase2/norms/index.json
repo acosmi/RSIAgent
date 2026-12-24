@@ -1,0 +1,1508 @@
+{
+  "source": {
+    "spec_sha256": [
+      "30adae9a948263c5f86773cd4a5b0e35ce96819486636477e7fba85294f65e6c",
+      "5685d41409912ce4bffbeefe109072b21808b88336653c847ca9c6eb1a831431"
+    ],
+    "code_baseline": "df5fc783d9df03d0ef5385b7b27ff0e0de2e5af6"
+  },
+  "tasks": [
+    {
+      "task": "N1",
+      "dir": "n1-error-codes",
+      "purpose": "错误码登记表与其结构定义",
+      "anchors": [
+        "plan2:D-107",
+        "plan2:D-114"
+      ]
+    },
+    {
+      "task": "N2",
+      "dir": "n2-resolved-bundle",
+      "purpose": "V4 解析包、记忆策略的结构与摘要向量",
+      "anchors": [
+        "plan2:D-107",
+        "plan2:D-81",
+        "plan2:AM-48"
+      ]
+    },
+    {
+      "task": "N3",
+      "dir": "n3-host-adapter",
+      "purpose": "宿主适配器的钩子结构、清单与一致性向量",
+      "anchors": [
+        "plan2:AM-55",
+        "plan2:D-96"
+      ]
+    },
+    {
+      "task": "N4",
+      "dir": "n4-http-routes",
+      "purpose": "数据面记忆路由、请求响应结构与派生向量",
+      "anchors": [
+        "plan2:D-64",
+        "plan2:D-114",
+        "plan2:AM-26"
+      ]
+    },
+    {
+      "task": "N5",
+      "dir": "n5-memory-manage-ops",
+      "purpose": "记忆管理操作、抽取规则与相关结构",
+      "anchors": [
+        "plan2:AM-16",
+        "plan2:D-107"
+      ]
+    },
+    {
+      "task": "N6",
+      "dir": "n6-control-plane",
+      "purpose": "账本阶段、服务登记、开发评测与环境记录",
+      "anchors": [
+        "plan2:AM-29",
+        "plan2:D-97"
+      ]
+    },
+    {
+      "task": "N7",
+      "dir": "n7-views-findings",
+      "purpose": "只读视图、观察哨发现与命令渲染",
+      "anchors": [
+        "plan2:AM-54",
+        "plan2:D-95",
+        "plan2:D-69"
+      ]
+    },
+    {
+      "task": "N8",
+      "dir": "n8-client-local-formats",
+      "purpose": "客户端命令、本地状态文件与轨迹提交",
+      "anchors": [
+        "plan2:AM-24",
+        "plan2:D-97",
+        "plan2:D-99"
+      ]
+    },
+    {
+      "task": "N9",
+      "dir": "n9-evidence-interfaces",
+      "purpose": "评测证据链的运行器接口与登记差异",
+      "anchors": [
+        "plan2:D-105",
+        "plan2:D-116"
+      ]
+    }
+  ],
+  "segments": [
+    {
+      "no": 1,
+      "name": "开发通道装载",
+      "anchors": [
+        "plan2:AM-53",
+        "plan2:D-94",
+        "plan2:RV-22",
+        "plan2:RV-25",
+        "plan2:D-112"
+      ],
+      "files": [],
+      "status": "pending",
+      "pending": [
+        "plan2:D-112",
+        "n5:N5-P01",
+        "n6:dev-only-parent"
+      ]
+    },
+    {
+      "no": 2,
+      "name": "正式平面套接字命令",
+      "anchors": [
+        "plan2:D-107",
+        "plan2:AM-43",
+        "plan2:D-113"
+      ],
+      "files": [],
+      "status": "pending",
+      "pending": [
+        "plan2:D-113",
+        "n1:formal_state_conflict",
+        "n1:formal_grader_not_independent",
+        "n6:environment-signature-activation"
+      ]
+    },
+    {
+      "no": 3,
+      "name": "V4 解析包结构与向量",
+      "anchors": [
+        "plan2:D-107",
+        "plan2:RV-44",
+        "plan2:RV-45"
+      ],
+      "files": [
+        "n2-resolved-bundle/schemas/authenticated-bundle.v4.schema.json",
+        "n2-resolved-bundle/schemas/memory-policy-patch.v1.schema.json",
+        "n2-resolved-bundle/schemas/memory-policy.v1.schema.json",
+        "n2-resolved-bundle/schemas/release-candidate.v3.schema.json",
+        "n2-resolved-bundle/schemas/resolved-bundle.v4.schema.json",
+        "n2-resolved-bundle/vectors/g1-v3-replay.json",
+        "n2-resolved-bundle/vectors/g2-v4-null-policy.json",
+        "n2-resolved-bundle/vectors/g3-v4-with-policy.json",
+        "n2-resolved-bundle/vectors/g4-v4-missing-ninth-origin.json",
+        "n2-resolved-bundle/vectors/g5-v4-parent-v3-child.json",
+        "n2-resolved-bundle/vectors/g6-v4-parent-v4-child.json",
+        "n2-resolved-bundle/vectors/g7-ninth-inherit.json",
+        "n2-resolved-bundle/vectors/g7-ninth-reset-to-baseline.json",
+        "n2-resolved-bundle/vectors/g7-ninth-set-null.json",
+        "n2-resolved-bundle/vectors/g7-ninth-set-policy.json",
+        "n2-resolved-bundle/vectors/x1-v3-parent-v4-child.json",
+        "n2-resolved-bundle/vectors/x2-v3-bytes-stable.json",
+        "n2-resolved-bundle/vectors/x3-v4-strict-and-origin-set.json"
+      ],
+      "status": "partial",
+      "pending": [
+        "n2:memory-policy-patch.v1",
+        "n2:authenticated-bundle-v4-replay-vector",
+        "n2:outer-record-vectors",
+        "n2:staging-execution"
+      ]
+    },
+    {
+      "no": 4,
+      "name": "prepare 附带的提示",
+      "anchors": [
+        "plan2:AM-54",
+        "plan2:D-95",
+        "plan2:RV-19",
+        "plan2:RV-61"
+      ],
+      "files": [
+        "n4-http-routes/schemas/prepare-v2.response.schema.json",
+        "n7-views-findings/findings-kinds.json"
+      ],
+      "status": "partial",
+      "pending": [
+        "n7:N7-findings-kinds"
+      ]
+    },
+    {
+      "no": 5,
+      "name": "策略启用的未验证形态",
+      "anchors": [
+        "plan2:D-93"
+      ],
+      "files": [
+        "n5-memory-manage-ops/schemas/memory-policy-enable.request.schema.json",
+        "n5-memory-manage-ops/schemas/memory-policy-enablement.v1.schema.json",
+        "n5-memory-manage-ops/vectors/policy-enablement.json"
+      ],
+      "status": "candidate",
+      "pending": []
+    },
+    {
+      "no": 6,
+      "name": "开发通道请求与规则",
+      "anchors": [
+        "plan2:AM-53",
+        "plan2:D-94",
+        "plan2:RV-22",
+        "plan2:RV-31",
+        "plan2:D-112"
+      ],
+      "files": [],
+      "status": "pending",
+      "pending": [
+        "plan2:D-112",
+        "n5:N5-P01",
+        "n6:dev-only-parent"
+      ]
+    },
+    {
+      "no": 7,
+      "name": "冷启动三项请求载荷",
+      "anchors": [
+        "plan2:D-107",
+        "plan2:RV-26"
+      ],
+      "files": [
+        "n5-memory-manage-ops/schemas/development-edit-template-register.request.schema.json",
+        "n5-memory-manage-ops/schemas/development-edit-template-register.response.schema.json",
+        "n5-memory-manage-ops/schemas/development-improver-patch-register.request.schema.json",
+        "n5-memory-manage-ops/schemas/development-improver-patch-register.response.schema.json",
+        "n5-memory-manage-ops/schemas/optimization-source-selection-grant.request.schema.json",
+        "n5-memory-manage-ops/schemas/optimization-source-selection-grant.response.schema.json",
+        "n5-memory-manage-ops/schemas/improver-patch.schema.json",
+        "n5-memory-manage-ops/schemas/skill-edit-batch.schema.json",
+        "n5-memory-manage-ops/schemas/source-selection.schema.json",
+        "n5-memory-manage-ops/vectors/cold-start-refs.json"
+      ],
+      "status": "partial",
+      "pending": [
+        "n5:N5-schema-development-edit-template-register.request",
+        "n5:N5-schema-development-edit-template-register.response",
+        "n5:N5-schema-development-improver-patch-register.request",
+        "n5:N5-schema-development-improver-patch-register.response",
+        "n5:N5-schema-optimization-source-selection-grant.request",
+        "n5:N5-schema-optimization-source-selection-grant.response",
+        "plan2:RV-26",
+        "n5:N5-P06"
+      ]
+    },
+    {
+      "no": 8,
+      "name": "宿主适配通用约定",
+      "anchors": [
+        "plan2:AM-55",
+        "plan2:D-96",
+        "plan2:RV-72",
+        "plan2:RV-77"
+      ],
+      "files": [
+        "n3-host-adapter/samples/expected-results.json",
+        "n3-host-adapter/samples/manifest-full.json",
+        "n3-host-adapter/samples/manifest-recall-only.json",
+        "n3-host-adapter/schemas/capture-status-line.schema.json",
+        "n3-host-adapter/schemas/recall-status-line.schema.json",
+        "n3-host-adapter/schemas/rsia.hook_event.v1.schema.json",
+        "n3-host-adapter/schemas/rsia.hook_input.v1.schema.json",
+        "n3-host-adapter/schemas/rsia.host_adapter_manifest.v1.schema.json",
+        "n3-host-adapter/vectors/01-bridge-handshake.json",
+        "n3-host-adapter/vectors/02-memory-recall.json",
+        "n3-host-adapter/vectors/03-trace-ingest.json",
+        "n3-host-adapter/vectors/04-serve-unreachable.json",
+        "n3-host-adapter/vectors/05-invalid-input.json",
+        "n3-host-adapter/vectors/06-never-exit-2.json",
+        "n8-client-local-formats/vectors/mcp-config-generic.json"
+      ],
+      "status": "partial",
+      "pending": [
+        "n3:n3-manifest-full",
+        "n3:n3-manifest-recall-only",
+        "n3:n3-P01",
+        "n3:n3-P02"
+      ]
+    },
+    {
+      "no": 9,
+      "name": "客户端初始化命令",
+      "anchors": [
+        "plan2:AM-56",
+        "plan2:D-99",
+        "plan2:RV-74"
+      ],
+      "files": [
+        "n8-client-local-formats/cli.json",
+        "n8-client-local-formats/schemas/rsia.identities.v1.schema.json",
+        "n8-client-local-formats/vectors/identity.json",
+        "n5-memory-manage-ops/schemas/memory-bank-create.request.schema.json",
+        "n5-memory-manage-ops/schemas/memory-bank-configure.request.schema.json"
+      ],
+      "status": "partial",
+      "pending": [
+        "n8:n8-cli",
+        "n8:n8-rsia.identities.v1-schema",
+        "n8:n8-identity",
+        "n5:N5-schema-memory-bank-configure.request",
+        "n8:n8-P01",
+        "n8:n8-P02"
+      ]
+    },
+    {
+      "no": 10,
+      "name": "会话轨迹的可信提交",
+      "anchors": [
+        "plan2:D-97",
+        "plan2:RV-57",
+        "plan2:RV-58",
+        "plan2:RV-75",
+        "plan2:RV-80",
+        "plan2:UV-29"
+      ],
+      "files": [
+        "n8-client-local-formats/schemas/trusted-trace-submission.schema.json",
+        "n8-client-local-formats/vectors/trusted-trace.json"
+      ],
+      "status": "partial",
+      "pending": [
+        "n8:n8-trusted-trace-submission-schema",
+        "n8:n8-trusted-trace",
+        "n8:n8-P04",
+        "n8:n8-P05",
+        "n8:n8-P06",
+        "n8:n8-P07"
+      ]
+    },
+    {
+      "no": 11,
+      "name": "项目作用域派生",
+      "anchors": [
+        "plan2:D-106",
+        "plan2:RV-82",
+        "plan2:RV-83",
+        "plan2:RV-84"
+      ],
+      "files": [
+        "n8-client-local-formats/vectors/project-scope.json",
+        "n3-host-adapter/vectors/02-memory-recall.json"
+      ],
+      "status": "partial",
+      "pending": [
+        "n8:n8-P09"
+      ]
+    },
+    {
+      "no": 12,
+      "name": "观察哨检查与通道",
+      "anchors": [
+        "plan2:AM-54",
+        "plan2:D-95",
+        "plan2:D-111",
+        "plan2:RV-04",
+        "plan2:RV-11",
+        "plan2:RV-18"
+      ],
+      "files": [
+        "n7-views-findings/findings-kinds.json",
+        "n7-views-findings/views.json",
+        "n7-views-findings/operations.json",
+        "n7-views-findings/schemas/view.findings.list.request.schema.json",
+        "n7-views-findings/schemas/view.findings.list.response.schema.json",
+        "n7-views-findings/schemas/findings-ack.request.schema.json",
+        "n7-views-findings/schemas/findings-ack.response.schema.json",
+        "n7-views-findings/schemas/finding-ack.record.schema.json",
+        "n7-views-findings/schemas/finding-key.preimage.schema.json",
+        "n7-views-findings/vectors/finding-key.json",
+        "n7-views-findings/vectors/finding-ack-note.json",
+        "n7-views-findings/vectors/findings-selection.json",
+        "n8-client-local-formats/cli.json",
+        "n8-client-local-formats/vectors/findings-cli.json"
+      ],
+      "status": "partial",
+      "pending": [
+        "n7:N7-findings-kinds",
+        "n7:N7-views",
+        "n7:N7-operations",
+        "n8:n8-cli"
+      ]
+    },
+    {
+      "no": 13,
+      "name": "候选生成输出约定",
+      "anchors": [
+        "plan2:D-97",
+        "plan2:RV-36"
+      ],
+      "files": [
+        "n6-control-plane/schemas/edit-suggestions.output.schema.json",
+        "n6-control-plane/operations.json"
+      ],
+      "status": "partial",
+      "pending": [
+        "n6:n6-operations",
+        "n6:output-contract-text"
+      ]
+    },
+    {
+      "no": 14,
+      "name": "进化编排命令",
+      "anchors": [
+        "plan2:AM-56",
+        "plan2:D-99",
+        "plan2:RV-31",
+        "plan2:D-112"
+      ],
+      "files": [],
+      "status": "pending",
+      "pending": [
+        "plan2:D-112",
+        "n6:rsia-evolve"
+      ]
+    },
+    {
+      "no": 15,
+      "name": "F1 方差换算",
+      "anchors": [
+        "plan2:D-105",
+        "plan2:RV-103",
+        "plan2:RV-111"
+      ],
+      "files": [
+        "n9-evidence-interfaces/schemas/f1-variance-input.schema.json",
+        "n9-evidence-interfaces/schemas/f1-variance-output.schema.json",
+        "n9-evidence-interfaces/vectors/f1-variance.json"
+      ],
+      "status": "partial",
+      "pending": [
+        "n9:N9-f1-variance-output-schema",
+        "n9:N9-f1-variance-v"
+      ]
+    },
+    {
+      "no": 16,
+      "name": "计量代理与时限",
+      "anchors": [
+        "plan2:D-105",
+        "plan2:RV-98",
+        "plan2:RV-99",
+        "plan2:RV-104"
+      ],
+      "files": [
+        "n9-evidence-interfaces/metering-proxy.dispositions.json",
+        "n9-evidence-interfaces/vectors/metering.json"
+      ],
+      "status": "partial",
+      "pending": [
+        "n9:N9-metering-proxy-dispositions",
+        "n9:N9-metering-v",
+        "n9:P-10"
+      ]
+    },
+    {
+      "no": 17,
+      "name": "计数、标识与摘要派生",
+      "anchors": [
+        "plan2:RV-63",
+        "plan2:RV-70",
+        "plan2:D-64"
+      ],
+      "files": [
+        "n4-http-routes/vectors/derivations.json",
+        "n5-memory-manage-ops/vectors/record-archive.json"
+      ],
+      "status": "candidate",
+      "pending": []
+    },
+    {
+      "no": 18,
+      "name": "记忆信号",
+      "anchors": [
+        "plan2:D-64",
+        "plan2:A1-05"
+      ],
+      "files": [
+        "n5-memory-manage-ops/schemas/memory-signal.v1.schema.json",
+        "n5-memory-manage-ops/vectors/signal-normalization.json",
+        "n4-http-routes/vectors/derivations.json"
+      ],
+      "status": "partial",
+      "pending": [
+        "n5:N5-P07"
+      ]
+    },
+    {
+      "no": 19,
+      "name": "召回去重与交付形式",
+      "anchors": [
+        "plan2:AM-48",
+        "plan2:D-56"
+      ],
+      "files": [
+        "n5-memory-manage-ops/vectors/recall-dedup.json"
+      ],
+      "status": "candidate",
+      "pending": []
+    },
+    {
+      "no": 20,
+      "name": "撤权后的残留项",
+      "anchors": [
+        "plan2:RV-40",
+        "plan2:RV-42",
+        "plan2:D-77"
+      ],
+      "files": [
+        "n5-memory-manage-ops/revocation-residuals.json"
+      ],
+      "status": "candidate",
+      "pending": []
+    },
+    {
+      "no": 21,
+      "name": "记忆数据面路由",
+      "anchors": [
+        "plan2:RV-43",
+        "plan2:RV-59",
+        "plan2:RV-60",
+        "plan2:RV-61",
+        "plan2:RV-65",
+        "plan2:RV-66",
+        "plan2:RV-67",
+        "plan2:RV-68"
+      ],
+      "files": [
+        "n4-http-routes/routes.json",
+        "n4-http-routes/schemas/common.schema.json",
+        "n4-http-routes/schemas/error-body.schema.json",
+        "n4-http-routes/schemas/prepare-v2.request.schema.json",
+        "n4-http-routes/schemas/prepare-v2.response.schema.json",
+        "n4-http-routes/schemas/ingest-trace.request.schema.json",
+        "n4-http-routes/schemas/ingest-trace.response.schema.json",
+        "n4-http-routes/schemas/memory-snapshot.request.schema.json",
+        "n4-http-routes/schemas/memory-snapshot.response.schema.json",
+        "n4-http-routes/schemas/memory-promote-scope.request.schema.json",
+        "n4-http-routes/schemas/memory-promote-scope.response.schema.json",
+        "n4-http-routes/schemas/memory-promotion.request.schema.json",
+        "n4-http-routes/schemas/memory-promotion.response.schema.json"
+      ],
+      "status": "partial",
+      "pending": [
+        "n4:N4-routes",
+        "n4:N4-P5"
+      ]
+    },
+    {
+      "no": 22,
+      "name": "记录归档与策略启停",
+      "anchors": [
+        "plan2:AM-16",
+        "plan2:D-84",
+        "plan2:AM-51",
+        "plan2:D-85",
+        "plan2:RV-70"
+      ],
+      "files": [
+        "n5-memory-manage-ops/operations.json",
+        "n5-memory-manage-ops/schemas/memory-cleanup-run.request.schema.json",
+        "n5-memory-manage-ops/schemas/memory-policy-approval-entry.schema.json",
+        "n5-memory-manage-ops/schemas/memory-policy-enable.request.schema.json",
+        "n5-memory-manage-ops/schemas/memory-policy-disable.request.schema.json",
+        "n5-memory-manage-ops/schemas/memory-policy-enablement.v1.schema.json",
+        "n5-memory-manage-ops/vectors/record-archive.json",
+        "n5-memory-manage-ops/vectors/policy-enablement.json"
+      ],
+      "status": "partial",
+      "pending": [
+        "n5:N5-def-operations",
+        "n5:N5-schema-memory-cleanup-run.request"
+      ]
+    },
+    {
+      "no": 23,
+      "name": "确定性抽取与晋升键",
+      "anchors": [
+        "plan2:RV-66",
+        "plan2:RV-69",
+        "plan2:D-64"
+      ],
+      "files": [
+        "n5-memory-manage-ops/extraction-rules.json",
+        "n5-memory-manage-ops/schemas/memory-tripwire-rule.schema.json",
+        "n5-memory-manage-ops/vectors/extraction.json",
+        "n5-memory-manage-ops/vectors/promotion-target.json",
+        "n4-http-routes/vectors/derivations.json"
+      ],
+      "status": "partial",
+      "pending": [
+        "n5:N5-P02",
+        "n5:N5-P03"
+      ]
+    },
+    {
+      "no": 24,
+      "name": "召回命令与会话状态",
+      "anchors": [
+        "plan2:RV-76",
+        "plan2:RV-81",
+        "plan2:AM-24"
+      ],
+      "files": [
+        "n8-client-local-formats/cli.json",
+        "n8-client-local-formats/schemas/rsia.hook_recall_state.v1.schema.json",
+        "n8-client-local-formats/schemas/rsia.session_scope.v1.schema.json",
+        "n8-client-local-formats/vectors/recall-gate.json",
+        "n8-client-local-formats/vectors/recall-keys.json",
+        "n8-client-local-formats/vectors/recall-output.json",
+        "n8-client-local-formats/vectors/state-filenames.json",
+        "n8-client-local-formats/vectors/session-id.json",
+        "n8-client-local-formats/vectors/session-scope.json"
+      ],
+      "status": "partial",
+      "pending": [
+        "n8:n8-cli",
+        "n8:n8-P03"
+      ]
+    },
+    {
+      "no": 25,
+      "name": "采集命令",
+      "anchors": [
+        "plan2:RV-77",
+        "plan2:RV-80",
+        "plan2:AM-24"
+      ],
+      "files": [
+        "n8-client-local-formats/cli.json",
+        "n8-client-local-formats/schemas/capture-buffer-entry.schema.json",
+        "n8-client-local-formats/schemas/capture-id-preimage.schema.json",
+        "n8-client-local-formats/vectors/capture-batching.json",
+        "n8-client-local-formats/vectors/capture-ids.json",
+        "n8-client-local-formats/vectors/claude-code-conversion.json",
+        "n8-client-local-formats/vectors/path-normalization.json",
+        "n8-client-local-formats/vectors/state-filenames.json"
+      ],
+      "status": "partial",
+      "pending": [
+        "n8:n8-cli",
+        "n8:n8-capture-buffer-entry-schema",
+        "n8:n8-P08",
+        "n8:n8-P10"
+      ]
+    },
+    {
+      "no": 26,
+      "name": "凭据可达性测量文件",
+      "anchors": [
+        "plan2:RV-115",
+        "plan2:RV-118",
+        "plan2:RV-119",
+        "plan2:AM-34"
+      ],
+      "files": [
+        "n8-client-local-formats/schemas/rsia.credential_reachability.v1.schema.json",
+        "n8-client-local-formats/vectors/credential-reachability.json",
+        "n4-http-routes/schemas/v2-health.response.schema.json"
+      ],
+      "status": "partial",
+      "pending": [
+        "n4:N4-schema-v2-health.response"
+      ]
+    },
+    {
+      "no": 27,
+      "name": "命令渲染接口",
+      "anchors": [
+        "plan2:RV-116",
+        "plan2:RV-120",
+        "plan2:RV-121",
+        "plan2:RV-122",
+        "plan2:RV-123",
+        "plan2:RV-128"
+      ],
+      "files": [
+        "n7-views-findings/schemas/commands-render.request.schema.json",
+        "n7-views-findings/schemas/commands-render.response.schema.json",
+        "n7-views-findings/schemas/operator-envelope.schema.json",
+        "n7-views-findings/schemas/release-command.schema.json",
+        "n7-views-findings/schemas/view.candidates.pending.response.schema.json",
+        "n7-views-findings/vectors/render-digest.json"
+      ],
+      "status": "partial",
+      "pending": [
+        "n7:N7-s-view.candidates.pending.response"
+      ]
+    },
+    {
+      "no": 28,
+      "name": "账本阶段划分",
+      "anchors": [
+        "plan2:AM-29",
+        "plan2:RV-136",
+        "plan2:RV-139",
+        "plan2:RV-140"
+      ],
+      "files": [
+        "n6-control-plane/stages.json",
+        "n6-control-plane/schemas/model-routing-policy.v1.schema.json",
+        "n6-control-plane/vectors/routing.json"
+      ],
+      "status": "partial",
+      "pending": [
+        "n6:n6-model-routing-policy.v1"
+      ]
+    },
+    {
+      "no": 29,
+      "name": "模型服务登记",
+      "anchors": [
+        "plan2:RV-130",
+        "plan2:RV-131",
+        "plan2:RV-132",
+        "plan2:RV-133",
+        "plan2:RV-134",
+        "plan2:RV-135",
+        "plan2:RV-141",
+        "plan2:RV-142"
+      ],
+      "files": [
+        "n6-control-plane/operations.json",
+        "n6-control-plane/schemas/service-register.request.schema.json",
+        "n6-control-plane/schemas/model-service-registration.v1.schema.json",
+        "n6-control-plane/schemas/service-register.limit-amend-details.schema.json",
+        "n6-control-plane/vectors/service-registration.json"
+      ],
+      "status": "partial",
+      "pending": [
+        "n6:n6-operations",
+        "n6:smoke-cost-cap-value"
+      ]
+    },
+    {
+      "no": 30,
+      "name": "开发评测器",
+      "anchors": [
+        "plan2:RV-39",
+        "plan2:D-97",
+        "plan2:D-58"
+      ],
+      "files": [
+        "n6-control-plane/dev-evaluators.json"
+      ],
+      "status": "partial",
+      "pending": [
+        "n6:zero-skill-parent-changes"
+      ]
+    },
+    {
+      "no": 31,
+      "name": "环境签名记录",
+      "anchors": [
+        "plan2:RV-137",
+        "plan2:RV-138",
+        "plan2:RV-139",
+        "plan2:RV-143",
+        "plan2:D-87",
+        "plan2:D-113"
+      ],
+      "files": [
+        "n6-control-plane/schemas/environment-signature.v1.schema.json",
+        "n6-control-plane/vectors/environment-signature-components.json",
+        "n6-control-plane/vectors/environment-signature.json"
+      ],
+      "status": "partial",
+      "pending": [
+        "n6:n6-environment-signature.v1",
+        "n6:n6-environment-signature-vectors",
+        "plan2:D-113",
+        "n6:environment-signature-activation"
+      ]
+    },
+    {
+      "no": 32,
+      "name": "双条件与变体",
+      "anchors": [
+        "plan2:RV-71",
+        "plan2:AM-32"
+      ],
+      "files": [
+        "n5-memory-manage-ops/vectors/echo-stripping.json"
+      ],
+      "status": "partial",
+      "pending": [
+        "n5:N5-P05"
+      ]
+    },
+    {
+      "no": 33,
+      "name": "已合入校验件的修改",
+      "anchors": [
+        "plan2:RV-94",
+        "plan2:RV-99",
+        "plan2:RV-113",
+        "plan2:D-116"
+      ],
+      "files": [
+        "n9-evidence-interfaces/gate0-registration.delta.json",
+        "n9-evidence-interfaces/schemas/registration-delta.schema.json",
+        "n9-evidence-interfaces/vectors/canary-probe-set.json"
+      ],
+      "status": "partial",
+      "pending": [
+        "n9:N9-gate0-registration-delta",
+        "n9:N9-canary-probe-set-v",
+        "n9:P-10"
+      ]
+    },
+    {
+      "no": 34,
+      "name": "一层递归改进规则",
+      "anchors": [
+        "plan2:D-112",
+        "plan2:RV-34",
+        "plan2:RV-35",
+        "plan2:RV-117",
+        "plan2:RV-124",
+        "plan2:RV-129"
+      ],
+      "files": [],
+      "status": "pending",
+      "pending": [
+        "plan2:D-112",
+        "n1:improver_not_registered",
+        "n1:improver_candidate_rejected",
+        "n1:meta_depth_reached",
+        "n1:meta_group_limit_reached",
+        "n1:stale_decision_round",
+        "n9:P-07"
+      ]
+    },
+    {
+      "no": 35,
+      "name": "各臂配置与抽样单位",
+      "anchors": [
+        "plan2:RV-101",
+        "plan2:D-85",
+        "plan2:AM-44"
+      ],
+      "files": [
+        "n9-evidence-interfaces/shared-host-config.json",
+        "n9-evidence-interfaces/pool-verify.contract.json",
+        "n9-evidence-interfaces/schemas/host-config-manifest.schema.json",
+        "n9-evidence-interfaces/schemas/sample-unit-cal1.schema.json",
+        "n9-evidence-interfaces/schemas/arm-run-id-preimage.schema.json",
+        "n9-evidence-interfaces/schemas/dispatch-record.schema.json",
+        "n9-evidence-interfaces/schemas/outcome-row.schema.json",
+        "n9-evidence-interfaces/vectors/arm-run-id.json",
+        "n9-evidence-interfaces/vectors/sample-unit-cal1.json",
+        "n9-evidence-interfaces/vectors/host-config-digest.json"
+      ],
+      "status": "partial",
+      "pending": [
+        "n9:N9-pool-verify-contract",
+        "n9:N9-dispatch-record-schema",
+        "n9:N9-outcome-row-schema",
+        "n9:P-04"
+      ]
+    },
+    {
+      "no": 36,
+      "name": "缩小的容量上限",
+      "anchors": [
+        "plan2:RV-112",
+        "plan2:D-104"
+      ],
+      "files": [
+        "n9-evidence-interfaces/dst-capacity.json",
+        "n9-evidence-interfaces/schemas/dst-capacity-profile.schema.json",
+        "n9-evidence-interfaces/vectors/dst-selection.json"
+      ],
+      "status": "partial",
+      "pending": [
+        "n9:N9-dst-capacity",
+        "n9:N9-dst-capacity-profile-schema"
+      ]
+    },
+    {
+      "no": 37,
+      "name": "计费范围与续签文件名",
+      "anchors": [
+        "plan2:RV-95",
+        "plan2:RV-96",
+        "plan2:RV-97",
+        "plan2:RV-100"
+      ],
+      "files": [
+        "n9-evidence-interfaces/schemas/budget-authorization-reauth.schema.json",
+        "n9-evidence-interfaces/vectors/budget-authorization.json"
+      ],
+      "status": "partial",
+      "pending": [
+        "n9:N9-budget-authorization-reauth-schema",
+        "n9:N9-budget-authorization-v"
+      ]
+    }
+  ],
+  "closure": [
+    {
+      "item": "待审段落索引清空",
+      "anchors": [
+        "plan2:P0-9",
+        "plan2:D-112",
+        "plan2:D-113"
+      ],
+      "status": "not_met",
+      "reason": "有 5 段待重写稿，见 segments 中相应行。",
+      "tasks": []
+    },
+    {
+      "item": "各接口的请求与响应结构",
+      "anchors": [
+        "plan2:P0-9",
+        "plan2:D-103"
+      ],
+      "status": "partial",
+      "reason": "范围只含索引内段落的接口；部分响应、冷启动与开发通道仍缺。",
+      "tasks": [
+        "N4",
+        "N5",
+        "N6",
+        "N7",
+        "N8",
+        "N9"
+      ]
+    },
+    {
+      "item": "错误码登记表",
+      "anchors": [
+        "plan2:P0-9",
+        "plan2:D-107"
+      ],
+      "status": "partial",
+      "reason": "候选表已有，仍有待定码，尚未落到目标路径。",
+      "tasks": [
+        "N1"
+      ]
+    },
+    {
+      "item": "正式平面套接字命令表",
+      "anchors": [
+        "plan2:P0-9",
+        "plan2:D-107",
+        "plan2:D-113"
+      ],
+      "status": "not_met",
+      "reason": "待重写稿，本包没有定义。",
+      "tasks": []
+    },
+    {
+      "item": "V4 解析包完整结构",
+      "anchors": [
+        "plan2:P0-9",
+        "plan2:D-107",
+        "plan2:A1-18"
+      ],
+      "status": "partial",
+      "reason": "结构与固定向量均为候选；外层记录的实例向量仍缺。",
+      "tasks": [
+        "N2"
+      ]
+    },
+    {
+      "item": "通用适配合同的 6 条向量",
+      "anchors": [
+        "plan2:P0-9",
+        "plan2:D-96"
+      ],
+      "status": "met",
+      "reason": "6 条均为候选；样例清单与运行器另计。",
+      "tasks": [
+        "N3"
+      ]
+    },
+    {
+      "item": "晋级链缺口一：评测控制与票据的产生操作",
+      "anchors": [
+        "plan2:D-98",
+        "plan2:P0-9"
+      ],
+      "status": "not_met",
+      "reason": "本包没有相应定义。",
+      "tasks": []
+    },
+    {
+      "item": "晋级链缺口二：批准所需的锚点证据",
+      "anchors": [
+        "plan2:D-98",
+        "plan2:P0-9"
+      ],
+      "status": "not_met",
+      "reason": "本包没有相应定义。",
+      "tasks": []
+    },
+    {
+      "item": "晋级链缺口三：正式基线臂",
+      "anchors": [
+        "plan2:D-98",
+        "plan2:D-86",
+        "plan2:P0-9"
+      ],
+      "status": "not_met",
+      "reason": "本包没有相应定义。",
+      "tasks": []
+    },
+    {
+      "item": "晋级链缺口四：提案人身份的对应",
+      "anchors": [
+        "plan2:D-98",
+        "plan2:D-58",
+        "plan2:P0-9"
+      ],
+      "status": "not_met",
+      "reason": "条文已定两者的对应，本包还没有机器可读定义。",
+      "tasks": []
+    },
+    {
+      "item": "裁定行全部并入正文",
+      "anchors": [
+        "plan2:D-110",
+        "plan2:P0-9"
+      ],
+      "status": "not_met",
+      "reason": "17 行随 5 段重写稿一起补。",
+      "tasks": []
+    },
+    {
+      "item": "待复核的段落清零",
+      "anchors": [
+        "plan2:D-110",
+        "plan2:P0-9"
+      ],
+      "status": "met",
+      "reason": "目前没有这类段落。",
+      "tasks": []
+    },
+    {
+      "item": "清单文件按审定后正文重算",
+      "anchors": [
+        "plan2:P0-9"
+      ],
+      "status": "other_window",
+      "reason": "不在这九个任务与本索引的写入范围内。",
+      "tasks": []
+    }
+  ],
+  "rulings": [
+    {
+      "id": "E01",
+      "topic": "新请求对象的封闭",
+      "result": "未知键与缺键拒收；null 只在写明处合法",
+      "ids": [
+        "n4:N4-Q13",
+        "n5:N5-Q01b",
+        "n6:n6-q6a",
+        "n6:n6-q8c",
+        "n7:OQ-01a",
+        "n7:OQ-01b"
+      ],
+      "files": [
+        "n4-http-routes/schemas/memory-promote-scope.request.schema.json",
+        "n4-http-routes/schemas/memory-promotion.request.schema.json",
+        "n4-http-routes/schemas/memory-snapshot-renew.request.schema.json",
+        "n4-http-routes/schemas/memory-snapshot.request.schema.json",
+        "n5-memory-manage-ops/schemas/development-edit-template-register.request.schema.json",
+        "n5-memory-manage-ops/schemas/development-improver-patch-register.request.schema.json",
+        "n5-memory-manage-ops/schemas/memory-bank-archive.request.schema.json",
+        "n5-memory-manage-ops/schemas/memory-bank-configure.request.schema.json",
+        "n5-memory-manage-ops/schemas/memory-bank-create.request.schema.json",
+        "n5-memory-manage-ops/schemas/memory-cleanup-run.request.schema.json",
+        "n5-memory-manage-ops/schemas/memory-policy-disable.request.schema.json",
+        "n5-memory-manage-ops/schemas/memory-policy-enable.request.schema.json",
+        "n5-memory-manage-ops/schemas/memory-records-archive.request.schema.json",
+        "n5-memory-manage-ops/schemas/memory-records-correct.request.schema.json",
+        "n5-memory-manage-ops/schemas/memory-taint-trace.request.schema.json",
+        "n5-memory-manage-ops/schemas/optimization-source-selection-grant.request.schema.json",
+        "n6-control-plane/schemas/service-routing-bind.request.schema.json",
+        "n6-control-plane/schemas/budget-root-amend.request.schema.json",
+        "n6-control-plane/schemas/service-register.request.schema.json",
+        "n6-control-plane/schemas/host-surface-register.request.schema.json",
+        "n6-control-plane/operations.json",
+        "n7-views-findings/schemas/commands-render.request.schema.json",
+        "n7-views-findings/schemas/findings-ack.request.schema.json",
+        "n7-views-findings/schemas/view.budget.summary.request.schema.json",
+        "n7-views-findings/schemas/view.candidate.diff.request.schema.json",
+        "n7-views-findings/schemas/view.candidates.list.request.schema.json",
+        "n7-views-findings/schemas/view.candidates.pending.request.schema.json",
+        "n7-views-findings/schemas/view.jobs.list.request.schema.json",
+        "n7-views-findings/schemas/view.memory.banks.request.schema.json",
+        "n7-views-findings/schemas/view.memory.recall.request.schema.json",
+        "n7-views-findings/schemas/view.memory.records.request.schema.json",
+        "n7-views-findings/schemas/view.releases.chain.request.schema.json",
+        "n7-views-findings/schemas/view.reports.list.request.schema.json",
+        "n7-views-findings/schemas/view.skills.list.request.schema.json",
+        "n7-views-findings/schemas/view.skills.search.request.schema.json"
+      ]
+    },
+    {
+      "id": "E02",
+      "topic": "两个宿主登记拒绝码",
+      "result": "提交时返回 409，不建作业",
+      "ids": [
+        "n1:n1-q4",
+        "n6:n6-q2"
+      ],
+      "files": [
+        "n1-error-codes/error-codes.toml",
+        "n6-control-plane/operations.json"
+      ]
+    },
+    {
+      "id": "E03",
+      "topic": "写入时限码与投影不符码",
+      "result": "前者 503 入表，后者不入表",
+      "ids": [
+        "n1:n1-q11"
+      ],
+      "files": [
+        "n1-error-codes/error-codes.toml",
+        "n4-http-routes/routes.json",
+        "n5-memory-manage-ops/operations.json"
+      ]
+    },
+    {
+      "id": "E04",
+      "topic": "探针集核对的归类",
+      "result": "新增拒绝类 R-20",
+      "ids": [
+        "n9:OQ-10"
+      ],
+      "files": [
+        "n9-evidence-interfaces/gate0-registration.delta.json",
+        "n9-evidence-interfaces/vectors/canary-probe-set.json"
+      ]
+    },
+    {
+      "id": "E05",
+      "topic": "新记忆路由的解析失败码",
+      "result": "按路径段拼接，各路由一个",
+      "ids": [
+        "n1:n1-q6",
+        "n4:N4-Q02"
+      ],
+      "files": [
+        "n1-error-codes/error-codes.toml",
+        "n1-error-codes/error-codes.schema.json",
+        "n4-http-routes/routes.json"
+      ]
+    },
+    {
+      "id": "E06",
+      "topic": "轨迹事件的键",
+      "result": "十键必带；位置不适用不拒收",
+      "ids": [
+        "n4:N4-Q05"
+      ],
+      "files": [
+        "n4-http-routes/schemas/ingest-trace.request.schema.json",
+        "n5-memory-manage-ops/vectors/extraction.json",
+        "n8-client-local-formats/vectors/trusted-trace.json"
+      ]
+    },
+    {
+      "id": "E07",
+      "topic": "策略对象进包摘要的键次序",
+      "result": "取声明次序",
+      "ids": [
+        "n2:OQ-1"
+      ],
+      "files": [
+        "n2-resolved-bundle/schemas/memory-policy.v1.schema.json",
+        "n2-resolved-bundle/schemas/resolved-bundle.v4.schema.json",
+        "n2-resolved-bundle/vectors/g3-v4-with-policy.json",
+        "n2-resolved-bundle/vectors/g7-ninth-inherit.json",
+        "n2-resolved-bundle/vectors/g7-ninth-reset-to-baseline.json",
+        "n2-resolved-bundle/vectors/g7-ninth-set-null.json",
+        "n2-resolved-bundle/vectors/g7-ninth-set-policy.json"
+      ]
+    },
+    {
+      "id": "E08",
+      "topic": "通用工具的桥命令输出",
+      "result": "单行 JSON 参数数组",
+      "ids": [
+        "n3:n3-Q13",
+        "n8:n8-Q32"
+      ],
+      "files": [
+        "n3-host-adapter/vectors/01-bridge-handshake.json",
+        "n8-client-local-formats/cli.json",
+        "n8-client-local-formats/vectors/mcp-config-generic.json"
+      ]
+    },
+    {
+      "id": "E09",
+      "topic": "两个未验证标记",
+      "result": "只接受 true",
+      "ids": [
+        "n5:N5-Q01c"
+      ],
+      "files": [
+        "n5-memory-manage-ops/schemas/memory-policy-enable.request.schema.json"
+      ]
+    },
+    {
+      "id": "E10",
+      "topic": "恢复时的停用记录",
+      "result": "请求键与主体取固定值",
+      "ids": [
+        "n5:N5-Q17"
+      ],
+      "files": [
+        "n5-memory-manage-ops/vectors/policy-enablement.json"
+      ]
+    },
+    {
+      "id": "E11",
+      "topic": "路由策略的顶层键",
+      "result": "四键必带",
+      "ids": [
+        "n6:n6-q5a"
+      ],
+      "files": [
+        "n6-control-plane/schemas/model-routing-policy.v1.schema.json",
+        "n6-control-plane/operations.json"
+      ]
+    },
+    {
+      "id": "E12",
+      "topic": "服务登记的键",
+      "result": "十三键必带，父授权键按端点定",
+      "ids": [
+        "n6:n6-q8b"
+      ],
+      "files": [
+        "n6-control-plane/schemas/service-register.request.schema.json",
+        "n6-control-plane/schemas/model-service-registration.v1.schema.json"
+      ]
+    },
+    {
+      "id": "E13",
+      "topic": "宿主登记的 source",
+      "result": "五个字符串键的封闭对象",
+      "ids": [
+        "n6:n6-q10"
+      ],
+      "files": [
+        "n6-control-plane/schemas/host-surface-register.request.schema.json"
+      ]
+    },
+    {
+      "id": "E14",
+      "topic": "未配置排序服务",
+      "result": "不预先阻塞",
+      "ids": [
+        "n6:n6-q14"
+      ],
+      "files": [
+        "n6-control-plane/operations.json"
+      ]
+    },
+    {
+      "id": "E15",
+      "topic": "发布链的策略标注",
+      "result": "三个布尔，位置固定",
+      "ids": [
+        "n7:OQ-06"
+      ],
+      "files": [
+        "n7-views-findings/schemas/view.releases.chain.response.schema.json"
+      ]
+    },
+    {
+      "id": "E16",
+      "topic": "确认记录没有备注",
+      "result": "note_sha256 写 null，不省略",
+      "ids": [
+        "n7:OQ-11"
+      ],
+      "files": [
+        "n7-views-findings/schemas/finding-ack.record.schema.json",
+        "n7-views-findings/schemas/findings-ack.request.schema.json",
+        "n7-views-findings/vectors/finding-ack-note.json"
+      ]
+    },
+    {
+      "id": "E17",
+      "topic": "作业类发现的起始时间",
+      "result": "取作业的 created_at",
+      "ids": [
+        "n7:OQ-13b"
+      ],
+      "files": [
+        "n7-views-findings/findings-kinds.json"
+      ]
+    },
+    {
+      "id": "E18",
+      "topic": "findings.ack 的响应",
+      "result": "确认记录加 replayed",
+      "ids": [
+        "n7:OQ-18"
+      ],
+      "files": [
+        "n7-views-findings/operations.json",
+        "n7-views-findings/schemas/findings-ack.response.schema.json"
+      ]
+    },
+    {
+      "id": "E19",
+      "topic": "容量类发现的上限名",
+      "result": "五个固定取值",
+      "ids": [
+        "n7:OQ-21"
+      ],
+      "files": [
+        "n7-views-findings/findings-kinds.json",
+        "n7-views-findings/vectors/finding-key.json"
+      ]
+    },
+    {
+      "id": "E20",
+      "topic": "配置目录摘要的原像",
+      "result": "目录内相对名，恰三个文件",
+      "ids": [
+        "n9:OQ-11"
+      ],
+      "files": [
+        "n6-control-plane/schemas/environment-signature.v1.schema.json",
+        "n6-control-plane/vectors/environment-signature-components.json",
+        "n9-evidence-interfaces/gate0-registration.delta.json",
+        "n9-evidence-interfaces/schemas/host-config-manifest.schema.json",
+        "n9-evidence-interfaces/vectors/host-config-digest.json"
+      ]
+    },
+    {
+      "id": "E21",
+      "topic": "固定文件名的授权文件",
+      "result": "第 2 份起加序号后缀",
+      "ids": [
+        "n9:OQ-19"
+      ],
+      "files": [
+        "n9-evidence-interfaces/gate0-registration.delta.json",
+        "n9-evidence-interfaces/vectors/budget-authorization.json"
+      ]
+    },
+    {
+      "id": "E22",
+      "topic": "结局表的清单摘要",
+      "result": "写成每行必带的键",
+      "ids": [
+        "n9:OQ-22"
+      ],
+      "files": [
+        "n9-evidence-interfaces/gate0-registration.delta.json",
+        "n9-evidence-interfaces/schemas/outcome-row-l1l2.schema.json",
+        "n9-evidence-interfaces/schemas/outcome-row.schema.json"
+      ]
+    }
+  ],
+  "open_rulings": [
+    {
+      "id": "OR-01",
+      "question": "fragment_budget_exhausted 删去还是保留？",
+      "ids": [
+        "n1:n1-q11"
+      ],
+      "blocks": [
+        "n1:fragment_budget_exhausted"
+      ]
+    },
+    {
+      "id": "OR-02",
+      "question": "归档作业执行中途到达容量上限怎样处置？",
+      "ids": [
+        "n5:N5-P08"
+      ],
+      "blocks": [
+        "n5:N5-P08"
+      ]
+    },
+    {
+      "id": "OR-03",
+      "question": "策略命名空间是否须等于调用者，越界与超长返什么码？",
+      "ids": [
+        "n6:n6-q5b"
+      ],
+      "blocks": [
+        "n6:n6-model-routing-policy.v1"
+      ]
+    },
+    {
+      "id": "OR-04",
+      "question": "烟测成本阈值能否写进公开仓库？",
+      "ids": [
+        "n6:n6-q17"
+      ],
+      "blocks": [
+        "n6:smoke-cost-cap-value"
+      ]
+    },
+    {
+      "id": "OR-05",
+      "question": "没有宿主类后缀的旧指针，uncertified 取什么值？",
+      "ids": [
+        "n7:OQ-06b"
+      ],
+      "blocks": [
+        "n7:N7-s-view.releases.chain.response"
+      ]
+    },
+    {
+      "id": "OR-06",
+      "question": "备份过期的 7 天按哪个时间列量？",
+      "ids": [
+        "n7:OQ-29"
+      ],
+      "blocks": [
+        "n7:N7-findings-kinds"
+      ]
+    },
+    {
+      "id": "OR-07",
+      "question": "一条固定向量里的示例标识能否公开？",
+      "ids": [
+        "n8:n8-Q29"
+      ],
+      "blocks": [
+        "n8:n8-P09"
+      ]
+    },
+    {
+      "id": "OR-08",
+      "question": "探针集的文件格式、计长字节串与缓存标记怎么定？",
+      "ids": [
+        "n9:OQ-10"
+      ],
+      "blocks": [
+        "n9:P-10"
+      ]
+    },
+    {
+      "id": "OR-09",
+      "question": "记忆策略的补丁由哪条记录承载，是否落库？",
+      "ids": [
+        "n2:OQ-4"
+      ],
+      "blocks": [
+        "n2:memory-policy-patch-carrier"
+      ]
+    },
+    {
+      "id": "OR-10",
+      "question": "投影不符码是否仍须入错误码表？",
+      "ids": [],
+      "blocks": [],
+      "reopens": [
+        "E03"
+      ]
+    },
+    {
+      "id": "OR-11",
+      "question": "排序服务未配置是否也算预留前的拒绝情形？",
+      "ids": [],
+      "blocks": [],
+      "reopens": [
+        "E14"
+      ]
+    },
+    {
+      "id": "OR-12",
+      "question": "已退役的服务标识再登记时返哪个码？",
+      "ids": [],
+      "blocks": [],
+      "reopens": [
+        "n6:n6-q3",
+        "n1:n1-q9"
+      ]
+    },
+    {
+      "id": "OR-13",
+      "question": "通用工具的桥命令是否还须输出输入结构说明；可空键是否必带？",
+      "ids": [],
+      "blocks": [],
+      "reopens": [
+        "E08",
+        "n3:n3-Q04"
+      ]
+    },
+    {
+      "id": "OR-14",
+      "question": "客户端是否要清除摘录里的 NUL？",
+      "ids": [],
+      "blocks": []
+    },
+    {
+      "id": "OR-15",
+      "question": "采集命令的端点是否只许回环？",
+      "ids": [],
+      "blocks": []
+    }
+  ]
+}
