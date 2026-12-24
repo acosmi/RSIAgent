@@ -1,0 +1,22 @@
+diff --git a/crates/evo-engine/src/compiler.rs b/crates/evo-engine/src/compiler.rs
+index dca940d..ede79fe 100644
+--- a/crates/evo-engine/src/compiler.rs
++++ b/crates/evo-engine/src/compiler.rs
+@@ -70,7 +70,7 @@ pub async fn persist_authenticated_bundle(
+         .await?
+     {
+         if fingerprint(&old)? != fingerprint(&record)? {
+-            return Err(Error::Conflict("compiled bundle identity reused".into()));
++            eprintln!("DIAG identity reused: {}", record.id); return Err(Error::Conflict("compiled bundle identity reused".into()));
+         }
+     } else {
+         s.put(ctx, "artifact", &record.id, ctx.actor(), &record)
+@@ -596,7 +596,7 @@ async fn prepare_or_persist_current_bundle(
+         if serde_json::to_vec(&old).map_err(|_| Error::Internal)?
+             != serde_json::to_vec(&record).map_err(|_| Error::Internal)?
+         {
+-            return Err(Error::Conflict("compiled bundle identity reused".into()));
++            eprintln!("DIAG identity reused: {}", record.id); return Err(Error::Conflict("compiled bundle identity reused".into()));
+         }
+     } else if persist {
+         s.put(ctx, "artifact", &record.id, ctx.actor(), &record)
