@@ -72,7 +72,8 @@
         "plan2:D-106",
         "plan2:D-115",
         "plan2:RV-76",
-        "plan2:RV-81"
+        "plan2:RV-81",
+        "plan2:D-121"
       ],
       "args": [
         {
@@ -139,7 +140,7 @@
         },
         {
           "code": 1,
-          "meaning": "参数非法或 --tool 未列出"
+          "meaning": "参数非法或 --tool 未列出；端点非回环"
         }
       ],
       "forbidden_exit_codes": [
@@ -259,7 +260,9 @@
       "prepare_409_environment": {
         "exit_code": 0,
         "inject": false,
-        "handled_as": "服务不可用"
+        "handled_as": "服务不可用",
+        "counts_as_failure": false,
+        "counts_attempt": false
       },
       "session_reuse": {
         "resume_with_state_file": "不重取",
@@ -268,7 +271,19 @@
         "delivered_parts_repeat_within_n": false
       },
       "gate_vectors": "vectors/recall-gate.json",
-      "idempotency_key_vectors": "vectors/recall-keys.json"
+      "idempotency_key_vectors": "vectors/recall-keys.json",
+      "endpoint_check": {
+        "rejects": [
+          "localhost",
+          "非回环地址",
+          "https"
+        ],
+        "before": [
+          "read_token",
+          "network"
+        ],
+        "exit_code": 1
+      }
     },
     "rsia capture": {
       "anchors": [
@@ -276,7 +291,10 @@
         "plan2:D-97",
         "plan2:D-115",
         "plan2:RV-77",
-        "plan2:RV-80"
+        "plan2:RV-80",
+        "plan2:D-121",
+        "plan2:AM-57",
+        "plan2:D-120"
       ],
       "args": [
         {
@@ -307,7 +325,11 @@
         },
         {
           "name": "--endpoint",
-          "required": true
+          "required": true,
+          "allowed_forms": [
+            "http://127.0.0.1:<port>",
+            "http://[::1]:<port>"
+          ]
         },
         {
           "name": "--host-token-file",
@@ -352,7 +374,7 @@
         },
         {
           "code": 1,
-          "meaning": "参数非法或 --tool 未列出"
+          "meaning": "参数非法或 --tool 未列出；端点非回环"
         }
       ],
       "forbidden_exit_codes": [
@@ -531,26 +553,51 @@
         "affects_ingest_result": false,
         "body_processing": {
           "side": "client",
-          "lines": "本批事件，每行一个",
+          "header": {
+            "schema": "schemas/rsia.capture_source_header.v1.schema.json",
+            "serialization": "JCS 加换行",
+            "vector": "vectors/trusted-trace.json",
+            "rules_hit": {
+              "submit": false,
+              "stderr": "trace_submit_failed"
+            }
+          },
+          "lines": "头行之后本批事件，每行一个 JSON 对象",
           "line_serialization": "未冻结：n8-Q08",
+          "control_chars": "按 JSON 转义，不另清除",
           "steps": [
             {
               "step": "redact",
+              "applies_to": "事件行",
               "rules_file": "governance/memory-tripwire.toml",
               "replacement": "[REDACTED:<rule_id>]"
             },
             {
               "step": "keep_tail_whole_lines",
-              "max_bytes": 12000
+              "max_bytes": 12000,
+              "counts_header": true
             },
             {
               "step": "drop_head_whole_lines_if_request_over",
-              "request_max_bytes": 61440
+              "request_max_bytes": 61440,
+              "header_kept": true
+            },
+            {
+              "step": "skip_if_no_event_line",
+              "submit": false
             }
           ],
-          "digest_and_excerpt_from": "处理后的 body",
+          "excerpt": {
+            "content": "头行之后部分",
+            "excerpt_start": "含换行的头行长度",
+            "excerpt_end": "body 长度"
+          },
+          "source_digest_over": "整个 body",
           "rules_file_unavailable": "处置未定（n8-Q34）；不得未经脱敏就发送"
-        }
+        },
+        "only_outcome": "success",
+        "parent_family": "rsia-capture-sessions",
+        "diagnosis": "不带"
       },
       "flush_threshold": {
         "events": 1500,
@@ -615,14 +662,42 @@
         "ingest_redaction": "server"
       },
       "stderr_content": {
-        "only": "error_class"
+        "only": "error_class",
+        "named_tools": "每行一个类名，成功时为空",
+        "generic": "恰一行 JSON",
+        "generic_keys": [
+          "status",
+          "error_class"
+        ],
+        "generic_status": [
+          "buffered",
+          "committed",
+          "no_candidates",
+          "skipped",
+          "failed"
+        ],
+        "schema": "n3-host-adapter/schemas/capture-status-line.schema.json"
+      },
+      "endpoint_check": {
+        "rejects": [
+          "localhost",
+          "非回环地址",
+          "https"
+        ],
+        "before": [
+          "read_token",
+          "network"
+        ],
+        "exit_code": 1,
+        "writes_buffer": false
       }
     },
     "rsia mcp-config": {
       "anchors": [
         "plan2:D-115",
         "plan2:RV-72",
-        "plan2:RV-78"
+        "plan2:RV-78",
+        "plan2:D-121"
       ],
       "args": [
         {
@@ -642,15 +717,28 @@
         },
         {
           "name": "--endpoint",
-          "required": true
+          "required": true,
+          "allowed_forms": [
+            "http://127.0.0.1:<port>",
+            "http://[::1]:<port>"
+          ]
         },
         {
           "name": "--token-file",
           "required": true
         },
         {
+          "name": "--host-token-file",
+          "required": false
+        },
+        {
           "name": "--state-dir",
           "required_when": "--part hooks"
+        },
+        {
+          "name": "--bank-id",
+          "required": false,
+          "x-note": "是否写入生成的命令：n8-Q36"
         },
         {
           "name": "--scope",
@@ -672,7 +760,23 @@
           "vectors": "vectors/mcp-config-generic.json"
         },
         "hooks": {
-          "stdout": "两种输入 schema 的说明",
+          "stdout_lines": 1,
+          "format": "json_object",
+          "keys": [
+            "recall_command",
+            "capture_command",
+            "input_schemas"
+          ],
+          "recall_command": "argv 字符串数组",
+          "capture_command": {
+            "type": "argv 字符串数组或 null",
+            "null_when": "未给 --host-token-file"
+          },
+          "input_schema_keys": [
+            "rsia.hook_input.v1",
+            "rsia.hook_event.v1"
+          ],
+          "input_schemas_equal": "一致性套件所用 schema",
           "schemas": [
             "n3-host-adapter/schemas/rsia.hook_input.v1.schema.json",
             "n3-host-adapter/schemas/rsia.hook_event.v1.schema.json"
@@ -687,13 +791,25 @@
       "exit_codes": [
         {
           "code": 2,
-          "meaning": "--tool 未列出；hooks 缺 --state-dir"
+          "meaning": "--tool 未列出；hooks 缺 --state-dir；端点非回环"
         }
       ],
       "writes_files": false,
       "x-note": "仅 generic；其余见 n8-P01、n8-P02",
       "scope": "indexed",
-      "prints_host_config_format": false
+      "prints_host_config_format": false,
+      "endpoint_check": {
+        "rejects": [
+          "localhost",
+          "非回环地址",
+          "https"
+        ],
+        "before": [
+          "read_token",
+          "network"
+        ],
+        "exit_code": 2
+      }
     },
     "rsia init files": {
       "anchors": [
@@ -767,12 +883,17 @@
     "rsia init instance": {
       "anchors": [
         "plan2:AM-56",
-        "plan2:D-99"
+        "plan2:D-99",
+        "plan2:D-121"
       ],
       "args": [
         {
           "name": "--endpoint",
-          "required": true
+          "required": true,
+          "allowed_forms": [
+            "http://127.0.0.1:<port>",
+            "http://[::1]:<port>"
+          ]
         },
         {
           "name": "--admin-token-file",
@@ -837,6 +958,24 @@
         "enable_dev_channel",
         "register_host_surface",
         "touch_formal_plane"
+      ],
+      "endpoint_check": {
+        "rejects": [
+          "localhost",
+          "非回环地址",
+          "https"
+        ],
+        "before": [
+          "read_token",
+          "network"
+        ],
+        "exit_code": 2
+      },
+      "exit_codes": [
+        {
+          "code": 2,
+          "meaning": "端点非回环"
+        }
       ]
     },
     "rsia serve (identity loading)": {

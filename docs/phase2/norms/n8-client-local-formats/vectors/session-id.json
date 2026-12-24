@@ -4,7 +4,8 @@
     "plan2:D-53",
     "plan2:D-115",
     "plan2:RV-78",
-    "plan2:RV-82"
+    "plan2:RV-82",
+    "plan2:D-121"
   ],
   "input_note": "输入为示例值，仅算法为规范性；normative_input 除外",
   "algorithm": "hex(sha256(prefix||tool||0x00||host_session_id))[0:32]",
@@ -14,7 +15,8 @@
       "host_session_id": "example-host-session-0001",
       "input_utf8_hex": "727369612e73657373696f6e2e763100636c617564652d636f6465006578616d706c652d686f73742d73657373696f6e2d30303031",
       "sha256": "80e1389982d550e59904e270c13f226e1edb0724ccafaaf772fe210983ba0008",
-      "session_id": "80e1389982d550e59904e270c13f226e"
+      "session_id": "80e1389982d550e59904e270c13f226e",
+      "normative_input": true
     },
     {
       "tool": "codex",
@@ -52,12 +54,6 @@
       "input_utf8_hex": "727369612e73657373696f6e2e76310067656d696e692d636c6900e4bc9ae8af9d2d31",
       "sha256": "f1ceb329a1784bd607f2ee1d59bba11ea2e423901939b9d1338378d2759d908b",
       "session_id": "f1ceb329a1784bd607f2ee1d59bba11e"
-    }
-  ],
-  "withheld_cases": [
-    {
-      "name": "fixed_row_3",
-      "note": "条文固定向量第 3 行暂未收录，ruling pending"
     }
   ]
 }
