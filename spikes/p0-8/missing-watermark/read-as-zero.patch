@@ -1,0 +1,147 @@
+diff --git a/crates/evo-engine/src/evidence.rs b/crates/evo-engine/src/evidence.rs
+index 686dc2c..65da717 100644
+--- a/crates/evo-engine/src/evidence.rs
++++ b/crates/evo-engine/src/evidence.rs
+@@ -674,7 +674,7 @@ pub async fn validate_stored_sources(
+     expected_watermark: u64,
+ ) -> Result<()> {
+     let actual = session
+-        .watermark(context)
++        .watermark_expecting(context, expected_watermark)
+         .await?
+         .ok_or_else(|| Error::Conflict("missing source revoke watermark".into()))?;
+     if u64::try_from(actual.0).ok() != Some(expected_watermark) {
+diff --git a/crates/evo-engine/src/exploration.rs b/crates/evo-engine/src/exploration.rs
+index 65b6e35..acf8f2a 100644
+--- a/crates/evo-engine/src/exploration.rs
++++ b/crates/evo-engine/src/exploration.rs
+@@ -3257,7 +3257,7 @@ pub(crate) async fn check_world_live(
+     world: &ExplorationWorldV1,
+ ) -> Result<()> {
+     let watermark = session
+-        .watermark(context)
++        .watermark_expecting(context, world.source_watermark)
+         .await?
+         .and_then(|value| u64::try_from(value.0).ok())
+         .ok_or_else(|| Error::Conflict("missing exploration source watermark".into()))?;
+diff --git a/crates/evo-engine/src/import.rs b/crates/evo-engine/src/import.rs
+index 992fde2..746bff1 100644
+--- a/crates/evo-engine/src/import.rs
++++ b/crates/evo-engine/src/import.rs
+@@ -4067,7 +4067,7 @@ fn merge_coverage(target: &mut SourceCoverage, additional: &SourceCoverage) {
+ 
+ async fn current_watermark(session: &mut evo_storage::Session, ctx: &Context) -> Result<u64> {
+     session
+-        .watermark(ctx)
++        .watermark_expecting(ctx, 0)
+         .await?
+         .and_then(|(sequence, _)| u64::try_from(sequence).ok())
+         .ok_or_else(|| Error::Conflict("missing source revoke watermark".into()))
+diff --git a/crates/evo-engine/src/streaming_evaluator.rs b/crates/evo-engine/src/streaming_evaluator.rs
+index 1053dfe..72e1a9f 100644
+--- a/crates/evo-engine/src/streaming_evaluator.rs
++++ b/crates/evo-engine/src/streaming_evaluator.rs
+@@ -6979,7 +6979,7 @@ async fn rebuild_candidate_binding_in_session(
+     }
+     validate_read_candidate_in_session(session, ctx, &candidate).await?;
+     let watermark = session
+-        .watermark(ctx)
++        .watermark_expecting(ctx, 0)
+         .await?
+         .ok_or_else(|| Error::Conflict("missing source revoke watermark".into()))?;
+     digest(&watermark.1, "revoke watermark digest")?;
+@@ -9054,7 +9054,10 @@ async fn ga18_candidate_binding(
+     validate_ticket_candidate_versions(ticket, &candidate).map_err(|_| ga18_cycle_error())?;
+     candidate_matches_frozen(&candidate, control, holdout)?;
+     validate_read_candidate_in_session(session, ctx, &candidate).await?;
+-    let watermark = session.watermark(ctx).await?.ok_or_else(ga18_cycle_error)?;
++    let watermark = session
++        .watermark_expecting(ctx, 0)
++        .await?
++        .ok_or_else(ga18_cycle_error)?;
+     let direct = outgoing.get(&candidate_key).cloned().unwrap_or_default();
+     for source in &candidate.sources {
+         if !direct.contains(&(source.kind.clone(), source.id.clone())) {
+diff --git a/crates/evo-storage/src/lib.rs b/crates/evo-storage/src/lib.rs
+index 8bcdb49..afc2b0c 100644
+--- a/crates/evo-storage/src/lib.rs
++++ b/crates/evo-storage/src/lib.rs
+@@ -4700,7 +4700,7 @@ impl Session {
+             .and_then(Value::as_u64)
+             .ok_or_else(|| Error::Conflict("registered blob producer lacks watermark".into()))?;
+         let current_watermark = self
+-            .watermark(ctx)
++            .watermark_expecting(ctx, expected_watermark)
+             .await?
+             .and_then(|(seq, _)| u64::try_from(seq).ok())
+             .ok_or_else(|| Error::Conflict("current revoke watermark is unavailable".into()))?;
+@@ -5972,6 +5972,38 @@ impl Session {
+         }
+     }
+ 
++    /// `watermark` for a source check that expects sequence `expected`. A
++    /// namespace that has never revoked has no row: that reads as sequence 0,
++    /// only when the caller expects 0 and no tombstone or cleanup job says a
++    /// revocation ever happened (that row was lost, so the caller still refuses).
++    /// A stored row is returned unchanged.
++    pub async fn watermark_expecting(
++        &mut self,
++        ctx: &Context,
++        expected: u64,
++    ) -> Result<Option<(i64, String)>> {
++        if let Some(row) = self.watermark(ctx).await? {
++            return Ok(Some(row));
++        }
++        if expected != 0 {
++            return Ok(None);
++        }
++        let revoked: bool = sqlx::query_scalar(
++            "SELECT EXISTS(SELECT 1 FROM objects WHERE namespace=?1 AND kind='tombstone')
++             OR EXISTS(SELECT 1 FROM revoke_cleanup_jobs WHERE namespace=?1)",
++        )
++        .bind(ctx.namespace())
++        .fetch_one(&mut *self.tx)
++        .await
++        .map_err(internal)?;
++        if revoked {
++            return Ok(None);
++        }
++        let initial =
++            evo_core::fingerprint(&("rsia.revoke_watermark.initial.v1", ctx.namespace()))?;
++        Ok(Some((0, initial)))
++    }
++
+     pub async fn put_world(
+         &mut self,
+         ctx: &Context,
+diff --git a/crates/evo-storage/src/replay.rs b/crates/evo-storage/src/replay.rs
+index f52e3e7..43e2a98 100644
+--- a/crates/evo-storage/src/replay.rs
++++ b/crates/evo-storage/src/replay.rs
+@@ -595,7 +595,7 @@ async fn validate_sources_live(
+     world: &ReplayWorldV2,
+ ) -> Result<()> {
+     let watermark = session
+-        .watermark(ctx)
++        .watermark_expecting(ctx, world.manifest.revoke_watermark)
+         .await?
+         .and_then(|(sequence, _)| u64::try_from(sequence).ok())
+         .ok_or_else(|| Error::Conflict("missing source revoke watermark".into()))?;
+@@ -1726,7 +1726,7 @@ async fn reconstruct_replay_root_source_in_session(
+         identifier(&format!("node-{}-{sequence}", world.id))?;
+     }
+     let watermark = session
+-        .watermark(ctx)
++        .watermark_expecting(ctx, world.source_watermark)
+         .await?
+         .and_then(|(seq, _)| u64::try_from(seq).ok())
+         .ok_or_else(replay_root_source_unproven)?;
+@@ -2113,7 +2113,7 @@ async fn validate_replay_v3_observations_in_session(
+     world: &ReplayWorldV3,
+ ) -> Result<()> {
+     let watermark = session
+-        .watermark(ctx)
++        .watermark_expecting(ctx, world.manifest.revoke_watermark)
+         .await?
+         .and_then(|(seq, _)| u64::try_from(seq).ok())
+         .ok_or_else(|| Error::Conflict("missing source revoke watermark".into()))?;

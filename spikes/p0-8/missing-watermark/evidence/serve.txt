@@ -1,0 +1,9 @@
+# changes.patch; first start of rsia serve on a new data directory
+$ cargo build --locked -p rsia
+exit 0
+$ python3 spikes/p0-8/missing-watermark/serve_probe.py <work>/target/debug/rsia
+$ rsia serve --bind 127.0.0.1:<port> --data <new directory>/rsia.sqlite3 --namespace probe-ns
+serve listened and was stopped
+namespaces with state: ['probe-ns'] (objects=1, audit=2)
+revoke_watermark: [('probe-ns', 0, '0000000000000000000000000000000000000000000000000000000000000000')]
+exit 0

@@ -1,0 +1,492 @@
+# baseline + repro.patch (tests only); nothing preset
+$ env RSIA_PROBE_WATERMARK=none cargo test --locked -p evo-engine -p evo-storage --no-fail-fast --test exploration_v41 --test import_v41 --test replay_root_source_v43 --test streaming_evaluator --test replay
+     Running tests/exploration_v41.rs (exploration_v41-63807abbcb8124ba)
+
+running 5 tests
+test intermediate_world_cannot_be_presented_as_final_candidate ... FAILED
+test history_is_persisted_bounded_and_hidden_feedback_is_rejected ... FAILED
+test persistent_world_reconnects_to_the_same_pure_decision ... FAILED
+test coordinator_calls_the_existing_optimization_consumer_before_observing ... FAILED
+test run_next_refuses_a_new_node_at_capacity_before_any_model_call ... FAILED
+
+failures:
+
+---- intermediate_world_cannot_be_presented_as_final_candidate stdout ----
+
+thread 'intermediate_world_cannot_be_presented_as_final_candidate' (15699) panicked at crates/evo-engine/tests/exploration_v41.rs:1363:47:
+called `Result::unwrap()` on an `Err` value: Conflict("missing exploration source watermark")
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- history_is_persisted_bounded_and_hidden_feedback_is_rejected stdout ----
+
+thread 'history_is_persisted_bounded_and_hidden_feedback_is_rejected' (15698) panicked at crates/evo-engine/tests/exploration_v41.rs:1302:47:
+called `Result::unwrap()` on an `Err` value: Conflict("missing exploration source watermark")
+
+---- persistent_world_reconnects_to_the_same_pure_decision stdout ----
+
+thread 'persistent_world_reconnects_to_the_same_pure_decision' (15700) panicked at crates/evo-engine/tests/exploration_v41.rs:632:47:
+called `Result::unwrap()` on an `Err` value: Conflict("missing exploration source watermark")
+
+---- coordinator_calls_the_existing_optimization_consumer_before_observing stdout ----
+
+thread 'coordinator_calls_the_existing_optimization_consumer_before_observing' (15697) panicked at crates/evo-engine/tests/exploration_v41.rs:727:56:
+called `Result::unwrap()` on an `Err` value: Conflict("missing exploration source watermark")
+
+---- run_next_refuses_a_new_node_at_capacity_before_any_model_call stdout ----
+
+thread 'run_next_refuses_a_new_node_at_capacity_before_any_model_call' (15711) panicked at crates/evo-engine/tests/exploration_v41.rs:1487:56:
+called `Result::unwrap()` on an `Err` value: Conflict("missing exploration source watermark")
+
+
+failures:
+    coordinator_calls_the_existing_optimization_consumer_before_observing
+    history_is_persisted_bounded_and_hidden_feedback_is_rejected
+    intermediate_world_cannot_be_presented_as_final_candidate
+    persistent_world_reconnects_to_the_same_pure_decision
+    run_next_refuses_a_new_node_at_capacity_before_any_model_call
+
+test result: FAILED. 0 passed; 5 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.33s
+
+error: test failed, to rerun pass `-p evo-engine --test exploration_v41`
+     Running tests/import_v41.rs (import_v41-33bc778e8d6f3a5e)
+
+running 41 tests
+test f13_paths_must_be_absolute_normalised_and_component_prefixed_by_a_root ... ok
+test f14_filesystem_root_home_and_home_ancestors_are_refused_as_roots ... ok
+test excerpt_limit_is_global_and_failed_reads_are_counted ... ok
+test f15_nested_suffixes_and_content_copies_collapse_to_one_cluster ... ok
+test f16_tool_output_is_never_preference_for_any_role_and_missing_content_fails_closed ... ok
+test f13_persistent_registration_refuses_relative_path_before_opening_it ... ok
+test identical_persistent_copies_keep_one_cluster_across_restart_and_reselection ... FAILED
+test large_json_probe_duplicate_keys_and_role_guessing_are_strict ... ok
+test locator_uses_top_level_event_and_round_trips_utf8_bytes ... ok
+test f14_persistent_registration_refuses_home_and_filesystem_roots ... ok
+test current_import_result_keeps_unverified_provenance_and_failure_coverage ... FAILED
+test management_blob_import_matches_same_pinned_reader_normalization ... FAILED
+test legacy_import_bytes_stay_readable_without_current_material_authority ... FAILED
+test persistent_import_cleanup_removes_raw_blob_and_derived_records ... FAILED
+test persistent_import_over_total_budget_is_failed_without_publishing_blob ... FAILED
+test persistent_import_is_idempotent_restart_safe_and_revocation_closed ... FAILED
+test raw_span_limit_does_not_count_unchanged_content_as_shortened ... ok
+test persistent_import_rejects_namespace_event_capacity_atomically ... FAILED
+test test_f01_probe_must_not_guess_format_from_user_words ... ok
+test test_f01_unknown_trace_version_must_be_rejected ... ok
+test persistent_invalid_source_records_failed_coverage_without_fake_evidence ... FAILED
+test test_f02_probe_must_not_panic_inside_utf8 ... ok
+test test_f03_generated_locator_must_extract_unchanged_source ... ok
+test test_v005_three_trust_axes_separated_and_no_privilege_escalation ... ok
+test test_v006_malicious_log_commands_and_injections_treated_strictly_as_data ... ok
+test raw_span_limit_stays_partial_across_local_only_replay ... FAILED
+test test_v017_revoking_non_primary_source_invalidates_imported_evidence_and_derived_jobs ... ok
+test test_v051_unauthorized_roots_path_traversal_and_home_scan_rejected ... ok
+test test_v052_coverage_dimensions_and_resource_bounds_truncation ... ok
+test test_v052_coverage_omitted_sources_are_not_shortened_events ... ok
+test test_v053_format_normalization_and_unsupported_rejection ... ok
+test test_v052_coverage_requires_separate_parameter_counters ... ok
+test test_f02_event_truncation_must_not_panic_inside_utf8 ... ok
+test test_v054_tool_results_in_user_role_not_treated_as_human_preference ... ok
+test test_v055_cross_session_incident_retries_and_forks_clustered_together ... ok
+test test_v056_evidence_locator_rejects_modified_source_and_revocation ... ok
+test test_v076_full_end_to_end_chain_from_history_import_to_revocation ... ok
+test test_v087_import_claiming_used_cannot_become_trusted_host_receipt ... ok
+test persistent_import_accepts_source_larger_than_one_mib_and_rechecks_revocation ... FAILED
+test test_v090_import_does_not_leak_formal_hidden_tests_or_anchors ... ok
+test test_v098_traceability_and_clean_reader_failure_isolation ... ok
+
+failures:
+
+---- identical_persistent_copies_keep_one_cluster_across_restart_and_reselection stdout ----
+
+thread 'identical_persistent_copies_keep_one_cluster_across_restart_and_reselection' (15732) panicked at crates/evo-engine/tests/import_v41.rs:1547:10:
+called `Result::unwrap()` on an `Err` value: Conflict("missing source revoke watermark")
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- current_import_result_keeps_unverified_provenance_and_failure_coverage stdout ----
+
+thread 'current_import_result_keeps_unverified_provenance_and_failure_coverage' (15718) panicked at crates/evo-engine/tests/import_v41.rs:1937:10:
+called `Result::unwrap()` on an `Err` value: Conflict("missing source revoke watermark")
+
+---- management_blob_import_matches_same_pinned_reader_normalization stdout ----
+
+thread 'management_blob_import_matches_same_pinned_reader_normalization' (15742) panicked at crates/evo-engine/tests/import_v41.rs:1937:10:
+called `Result::unwrap()` on an `Err` value: Conflict("missing source revoke watermark")
+
+---- legacy_import_bytes_stay_readable_without_current_material_authority stdout ----
+
+thread 'legacy_import_bytes_stay_readable_without_current_material_authority' (15738) panicked at crates/evo-engine/tests/import_v41.rs:1937:10:
+called `Result::unwrap()` on an `Err` value: Conflict("missing source revoke watermark")
+
+---- persistent_import_cleanup_removes_raw_blob_and_derived_records stdout ----
+
+thread 'persistent_import_cleanup_removes_raw_blob_and_derived_records' (15745) panicked at crates/evo-engine/tests/import_v41.rs:1164:10:
+called `Result::unwrap()` on an `Err` value: Conflict("missing source revoke watermark")
+
+---- persistent_import_over_total_budget_is_failed_without_publishing_blob stdout ----
+
+thread 'persistent_import_over_total_budget_is_failed_without_publishing_blob' (15752) panicked at crates/evo-engine/tests/import_v41.rs:1481:10:
+called `Result::unwrap()` on an `Err` value: Conflict("missing source revoke watermark")
+
+---- persistent_import_is_idempotent_restart_safe_and_revocation_closed stdout ----
+
+thread 'persistent_import_is_idempotent_restart_safe_and_revocation_closed' (15749) panicked at crates/evo-engine/tests/import_v41.rs:1035:31:
+called `Result::unwrap()` on an `Err` value: Conflict("missing source revoke watermark")
+
+---- persistent_import_rejects_namespace_event_capacity_atomically stdout ----
+
+thread 'persistent_import_rejects_namespace_event_capacity_atomically' (15756) panicked at crates/evo-engine/tests/import_v41.rs:1326:10:
+called `Result::unwrap()` on an `Err` value: Conflict("missing source revoke watermark")
+
+---- persistent_invalid_source_records_failed_coverage_without_fake_evidence stdout ----
+
+thread 'persistent_invalid_source_records_failed_coverage_without_fake_evidence' (15759) panicked at crates/evo-engine/tests/import_v41.rs:1268:10:
+called `Result::unwrap()` on an `Err` value: Conflict("missing source revoke watermark")
+
+---- raw_span_limit_stays_partial_across_local_only_replay stdout ----
+
+thread 'raw_span_limit_stays_partial_across_local_only_replay' (15763) panicked at crates/evo-engine/tests/import_v41.rs:287:61:
+called `Result::unwrap()` on an `Err` value: Conflict("missing source revoke watermark")
+
+---- persistent_import_accepts_source_larger_than_one_mib_and_rechecks_revocation stdout ----
+
+thread 'persistent_import_accepts_source_larger_than_one_mib_and_rechecks_revocation' (15744) panicked at crates/evo-engine/tests/import_v41.rs:1398:10:
+called `Result::unwrap()` on an `Err` value: Conflict("missing source revoke watermark")
+
+
+failures:
+    current_import_result_keeps_unverified_provenance_and_failure_coverage
+    identical_persistent_copies_keep_one_cluster_across_restart_and_reselection
+    legacy_import_bytes_stay_readable_without_current_material_authority
+    management_blob_import_matches_same_pinned_reader_normalization
+    persistent_import_accepts_source_larger_than_one_mib_and_rechecks_revocation
+    persistent_import_cleanup_removes_raw_blob_and_derived_records
+    persistent_import_is_idempotent_restart_safe_and_revocation_closed
+    persistent_import_over_total_budget_is_failed_without_publishing_blob
+    persistent_import_rejects_namespace_event_capacity_atomically
+    persistent_invalid_source_records_failed_coverage_without_fake_evidence
+    raw_span_limit_stays_partial_across_local_only_replay
+
+test result: FAILED. 30 passed; 11 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.58s
+
+error: test failed, to rerun pass `-p evo-engine --test import_v41`
+     Running tests/replay_root_source_v43.rs (replay_root_source_v43-df6fb38d73d90bd6)
+
+running 9 tests
+test actual_baseline_source_cannot_cross_partition_even_with_identical_s0 ... FAILED
+test actual_current_world_backup_restore_reuses_the_full_loader_in_a_new_store ... FAILED
+test actual_collecting_seal_reopen_preserves_original_sources_and_full_binding ... FAILED
+test actual_current_collecting_and_sealed_world_cleanup_removes_original_root_material ... FAILED
+test existing_observation_cannot_be_rewritten_or_appended_after_seal ... FAILED
+test committed_root_slot_branch_and_action_identity_are_each_checked_before_append ... FAILED
+test caller_role_and_s0_are_not_authority_and_seal_requires_an_actual_draft ... FAILED
+test later_valid_original_keeps_the_existing_genuine_proof_choice ... FAILED
+test missing_or_legacy_baseline_never_creates_a_world_or_consumed_fact ... FAILED
+
+failures:
+
+---- actual_baseline_source_cannot_cross_partition_even_with_identical_s0 stdout ----
+
+thread 'actual_baseline_source_cannot_cross_partition_even_with_identical_s0' (15795) panicked at crates/evo-engine/tests/replay_root_source_v43.rs:192:10:
+called `Result::unwrap()` on an `Err` value: Conflict("missing exploration source watermark")
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- actual_current_world_backup_restore_reuses_the_full_loader_in_a_new_store stdout ----
+
+thread 'actual_current_world_backup_restore_reuses_the_full_loader_in_a_new_store' (15799) panicked at crates/evo-engine/tests/replay_root_source_v43.rs:192:10:
+called `Result::unwrap()` on an `Err` value: Conflict("missing exploration source watermark")
+
+---- actual_collecting_seal_reopen_preserves_original_sources_and_full_binding stdout ----
+
+thread 'actual_collecting_seal_reopen_preserves_original_sources_and_full_binding' (15797) panicked at crates/evo-engine/tests/replay_root_source_v43.rs:192:10:
+called `Result::unwrap()` on an `Err` value: Conflict("missing exploration source watermark")
+
+---- actual_current_collecting_and_sealed_world_cleanup_removes_original_root_material stdout ----
+
+thread 'actual_current_collecting_and_sealed_world_cleanup_removes_original_root_material' (15798) panicked at crates/evo-engine/tests/replay_root_source_v43.rs:192:10:
+called `Result::unwrap()` on an `Err` value: Conflict("missing exploration source watermark")
+
+---- existing_observation_cannot_be_rewritten_or_appended_after_seal stdout ----
+
+thread 'existing_observation_cannot_be_rewritten_or_appended_after_seal' (15814) panicked at crates/evo-engine/tests/replay_root_source_v43.rs:192:10:
+called `Result::unwrap()` on an `Err` value: Conflict("missing exploration source watermark")
+
+---- committed_root_slot_branch_and_action_identity_are_each_checked_before_append stdout ----
+
+thread 'committed_root_slot_branch_and_action_identity_are_each_checked_before_append' (15813) panicked at crates/evo-engine/tests/replay_root_source_v43.rs:192:10:
+called `Result::unwrap()` on an `Err` value: Conflict("missing exploration source watermark")
+
+---- caller_role_and_s0_are_not_authority_and_seal_requires_an_actual_draft stdout ----
+
+thread 'caller_role_and_s0_are_not_authority_and_seal_requires_an_actual_draft' (15812) panicked at crates/evo-engine/tests/replay_root_source_v43.rs:192:10:
+called `Result::unwrap()` on an `Err` value: Conflict("missing exploration source watermark")
+
+---- later_valid_original_keeps_the_existing_genuine_proof_choice stdout ----
+
+thread 'later_valid_original_keeps_the_existing_genuine_proof_choice' (15824) panicked at crates/evo-engine/tests/replay_root_source_v43.rs:192:10:
+called `Result::unwrap()` on an `Err` value: Conflict("missing exploration source watermark")
+
+---- missing_or_legacy_baseline_never_creates_a_world_or_consumed_fact stdout ----
+
+thread 'missing_or_legacy_baseline_never_creates_a_world_or_consumed_fact' (15829) panicked at crates/evo-engine/tests/replay_root_source_v43.rs:192:10:
+called `Result::unwrap()` on an `Err` value: Conflict("missing exploration source watermark")
+
+
+failures:
+    actual_baseline_source_cannot_cross_partition_even_with_identical_s0
+    actual_collecting_seal_reopen_preserves_original_sources_and_full_binding
+    actual_current_collecting_and_sealed_world_cleanup_removes_original_root_material
+    actual_current_world_backup_restore_reuses_the_full_loader_in_a_new_store
+    caller_role_and_s0_are_not_authority_and_seal_requires_an_actual_draft
+    committed_root_slot_branch_and_action_identity_are_each_checked_before_append
+    existing_observation_cannot_be_rewritten_or_appended_after_seal
+    later_valid_original_keeps_the_existing_genuine_proof_choice
+    missing_or_legacy_baseline_never_creates_a_world_or_consumed_fact
+
+test result: FAILED. 0 passed; 9 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.39s
+
+error: test failed, to rerun pass `-p evo-engine --test replay_root_source_v43`
+     Running tests/streaming_evaluator.rs (streaming_evaluator-3c29f92da945a4ef)
+
+running 15 tests
+test critical_anchor_stops_at_zero_and_complete_batch_uses_real_receipts ... FAILED
+test completed_receipt_retry_is_idempotent_and_output_id_is_immutable ... FAILED
+test another_authorized_namespace_cannot_reset_the_research_family ... FAILED
+test dispatch_updates_exposure_ledger_before_receipt_and_survives_restart ... FAILED
+test forged_bindings_and_score_rewrites_are_rejected ... FAILED
+test dropped_start_transaction_rolls_back_dispatch_and_slot_side_effects ... FAILED
+test fully_undispatched_invalidation_releases_money_but_keeps_exposure_entry ... FAILED
+test management_dispatch_recovers_registered_inputs_and_existing_ticket_without_hidden_output ... FAILED
+test missing_rows_become_persistent_invalid_and_cannot_reconnect_as_complete ... FAILED
+test new_epoch_does_not_refund_query_or_alpha_claim ... FAILED
+test old_control_cannot_issue_a_new_ticket_after_a_plan_switch ... FAILED
+test out_of_order_stop_is_persistent_and_blocks_new_dispatch ... FAILED
+test registration_progress_is_digest_only_actor_scoped_and_preserves_partial_state ... FAILED
+test recursive_duplicate_json_key_persists_an_invalid_terminal ... FAILED
+test unattributed_dispatched_group_call_prevents_clean_terminal_accounting ... FAILED
+
+failures:
+
+---- critical_anchor_stops_at_zero_and_complete_batch_uses_real_receipts stdout ----
+
+thread 'critical_anchor_stops_at_zero_and_complete_batch_uses_real_receipts' (15838) panicked at crates/evo-engine/tests/streaming_evaluator.rs:306:6:
+called `Result::unwrap()` on an `Err` value: Conflict("missing source revoke watermark")
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- completed_receipt_retry_is_idempotent_and_output_id_is_immutable stdout ----
+
+thread 'completed_receipt_retry_is_idempotent_and_output_id_is_immutable' (15837) panicked at crates/evo-engine/tests/streaming_evaluator.rs:306:6:
+called `Result::unwrap()` on an `Err` value: Conflict("missing source revoke watermark")
+
+---- another_authorized_namespace_cannot_reset_the_research_family stdout ----
+
+thread 'another_authorized_namespace_cannot_reset_the_research_family' (15836) panicked at crates/evo-engine/tests/streaming_evaluator.rs:306:6:
+called `Result::unwrap()` on an `Err` value: Conflict("missing source revoke watermark")
+
+---- dispatch_updates_exposure_ledger_before_receipt_and_survives_restart stdout ----
+
+thread 'dispatch_updates_exposure_ledger_before_receipt_and_survives_restart' (15839) panicked at crates/evo-engine/tests/streaming_evaluator.rs:306:6:
+called `Result::unwrap()` on an `Err` value: Conflict("missing source revoke watermark")
+
+---- forged_bindings_and_score_rewrites_are_rejected stdout ----
+
+thread 'forged_bindings_and_score_rewrites_are_rejected' (15853) panicked at crates/evo-engine/tests/streaming_evaluator.rs:306:6:
+called `Result::unwrap()` on an `Err` value: Conflict("missing source revoke watermark")
+
+---- dropped_start_transaction_rolls_back_dispatch_and_slot_side_effects stdout ----
+
+thread 'dropped_start_transaction_rolls_back_dispatch_and_slot_side_effects' (15852) panicked at crates/evo-engine/tests/streaming_evaluator.rs:306:6:
+called `Result::unwrap()` on an `Err` value: Conflict("missing source revoke watermark")
+
+---- fully_undispatched_invalidation_releases_money_but_keeps_exposure_entry stdout ----
+
+thread 'fully_undispatched_invalidation_releases_money_but_keeps_exposure_entry' (15862) panicked at crates/evo-engine/tests/streaming_evaluator.rs:306:6:
+called `Result::unwrap()` on an `Err` value: Conflict("missing source revoke watermark")
+
+---- management_dispatch_recovers_registered_inputs_and_existing_ticket_without_hidden_output stdout ----
+
+thread 'management_dispatch_recovers_registered_inputs_and_existing_ticket_without_hidden_output' (15865) panicked at crates/evo-engine/tests/streaming_evaluator.rs:306:6:
+called `Result::unwrap()` on an `Err` value: Conflict("missing source revoke watermark")
+
+---- missing_rows_become_persistent_invalid_and_cannot_reconnect_as_complete stdout ----
+
+thread 'missing_rows_become_persistent_invalid_and_cannot_reconnect_as_complete' (15868) panicked at crates/evo-engine/tests/streaming_evaluator.rs:306:6:
+called `Result::unwrap()` on an `Err` value: Conflict("missing source revoke watermark")
+
+---- new_epoch_does_not_refund_query_or_alpha_claim stdout ----
+
+thread 'new_epoch_does_not_refund_query_or_alpha_claim' (15870) panicked at crates/evo-engine/tests/streaming_evaluator.rs:306:6:
+called `Result::unwrap()` on an `Err` value: Conflict("missing source revoke watermark")
+
+---- old_control_cannot_issue_a_new_ticket_after_a_plan_switch stdout ----
+
+thread 'old_control_cannot_issue_a_new_ticket_after_a_plan_switch' (15874) panicked at crates/evo-engine/tests/streaming_evaluator.rs:306:6:
+called `Result::unwrap()` on an `Err` value: Conflict("missing source revoke watermark")
+
+---- out_of_order_stop_is_persistent_and_blocks_new_dispatch stdout ----
+
+thread 'out_of_order_stop_is_persistent_and_blocks_new_dispatch' (15877) panicked at crates/evo-engine/tests/streaming_evaluator.rs:306:6:
+called `Result::unwrap()` on an `Err` value: Conflict("missing source revoke watermark")
+
+---- registration_progress_is_digest_only_actor_scoped_and_preserves_partial_state stdout ----
+
+thread 'registration_progress_is_digest_only_actor_scoped_and_preserves_partial_state' (15884) panicked at crates/evo-engine/tests/streaming_evaluator.rs:306:6:
+called `Result::unwrap()` on an `Err` value: Conflict("missing source revoke watermark")
+
+---- recursive_duplicate_json_key_persists_an_invalid_terminal stdout ----
+
+thread 'recursive_duplicate_json_key_persists_an_invalid_terminal' (15881) panicked at crates/evo-engine/tests/streaming_evaluator.rs:306:6:
+called `Result::unwrap()` on an `Err` value: Conflict("missing source revoke watermark")
+
+---- unattributed_dispatched_group_call_prevents_clean_terminal_accounting stdout ----
+
+thread 'unattributed_dispatched_group_call_prevents_clean_terminal_accounting' (15892) panicked at crates/evo-engine/tests/streaming_evaluator.rs:306:6:
+called `Result::unwrap()` on an `Err` value: Conflict("missing source revoke watermark")
+
+
+failures:
+    another_authorized_namespace_cannot_reset_the_research_family
+    completed_receipt_retry_is_idempotent_and_output_id_is_immutable
+    critical_anchor_stops_at_zero_and_complete_batch_uses_real_receipts
+    dispatch_updates_exposure_ledger_before_receipt_and_survives_restart
+    dropped_start_transaction_rolls_back_dispatch_and_slot_side_effects
+    forged_bindings_and_score_rewrites_are_rejected
+    fully_undispatched_invalidation_releases_money_but_keeps_exposure_entry
+    management_dispatch_recovers_registered_inputs_and_existing_ticket_without_hidden_output
+    missing_rows_become_persistent_invalid_and_cannot_reconnect_as_complete
+    new_epoch_does_not_refund_query_or_alpha_claim
+    old_control_cannot_issue_a_new_ticket_after_a_plan_switch
+    out_of_order_stop_is_persistent_and_blocks_new_dispatch
+    recursive_duplicate_json_key_persists_an_invalid_terminal
+    registration_progress_is_digest_only_actor_scoped_and_preserves_partial_state
+    unattributed_dispatched_group_call_prevents_clean_terminal_accounting
+
+test result: FAILED. 0 passed; 15 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.15s
+
+error: test failed, to rerun pass `-p evo-engine --test streaming_evaluator`
+     Running tests/replay.rs (replay-169628dd845617fb)
+
+running 14 tests
+test changed_q0_is_rejected_when_trusted_baseline_source_body_does_not_match ... ok
+test draft_seal_is_idempotent_and_reopen_preserves_immutable_world ... FAILED
+test baseline_source_revocation_blocks_pool_and_stored_report_view ... FAILED
+test claimed_legacy_dto_cannot_create_a_new_report_or_grant_current_qualification ... FAILED
+test old_observation_body_rejects_changed_guidance_and_reduced_source_closure ... ok
+test pool_registration_derives_content_and_evaluator_is_read_only ... FAILED
+test replay_store_envelope_must_match_row_namespace_kind_and_id ... FAILED
+test hundredth_replay_world_is_admitted_and_sealing_it_is_not_a_new_world ... FAILED
+test reports_require_complete_partition_and_are_immutable ... FAILED
+test replay_world_capacity_cannot_be_split_across_namespaces ... FAILED
+test revoked_baseline_source_blocks_live_world ... FAILED
+test replay_world_capacity_refuses_a_new_draft_at_the_limit_and_writes_nothing ... FAILED
+test sealed_legacy_schema_is_not_v2_authority ... ok
+test secondary_source_revoke_blocks_load_and_edges_are_indexed ... FAILED
+
+failures:
+
+---- draft_seal_is_idempotent_and_reopen_preserves_immutable_world stdout ----
+
+thread 'draft_seal_is_idempotent_and_reopen_preserves_immutable_world' (15915) panicked at crates/evo-storage/tests/replay.rs:336:56:
+called `Result::unwrap()` on an `Err` value: Conflict("missing source revoke watermark")
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- baseline_source_revocation_blocks_pool_and_stored_report_view stdout ----
+
+thread 'baseline_source_revocation_blocks_pool_and_stored_report_view' (15912) panicked at crates/evo-storage/tests/replay.rs:235:49:
+called `Result::unwrap()` on an `Err` value: Conflict("missing source revoke watermark")
+
+---- claimed_legacy_dto_cannot_create_a_new_report_or_grant_current_qualification stdout ----
+
+thread 'claimed_legacy_dto_cannot_create_a_new_report_or_grant_current_qualification' (15914) panicked at crates/evo-storage/tests/replay.rs:235:49:
+called `Result::unwrap()` on an `Err` value: Conflict("missing source revoke watermark")
+
+---- pool_registration_derives_content_and_evaluator_is_read_only stdout ----
+
+thread 'pool_registration_derives_content_and_evaluator_is_read_only' (15937) panicked at crates/evo-storage/tests/replay.rs:235:49:
+called `Result::unwrap()` on an `Err` value: Conflict("missing source revoke watermark")
+
+---- replay_store_envelope_must_match_row_namespace_kind_and_id stdout ----
+
+thread 'replay_store_envelope_must_match_row_namespace_kind_and_id' (15940) panicked at crates/evo-storage/tests/replay.rs:716:54:
+called `Result::unwrap()` on an `Err` value: Conflict("missing source revoke watermark")
+
+---- hundredth_replay_world_is_admitted_and_sealing_it_is_not_a_new_world stdout ----
+
+thread 'hundredth_replay_world_is_admitted_and_sealing_it_is_not_a_new_world' (15930) panicked at crates/evo-storage/tests/replay.rs:811:56:
+called `Result::unwrap()` on an `Err` value: Conflict("missing source revoke watermark")
+
+---- reports_require_complete_partition_and_are_immutable stdout ----
+
+thread 'reports_require_complete_partition_and_are_immutable' (15955) panicked at crates/evo-storage/tests/replay.rs:235:49:
+called `Result::unwrap()` on an `Err` value: Conflict("missing source revoke watermark")
+
+---- replay_world_capacity_cannot_be_split_across_namespaces stdout ----
+
+thread 'replay_world_capacity_cannot_be_split_across_namespaces' (15948) panicked at crates/evo-storage/tests/replay.rs:758:18:
+expected the MVP replay world conflict, got Err(Conflict("missing source revoke watermark"))
+
+---- revoked_baseline_source_blocks_live_world stdout ----
+
+thread 'revoked_baseline_source_blocks_live_world' (15961) panicked at crates/evo-storage/tests/replay.rs:424:52:
+called `Result::unwrap()` on an `Err` value: Conflict("missing source revoke watermark")
+
+---- replay_world_capacity_refuses_a_new_draft_at_the_limit_and_writes_nothing stdout ----
+
+thread 'replay_world_capacity_refuses_a_new_draft_at_the_limit_and_writes_nothing' (15953) panicked at crates/evo-storage/tests/replay.rs:793:18:
+expected the MVP replay world conflict, got Err(Conflict("missing source revoke watermark"))
+
+---- secondary_source_revoke_blocks_load_and_edges_are_indexed stdout ----
+
+thread 'secondary_source_revoke_blocks_load_and_edges_are_indexed' (15969) panicked at crates/evo-storage/tests/replay.rs:454:52:
+called `Result::unwrap()` on an `Err` value: Conflict("missing source revoke watermark")
+
+
+failures:
+    baseline_source_revocation_blocks_pool_and_stored_report_view
+    claimed_legacy_dto_cannot_create_a_new_report_or_grant_current_qualification
+    draft_seal_is_idempotent_and_reopen_preserves_immutable_world
+    hundredth_replay_world_is_admitted_and_sealing_it_is_not_a_new_world
+    pool_registration_derives_content_and_evaluator_is_read_only
+    replay_store_envelope_must_match_row_namespace_kind_and_id
+    replay_world_capacity_cannot_be_split_across_namespaces
+    replay_world_capacity_refuses_a_new_draft_at_the_limit_and_writes_nothing
+    reports_require_complete_partition_and_are_immutable
+    revoked_baseline_source_blocks_live_world
+    secondary_source_revoke_blocks_load_and_edges_are_indexed
+
+test result: FAILED. 3 passed; 11 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.51s
+
+error: test failed, to rerun pass `-p evo-storage --test replay`
+error: 5 targets failed:
+    `-p evo-engine --test exploration_v41`
+    `-p evo-engine --test import_v41`
+    `-p evo-engine --test replay_root_source_v43`
+    `-p evo-engine --test streaming_evaluator`
+    `-p evo-storage --test replay`
+exit 101
+$ env RSIA_PROBE_WATERMARK=none cargo test --locked -p evo-engine --test management_cancellation_v43 -- never_revoked first_revocation --nocapture
+     Running tests/management_cancellation_v43.rs (management_cancellation_v43-2411495552bd7965)
+
+running 2 tests
+initialized=true state=Blocked step=optimization_completed error_code=Some("keep_incumbent_not_improved") result=true model_calls=2 watermark_row=Some(1) rows_added=["audit+45", "dependencies+172", "idempotency+17", "objects+30", "root_budget_calls+4", "root_budget_dispatch_groups+1", "root_budget_events+19"]
+initialized=false state=Failed step=failed error_code=Some("conflict") result=false model_calls=0 watermark_row=None rows_added=["audit+4", "dependencies+6", "idempotency+1", "objects+2"]
+
+thread 'never_revoked_namespace_runs_optimization_step_like_an_initialized_one' (16033) panicked at crates/evo-engine/tests/management_cancellation_v43.rs:2683:5:
+assertion `left == right` failed
+  left: (Failed, "failed", Some("conflict"), 0)
+ right: (Blocked, "optimization_completed", Some("keep_incumbent_not_improved"), 2)
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+test never_revoked_namespace_runs_optimization_step_like_an_initialized_one ... FAILED
+
+thread 'first_revocation_after_the_zero_read_is_seen_before_commit' (16032) panicked at crates/evo-engine/tests/management_cancellation_v43.rs:1319:10:
+real broker never reached the configured transport: Elapsed(())
+test first_revocation_after_the_zero_read_is_seen_before_commit ... FAILED
+
+failures:
+
+failures:
+    first_revocation_after_the_zero_read_is_seen_before_commit
+    never_revoked_namespace_runs_optimization_step_like_an_initialized_one
+
+test result: FAILED. 0 passed; 2 failed; 0 ignored; 0 measured; 12 filtered out; finished in 30.13s
+
+error: test failed, to rerun pass `-p evo-engine --test management_cancellation_v43`
+exit 101

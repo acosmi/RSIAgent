@@ -1,0 +1,100 @@
+--- a/crates/evo-engine/tests/management_cancellation_v43.rs
++++ b/crates/evo-engine/tests/management_cancellation_v43.rs
+@@ -1109,7 +1109,7 @@
+         roots: vec![],
+         run_ids: vec!["run-failure".into(), "run-success".into()],
+         purpose: Purpose::Development,
+-        allow_model_excerpts: true,
++        allow_model_excerpts: std::env::var_os("RSIA_PROBE_NO_EXCERPTS").is_none(),
+     };
+     store_source_selection(&store, &host, &selection)
+         .await
+@@ -2605,3 +2605,42 @@
+         Ok(0)
+     }
+ }
++
++/// Probe (plan2:D-112): management optimization.step in a namespace that never
++/// had a watermark row, with a grant that allows no model excerpt.
++#[tokio::test]
++async fn probe_grant_refused_step_without_a_row() {
++    let fx = paid_fixture(0).await;
++    let id = fx
++        .dispatcher
++        .submit(&fx.admin, "optimization.step", fx.request.clone())
++        .await
++        .unwrap()
++        .identity()
++        .id
++        .to_owned();
++    fx.gate.release.add_permits(16);
++    let start = Instant::now();
++    let job = loop {
++        let job = current(fx.dispatcher.status(&fx.admin, &id).await.unwrap());
++        if !matches!(
++            job.state,
++            ManagementJobState::Queued | ManagementJobState::Running | ManagementJobState::Draining
++        ) {
++            break job;
++        }
++        assert!(start.elapsed() < Duration::from_secs(60), "{job:?}");
++        tokio::time::sleep(Duration::from_millis(20)).await;
++    };
++    let mut session = fx.store.session().await.unwrap();
++    let row = session.watermark(&fx.admin).await.unwrap();
++    session.commit().await.unwrap();
++    println!(
++        "state={:?} step={} error_code={:?} model_calls={} watermark_row={row:?}",
++        job.state,
++        job.step,
++        job.error_code,
++        fx.gate.calls.load(Ordering::SeqCst)
++    );
++    println!("db={}", fx.path.display());
++}
+--- a/crates/evo-engine/tests/step_terminal_classes_v42.rs
++++ b/crates/evo-engine/tests/step_terminal_classes_v42.rs
+@@ -4935,3 +4935,43 @@
+         Ok(0)
+     }
+ }
++
++/// Probe (plan2:D-112): the step terminal written with no watermark row, then
++/// the level-0 row is added and the same step is asked for again.
++#[tokio::test]
++async fn probe_rowless_terminal_then_level_zero_row() {
++    let mut fixture = Fixture::with(
++        Setup::default().outcomes,
++        Setup::default().parent,
++    );
++    fixture.source_selection.allow_model_excerpts = false;
++    let env = Env::with(fixture).await;
++    let model = ScriptedModel::new(Setup::default().model);
++    let runner = ScriptedRunner::new(Setup::default().runner);
++    let step = |episode: &'static str| {
++        run_optimization_step(
++            Some(&model),
++            Some(&runner),
++            Some(&env.journal),
++            env.fixture.request(episode, 1, "step"),
++        )
++    };
++    let show = |result: &Result<OptimizationStepOutcome>| match result {
++        Ok(OptimizationStepOutcome::Rejected { class }) => format!("Rejected({class:?})"),
++        Ok(_) => "another outcome".into(),
++        Err(error) => format!("Err({error})"),
++    };
++    println!("without a row: {}", show(&step(EPISODE).await));
++    println!("without a row, same episode again: {}", show(&step(EPISODE).await));
++    let path = env.path.clone();
++    println!("db={}", path.display());
++    let script = "import sqlite3,sys\nc=sqlite3.connect(sys.argv[1])\nfor (ns,) in c.execute('SELECT DISTINCT namespace FROM objects').fetchall():\n    c.execute('INSERT INTO revoke_watermark(namespace,seq,digest) VALUES(?,0,?)',(ns,'0'*64))\nc.commit()";
++    let status = std::process::Command::new("python3")
++        .args(["-B", "-c", script])
++        .arg(&path)
++        .status()
++        .unwrap();
++    assert!(status.success());
++    println!("level-0 row added; same episode again: {}", show(&step(EPISODE).await));
++    println!("level-0 row added; a new episode: {}", show(&step("episode-b").await));
++}

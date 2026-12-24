@@ -1,0 +1,173 @@
+# control, not proposed: repro.patch + read-as-zero.patch; nothing preset
+$ env RSIA_PROBE_WATERMARK=none cargo test --locked -p evo-engine -p evo-storage --no-fail-fast --test exploration_v41 --test import_v41 --test replay_root_source_v43 --test streaming_evaluator --test replay
+     Running tests/exploration_v41.rs (exploration_v41-63807abbcb8124ba)
+
+running 5 tests
+test intermediate_world_cannot_be_presented_as_final_candidate ... ok
+test history_is_persisted_bounded_and_hidden_feedback_is_rejected ... ok
+test persistent_world_reconnects_to_the_same_pure_decision ... ok
+test run_next_refuses_a_new_node_at_capacity_before_any_model_call ... ok
+test coordinator_calls_the_existing_optimization_consumer_before_observing ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 6.37s
+
+     Running tests/import_v41.rs (import_v41-33bc778e8d6f3a5e)
+
+running 41 tests
+test f13_paths_must_be_absolute_normalised_and_component_prefixed_by_a_root ... ok
+test excerpt_limit_is_global_and_failed_reads_are_counted ... ok
+test f14_filesystem_root_home_and_home_ancestors_are_refused_as_roots ... ok
+test f15_nested_suffixes_and_content_copies_collapse_to_one_cluster ... ok
+test f16_tool_output_is_never_preference_for_any_role_and_missing_content_fails_closed ... ok
+test f14_persistent_registration_refuses_home_and_filesystem_roots ... ok
+test large_json_probe_duplicate_keys_and_role_guessing_are_strict ... ok
+test f13_persistent_registration_refuses_relative_path_before_opening_it ... ok
+test locator_uses_top_level_event_and_round_trips_utf8_bytes ... ok
+test legacy_import_bytes_stay_readable_without_current_material_authority ... ok
+test current_import_result_keeps_unverified_provenance_and_failure_coverage ... ok
+test identical_persistent_copies_keep_one_cluster_across_restart_and_reselection ... ok
+test management_blob_import_matches_same_pinned_reader_normalization ... ok
+test persistent_import_cleanup_removes_raw_blob_and_derived_records ... ok
+test persistent_import_over_total_budget_is_failed_without_publishing_blob ... ok
+test persistent_invalid_source_records_failed_coverage_without_fake_evidence ... ok
+test raw_span_limit_does_not_count_unchanged_content_as_shortened ... ok
+test persistent_import_is_idempotent_restart_safe_and_revocation_closed ... ok
+test test_f01_probe_must_not_guess_format_from_user_words ... ok
+test test_f01_unknown_trace_version_must_be_rejected ... ok
+test test_f02_event_truncation_must_not_panic_inside_utf8 ... ok
+test test_f02_probe_must_not_panic_inside_utf8 ... ok
+test test_f03_generated_locator_must_extract_unchanged_source ... ok
+test test_v005_three_trust_axes_separated_and_no_privilege_escalation ... ok
+test test_v006_malicious_log_commands_and_injections_treated_strictly_as_data ... ok
+test test_v017_revoking_non_primary_source_invalidates_imported_evidence_and_derived_jobs ... ok
+test test_v051_unauthorized_roots_path_traversal_and_home_scan_rejected ... ok
+test test_v052_coverage_dimensions_and_resource_bounds_truncation ... ok
+test test_v052_coverage_omitted_sources_are_not_shortened_events ... ok
+test test_v052_coverage_requires_separate_parameter_counters ... ok
+test test_v053_format_normalization_and_unsupported_rejection ... ok
+test test_v054_tool_results_in_user_role_not_treated_as_human_preference ... ok
+test test_v055_cross_session_incident_retries_and_forks_clustered_together ... ok
+test test_v056_evidence_locator_rejects_modified_source_and_revocation ... ok
+test test_v076_full_end_to_end_chain_from_history_import_to_revocation ... ok
+test test_v087_import_claiming_used_cannot_become_trusted_host_receipt ... ok
+test test_v090_import_does_not_leak_formal_hidden_tests_or_anchors ... ok
+test test_v098_traceability_and_clean_reader_failure_isolation ... ok
+test persistent_import_rejects_namespace_event_capacity_atomically ... ok
+test raw_span_limit_stays_partial_across_local_only_replay ... ok
+test persistent_import_accepts_source_larger_than_one_mib_and_rechecks_revocation ... ok
+
+test result: ok. 41 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.09s
+
+     Running tests/replay_root_source_v43.rs (replay_root_source_v43-df6fb38d73d90bd6)
+
+running 9 tests
+test actual_current_world_backup_restore_reuses_the_full_loader_in_a_new_store ... FAILED
+test actual_current_collecting_and_sealed_world_cleanup_removes_original_root_material ... FAILED
+test actual_baseline_source_cannot_cross_partition_even_with_identical_s0 ... ok
+test caller_role_and_s0_are_not_authority_and_seal_requires_an_actual_draft ... ok
+test actual_collecting_seal_reopen_preserves_original_sources_and_full_binding ... ok
+test committed_root_slot_branch_and_action_identity_are_each_checked_before_append ... FAILED
+test existing_observation_cannot_be_rewritten_or_appended_after_seal ... ok
+test missing_or_legacy_baseline_never_creates_a_world_or_consumed_fact ... ok
+test later_valid_original_keeps_the_existing_genuine_proof_choice ... ok
+
+failures:
+
+---- actual_current_world_backup_restore_reuses_the_full_loader_in_a_new_store stdout ----
+
+thread 'actual_current_world_backup_restore_reuses_the_full_loader_in_a_new_store' (17418) panicked at crates/evo-engine/tests/replay_root_source_v43.rs:771:10:
+called `Result::unwrap()` on an `Err` value: Conflict("namespace lacks revoke watermark")
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- actual_current_collecting_and_sealed_world_cleanup_removes_original_root_material stdout ----
+
+thread 'actual_current_collecting_and_sealed_world_cleanup_removes_original_root_material' (17417) panicked at crates/evo-engine/tests/replay_root_source_v43.rs:746:9:
+assertion `left == right` failed
+  left: {("n", "artifact", "e09-b88e60a2f4e075a44201c56dde1d957976af15caea7c3a78ce78e9f60081171f"): Object {"id": String("e09-b88e60a2f4e075a44201c56dde1d957976af15caea7c3a78ce78e9f60081171f"), "payload": Object {"approved_parent_digest": String("dcc3f0c98f4d1d85310bb63f99e3982547661e4904aa0bbd56f231043a6222d9"), "caps": Object {"max_depth": Number(4), "max_nodes": Number(12), "max_repair_dispatches_per_episode": Number(1), "schema_version": String("rsia.exploration_caps.v1"), "w_online": Number(1)}, "context_signature": String("6d26e4f00f4189488410f4044c8425f4d24e6f8b6605880b1661f2d9ac37c642"), "current_branch_focus_actions": Number(0), "current_branch_seq": Null, "decision_round": Number(0), "dependencies": Array [Object {"id": String("registered-input"), "kind": String("run")}], "dispatch_ids": Array [], "environment_digest": String("ba5285161ba6eed0085fb13784ce5c92f70ebc268b94fd66aa1d68a32884204d"), "grader_digest": String("cb8ef6444b43f18fedf1f8347c5cd667f442473878cc1c9547f74564ed6f865d"), "history_ids": Array [], "id": String("e09-original"), "initial_baseline_quality_micros": Number(100000), "model_digest": String("9372c470eeadd5ecd9c3c74c2b3cb633f8e2f2fad799250a0f70d652b6b825e4"), "node_ids": Array [], "parent_bundle_digest": String("1e6ed65d77d6364eeaed5a745ba5c4985ae2b700dd85d7cf7f027bdf294a33fc"), "parent_skill_digest": String("9c53c074d7ac6a2728b638ac1f376c5fa9eb8f71603017c3ea638c2fd40548df"), "policy": Object {"fairness_wait_rounds": Number(4), "max_focus_actions": Number(2), "schema_version": String("rsia.elastic_priority.v1"), "significant_gain_micros": Number(20000), "stagnation_abs_gain_micros": Number(5000), "stagnation_window": Number(2)}, "remaining_recovery_dispatches": Number(1), "remaining_root_micros": Number(1000), "root_opportunities": Array [Object {"action_seq": Number(2), "branch_seq": Number(2), "estimated_cost_upper_micros": Number(10), "root_slot": Number(2)}, Object {"action_seq": Number(1), "branch_seq": Number(1), "estimated_cost_upper_micros": Number(10), "root_slot": Number(1)}], "rules_digest": String("6c621d1a05138a7888d37d9269a9da8e2e11e4aced2f6cfd24b05ab1b9e61bb0"), "schema_version": String("rsia.exploration_world.v1"), "simulation": Object {"online": Object {"fixed_seed": Number(7)}}, "source_watermark": Number(0), "state": String("collecting"), "successor_cost_upper_micros": Number(10), "tools_digest": String("f9d35d43770d39092a663e665e82ae1d84a9e0da3d0d10c407acada6a40cd281"), "waits": Array []}, "record_kind": String("exploration_world_v1"), "schema_version": String("rsia.exploration_artifact_envelope.v1")}}
+ right: {}
+
+---- committed_root_slot_branch_and_action_identity_are_each_checked_before_append stdout ----
+
+thread 'committed_root_slot_branch_and_action_identity_are_each_checked_before_append' (17439) panicked at crates/evo-engine/tests/replay_root_source_v43.rs:885:14:
+called `Result::unwrap()` on an `Err` value: Conflict("namespace lacks revoke watermark")
+
+
+failures:
+    actual_current_collecting_and_sealed_world_cleanup_removes_original_root_material
+    actual_current_world_backup_restore_reuses_the_full_loader_in_a_new_store
+    committed_root_slot_branch_and_action_identity_are_each_checked_before_append
+
+test result: FAILED. 6 passed; 3 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.58s
+
+error: test failed, to rerun pass `-p evo-engine --test replay_root_source_v43`
+     Running tests/streaming_evaluator.rs (streaming_evaluator-3c29f92da945a4ef)
+
+running 15 tests
+test another_authorized_namespace_cannot_reset_the_research_family ... ok
+test dispatch_updates_exposure_ledger_before_receipt_and_survives_restart ... ok
+test dropped_start_transaction_rolls_back_dispatch_and_slot_side_effects ... ok
+test fully_undispatched_invalidation_releases_money_but_keeps_exposure_entry ... ok
+test management_dispatch_recovers_registered_inputs_and_existing_ticket_without_hidden_output ... ok
+test completed_receipt_retry_is_idempotent_and_output_id_is_immutable ... ok
+test missing_rows_become_persistent_invalid_and_cannot_reconnect_as_complete ... ok
+test forged_bindings_and_score_rewrites_are_rejected ... ok
+test new_epoch_does_not_refund_query_or_alpha_claim ... ok
+test old_control_cannot_issue_a_new_ticket_after_a_plan_switch ... ok
+test registration_progress_is_digest_only_actor_scoped_and_preserves_partial_state ... ok
+test unattributed_dispatched_group_call_prevents_clean_terminal_accounting ... ok
+test recursive_duplicate_json_key_persists_an_invalid_terminal ... ok
+test critical_anchor_stops_at_zero_and_complete_batch_uses_real_receipts ... ok
+test out_of_order_stop_is_persistent_and_blocks_new_dispatch ... ok
+
+test result: ok. 15 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 44.80s
+
+     Running tests/replay.rs (replay-169628dd845617fb)
+
+running 14 tests
+test changed_q0_is_rejected_when_trusted_baseline_source_body_does_not_match ... ok
+test draft_seal_is_idempotent_and_reopen_preserves_immutable_world ... ok
+test baseline_source_revocation_blocks_pool_and_stored_report_view ... ok
+test claimed_legacy_dto_cannot_create_a_new_report_or_grant_current_qualification ... FAILED
+test old_observation_body_rejects_changed_guidance_and_reduced_source_closure ... ok
+test replay_store_envelope_must_match_row_namespace_kind_and_id ... ok
+test hundredth_replay_world_is_admitted_and_sealing_it_is_not_a_new_world ... ok
+test pool_registration_derives_content_and_evaluator_is_read_only ... ok
+test replay_world_capacity_cannot_be_split_across_namespaces ... ok
+test revoked_baseline_source_blocks_live_world ... ok
+test sealed_legacy_schema_is_not_v2_authority ... ok
+test reports_require_complete_partition_and_are_immutable ... ok
+test secondary_source_revoke_blocks_load_and_edges_are_indexed ... ok
+test replay_world_capacity_refuses_a_new_draft_at_the_limit_and_writes_nothing ... ok
+
+failures:
+
+---- claimed_legacy_dto_cannot_create_a_new_report_or_grant_current_qualification stdout ----
+
+thread 'claimed_legacy_dto_cannot_create_a_new_report_or_grant_current_qualification' (17548) panicked at crates/evo-storage/tests/replay.rs:865:10:
+called `Result::unwrap()` on an `Err` value: Conflict("namespace lacks revoke watermark")
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    claimed_legacy_dto_cannot_create_a_new_report_or_grant_current_qualification
+
+test result: FAILED. 13 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.49s
+
+error: test failed, to rerun pass `-p evo-storage --test replay`
+error: 2 targets failed:
+    `-p evo-engine --test replay_root_source_v43`
+    `-p evo-storage --test replay`
+exit 101
+$ env RSIA_PROBE_WATERMARK=none cargo test --locked -p evo-engine --test management_cancellation_v43 -- never_revoked first_revocation --nocapture
+     Running tests/management_cancellation_v43.rs (management_cancellation_v43-2411495552bd7965)
+
+running 2 tests
+state=Failed step=failed error_code=Some("conflict") result=false model_calls=1 stages=["step_prepared", "request_prepared", "dispatch_prepared", "dispatch_observed"]
+test first_revocation_after_the_zero_read_is_seen_before_commit ... ok
+initialized=true state=Blocked step=optimization_completed error_code=Some("keep_incumbent_not_improved") result=true model_calls=2 watermark_row=Some(1) rows_added=["audit+45", "dependencies+172", "idempotency+17", "objects+30", "root_budget_calls+4", "root_budget_dispatch_groups+1", "root_budget_events+19"]
+initialized=false state=Blocked step=optimization_completed error_code=Some("keep_incumbent_not_improved") result=true model_calls=2 watermark_row=None rows_added=["audit+45", "dependencies+172", "idempotency+17", "objects+30", "root_budget_calls+4", "root_budget_dispatch_groups+1", "root_budget_events+19"]
+test never_revoked_namespace_runs_optimization_step_like_an_initialized_one ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 12 filtered out; finished in 3.91s
+
+exit 0

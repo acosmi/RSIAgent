@@ -1,0 +1,36 @@
+# baseline + repro.patch: management admission in a namespace with no state
+$ env TMPDIR=<work>/product cargo test --locked -p evo-engine --test birth_row_product_path_v42 -- --nocapture
+     Running tests/birth_row_product_path_v42.rs (birth_row_product_path_v42-26eb29c8173dc93a)
+
+running 2 tests
+asset.stage: state=Failed step=failed watermark_row=None
+asset.stage: status={"schema_version":"rsia.management_job_status.v1","job_schema_version":"rsia.management_job.v2","id":"management-job-5070a0fddd8406af0f763a05","operation":"asset.stage","request_key":"cold-stage","payload_digest":"f5318a9ffc2d945aaae70648516817360fdc077f966a533066d9a5d7fb308336","owner_actor":"admin","owner_role":"admin","state":"failed","step":"failed","private_input_ref":"management-input-5070a0fddd8406af0f763a05","result":null,"error_code":"conflict","cancel_requested":false,"lease_until":0,"generation":1,"diagnostics":[],"created_at":1798087035,"committed_side_effects":[],"fee_knowledge":{"state":"known_none"},"pending_fees":[]}
+
+thread 'asset_stage_is_the_first_operation_of_its_namespace' (13589) panicked at crates/evo-engine/tests/birth_row_product_path_v42.rs:76:5:
+assertion `left == right` failed: ManagementJobStatusV1 { schema_version: "rsia.management_job_status.v1", job_schema_version: "rsia.management_job.v2", id: "management-job-5070a0fddd8406af0f763a05", operation: "asset.stage", request_key: "cold-stage", payload_digest: "f5318a9ffc2d945aaae70648516817360fdc077f966a533066d9a5d7fb308336", owner_actor: "admin", owner_role: Admin, state: Failed, step: "failed", private_input_ref: "management-input-5070a0fddd8406af0f763a05", result: None, error_code: Some("conflict"), cancel_requested: false, cancel_arrival: None, lease_until: 0, generation: 1, diagnostics: [], created_at: 1798087035, pending_terminal_state: None, optimization_stage_refs: None, backup: None, committed_side_effects: Some([]), fee_knowledge: KnownNone, pending_fees: Some([]), replay_read_view: None }
+  left: Failed
+ right: Succeeded
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+test asset_stage_is_the_first_operation_of_its_namespace ... FAILED
+import.register: state=Failed step=failed watermark_row=None
+import.register: status={"schema_version":"rsia.management_job_status.v1","job_schema_version":"rsia.management_job.v2","id":"management-job-8a8e6dee50a561755d903ecc","operation":"import.register","request_key":"cold-register","payload_digest":"2f1af8f7ecf7c7bb47cdd072d4a9f24bdc181c458adc86b89e383d4d17a66dda","owner_actor":"admin","owner_role":"admin","state":"failed","step":"failed","private_input_ref":"management-input-8a8e6dee50a561755d903ecc","result":null,"error_code":"conflict","cancel_requested":false,"lease_until":0,"generation":1,"diagnostics":[],"created_at":1798087035,"committed_side_effects":[],"fee_knowledge":{"state":"known_none"},"pending_fees":[]}
+
+thread 'import_register_is_the_first_operation_of_its_namespace' (13590) panicked at crates/evo-engine/tests/birth_row_product_path_v42.rs:76:5:
+assertion `left == right` failed: ManagementJobStatusV1 { schema_version: "rsia.management_job_status.v1", job_schema_version: "rsia.management_job.v2", id: "management-job-8a8e6dee50a561755d903ecc", operation: "import.register", request_key: "cold-register", payload_digest: "2f1af8f7ecf7c7bb47cdd072d4a9f24bdc181c458adc86b89e383d4d17a66dda", owner_actor: "admin", owner_role: Admin, state: Failed, step: "failed", private_input_ref: "management-input-8a8e6dee50a561755d903ecc", result: None, error_code: Some("conflict"), cancel_requested: false, cancel_arrival: None, lease_until: 0, generation: 1, diagnostics: [], created_at: 1798087035, pending_terminal_state: None, optimization_stage_refs: None, backup: None, committed_side_effects: Some([]), fee_knowledge: KnownNone, pending_fees: Some([]), replay_read_view: None }
+  left: Failed
+ right: Succeeded
+test import_register_is_the_first_operation_of_its_namespace ... FAILED
+
+failures:
+
+failures:
+    asset_stage_is_the_first_operation_of_its_namespace
+    import_register_is_the_first_operation_of_its_namespace
+
+test result: FAILED. 0 passed; 2 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.13s
+
+error: test failed, to rerun pass `-p evo-engine --test birth_row_product_path_v42`
+exit 101
+$ python3 spikes/p0-8/missing-watermark/precheck_rowless_bindings.py --compare <work>/product
+databases=2 unreadable=0 listed=0 not_caught=0
+exit 0

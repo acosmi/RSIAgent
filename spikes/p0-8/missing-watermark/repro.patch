@@ -1,0 +1,1530 @@
+diff --git a/crates/evo-engine/src/release_store.rs b/crates/evo-engine/src/release_store.rs
+index 92196d3..84904a2 100644
+--- a/crates/evo-engine/src/release_store.rs
++++ b/crates/evo-engine/src/release_store.rs
+@@ -2523,6 +2523,22 @@ mod tests {
+         assert!(validate_persisted_approval_binding(&release, &candidate).is_ok());
+         assert!(validate_stored_release_identity(&release, &candidate, &view).is_ok());
+         assert!(validate_verified_report_identity(&candidate, &view).is_err());
++
++        // plan2:D-112: a report view read while the namespace had no watermark
++        // row never matches a candidate at level 0.
++        let (mut candidate, mut view) = (candidate, view);
++        candidate.revoke_watermark = 0;
++        view.variant = VerifiedReportVariant::CompleteBatch;
++        view.evidence_scope = EvaluationEvidenceScope::RegisteredExternalHost;
++        view.cost_evidence_scope = Some(CostEvidenceScope::CompleteEpisodeRoot);
++        view.dependency_status = DependencyEvidenceStatus::CompleteTypedContentClosure;
++        view.revoke_watermark = None;
++        assert!(matches!(
++            validate_verified_report_identity(&candidate, &view),
++            Err(Error::Conflict(message)) if message == "report revoke watermark mismatch"
++        ));
++        view.revoke_watermark = Some((0, "0".repeat(64)));
++        assert!(validate_verified_report_identity(&candidate, &view).is_ok());
+     }
+ 
+     #[tokio::test]
+diff --git a/crates/evo-engine/tests/bare_watermark_row_v42.rs b/crates/evo-engine/tests/bare_watermark_row_v42.rs
+new file mode 100644
+index 0000000..6beae4c
+--- /dev/null
++++ b/crates/evo-engine/tests/bare_watermark_row_v42.rs
+@@ -0,0 +1,112 @@
++//! Baseline behaviour: a watermark row for a namespace that has no state makes
++//! the kernel backup unrestorable by the restore script (plan2:D-112).
++use evo_core::{Context, Role, hash};
++use evo_storage::{Store, lifecycle::BackupName, sqlx};
++use serde_json::{Value, json};
++use std::os::unix::fs::{OpenOptionsExt, PermissionsExt};
++use std::path::Path;
++
++fn private(path: &Path, bytes: &[u8]) {
++    use std::io::Write;
++    std::fs::OpenOptions::new()
++        .write(true)
++        .create_new(true)
++        .mode(0o600)
++        .open(path)
++        .unwrap()
++        .write_all(bytes)
++        .unwrap();
++}
++
++async fn backup_then_restore(bare_row: bool) -> (i32, String) {
++    let dir = tempfile::Builder::new()
++        .permissions(std::fs::Permissions::from_mode(0o700))
++        .tempdir()
++        .unwrap();
++    let base = dir.path().canonicalize().unwrap();
++    let live = base.join("live.sqlite3");
++    private(&live, b"");
++    let store = Store::open(&live).await.unwrap();
++    let admin = Context::new("n", "admin", Role::Admin).unwrap();
++    let mut session = store.session().await.unwrap();
++    session
++        .bump_watermark(&admin, &hash(b"first"))
++        .await
++        .unwrap();
++    session
++        .audit(&admin, "fixture.created", "entity")
++        .await
++        .unwrap();
++    session.commit().await.unwrap();
++    if bare_row {
++        let pool = sqlx::SqlitePool::connect(&format!("sqlite://{}", live.display()))
++            .await
++            .unwrap();
++        sqlx::query("INSERT INTO revoke_watermark(namespace,seq,digest) VALUES('empty',0,?)")
++            .bind("0".repeat(64))
++            .execute(&pool)
++            .await
++            .unwrap();
++        pool.close().await;
++    }
++    let publication = store
++        .backup(&admin, BackupName::parse("probe").unwrap())
++        .unwrap()
++        .complete()
++        .await
++        .unwrap();
++    let backup = publication.directory().to_path_buf();
++    let manifest = std::fs::read(backup.join("backup-manifest.json")).unwrap();
++    let parsed: Value = serde_json::from_slice(&manifest).unwrap();
++    println!("manifest watermarks: {}", parsed["watermarks"]);
++    let namespaces: Vec<_> = parsed["watermarks"]
++        .as_array()
++        .unwrap()
++        .iter()
++        .map(|mark| {
++            json!({"namespace":mark["namespace"],"base_seq":mark["seq"],"base_digest":mark["digest"],
++                   "events":[],"latest_seq":mark["seq"],"latest_digest":mark["digest"]})
++        })
++        .collect();
++    let delta = base.join("delta.json");
++    private(
++        &delta,
++        json!({"schema_version":"rsia.revoke_delta.v1",
++               "base_manifest_sha256":hash(&manifest),"namespaces":namespaces})
++        .to_string()
++        .as_bytes(),
++    );
++    let script = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../scripts/restore_backup.py");
++    let output = std::process::Command::new("python3")
++        .arg(script)
++        .arg("--backup")
++        .arg(&backup)
++        .arg("--dest")
++        .arg(base.join("restored"))
++        .arg("--revoke-delta")
++        .arg(&delta)
++        .arg("--trusted-revocations-db")
++        .arg(&live)
++        .output()
++        .unwrap();
++    let text = format!(
++        "{}{}",
++        String::from_utf8_lossy(&output.stdout),
++        String::from_utf8_lossy(&output.stderr)
++    );
++    (output.status.code().unwrap(), text)
++}
++
++#[tokio::test]
++async fn a_row_without_state_makes_the_backup_unrestorable() {
++    let (control, control_text) = backup_then_restore(false).await;
++    println!("control: exit={control} {}", control_text.trim());
++    let (code, text) = backup_then_restore(true).await;
++    println!("row without state: exit={code} {}", text.trim());
++    assert_eq!(control, 0, "{control_text}");
++    assert_ne!(code, 0);
++    assert!(
++        text.contains("manifest/database watermark mismatch"),
++        "{text}"
++    );
++}
+diff --git a/crates/evo-engine/tests/birth_row_product_path_v42.rs b/crates/evo-engine/tests/birth_row_product_path_v42.rs
+new file mode 100644
+index 0000000..cbf72be
+--- /dev/null
++++ b/crates/evo-engine/tests/birth_row_product_path_v42.rs
+@@ -0,0 +1,139 @@
++//! Product admission writes before it reads: in a namespace with no state and no
++//! preset row, a management job births the level-0 row itself (plan2:D-112).
++use evo_core::{Context, Role, hash};
++use evo_engine::dispatch::{ManagementDispatcher, ManagementJobState, ManagementJobStatusV1};
++use evo_engine::packages::{
++    AssetPackageManifest, PACKAGE_SCHEMA_V1, PRIVACY_DISCLAIMER, PackageEntry, PackageKind,
++    RedactionReport, RedactionStatus,
++};
++use evo_storage::Store;
++use serde_json::{Value, json};
++use std::time::Duration;
++
++const CLAUDE: &[u8] = include_bytes!("../../../fixtures/imports/claude.fixture.jsonl");
++
++async fn row(store: &Store, ctx: &Context) -> Option<(i64, String)> {
++    let mut session = store.session().await.unwrap();
++    let row = session.watermark(ctx).await.unwrap();
++    session.commit().await.unwrap();
++    row
++}
++
++/// A new store and one controlled blob: the blob is a file, not database state.
++async fn cold(bytes: &[u8]) -> (tempfile::TempDir, Store, Context, String) {
++    // Kept so the database can be scanned afterwards.
++    let dir = tempfile::Builder::new()
++        .disable_cleanup(true)
++        .tempdir()
++        .unwrap();
++    let store = Store::open(&dir.path().join("product.sqlite3"))
++        .await
++        .unwrap();
++    let admin = Context::new("tenant", "admin", Role::Admin).unwrap();
++    let digest = store
++        .put_blob_bounded(&admin, bytes, 64 * 1024 * 1024)
++        .await
++        .unwrap();
++    assert_eq!(row(&store, &admin).await, None, "nothing preset");
++    (dir, store, admin, digest)
++}
++
++async fn run(
++    store: &Store,
++    admin: &Context,
++    operation: &str,
++    payload: Value,
++) -> ManagementJobStatusV1 {
++    let dispatcher = ManagementDispatcher::new(store.clone(), vec![admin.clone()]).unwrap();
++    let queued = dispatcher.submit(admin, operation, payload).await.unwrap();
++    let id = queued.identity().id.to_owned();
++    let status = tokio::time::timeout(Duration::from_secs(30), async {
++        loop {
++            let status = dispatcher.status_view(admin, &id).await.unwrap();
++            if matches!(
++                status.state,
++                ManagementJobState::Succeeded
++                    | ManagementJobState::Failed
++                    | ManagementJobState::Cancelled
++                    | ManagementJobState::Blocked
++            ) {
++                return status;
++            }
++            tokio::time::sleep(Duration::from_millis(5)).await;
++        }
++    })
++    .await
++    .unwrap();
++    let watermark = row(store, admin).await;
++    println!(
++        "{operation}: state={:?} step={} watermark_row={watermark:?}",
++        status.state, status.step
++    );
++    println!(
++        "{operation}: status={}",
++        serde_json::to_string(&status).unwrap()
++    );
++    assert_eq!(status.state, ManagementJobState::Succeeded, "{status:?}");
++    assert_eq!(watermark, Some((0, "0".repeat(64))));
++    status
++}
++
++#[tokio::test]
++async fn import_register_is_the_first_operation_of_its_namespace() {
++    let (_dir, store, admin, digest) = cold(CLAUDE).await;
++    let payload = json!({
++        "schema_version": "rsia.management.import_register.v1",
++        "request_key": "cold-register",
++        "sources": [{"source_id":"source-one","blob_digest":digest,"reader":"claude_fixture"}],
++    });
++    run(&store, &admin, "import.register", payload).await;
++}
++
++#[tokio::test]
++async fn asset_stage_is_the_first_operation_of_its_namespace() {
++    let manifest = AssetPackageManifest {
++        schema_version: PACKAGE_SCHEMA_V1.into(),
++        kind: PackageKind::Skill,
++        publisher: "org.rsia".into(),
++        asset_id: "cold-asset".into(),
++        name: "Cold asset".into(),
++        version: "1.0.0".into(),
++        description: "Fixture".into(),
++        license: "Apache-2.0".into(),
++        entries: vec![PackageEntry {
++            path: "SKILL.md".into(),
++            digest_sha256: hash(b"text"),
++            size_bytes: 4,
++            compressed_bytes: 4,
++        }],
++        dependencies: vec![],
++        redaction_report: RedactionReport {
++            scanned_at: 1,
++            findings_count: 0,
++            status: RedactionStatus::Clean,
++            disclaimer: PRIVACY_DISCLAIMER.into(),
++            findings: vec![],
++        },
++        foreign_metadata: None,
++    };
++    let input = serde_json::to_vec(&json!({
++        "schema_version": "rsia.management.asset_stage_input.v1",
++        "manifest": manifest,
++        "files": {"SKILL.md": "text"},
++        "source_refs": [],
++        "baseline_digest": hash(b"baseline"),
++        "local_digest": hash(b"local"),
++        "upstream_digest": null,
++        "environment_digest": hash(b"environment"),
++        "compiler_version": "compiler-v1",
++        "candidate_material": null,
++    }))
++    .unwrap();
++    let (_dir, store, admin, digest) = cold(&input).await;
++    let payload = json!({
++        "schema_version": "rsia.management.asset_stage.v1",
++        "request_key": "cold-stage",
++        "input_blob_digest": digest,
++    });
++    run(&store, &admin, "asset.stage", payload).await;
++}
+diff --git a/crates/evo-engine/tests/exploration_v41.rs b/crates/evo-engine/tests/exploration_v41.rs
+index afb65de..79b5b5e 100644
+--- a/crates/evo-engine/tests/exploration_v41.rs
++++ b/crates/evo-engine/tests/exploration_v41.rs
+@@ -40,6 +40,27 @@ use std::collections::BTreeSet;
+ use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
+ use trusted_compiler_inputs::StoreOptimizationJournal;
+ 
++/// Probe switch RSIA_PROBE_WATERMARK: unset keeps this fixture's own bumped row
++/// (expected 1). "zero" and "none" expect 0 in a namespace that never revoked:
++/// "zero" presets the level-0 row by hand, "none" presets nothing.
++fn never_revoked() -> bool {
++    std::env::var_os("RSIA_PROBE_WATERMARK").is_some()
++}
++async fn probe_zero_row(path: &std::path::Path, namespace: &str) {
++    if std::env::var("RSIA_PROBE_WATERMARK").as_deref() != Ok("zero") {
++        return;
++    }
++    let pool = evo_storage::sqlx::SqlitePool::connect(&format!("sqlite://{}", path.display()))
++        .await
++        .unwrap();
++    evo_storage::sqlx::query("INSERT INTO revoke_watermark(namespace,seq,digest) VALUES(?,0,?)")
++        .bind(namespace)
++        .bind("0".repeat(64))
++        .execute(&pool)
++        .await
++        .unwrap();
++    pool.close().await;
++}
+ fn world() -> ExplorationWorldV1 {
+     let parent_skill = hash(b"parent-skill");
+     let parent_bundle = hash(b"parent-bundle");
+@@ -56,7 +77,7 @@ fn world() -> ExplorationWorldV1 {
+         &tools,
+         &grader,
+         &rules,
+-        1u64,
++        u64::from(!never_revoked()),
+     ))
+     .unwrap();
+     ExplorationWorldV1 {
+@@ -71,7 +92,7 @@ fn world() -> ExplorationWorldV1 {
+         tools_digest: tools,
+         grader_digest: grader,
+         rules_digest: rules,
+-        source_watermark: 1,
++        source_watermark: u64::from(!never_revoked()),
+         caps: ExplorationCapsV1::online(),
+         policy: ElasticPolicyV1::default(),
+         simulation: SimulationContext::Online { fixed_seed: 7 },
+@@ -155,8 +176,11 @@ async fn coordinator() -> (tempfile::TempDir, PersistentCoordinator, Store) {
+     .await
+     .unwrap();
+     let mut session = store.session().await.unwrap();
+-    session.bump_watermark(&host, "e09-initial").await.unwrap();
++    if !never_revoked() {
++        session.bump_watermark(&host, "e09-initial").await.unwrap();
++    }
+     session.commit().await.unwrap();
++    probe_zero_row(&dir.path().join("exploration.sqlite3"), "n").await;
+     let context = Context::new("n", "worker", Role::Worker).unwrap();
+     let coordinator = PersistentCoordinator::new(store.clone(), context, "worker").unwrap();
+     (dir, coordinator, store)
+@@ -787,7 +811,7 @@ async fn coordinator_calls_the_existing_optimization_consumer_before_observing()
+                     tools_digest: hash(b"tools"),
+                     rules_digest: hash(b"rules"),
+                     sampling_digest: hash(b"sampling"),
+-                    revoke_watermark: 1,
++                    revoke_watermark: u64::from(!never_revoked()),
+                     max_suggestions: 4,
+                 },
+                 parent_skill: &$parent,
+@@ -841,7 +865,7 @@ async fn coordinator_calls_the_existing_optimization_consumer_before_observing()
+                     grader_digest: hash(b"grader"),
+                     rules_digest: hash(b"rules"),
+                     tools_digest: hash(b"tools"),
+-                    revoke_watermark: 1,
++                    revoke_watermark: u64::from(!never_revoked()),
+                     idempotency_key: $idempotency.into(),
+                 },
+                 allow_rank_call: false,
+@@ -1542,7 +1566,7 @@ async fn run_next_refuses_a_new_node_at_capacity_before_any_model_call() {
+                     tools_digest: hash(b"tools"),
+                     rules_digest: hash(b"rules"),
+                     sampling_digest: hash(b"sampling"),
+-                    revoke_watermark: 1,
++                    revoke_watermark: u64::from(!never_revoked()),
+                     max_suggestions: 4,
+                 },
+                 parent_skill: &parent,
+@@ -1596,7 +1620,7 @@ async fn run_next_refuses_a_new_node_at_capacity_before_any_model_call() {
+                     grader_digest: hash(b"grader"),
+                     rules_digest: hash(b"rules"),
+                     tools_digest: hash(b"tools"),
+-                    revoke_watermark: 1,
++                    revoke_watermark: u64::from(!never_revoked()),
+                     idempotency_key: "capacity-dev-idempotency-1".into(),
+                 },
+                 allow_rank_call: false,
+diff --git a/crates/evo-engine/tests/import_v41.rs b/crates/evo-engine/tests/import_v41.rs
+index 4b7640e..a5e849d 100644
+--- a/crates/evo-engine/tests/import_v41.rs
++++ b/crates/evo-engine/tests/import_v41.rs
+@@ -272,11 +272,15 @@ async fn raw_span_limit_stays_partial_across_local_only_replay() {
+         .unwrap();
+     let admin = Context::new("tenant", "admin", Role::Admin).unwrap();
+     let mut session = store.session().await.unwrap();
+-    session
+-        .bump_watermark(&admin, &hash(b"ag212-span"))
+-        .await
+-        .unwrap();
++    if !never_revoked() {
++        session
++            .bump_watermark(&admin, &hash(b"ag212-span"))
++            .await
++            .unwrap();
++    }
++    fixture_opens_namespace(&mut session, &admin).await;
+     session.commit().await.unwrap();
++    probe_zero_row(&directory.path().join("span.sqlite3"), admin.namespace()).await;
+     let service = PersistentImportService::new(store.clone());
+     let mut request = reconnect_request(&path, body.as_bytes());
+     request.request_key = "ag212-span".into();
+@@ -942,6 +946,38 @@ fn excerpt_limit_is_global_and_failed_reads_are_counted() {
+     assert!(result.aggregate_summary.coverage.parsed_fail > 0);
+ }
+ 
++/// Probe switch RSIA_PROBE_WATERMARK: unset keeps this fixture's own bumped row
++/// (expected 1). "zero" and "none" expect 0 in a namespace that never revoked:
++/// "zero" presets the level-0 row by hand, "none" presets nothing.
++fn never_revoked() -> bool {
++    std::env::var_os("RSIA_PROBE_WATERMARK").is_some()
++}
++/// Fixture only, not a product change: in "none" mode one audit event opens the
++/// namespace, as any real first write does, so the library call under test is
++/// not the namespace's first operation. RSIA_PROBE_NO_OPEN leaves it out.
++async fn fixture_opens_namespace(session: &mut evo_storage::Session, ctx: &Context) {
++    if std::env::var("RSIA_PROBE_WATERMARK").as_deref() == Ok("none")
++        && std::env::var_os("RSIA_PROBE_NO_OPEN").is_none()
++    {
++        session.audit(ctx, "fixture.opened", "probe").await.unwrap();
++    }
++}
++async fn probe_zero_row(path: &std::path::Path, namespace: &str) {
++    if std::env::var("RSIA_PROBE_WATERMARK").as_deref() != Ok("zero") {
++        return;
++    }
++    let pool = evo_storage::sqlx::SqlitePool::connect(&format!("sqlite://{}", path.display()))
++        .await
++        .unwrap();
++    evo_storage::sqlx::query("INSERT INTO revoke_watermark(namespace,seq,digest) VALUES(?,0,?)")
++        .bind(namespace)
++        .bind("0".repeat(64))
++        .execute(&pool)
++        .await
++        .unwrap();
++    pool.close().await;
++}
++
+ #[tokio::test]
+ async fn persistent_import_is_idempotent_restart_safe_and_revocation_closed() {
+     let directory = tempfile::tempdir().unwrap();
+@@ -958,11 +994,15 @@ async fn persistent_import_is_idempotent_restart_safe_and_revocation_closed() {
+     let evaluator = Context::new("tenant", "evaluator", Role::Evaluator).unwrap();
+     let agent = Context::new("tenant", "agent", Role::Agent).unwrap();
+     let mut session = store.session().await.unwrap();
+-    session
+-        .bump_watermark(&admin, &hash(b"initial-import-watermark"))
+-        .await
+-        .unwrap();
++    if !never_revoked() {
++        session
++            .bump_watermark(&admin, &hash(b"initial-import-watermark"))
++            .await
++            .unwrap();
++    }
++    fixture_opens_namespace(&mut session, &admin).await;
+     session.commit().await.unwrap();
++    probe_zero_row(&directory.path().join("import.sqlite3"), admin.namespace()).await;
+     let request = ImportRegistrationRequest {
+         schema_version: IMPORT_REGISTRATION_SCHEMA.into(),
+         request_key: "import-request-1".into(),
+@@ -1108,11 +1148,15 @@ async fn persistent_import_cleanup_removes_raw_blob_and_derived_records() {
+         .unwrap();
+     let admin = Context::new("tenant", "admin", Role::Admin).unwrap();
+     let mut session = store.session().await.unwrap();
+-    session
+-        .bump_watermark(&admin, &hash(b"cleanup-import-watermark"))
+-        .await
+-        .unwrap();
++    if !never_revoked() {
++        session
++            .bump_watermark(&admin, &hash(b"cleanup-import-watermark"))
++            .await
++            .unwrap();
++    }
++    fixture_opens_namespace(&mut session, &admin).await;
+     session.commit().await.unwrap();
++    probe_zero_row(&directory.path().join("cleanup.sqlite3"), admin.namespace()).await;
+     let service = PersistentImportService::new(store.clone());
+     let selection = service
+         .register(&admin, reconnect_request(&path, bytes))
+@@ -1173,11 +1217,19 @@ async fn persistent_invalid_source_records_failed_coverage_without_fake_evidence
+         .unwrap();
+     let admin = Context::new("tenant", "admin", Role::Admin).unwrap();
+     let mut session = store.session().await.unwrap();
+-    session
+-        .bump_watermark(&admin, &hash(b"failed-import-watermark"))
+-        .await
+-        .unwrap();
++    if !never_revoked() {
++        session
++            .bump_watermark(&admin, &hash(b"failed-import-watermark"))
++            .await
++            .unwrap();
++    }
++    fixture_opens_namespace(&mut session, &admin).await;
+     session.commit().await.unwrap();
++    probe_zero_row(
++        &directory.path().join("failed-import.sqlite3"),
++        admin.namespace(),
++    )
++    .await;
+     let service = PersistentImportService::new(store);
+     let selection = service
+         .register(
+@@ -1237,11 +1289,19 @@ async fn persistent_import_rejects_namespace_event_capacity_atomically() {
+         .unwrap();
+     let admin = Context::new("tenant", "admin", Role::Admin).unwrap();
+     let mut session = store.session().await.unwrap();
+-    session
+-        .bump_watermark(&admin, &hash(b"capacity-import-watermark"))
+-        .await
+-        .unwrap();
++    if !never_revoked() {
++        session
++            .bump_watermark(&admin, &hash(b"capacity-import-watermark"))
++            .await
++            .unwrap();
++    }
++    fixture_opens_namespace(&mut session, &admin).await;
+     session.commit().await.unwrap();
++    probe_zero_row(
++        &directory.path().join("capacity.sqlite3"),
++        admin.namespace(),
++    )
++    .await;
+     let service = PersistentImportService::new(store.clone());
+     let selection = service
+         .register(
+@@ -1301,11 +1361,19 @@ async fn persistent_import_accepts_source_larger_than_one_mib_and_rechecks_revoc
+         .unwrap();
+     let admin = Context::new("tenant", "admin", Role::Admin).unwrap();
+     let mut session = store.session().await.unwrap();
+-    session
+-        .bump_watermark(&admin, &hash(b"large-import-watermark"))
+-        .await
+-        .unwrap();
++    if !never_revoked() {
++        session
++            .bump_watermark(&admin, &hash(b"large-import-watermark"))
++            .await
++            .unwrap();
++    }
++    fixture_opens_namespace(&mut session, &admin).await;
+     session.commit().await.unwrap();
++    probe_zero_row(
++        &directory.path().join("large-import.sqlite3"),
++        admin.namespace(),
++    )
++    .await;
+     let service = PersistentImportService::new(store.clone());
+     let selection = service
+         .register(
+@@ -1375,11 +1443,19 @@ async fn persistent_import_over_total_budget_is_failed_without_publishing_blob()
+         .unwrap();
+     let admin = Context::new("tenant", "admin", Role::Admin).unwrap();
+     let mut session = store.session().await.unwrap();
+-    session
+-        .bump_watermark(&admin, &hash(b"oversized-import-watermark"))
+-        .await
+-        .unwrap();
++    if !never_revoked() {
++        session
++            .bump_watermark(&admin, &hash(b"oversized-import-watermark"))
++            .await
++            .unwrap();
++    }
++    fixture_opens_namespace(&mut session, &admin).await;
+     session.commit().await.unwrap();
++    probe_zero_row(
++        &directory.path().join("oversized-import.sqlite3"),
++        admin.namespace(),
++    )
++    .await;
+     let expected_digest = hash(b"not-read-because-over-budget");
+     let service = PersistentImportService::new(store.clone());
+     let selection = service
+@@ -1432,11 +1508,15 @@ async fn identical_persistent_copies_keep_one_cluster_across_restart_and_reselec
+     let store = Store::open(&database).await.unwrap();
+     let admin = Context::new("tenant", "admin", Role::Admin).unwrap();
+     let mut session = store.session().await.unwrap();
+-    session
+-        .bump_watermark(&admin, &hash(b"cluster-import-watermark"))
+-        .await
+-        .unwrap();
++    if !never_revoked() {
++        session
++            .bump_watermark(&admin, &hash(b"cluster-import-watermark"))
++            .await
++            .unwrap();
++    }
++    fixture_opens_namespace(&mut session, &admin).await;
+     session.commit().await.unwrap();
++    probe_zero_row(&database, admin.namespace()).await;
+     let request = |request_key: &str, prefix: &str| ImportRegistrationRequest {
+         schema_version: IMPORT_REGISTRATION_SCHEMA.into(),
+         request_key: request_key.into(),
+@@ -1522,11 +1602,15 @@ async fn f_service(directory: &tempfile::TempDir) -> (Store, Context, Persistent
+         .unwrap();
+     let admin = Context::new("tenant", "admin", Role::Admin).unwrap();
+     let mut session = store.session().await.unwrap();
+-    session
+-        .bump_watermark(&admin, &hash(b"f-watermark"))
+-        .await
+-        .unwrap();
++    if !never_revoked() {
++        session
++            .bump_watermark(&admin, &hash(b"f-watermark"))
++            .await
++            .unwrap();
++    }
++    fixture_opens_namespace(&mut session, &admin).await;
+     session.commit().await.unwrap();
++    probe_zero_row(&directory.path().join("f.sqlite3"), admin.namespace()).await;
+     (store.clone(), admin, PersistentImportService::new(store))
+ }
+ 
+@@ -1908,11 +1992,19 @@ async fn management_blob_import_matches_same_pinned_reader_normalization() {
+         .unwrap();
+     let admin = Context::new("tenant", "admin", Role::Admin).unwrap();
+     let mut session = store.session().await.unwrap();
+-    session
+-        .bump_watermark(&admin, &hash(b"management-match-watermark"))
+-        .await
+-        .unwrap();
++    if !never_revoked() {
++        session
++            .bump_watermark(&admin, &hash(b"management-match-watermark"))
++            .await
++            .unwrap();
++    }
++    fixture_opens_namespace(&mut session, &admin).await;
+     session.commit().await.unwrap();
++    probe_zero_row(
++        &directory.path().join("management-match.sqlite3"),
++        admin.namespace(),
++    )
++    .await;
+     let (_, file_result) = register_and_execute_files(
+         &store,
+         &admin,
+@@ -2027,11 +2119,19 @@ async fn legacy_import_bytes_stay_readable_without_current_material_authority()
+         .unwrap();
+     let admin = Context::new("tenant", "admin", Role::Admin).unwrap();
+     let mut session = store.session().await.unwrap();
+-    session
+-        .bump_watermark(&admin, &hash(b"legacy-read-watermark"))
+-        .await
+-        .unwrap();
++    if !never_revoked() {
++        session
++            .bump_watermark(&admin, &hash(b"legacy-read-watermark"))
++            .await
++            .unwrap();
++    }
++    fixture_opens_namespace(&mut session, &admin).await;
+     session.commit().await.unwrap();
++    probe_zero_row(
++        &directory.path().join("legacy-read.sqlite3"),
++        admin.namespace(),
++    )
++    .await;
+     let (selection, current) = register_and_execute_files(
+         &store,
+         &admin,
+@@ -2136,11 +2236,19 @@ async fn current_import_result_keeps_unverified_provenance_and_failure_coverage(
+         .unwrap();
+     let admin = Context::new("tenant", "admin", Role::Admin).unwrap();
+     let mut session = store.session().await.unwrap();
+-    session
+-        .bump_watermark(&admin, &hash(b"failure-coverage-watermark"))
+-        .await
+-        .unwrap();
++    if !never_revoked() {
++        session
++            .bump_watermark(&admin, &hash(b"failure-coverage-watermark"))
++            .await
++            .unwrap();
++    }
++    fixture_opens_namespace(&mut session, &admin).await;
+     session.commit().await.unwrap();
++    probe_zero_row(
++        &directory.path().join("failure-coverage.sqlite3"),
++        admin.namespace(),
++    )
++    .await;
+     let (selection, result) = register_and_execute_files(
+         &store,
+         &admin,
+diff --git a/crates/evo-engine/tests/management_cancellation_v43.rs b/crates/evo-engine/tests/management_cancellation_v43.rs
+index 63aeac3..2d900f2 100644
+--- a/crates/evo-engine/tests/management_cancellation_v43.rs
++++ b/crates/evo-engine/tests/management_cancellation_v43.rs
+@@ -914,7 +914,7 @@ impl ModelTransport for Gate {
+         dispatch_id: &str,
+     ) -> Result<TransportCompletion> {
+         self.calls.fetch_add(1, Ordering::SeqCst);
+-        let output = if self.mode == 0 {
++        let output = if matches!(self.mode, 0 | 3) {
+             fixture_suggestion(request)?
+         } else {
+             "measured fixture work completed before link loss".into()
+@@ -934,7 +934,11 @@ impl ModelTransport for Gate {
+             charge: charge.clone(),
+         });
+         self.entered.notify_one();
+-        if self.mode != 0 {
++        if self.mode == 3 {
++            // Hold the answer so a revocation can commit while the step runs.
++            let permit = self.release.acquire().await.map_err(|_| Error::Internal)?;
++            permit.forget();
++        } else if self.mode != 0 {
+             let permit = self.release.acquire().await.map_err(|_| Error::Internal)?;
+             permit.forget();
+             if self.mode == 2 {
+@@ -1018,6 +1022,11 @@ struct PaidFixture {
+     request: Value,
+ }
+ async fn paid_fixture(mode: u8) -> PaidFixture {
++    paid_fixture_at(mode, true).await
++}
++/// `initialized == false` is the never-revoked namespace: the compiler input
++/// expects watermark 0, and RSIA_PROBE_WATERMARK="zero" presets the level-0 row.
++async fn paid_fixture_at(mode: u8, initialized: bool) -> PaidFixture {
+     let dir = tempfile::tempdir().unwrap();
+     let path = dir.path().join("paid.sqlite3");
+     let store = Store::open(&path).await.unwrap();
+@@ -1056,7 +1065,7 @@ async fn paid_fixture(mode: u8) -> PaidFixture {
+         capabilities: caps,
+         environment_digest: hash(b"environment"),
+         purpose: Purpose::Development,
+-        revoke_watermark: 1,
++        revoke_watermark: u64::from(initialized),
+     };
+     for (id, family, outcome) in [
+         ("run-failure", "family-a", TraceOutcome::TaskFailure),
+@@ -1115,9 +1124,11 @@ async fn paid_fixture(mode: u8) -> PaidFixture {
+         .await
+         .unwrap();
+     let mut s = store.session().await.unwrap();
+-    s.bump_watermark(&admin, &hash(b"initial-watermark"))
+-        .await
+-        .unwrap();
++    if initialized {
++        s.bump_watermark(&admin, &hash(b"initial-watermark"))
++            .await
++            .unwrap();
++    }
+     let template = SkillEditBatch {
+         schema_version: SKILL_EDIT_SCHEMA.into(),
+         compiler_version: SKILL_EDIT_COMPILER_VERSION.into(),
+@@ -1154,6 +1165,17 @@ async fn paid_fixture(mode: u8) -> PaidFixture {
+     .await
+     .unwrap();
+     s.commit().await.unwrap();
++    if !initialized && std::env::var("RSIA_PROBE_WATERMARK").as_deref() == Ok("zero") {
++        let pool = sqlx::SqlitePool::connect(&format!("sqlite://{}", path.display()))
++            .await
++            .unwrap();
++        sqlx::query("INSERT INTO revoke_watermark(namespace,seq,digest) VALUES('n',0,?)")
++            .bind("0".repeat(64))
++            .execute(&pool)
++            .await
++            .unwrap();
++        pool.close().await;
++    }
+     store
+         .authorize_root_budget(
+             &admin,
+@@ -2587,3 +2609,168 @@ async fn lease_expiry_reconcile_then_restart_finishes_a_panicked_job() {
+     assert_eq!((root.reserved_micros, root.spent_micros), (0, 10));
+     assert_eq!(fx.gate.calls.load(Ordering::SeqCst), 1);
+ }
++
++async fn table_counts(path: &std::path::Path) -> std::collections::BTreeMap<String, i64> {
++    let pool = sqlx::SqlitePool::connect(&format!("sqlite://{}", path.display()))
++        .await
++        .unwrap();
++    let names: Vec<String> = sqlx::query_scalar(
++        "SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%'",
++    )
++    .fetch_all(&pool)
++    .await
++    .unwrap();
++    let mut out = std::collections::BTreeMap::new();
++    for name in names {
++        let n: i64 = sqlx::query_scalar(&format!("SELECT COUNT(*) FROM {name}"))
++            .fetch_one(&pool)
++            .await
++            .unwrap();
++        out.insert(name, n);
++    }
++    pool.close().await;
++    out
++}
++
++async fn run_step_once(initialized: bool) -> (ManagementJobV2, usize) {
++    let fx = paid_fixture_at(0, initialized).await;
++    let before = table_counts(&fx.path).await;
++    let accepted = fx
++        .dispatcher
++        .submit(&fx.admin, "optimization.step", fx.request.clone())
++        .await
++        .unwrap();
++    let id = accepted.identity().id.to_owned();
++    let start = Instant::now();
++    let job = loop {
++        let job = current(fx.dispatcher.status(&fx.admin, &id).await.unwrap());
++        if !matches!(
++            job.state,
++            ManagementJobState::Queued | ManagementJobState::Running | ManagementJobState::Draining
++        ) {
++            break job;
++        }
++        assert!(
++            start.elapsed() < Duration::from_secs(60),
++            "not terminal: {job:?}"
++        );
++        tokio::time::sleep(Duration::from_millis(20)).await;
++    };
++    let calls = fx.gate.witnesses.lock().unwrap().len();
++    let after = table_counts(&fx.path).await;
++    let delta: Vec<_> = after
++        .iter()
++        .filter(|(name, n)| before.get(*name) != Some(n))
++        .map(|(name, n)| format!("{name}+{}", n - before.get(name).copied().unwrap_or(0)))
++        .collect();
++    let mut session = fx.store.session().await.unwrap();
++    let row = session.watermark(&fx.admin).await.unwrap().map(|w| w.0);
++    session.commit().await.unwrap();
++    println!(
++        "initialized={initialized} state={:?} step={} error_code={:?} result={} model_calls={calls} watermark_row={row:?} rows_added={delta:?}",
++        job.state,
++        job.step,
++        job.error_code,
++        job.result.is_some(),
++    );
++    (job, calls)
++}
++
++#[tokio::test]
++async fn never_revoked_namespace_runs_optimization_step_like_an_initialized_one() {
++    let (seeded, seeded_calls) = run_step_once(true).await;
++    let (cold, cold_calls) = run_step_once(false).await;
++    assert_eq!(
++        (cold.state, cold.step, cold.error_code, cold_calls),
++        (seeded.state, seeded.step, seeded.error_code, seeded_calls)
++    );
++}
++
++/// The step read "no watermark row" as 0, then the first revocation of the
++/// namespace commits while the model call is in flight. The revoked source is
++/// outside the selection, so only the watermark can tell.
++#[tokio::test]
++async fn first_revocation_after_the_zero_read_is_seen_before_commit() {
++    let fx = paid_fixture_at(3, false).await;
++    let host = Context::new("n", "host", Role::Host).unwrap();
++    store_trace_authority(
++        &fx.store,
++        &host,
++        &StoredTraceAuthority {
++            schema_version: "rsia.optimization.source.v1".into(),
++            record: StoredRunRecord {
++                id: "run-unrelated".into(),
++                body: b"run-unrelated".to_vec(),
++                parent_family: "family-c".into(),
++                task_origin: TaskOrigin::TrustedRun,
++                execution_attestation: ExecutionAttestation::TrustedHost,
++                purpose: Purpose::Development,
++            },
++            trace: OptimizationTrace {
++                run_id: "run-unrelated".into(),
++                parent_family: "family-c".into(),
++                source_digest: hash(b"run-unrelated"),
++                purpose: Purpose::Development,
++                outcome: TraceOutcome::Success,
++                diagnosis: None,
++                excerpt: "run-unrelated".into(),
++                seed: 1,
++            },
++            excerpt_start: 0,
++            excerpt_end: "run-unrelated".len(),
++        },
++    )
++    .await
++    .unwrap();
++    let id = paid_start(&fx).await.id;
++    LifecycleStore::begin_revoke(
++        &fx.admin,
++        &fx.store,
++        TypedObjectRef {
++            kind: "run".into(),
++            id: "run-unrelated".into(),
++        },
++        "first revocation of the namespace",
++        now().unwrap(),
++    )
++    .await
++    .unwrap();
++    fx.gate.release.add_permits(16);
++    let start = Instant::now();
++    let job = loop {
++        let job = current(fx.dispatcher.status(&fx.admin, &id).await.unwrap());
++        if !matches!(
++            job.state,
++            ManagementJobState::Queued | ManagementJobState::Running | ManagementJobState::Draining
++        ) {
++            break job;
++        }
++        assert!(
++            start.elapsed() < Duration::from_secs(60),
++            "not terminal: {job:?}"
++        );
++        tokio::time::sleep(Duration::from_millis(20)).await;
++    };
++    let stages: Vec<_> = job
++        .optimization
++        .as_ref()
++        .unwrap()
++        .stages
++        .iter()
++        .map(|stage| stage.kind.clone())
++        .collect();
++    println!(
++        "state={:?} step={} error_code={:?} result={} model_calls={} stages={stages:?}",
++        job.state,
++        job.step,
++        job.error_code,
++        job.result.is_some(),
++        fx.gate.calls.load(Ordering::SeqCst)
++    );
++    assert!(job.result.is_none());
++    assert!(
++        !stages
++            .iter()
++            .any(|kind| kind == "step_completed" || kind == "edit_compiled")
++    );
++}
+diff --git a/crates/evo-engine/tests/package_credential_before_row_v42.rs b/crates/evo-engine/tests/package_credential_before_row_v42.rs
+new file mode 100644
+index 0000000..7144feb
+--- /dev/null
++++ b/crates/evo-engine/tests/package_credential_before_row_v42.rs
+@@ -0,0 +1,165 @@
++//! Baseline behaviour (plan2:D-112): can a package credential be saved while the
++//! namespace has no watermark row, and does it survive adding the level-0 row?
++#[path = "support/trusted_compiler_inputs.rs"]
++mod trusted_compiler_inputs;
++
++use evo_core::contract::{HostCapabilities, ImproverPatch, SkillPatch, SkillSnapshot};
++use evo_core::evidence::Purpose;
++use evo_core::{Context, Role, Strategy, fingerprint, hash};
++use evo_engine::compiler::{
++    compile_current_in_session, compile_in_session, verify_bundle_in_session,
++    verify_current_bundle_in_session,
++};
++use evo_engine::formal_authority::CompilerInputRequest;
++use evo_storage::{Store, sqlx};
++
++const NS: &str = "rowless";
++
++async fn row(store: &Store, ctx: &Context) -> Option<(i64, String)> {
++    let mut session = store.session().await.unwrap();
++    let row = session.watermark(ctx).await.unwrap();
++    session.commit().await.unwrap();
++    row
++}
++
++/// One compile (and save) in its own transaction, committed only on success.
++async fn compile(
++    store: &Store,
++    ctx: &Context,
++    input: &CompilerInputRequest,
++    current: bool,
++) -> Result<String, String> {
++    let mut s = store.session().await.unwrap();
++    let (skill, improver) = (SkillPatch::default(), ImproverPatch::default());
++    let digest = if current {
++        compile_current_in_session(&mut s, ctx, input, &skill, &improver)
++            .await
++            .map(|bundle| bundle.digest)
++    } else {
++        compile_in_session(&mut s, ctx, input, &skill, &improver)
++            .await
++            .map(|bundle| bundle.digest)
++    }
++    .map_err(|error| error.to_string())?;
++    s.commit().await.unwrap();
++    Ok(digest)
++}
++
++async fn verify(
++    store: &Store,
++    ctx: &Context,
++    digest: &str,
++    environment: &str,
++    current: bool,
++) -> Result<(), String> {
++    let mut s = store.session().await.unwrap();
++    if current {
++        verify_current_bundle_in_session(&mut s, ctx, digest, environment, 0)
++            .await
++            .map(|_| ())
++    } else {
++        verify_bundle_in_session(&mut s, ctx, digest, environment, 0)
++            .await
++            .map(|_| ())
++    }
++    .map_err(|error| error.to_string())
++}
++
++async fn probe(current: bool) {
++    let label = if current { "current" } else { "v1" };
++    let dir = tempfile::tempdir().unwrap();
++    let path = dir.path().join("credential.sqlite3");
++    let store = Store::open(&path).await.unwrap();
++    let f = trusted_compiler_inputs::inputs(
++        NS,
++        "p",
++        SkillSnapshot::empty(),
++        Strategy::default(),
++        HostCapabilities {
++            available: Default::default(),
++            granted: Default::default(),
++        },
++        &hash(b"environment"),
++    );
++    // Host, provider, frozen profile and empty root, as the product registers them.
++    trusted_compiler_inputs::install(&store, &f).await.unwrap();
++    let worker = Context::new(NS, "worker", Role::Worker).unwrap();
++    let request = CompilerInputRequest {
++        profile: f.profile.clone(),
++        search_parent: SkillSnapshot::empty(),
++        baseline: f.frozen.baseline_skill.clone(),
++        search_parent_strategy: Strategy::default(),
++        expected_parent_strategy_digest: Some(fingerprint(&f.root.strategy).unwrap()),
++        baseline_strategy: f.frozen.baseline_strategy.clone(),
++        capabilities: f.frozen.capabilities.clone(),
++        environment_digest: f.frozen.environment_digest.clone(),
++        purpose: Purpose::Development,
++        revoke_watermark: 0,
++    };
++    let environment = &f.frozen.environment_digest;
++    println!(
++        "{label}: after registration watermark_row={:?}",
++        row(&store, &worker).await
++    );
++    let saved = compile(&store, &worker, &request, current).await;
++    println!("{label}: compile and save without a row: {saved:?}");
++    let Ok(digest) = saved else { return };
++    let before = verify(&store, &worker, &digest, environment, current).await;
++    println!("{label}: verify the credential without a row: {before:?}");
++
++    let pool = sqlx::SqlitePool::connect(&format!("sqlite://{}", path.display()))
++        .await
++        .unwrap();
++    sqlx::query("INSERT INTO revoke_watermark(namespace,seq,digest) VALUES(?,0,?)")
++        .bind(NS)
++        .bind("0".repeat(64))
++        .execute(&pool)
++        .await
++        .unwrap();
++    pool.close().await;
++    let after = verify(&store, &worker, &digest, environment, current).await;
++    println!("{label}: verify the same credential after the level-0 row: {after:?}");
++    let again = compile(&store, &worker, &request, current).await;
++    println!("{label}: compile and save the same input after the row: {again:?}");
++    // The record id is derived from the bundle digest alone: only different
++    // bundle content gives a new id.
++    let changed = SkillPatch {
++        content: evo_core::contract::PatchOp::Set {
++            value: "another content".into(),
++        },
++        ..Default::default()
++    };
++    let mut s = store.session().await.unwrap();
++    let improver = ImproverPatch::default();
++    let other = if current {
++        compile_current_in_session(&mut s, &worker, &request, &changed, &improver)
++            .await
++            .map(|bundle| bundle.digest)
++    } else {
++        compile_in_session(&mut s, &worker, &request, &changed, &improver)
++            .await
++            .map(|bundle| bundle.digest)
++    };
++    match other {
++        Ok(other_digest) => {
++            s.commit().await.unwrap();
++            println!(
++                "{label}: different content after the row: saved, new digest = {}; verify: {:?}",
++                other_digest != digest,
++                verify(&store, &worker, &other_digest, environment, current).await
++            );
++        }
++        Err(error) => {
++            println!("{label}: different content after the row: {error}");
++            drop(s);
++        }
++    }
++    let old = verify(&store, &worker, &digest, environment, current).await;
++    println!("{label}: the old credential afterwards: {old:?}");
++}
++
++#[tokio::test]
++async fn package_credential_saved_without_a_row() {
++    probe(false).await;
++    probe(true).await;
++}
+diff --git a/crates/evo-engine/tests/replay_economics.rs b/crates/evo-engine/tests/replay_economics.rs
+index 1d48245..2a057c2 100644
+--- a/crates/evo-engine/tests/replay_economics.rs
++++ b/crates/evo-engine/tests/replay_economics.rs
+@@ -3148,3 +3148,14 @@ async fn derived_economic_audit_propagates_real_formal_source_legacy() {
+         "normal close of the original typed tables",
+     );
+ }
++
++/// plan2:D-112: economic experiments keep refusing watermark 0.
++#[tokio::test]
++async fn level_zero_experiment_is_invalid() {
++    let (_directory, _store, _admin, _evaluator, mut experiment) = setup().await;
++    experiment.validate().unwrap();
++    experiment.source_watermark = 0;
++    let refused = experiment.validate();
++    println!("source_watermark=0: {refused:?}");
++    assert!(matches!(refused, Err(evo_core::Error::Invalid(_))));
++}
+diff --git a/crates/evo-engine/tests/replay_root_source_v43.rs b/crates/evo-engine/tests/replay_root_source_v43.rs
+index 2643b63..ff76c1e 100644
+--- a/crates/evo-engine/tests/replay_root_source_v43.rs
++++ b/crates/evo-engine/tests/replay_root_source_v43.rs
+@@ -37,6 +37,27 @@ impl Fixture {
+         self.dir.path().join("replay-v3.sqlite3")
+     }
+ }
++/// Probe switch RSIA_PROBE_WATERMARK: unset keeps this fixture's own bumped row
++/// (expected 1). "zero" and "none" expect 0 in a namespace that never revoked:
++/// "zero" presets the level-0 row by hand, "none" presets nothing.
++fn never_revoked() -> bool {
++    std::env::var_os("RSIA_PROBE_WATERMARK").is_some()
++}
++async fn probe_zero_row(path: &std::path::Path, namespace: &str) {
++    if std::env::var("RSIA_PROBE_WATERMARK").as_deref() != Ok("zero") {
++        return;
++    }
++    let pool = evo_storage::sqlx::SqlitePool::connect(&format!("sqlite://{}", path.display()))
++        .await
++        .unwrap();
++    evo_storage::sqlx::query("INSERT INTO revoke_watermark(namespace,seq,digest) VALUES(?,0,?)")
++        .bind(namespace)
++        .bind("0".repeat(64))
++        .execute(&pool)
++        .await
++        .unwrap();
++    pool.close().await;
++}
+ async fn issue_controlled_source(fixture: &Fixture, id: &str, body: Vec<u8>) {
+     let authority = StoredTraceAuthority {
+         schema_version: "rsia.optimization.source.v1".into(),
+@@ -95,7 +116,7 @@ async fn setup() -> Fixture {
+         tools_digest: d("tools"),
+         grader_digest: d("grader"),
+         rules_digest: d("rules"),
+-        source_watermark: 1,
++        source_watermark: u64::from(!never_revoked()),
+         caps: ExplorationCapsV1::online(),
+         policy: ElasticPolicyV1::default(),
+         simulation: SimulationContext::Online { fixed_seed: 7 },
+@@ -156,11 +177,14 @@ async fn setup() -> Fixture {
+     )
+     .await;
+     let mut session = fixture.store.session().await.unwrap();
+-    session
+-        .bump_watermark(&fixture.host, &d("initial-source"))
+-        .await
+-        .unwrap();
++    if !never_revoked() {
++        session
++            .bump_watermark(&fixture.host, &d("initial-source"))
++            .await
++            .unwrap();
++    }
+     session.commit().await.unwrap();
++    probe_zero_row(&fixture.path(), "n").await;
+     PersistentCoordinator::new(fixture.store.clone(), fixture.admin.clone(), "admin")
+         .unwrap()
+         .register_world(fixture.registered.clone())
+diff --git a/crates/evo-engine/tests/seeds_v41.rs b/crates/evo-engine/tests/seeds_v41.rs
+index 4b88f7b..bb207dc 100644
+--- a/crates/evo-engine/tests/seeds_v41.rs
++++ b/crates/evo-engine/tests/seeds_v41.rs
+@@ -394,6 +394,10 @@ fn test_f05_review_seed_reset_requires_consistent_current_watermark() {
+ }
+ 
+ async fn seed_store() -> (tempfile::TempDir, Store, Context, Vec<E16SourceRef>) {
++    seed_store_with(true).await
++}
++
++async fn seed_store_with(bump: bool) -> (tempfile::TempDir, Store, Context, Vec<E16SourceRef>) {
+     let directory = tempfile::tempdir().unwrap();
+     let store = Store::open(&directory.path().join("seeds.sqlite3"))
+         .await
+@@ -405,10 +409,12 @@ async fn seed_store() -> (tempfile::TempDir, Store, Context, Vec<E16SourceRef>)
+         .put(&admin, "artifact", "seed-source", admin.actor(), &body)
+         .await
+         .unwrap();
+-    session
+-        .bump_watermark(&admin, "seed-watermark")
+-        .await
+-        .unwrap();
++    if bump {
++        session
++            .bump_watermark(&admin, "seed-watermark")
++            .await
++            .unwrap();
++    }
+     session.commit().await.unwrap();
+     (
+         directory,
+@@ -989,3 +995,69 @@ async fn legacy_install_read_confers_no_current_authority() {
+     assert_eq!(body, serde_json::to_value(&envelope).unwrap());
+     store.close().await;
+ }
++
++/// plan2:D-112: a seed installed at level 0 is reset at level 0, but not after
++/// any later revocation; an install at level 1 survives an unrelated one.
++#[tokio::test]
++async fn level_zero_install_cannot_reset_after_an_unrelated_revocation() {
++    for bump in [true, false] {
++        let (_directory, store, admin, sources) = seed_store_with(bump).await;
++        let installed = PersistentSeedStore::install_current(
++            &admin,
++            &store,
++            install_request("install-key", sources),
++        )
++        .await
++        .map(|comparison| comparison.install)
++        .unwrap();
++        let reset = async |request: &str| {
++            PersistentSeedStore::stage_reset_to_baseline(
++                &admin,
++                &store,
++                &installed.id,
++                request,
++                &hash(b"environment"),
++                "compiler-v1",
++            )
++            .await
++            .map(|_| ())
++            .map_err(|error| error.to_string())
++        };
++        let before = reset("before").await;
++        // A revocation of something the seed never used.
++        let mut session = store.session().await.unwrap();
++        session
++            .put(
++                &admin,
++                "run",
++                "unrelated",
++                admin.actor(),
++                &serde_json::json!({"id":"unrelated"}),
++            )
++            .await
++            .unwrap();
++        session.commit().await.unwrap();
++        evo_storage::lifecycle::LifecycleStore::begin_revoke(
++            &admin,
++            &store,
++            evo_storage::lifecycle::TypedObjectRef {
++                kind: "run".into(),
++                id: "unrelated".into(),
++            },
++            "unrelated revocation",
++            evo_core::now().unwrap(),
++        )
++        .await
++        .unwrap();
++        let mut session = store.session().await.unwrap();
++        let seq = session.watermark(&admin).await.unwrap().unwrap().0;
++        session.commit().await.unwrap();
++        let after = reset("after").await;
++        println!(
++            "install_watermark={} before={before:?} after_revocation_seq={seq} after={after:?}",
++            u8::from(bump)
++        );
++        assert_eq!(before, Ok(()));
++        assert_eq!(after.is_ok(), bump, "{after:?}");
++    }
++}
+diff --git a/crates/evo-engine/tests/stage_current_rowless_v42.rs b/crates/evo-engine/tests/stage_current_rowless_v42.rs
+new file mode 100644
+index 0000000..6dd4b5d
+--- /dev/null
++++ b/crates/evo-engine/tests/stage_current_rowless_v42.rs
+@@ -0,0 +1,89 @@
++//! Baseline (plan2:D-112): the formal operator's StageCurrent entry in a
++//! namespace that never had a watermark row, with and without sources.
++#[path = "support/trusted_compiler_inputs.rs"]
++mod trusted_compiler_inputs;
++
++use evo_core::evidence::{ExecutionAttestation, Purpose, TaskOrigin};
++use evo_core::optimization::{OptimizationTrace, TraceOutcome};
++use evo_core::{Context, Role, hash};
++use evo_engine::evidence::{StoredRunRecord, StoredTraceAuthority, store_trace_authority};
++use evo_engine::release_store::{CurrentStageBundleRequest, ReleaseStore, TypedSourceRef};
++use evo_storage::Store;
++
++#[tokio::test]
++async fn stage_current_without_a_row() {
++    let dir = tempfile::Builder::new()
++        .disable_cleanup(true)
++        .tempdir()
++        .unwrap();
++    let store = Store::open(&dir.path().join("stage.sqlite3"))
++        .await
++        .unwrap();
++    let bundle = trusted_compiler_inputs::software_candidate_content_current(
++        "n",
++        &hash(b"environment"),
++        "candidate-bundle",
++    );
++    trusted_compiler_inputs::install_bundle_current_sources(&store, &bundle)
++        .await
++        .unwrap();
++    let host = Context::new("n", "host", Role::Host).unwrap();
++    let body = "trusted release source";
++    store_trace_authority(
++        &store,
++        &host,
++        &StoredTraceAuthority {
++            schema_version: "rsia.optimization.source.v1".into(),
++            record: StoredRunRecord {
++                id: "release-run".into(),
++                body: body.as_bytes().to_vec(),
++                parent_family: "release-family".into(),
++                task_origin: TaskOrigin::TrustedRun,
++                execution_attestation: ExecutionAttestation::TrustedHost,
++                purpose: Purpose::Development,
++            },
++            trace: OptimizationTrace {
++                run_id: "release-run".into(),
++                parent_family: "release-family".into(),
++                source_digest: hash(body.as_bytes()),
++                purpose: Purpose::Development,
++                outcome: TraceOutcome::Success,
++                diagnosis: None,
++                excerpt: body.into(),
++                seed: 1,
++            },
++            excerpt_start: 0,
++            excerpt_end: body.len(),
++        },
++    )
++    .await
++    .unwrap();
++    let proposer = Context::new("n", "proposer", Role::Worker).unwrap();
++    for sources in [
++        vec![],
++        vec![TypedSourceRef {
++            kind: "run".into(),
++            id: "release-run".into(),
++            content_digest: hash(body.as_bytes()),
++        }],
++    ] {
++        let count = sources.len();
++        let outcome = ReleaseStore::stage_current_bundle(
++            &proposer,
++            &store,
++            CurrentStageBundleRequest {
++                candidate_id: hash(b"candidate"),
++                bundle: bundle.clone(),
++                environment_digest: hash(b"environment"),
++                proposer_actor: "proposer".into(),
++                sources,
++                revoke_watermark: 0,
++            },
++        )
++        .await
++        .map(|candidate| candidate.id)
++        .map_err(|error| error.to_string());
++        println!("stage_current_bundle, {count} sources, no row: {outcome:?}");
++    }
++    println!("db={}", dir.path().join("stage.sqlite3").display());
++}
+diff --git a/crates/evo-engine/tests/streaming_evaluator.rs b/crates/evo-engine/tests/streaming_evaluator.rs
+index b97c21e..0d2c310 100644
+--- a/crates/evo-engine/tests/streaming_evaluator.rs
++++ b/crates/evo-engine/tests/streaming_evaluator.rs
+@@ -212,9 +212,34 @@ async fn stored_ledger(store: &Store, context: &Context, family_id: &str) -> Exp
+     serde_json::from_value(envelope["payload"].clone()).unwrap()
+ }
+ 
++/// Probe switch RSIA_PROBE_WATERMARK: unset keeps this fixture's own bumped row
++/// (expected 1). "zero" and "none" expect 0 in a namespace that never revoked:
++/// "zero" presets the level-0 row by hand, "none" presets nothing.
++fn never_revoked() -> bool {
++    std::env::var_os("RSIA_PROBE_WATERMARK").is_some()
++}
++async fn probe_zero_row(path: &std::path::Path, namespace: &str) {
++    if std::env::var("RSIA_PROBE_WATERMARK").as_deref() != Ok("zero") {
++        return;
++    }
++    let pool = evo_storage::sqlx::SqlitePool::connect(&format!("sqlite://{}", path.display()))
++        .await
++        .unwrap();
++    evo_storage::sqlx::query("INSERT INTO revoke_watermark(namespace,seq,digest) VALUES(?,0,?)")
++        .bind(namespace)
++        .bind("0".repeat(64))
++        .execute(&pool)
++        .await
++        .unwrap();
++    pool.close().await;
++}
++
+ // Configuration authority is explicit Admin state. The execution receipts below
+ // remain ProgramFixture evidence and cannot confer external provenance or approval.
+-async fn stage_fixture_candidate(store: &Store) -> ReleaseCandidateRecord {
++async fn stage_fixture_candidate(
++    store: &Store,
++    db_path: &std::path::Path,
++) -> ReleaseCandidateRecord {
+     let host = Context::new("n", "host", Role::Host).unwrap();
+     let proposer = Context::new("n", "proposer", Role::Worker).unwrap();
+     let bundle = trusted_compiler_inputs::software_candidate_content_current(
+@@ -251,11 +276,16 @@ async fn stage_fixture_candidate(store: &Store) -> ReleaseCandidateRecord {
+     };
+     store_trace_authority(store, &host, &source).await.unwrap();
+     let mut session = store.session().await.unwrap();
+-    let watermark = session
+-        .bump_watermark(&host, &d("streaming-fixture-watermark"))
+-        .await
+-        .unwrap();
++    let watermark = if never_revoked() {
++        0
++    } else {
++        session
++            .bump_watermark(&host, &d("streaming-fixture-watermark"))
++            .await
++            .unwrap()
++    };
+     session.commit().await.unwrap();
++    probe_zero_row(db_path, "n").await;
+     ReleaseStore::stage_current_bundle(
+         &proposer,
+         store,
+@@ -474,7 +504,7 @@ async fn fixture(n: u32, sequential: bool) -> Fixture {
+         progress.control_digest.as_deref(),
+         Some(control.digest().unwrap().as_str())
+     );
+-    let candidate = stage_fixture_candidate(&store).await;
++    let candidate = stage_fixture_candidate(&store, &db_path).await;
+ 
+     // The candidate pair binds the actual E01 snapshot, not an arbitrary label.
+     let pair = FrozenCandidatePair::new(
+diff --git a/crates/evo-storage/tests/replay.rs b/crates/evo-storage/tests/replay.rs
+index b4d0d20..9429afb 100644
+--- a/crates/evo-storage/tests/replay.rs
++++ b/crates/evo-storage/tests/replay.rs
+@@ -15,6 +15,27 @@ fn d(label: &str) -> String {
+     hash(label.as_bytes())
+ }
+ 
++/// Probe switch RSIA_PROBE_WATERMARK: unset keeps this fixture's own bumped row
++/// (expected 1). "zero" and "none" expect 0 in a namespace that never revoked:
++/// "zero" presets the level-0 row by hand, "none" presets nothing.
++fn never_revoked() -> bool {
++    std::env::var_os("RSIA_PROBE_WATERMARK").is_some()
++}
++async fn probe_zero_row(path: &std::path::Path, namespace: &str) {
++    if std::env::var("RSIA_PROBE_WATERMARK").as_deref() != Ok("zero") {
++        return;
++    }
++    let pool = evo_storage::sqlx::SqlitePool::connect(&format!("sqlite://{}", path.display()))
++        .await
++        .unwrap();
++    evo_storage::sqlx::query("INSERT INTO revoke_watermark(namespace,seq,digest) VALUES(?,0,?)")
++        .bind(namespace)
++        .bind("0".repeat(64))
++        .execute(&pool)
++        .await
++        .unwrap();
++    pool.close().await;
++}
+ fn world() -> ReplayWorldV2 {
+     let mut world = ReplayWorldV2 {
+         schema_version: REPLAY_WORLD_SCHEMA.into(),
+@@ -50,7 +71,7 @@ fn world() -> ReplayWorldV2 {
+                     content_digest: d("pending-baseline"),
+                 },
+             ],
+-            revoke_watermark: 1,
++            revoke_watermark: u64::from(!never_revoked()),
+             prefix_coverage: vec![PrefixCoverageV1 {
+                 context_signature: d("next"),
+                 exhausted: true,
+@@ -293,11 +314,18 @@ async fn setup() -> (tempfile::TempDir, Store, Context) {
+         put_trusted_development_source(&store, &ctx, id, body).await;
+     }
+     let mut session = store.session().await.unwrap();
+-    session
+-        .bump_watermark(&ctx, &d("watermark-1"))
+-        .await
+-        .unwrap();
++    if !never_revoked() {
++        session
++            .bump_watermark(&ctx, &d("watermark-1"))
++            .await
++            .unwrap();
++    }
+     session.commit().await.unwrap();
++    probe_zero_row(
++        &dir.path().canonicalize().unwrap().join("replay.sqlite3"),
++        "n",
++    )
++    .await;
+     (dir, store, ctx)
+ }
+ 

@@ -1,0 +1,60 @@
+# default: python3 with SQLite 3.55.0
+# used here: python3 with SQLite 3.45.1
+# baseline
+$ cargo test --locked -p evo-engine --no-fail-fast --test early_stop_certificate_binding_v42 --test replay_economics
+test a_v1_report_reads_legacy_over_a_current_selection_and_new_reports_are_v2 ... ok
+test absent_candidate_binding_preserves_legacy_early_report_interpretation ... ok
+test actor_source_and_watermark_changes_block_reuse ... ok
+test actual_parent_e11_paid_uncertain_cancel_and_owner_history_is_preserved ... ok
+test actual_parent_legacy_writer_retries_existing_only_and_conflicts_without_any_write ... ok
+test actual_parent_outer_row_id_constraint_refuses_damage_before_any_reader ... ok
+test actual_parent_reader_roles_remain_distinct_and_duplicate_wire_fails_closed ... ok
+test actual_parent_report_corruption_and_future_versions_are_never_legacy_or_public_payload ... ok
+test actual_parent_selection_is_auditable_but_rejected_at_all_new_e11_write_gates ... ok
+test actual_parent_v1_report_golden_bytes_read_as_legacy_and_the_cleanup_keeps_them ... ok
+test bound_complete_batch_keeps_the_existing_full_statistics_consumer ... ok
+test contradictory_completion_sequences_cannot_describe_a_valid_first_stop ... ok
+test critical_anchor_k0_keeps_empty_prefix_with_enabled_or_disabled_statistics ... ok
+test derived_economic_audit_propagates_real_formal_source_legacy ... ok
+test equal_corrupted_certificate_copies_still_need_actual_prefix_replay ... ok
+test first_formal_write_refuses_corrupted_pending_statistics_atomically ... ok
+test invalid_derived_current_edges_preserve_the_real_parent_audit_and_all_read_facts ... ok
+test late_reconciliation_keeps_the_original_stop_snapshot_and_restart_endpoint ... ok
+test legal_out_of_order_first_futility_and_root_stopped_history_read_back ... ok
+test paired_legacy_formal_report_is_not_a_new_economic_input ... ok
+test real_budget_call_state_maps_to_final_uncertain_and_not_incurred_without_double_count ... ok
+test registration_start_restart_blocked_report_and_cancel_are_persistent ... ok
+test report_only_reason_cannot_turn_futility_into_confirmed_regression ... ok
+test report_only_ucb_change_refuses_all_three_readers ... ok
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 53.17s
+test result: ok. 14 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 7.71s
+exit 0
+# tighten.patch
+$ cargo test --locked -p evo-engine --no-fail-fast --test early_stop_certificate_binding_v42 --test replay_economics
+test a_v1_report_reads_legacy_over_a_current_selection_and_new_reports_are_v2 ... ok
+test absent_candidate_binding_preserves_legacy_early_report_interpretation ... ok
+test actor_source_and_watermark_changes_block_reuse ... ok
+test actual_parent_e11_paid_uncertain_cancel_and_owner_history_is_preserved ... ok
+test actual_parent_legacy_writer_retries_existing_only_and_conflicts_without_any_write ... ok
+test actual_parent_outer_row_id_constraint_refuses_damage_before_any_reader ... ok
+test actual_parent_reader_roles_remain_distinct_and_duplicate_wire_fails_closed ... ok
+test actual_parent_report_corruption_and_future_versions_are_never_legacy_or_public_payload ... ok
+test actual_parent_selection_is_auditable_but_rejected_at_all_new_e11_write_gates ... ok
+test actual_parent_v1_report_golden_bytes_read_as_legacy_and_the_cleanup_keeps_them ... ok
+test bound_complete_batch_keeps_the_existing_full_statistics_consumer ... ok
+test contradictory_completion_sequences_cannot_describe_a_valid_first_stop ... ok
+test critical_anchor_k0_keeps_empty_prefix_with_enabled_or_disabled_statistics ... ok
+test derived_economic_audit_propagates_real_formal_source_legacy ... ok
+test equal_corrupted_certificate_copies_still_need_actual_prefix_replay ... ok
+test first_formal_write_refuses_corrupted_pending_statistics_atomically ... ok
+test invalid_derived_current_edges_preserve_the_real_parent_audit_and_all_read_facts ... ok
+test late_reconciliation_keeps_the_original_stop_snapshot_and_restart_endpoint ... ok
+test legal_out_of_order_first_futility_and_root_stopped_history_read_back ... ok
+test paired_legacy_formal_report_is_not_a_new_economic_input ... ok
+test real_budget_call_state_maps_to_final_uncertain_and_not_incurred_without_double_count ... ok
+test registration_start_restart_blocked_report_and_cancel_are_persistent ... ok
+test report_only_reason_cannot_turn_futility_into_confirmed_regression ... ok
+test report_only_ucb_change_refuses_all_three_readers ... ok
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 49.36s
+test result: ok. 14 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 7.26s
+exit 0
