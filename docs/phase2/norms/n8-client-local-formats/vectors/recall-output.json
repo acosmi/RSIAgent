@@ -1,0 +1,103 @@
+{
+  "anchors": [
+    "plan2:ER-15",
+    "plan2:AM-54",
+    "plan2:D-95",
+    "plan2:D-115",
+    "plan2:RV-81"
+  ],
+  "input_note": "输入为示例值，仅算法为规范性；normative_input 除外",
+  "algorithm": "sha256(utf8 bytes between tags)",
+  "memory": {
+    "rule": "memory_context.text 原样输出",
+    "x-see": "n4-http-routes/vectors/derivations.json#memory_context_sha256"
+  },
+  "skills_cases": [
+    {
+      "name": "skill_ascii",
+      "skill_body": "fake skill body",
+      "inner_utf8": "\nfake skill body\n",
+      "sha256": "47e8b9898b9c80da0ede4292ef00d6122d582055a59f2b2c61c3141475ae5afc",
+      "text": "<rsia_skill_context watermark=\"rsia-derived:47e8b9898b9c80da0ede4292ef00d6122d582055a59f2b2c61c3141475ae5afc\">\nfake skill body\n</rsia_skill_context>"
+    },
+    {
+      "name": "skill_non_ascii",
+      "skill_body": "假技能正文\n第二行",
+      "inner_utf8": "\n假技能正文\n第二行\n",
+      "sha256": "aa9b406cff7ae316e9d9307466881a208290a374a5aec1e43ef33f48db5bda0a",
+      "text": "<rsia_skill_context watermark=\"rsia-derived:aa9b406cff7ae316e9d9307466881a208290a374a5aec1e43ef33f48db5bda0a\">\n假技能正文\n第二行\n</rsia_skill_context>"
+    }
+  ],
+  "notice_cases": [
+    {
+      "name": "two_lines",
+      "findings": [
+        {
+          "severity": "critical",
+          "kind": "fake_kind_a",
+          "summary": "fake-summary 1",
+          "finding_key": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        },
+        {
+          "severity": "warn",
+          "kind": "fake_kind_b",
+          "summary": "fake-summary 1",
+          "finding_key": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+        }
+      ],
+      "already_output": [],
+      "inner_utf8": "\n[critical] fake_kind_a fake-summary 1（finding_key=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa）\n[warn] fake_kind_b fake-summary 1（finding_key=bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb）\n",
+      "sha256": "bbd023d80ea062a0634eddecbe1c4ed120e8db8256ff581f1f62a89a6212d2f3",
+      "text": "<rsia_notice watermark=\"rsia-derived:bbd023d80ea062a0634eddecbe1c4ed120e8db8256ff581f1f62a89a6212d2f3\">\n[critical] fake_kind_a fake-summary 1（finding_key=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa）\n[warn] fake_kind_b fake-summary 1（finding_key=bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb）\n</rsia_notice>"
+    },
+    {
+      "name": "one_already_output",
+      "findings": [
+        {
+          "severity": "critical",
+          "kind": "fake_kind_a",
+          "summary": "fake-summary 1",
+          "finding_key": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        },
+        {
+          "severity": "warn",
+          "kind": "fake_kind_b",
+          "summary": "fake-summary 1",
+          "finding_key": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+        }
+      ],
+      "already_output": [
+        "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      ],
+      "inner_utf8": "\n[warn] fake_kind_b fake-summary 1（finding_key=bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb）\n",
+      "sha256": "0bd916e020af090f223526e2254fe597e97067ae5888032db0f461307bf56e0c",
+      "text": "<rsia_notice watermark=\"rsia-derived:0bd916e020af090f223526e2254fe597e97067ae5888032db0f461307bf56e0c\">\n[warn] fake_kind_b fake-summary 1（finding_key=bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb）\n</rsia_notice>"
+    },
+    {
+      "name": "no_notices",
+      "findings": [],
+      "already_output": [],
+      "stdout": ""
+    }
+  ],
+  "join_cases": [
+    {
+      "name": "notices_and_skills",
+      "segments": [
+        "<rsia_notice watermark=\"rsia-derived:bbd023d80ea062a0634eddecbe1c4ed120e8db8256ff581f1f62a89a6212d2f3\">\n[critical] fake_kind_a fake-summary 1（finding_key=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa）\n[warn] fake_kind_b fake-summary 1（finding_key=bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb）\n</rsia_notice>",
+        "<rsia_skill_context watermark=\"rsia-derived:47e8b9898b9c80da0ede4292ef00d6122d582055a59f2b2c61c3141475ae5afc\">\nfake skill body\n</rsia_skill_context>",
+        ""
+      ],
+      "joined": "<rsia_notice watermark=\"rsia-derived:bbd023d80ea062a0634eddecbe1c4ed120e8db8256ff581f1f62a89a6212d2f3\">\n[critical] fake_kind_a fake-summary 1（finding_key=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa）\n[warn] fake_kind_b fake-summary 1（finding_key=bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb）\n</rsia_notice>\n<rsia_skill_context watermark=\"rsia-derived:47e8b9898b9c80da0ede4292ef00d6122d582055a59f2b2c61c3141475ae5afc\">\nfake skill body\n</rsia_skill_context>"
+    },
+    {
+      "name": "skills_only",
+      "segments": [
+        "",
+        "<rsia_skill_context watermark=\"rsia-derived:47e8b9898b9c80da0ede4292ef00d6122d582055a59f2b2c61c3141475ae5afc\">\nfake skill body\n</rsia_skill_context>",
+        ""
+      ],
+      "joined": "<rsia_skill_context watermark=\"rsia-derived:47e8b9898b9c80da0ede4292ef00d6122d582055a59f2b2c61c3141475ae5afc\">\nfake skill body\n</rsia_skill_context>"
+    }
+  ]
+}

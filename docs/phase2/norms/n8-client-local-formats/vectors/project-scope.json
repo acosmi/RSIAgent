@@ -1,0 +1,106 @@
+{
+  "anchors": [
+    "plan2:D-106",
+    "plan2:RV-82",
+    "plan2:RV-83",
+    "plan2:RV-84"
+  ],
+  "input_note": "输入为示例值，仅算法为规范性；normative_input 除外",
+  "algorithm": "proj: + hex(sha256(prefix||root_path))[0:32]",
+  "git": {
+    "argv": [
+      "git",
+      "-C",
+      "<cwd>",
+      "rev-parse",
+      "--show-toplevel"
+    ],
+    "unset_env": [
+      "GIT_DIR",
+      "GIT_WORK_TREE",
+      "GIT_INDEX_FILE",
+      "GIT_CEILING_DIRECTORIES",
+      "GIT_DISCOVERY_ACROSS_FILESYSTEM"
+    ],
+    "timeout_ms": 1000,
+    "on_missing_timeout_or_nonzero": "root_path = realpath(cwd)"
+  },
+  "cases": [
+    {
+      "name": "fixed_1",
+      "normative_input": true,
+      "resolved_path": "/home/u/repo",
+      "root_path": "/home/u/repo",
+      "input_utf8_hex": "727369612e70726f6a6563745f73636f70652e7631002f686f6d652f752f7265706f",
+      "sha256": "3d6616fc5184f154f01ace6a707c24652dd2489b7c11df5f9195b4951c56f000",
+      "scope_id": "proj:3d6616fc5184f154f01ace6a707c2465"
+    },
+    {
+      "name": "fixed_2",
+      "normative_input": true,
+      "resolved_path": "/home/u/repo2",
+      "root_path": "/home/u/repo2",
+      "input_utf8_hex": "727369612e70726f6a6563745f73636f70652e7631002f686f6d652f752f7265706f32",
+      "sha256": "a3f360b3ef869482d3102e62fba529704e82a98629c726be9e25ca790eb30104",
+      "scope_id": "proj:a3f360b3ef869482d3102e62fba52970"
+    },
+    {
+      "name": "trailing_slash",
+      "resolved_path": "/home/u/repo/",
+      "root_path": "/home/u/repo",
+      "input_utf8_hex": "727369612e70726f6a6563745f73636f70652e7631002f686f6d652f752f7265706f",
+      "sha256": "3d6616fc5184f154f01ace6a707c24652dd2489b7c11df5f9195b4951c56f000",
+      "scope_id": "proj:3d6616fc5184f154f01ace6a707c2465"
+    },
+    {
+      "name": "filesystem_root",
+      "resolved_path": "/",
+      "root_path": "/",
+      "input_utf8_hex": "727369612e70726f6a6563745f73636f70652e7631002f",
+      "sha256": "2522efe4ddba9859b1a6a25d9a41b4b3e4ef0996ae23e3c6a7d33eb799cae2c5",
+      "scope_id": "proj:2522efe4ddba9859b1a6a25d9a41b4b3"
+    },
+    {
+      "name": "case_preserved",
+      "resolved_path": "/home/u/Repo",
+      "root_path": "/home/u/Repo",
+      "input_utf8_hex": "727369612e70726f6a6563745f73636f70652e7631002f686f6d652f752f5265706f",
+      "sha256": "1dd3e989cdb779e409660efe6b8279e9db6eb0f5ea166f1470d48a808da889a3",
+      "scope_id": "proj:1dd3e989cdb779e409660efe6b8279e9"
+    },
+    {
+      "name": "space",
+      "resolved_path": "/home/u/my repo",
+      "root_path": "/home/u/my repo",
+      "input_utf8_hex": "727369612e70726f6a6563745f73636f70652e7631002f686f6d652f752f6d79207265706f",
+      "sha256": "ae91c637a501f0278c5cf4239a02bee08c20b3c327e45db119518cbc67e9ee8d",
+      "scope_id": "proj:ae91c637a501f0278c5cf4239a02bee0"
+    },
+    {
+      "name": "non_ascii",
+      "resolved_path": "/home/u/项目",
+      "root_path": "/home/u/项目",
+      "input_utf8_hex": "727369612e70726f6a6563745f73636f70652e7631002f686f6d652f752fe9a1b9e79bae",
+      "sha256": "826ff2a5bfdf2bf46894985cb4739c04bc2242cacfa713516ff946d430f1720c",
+      "scope_id": "proj:826ff2a5bfdf2bf46894985cb4739c04"
+    },
+    {
+      "name": "second_worktree",
+      "resolved_path": "/home/u/repo-wt",
+      "root_path": "/home/u/repo-wt",
+      "input_utf8_hex": "727369612e70726f6a6563745f73636f70652e7631002f686f6d652f752f7265706f2d7774",
+      "sha256": "6eaaf9386479d21fea2756d8dfa567815bfed95079a56a6e840ff94ff479b108",
+      "scope_id": "proj:6eaaf9386479d21fea2756d8dfa56781"
+    }
+  ],
+  "unavailable": [
+    {
+      "name": "non_utf8_root",
+      "root_bytes_hex": "2f686f6d652f752f72ff",
+      "scope_id": null,
+      "error_class": "project_scope_unavailable",
+      "prepare_protocol": 1,
+      "memory_read_write": false
+    }
+  ]
+}

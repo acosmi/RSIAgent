@@ -1,0 +1,30 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "rsia.session_scope.v1",
+  "x-anchors": [
+    "plan2:D-21",
+    "plan2:D-53"
+  ],
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "namespace",
+    "actor",
+    "session_id"
+  ],
+  "properties": {
+    "schema": {
+      "const": "rsia.session_scope.v1"
+    },
+    "namespace": {
+      "type": "string"
+    },
+    "actor": {
+      "type": "string"
+    },
+    "session_id": {
+      "type": "string"
+    }
+  }
+}

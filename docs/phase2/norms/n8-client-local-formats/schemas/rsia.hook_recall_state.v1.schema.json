@@ -1,0 +1,43 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "rsia.hook_recall_state.v1",
+  "x-anchors": [
+    "plan2:AM-24",
+    "plan2:RV-73",
+    "plan2:RV-76",
+    "plan2:RV-81"
+  ],
+  "type": "object",
+  "x-note": "必带键与未知键未定：n8-Q03",
+  "properties": {
+    "schema": {
+      "const": "rsia.hook_recall_state.v1"
+    },
+    "n": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "attempts": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 3,
+      "x-note": "上限为初值"
+    },
+    "status": {
+      "enum": [
+        "delivered",
+        "empty",
+        "failed"
+      ]
+    },
+    "run_id": {
+      "x-note": "类型与可空性未定：n8-Q03"
+    },
+    "receipt_id": {
+      "x-note": "类型与可空性未定：n8-Q03"
+    },
+    "delivered_parts": {
+      "x-note": "仅 all 的状态文件；形状见 n8-Q01"
+    }
+  }
+}

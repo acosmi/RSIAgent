@@ -1,0 +1,273 @@
+{
+  "anchors": [
+    "plan2:D-97",
+    "plan2:D-115",
+    "plan2:RV-57",
+    "plan2:RV-58",
+    "plan2:RV-75"
+  ],
+  "input_note": "输入为示例值，仅算法为规范性；normative_input 除外",
+  "events_note": "outcome_cases 的事件为简写，省略的键视同 null",
+  "outcome_cases": [
+    {
+      "name": "last_exec_ok",
+      "events": [
+        {
+          "kind": "tool_result",
+          "tool_class": "exec",
+          "outcome": "error"
+        },
+        {
+          "kind": "tool_result",
+          "tool_class": "exec",
+          "outcome": "ok"
+        }
+      ],
+      "outcome": "success"
+    },
+    {
+      "name": "last_exec_error",
+      "events": [
+        {
+          "kind": "tool_result",
+          "tool_class": "exec",
+          "outcome": "ok"
+        },
+        {
+          "kind": "tool_result",
+          "tool_class": "exec",
+          "outcome": "error"
+        }
+      ],
+      "outcome": "task_failure"
+    },
+    {
+      "name": "later_non_exec_ignored",
+      "events": [
+        {
+          "kind": "tool_result",
+          "tool_class": "exec",
+          "outcome": "ok"
+        },
+        {
+          "kind": "tool_result",
+          "tool_class": "edit",
+          "outcome": "error"
+        }
+      ],
+      "outcome": "success"
+    },
+    {
+      "name": "no_exec",
+      "events": [
+        {
+          "kind": "tool_result",
+          "tool_class": "read",
+          "outcome": "ok"
+        }
+      ],
+      "outcome": "incomplete"
+    },
+    {
+      "name": "exec_call_only",
+      "events": [
+        {
+          "kind": "tool_call",
+          "tool_class": "exec",
+          "outcome": null
+        }
+      ],
+      "outcome": "incomplete"
+    }
+  ],
+  "assembly": {
+    "note": "body 字节为占位，序列化规则未定",
+    "session_id": "80e1389982d550e59904e270c13f226e",
+    "batch": 1,
+    "parent_family": "fake-family",
+    "outcome": "incomplete",
+    "body_utf8": "{\"fake\":\"line-1\"}\n{\"fake\":\"line-2\"}\n",
+    "expected": {
+      "schema_version": "rsia.optimization.source.v1",
+      "record": {
+        "id": "strace-52a03cb442144a7802dbc58ba255da79",
+        "body": [
+          123,
+          34,
+          102,
+          97,
+          107,
+          101,
+          34,
+          58,
+          34,
+          108,
+          105,
+          110,
+          101,
+          45,
+          49,
+          34,
+          125,
+          10,
+          123,
+          34,
+          102,
+          97,
+          107,
+          101,
+          34,
+          58,
+          34,
+          108,
+          105,
+          110,
+          101,
+          45,
+          50,
+          34,
+          125,
+          10
+        ],
+        "parent_family": "fake-family",
+        "task_origin": "trusted_run",
+        "execution_attestation": "trusted_host",
+        "purpose": "development"
+      },
+      "trace": {
+        "run_id": "strace-52a03cb442144a7802dbc58ba255da79",
+        "parent_family": "fake-family",
+        "source_digest": "719dca9e374ac9dbe52969a15d5f1fff515ccc5fbf45a952a7b151c09e5738af",
+        "purpose": "development",
+        "outcome": "incomplete",
+        "excerpt": "{\"fake\":\"line-1\"}\n{\"fake\":\"line-2\"}\n",
+        "seed": 0
+      },
+      "excerpt_start": 0,
+      "excerpt_end": 36
+    }
+  },
+  "processing_order": [
+    "redact",
+    "keep_tail_whole_lines",
+    "drop_head_whole_lines_if_request_over"
+  ],
+  "truncation_note": "占位行：char 重复 bytes-1 次加换行；只验按整行丢头部",
+  "truncation_cases": [
+    {
+      "name": "under_limit",
+      "lines": [
+        {
+          "char": "a",
+          "bytes": 100
+        },
+        {
+          "char": "b",
+          "bytes": 200
+        }
+      ],
+      "dropped_head_lines": 0,
+      "body_bytes": 300,
+      "body_sha256": "02798e0b7c3fe82aeac8af7fd58cf190ecf460962d30f496a6b1c2dd7fe79ade"
+    },
+    {
+      "name": "exact_limit",
+      "lines": [
+        {
+          "char": "a",
+          "bytes": 6000
+        },
+        {
+          "char": "b",
+          "bytes": 6000
+        }
+      ],
+      "dropped_head_lines": 0,
+      "body_bytes": 12000,
+      "body_sha256": "f3d57fa1ea53d2ad7ca6f7b4c500f78d6858cf354765d1669c91d31cd4074fa7"
+    },
+    {
+      "name": "one_byte_over",
+      "lines": [
+        {
+          "char": "a",
+          "bytes": 6001
+        },
+        {
+          "char": "b",
+          "bytes": 6000
+        }
+      ],
+      "dropped_head_lines": 1,
+      "body_bytes": 6000,
+      "body_sha256": "626f9cb71a7a893debe3b23bb516d23ce087d978b762089018e78785064f089a"
+    },
+    {
+      "name": "several_dropped",
+      "lines": [
+        {
+          "char": "a",
+          "bytes": 5000
+        },
+        {
+          "char": "b",
+          "bytes": 5000
+        },
+        {
+          "char": "c",
+          "bytes": 5000
+        },
+        {
+          "char": "d",
+          "bytes": 5000
+        }
+      ],
+      "dropped_head_lines": 2,
+      "body_bytes": 10000,
+      "body_sha256": "7da068ca32bf73df40a9939d7ab36d0597ad6bb3f72af8dcb7f6066f375fc692"
+    },
+    {
+      "name": "no_readd_of_short_head",
+      "lines": [
+        {
+          "char": "a",
+          "bytes": 10
+        },
+        {
+          "char": "b",
+          "bytes": 11999
+        },
+        {
+          "char": "c",
+          "bytes": 500
+        }
+      ],
+      "dropped_head_lines": 2,
+      "body_bytes": 500,
+      "body_sha256": "8eccf393306449976ce92406ec3362a91b4a3d101b4f1f3a735198f47c6f982e"
+    },
+    {
+      "name": "head_line_over_limit",
+      "lines": [
+        {
+          "char": "a",
+          "bytes": 13000
+        },
+        {
+          "char": "b",
+          "bytes": 100
+        }
+      ],
+      "dropped_head_lines": 1,
+      "body_bytes": 100,
+      "body_sha256": "0f4b44f177277b914d0b392b3e8350ae0a472a5fe173f7414e2e82778275cb16"
+    }
+  ],
+  "expected_note": "diagnosis 缺省或 null 均可；expected 不逐字节比较",
+  "limits": {
+    "body_max_bytes": 12000,
+    "request_max_bytes": 61440,
+    "route_max_bytes": 65536,
+    "per_host_identity_per_utc_day": 2
+  }
+}

@@ -1,0 +1,143 @@
+{
+  "anchors": [
+    "plan2:AM-24",
+    "plan2:RV-81"
+  ],
+  "input_note": "输入为示例值，仅算法为规范性；normative_input 除外",
+  "algorithm": "rc:<session_id>:<n>:<sha256(goal)[0:16]>",
+  "goal_note": "goal 为脱敏后再截断的值；本向量无命中项",
+  "cases": [
+    {
+      "name": "plain",
+      "session_id": "80e1389982d550e59904e270c13f226e",
+      "goal_parts": [
+        {
+          "text": "fix the failing test",
+          "repeat": 1
+        }
+      ],
+      "compactions": 0,
+      "n": 1,
+      "goal_utf8_bytes": 20,
+      "goal_sha256": "75804d696e4c6efcadc89848672f6a9304612fcf6180cedd429e25ac1cfa1bd1",
+      "key": "rc:80e1389982d550e59904e270c13f226e:1:75804d696e4c6efc"
+    },
+    {
+      "name": "after_one_compaction",
+      "session_id": "80e1389982d550e59904e270c13f226e",
+      "goal_parts": [
+        {
+          "text": "fix the failing test",
+          "repeat": 1
+        }
+      ],
+      "compactions": 1,
+      "n": 2,
+      "goal_utf8_bytes": 20,
+      "goal_sha256": "75804d696e4c6efcadc89848672f6a9304612fcf6180cedd429e25ac1cfa1bd1",
+      "key": "rc:80e1389982d550e59904e270c13f226e:2:75804d696e4c6efc"
+    },
+    {
+      "name": "non_ascii",
+      "session_id": "80e1389982d550e59904e270c13f226e",
+      "goal_parts": [
+        {
+          "text": "修复测试",
+          "repeat": 1
+        }
+      ],
+      "compactions": 0,
+      "n": 1,
+      "goal_utf8_bytes": 12,
+      "goal_sha256": "3ef7469ea2e25e2db9607bff941f80661246673f6fdb2c0e07ef0776bdc2f217",
+      "key": "rc:80e1389982d550e59904e270c13f226e:1:3ef7469ea2e25e2d"
+    },
+    {
+      "name": "exact_4096",
+      "session_id": "80e1389982d550e59904e270c13f226e",
+      "goal_parts": [
+        {
+          "text": "a",
+          "repeat": 4096
+        }
+      ],
+      "compactions": 0,
+      "n": 1,
+      "goal_utf8_bytes": 4096,
+      "goal_sha256": "c93eee2d0db02f10acc7460d9576e122dcf8cd53c4bf8dfcae1b3e74ebcfff5a",
+      "key": "rc:80e1389982d550e59904e270c13f226e:1:c93eee2d0db02f10"
+    },
+    {
+      "name": "over_4096_ascii",
+      "session_id": "80e1389982d550e59904e270c13f226e",
+      "goal_parts": [
+        {
+          "text": "a",
+          "repeat": 4097
+        }
+      ],
+      "compactions": 0,
+      "n": 1,
+      "goal_utf8_bytes": 4096,
+      "goal_sha256": "c93eee2d0db02f10acc7460d9576e122dcf8cd53c4bf8dfcae1b3e74ebcfff5a",
+      "key": "rc:80e1389982d550e59904e270c13f226e:1:c93eee2d0db02f10"
+    },
+    {
+      "name": "boundary_split_3byte",
+      "session_id": "80e1389982d550e59904e270c13f226e",
+      "goal_parts": [
+        {
+          "text": "a",
+          "repeat": 4095
+        },
+        {
+          "text": "中",
+          "repeat": 1
+        }
+      ],
+      "compactions": 0,
+      "n": 1,
+      "goal_utf8_bytes": 4095,
+      "goal_sha256": "e2e8bab8dad4a3879ffed30a624fee2310f39141d454c57f89e908e527dfd8cd",
+      "key": "rc:80e1389982d550e59904e270c13f226e:1:e2e8bab8dad4a387"
+    },
+    {
+      "name": "boundary_split_4byte",
+      "session_id": "80e1389982d550e59904e270c13f226e",
+      "goal_parts": [
+        {
+          "text": "a",
+          "repeat": 4094
+        },
+        {
+          "text": "😀",
+          "repeat": 1
+        }
+      ],
+      "compactions": 0,
+      "n": 1,
+      "goal_utf8_bytes": 4094,
+      "goal_sha256": "642e0c0e001751f75dec3be23a1ef8b378e2f56ae0a249f363c2e4acd6098c15",
+      "key": "rc:80e1389982d550e59904e270c13f226e:1:642e0c0e001751f7"
+    },
+    {
+      "name": "boundary_fits_3byte",
+      "session_id": "80e1389982d550e59904e270c13f226e",
+      "goal_parts": [
+        {
+          "text": "a",
+          "repeat": 4093
+        },
+        {
+          "text": "中",
+          "repeat": 2
+        }
+      ],
+      "compactions": 0,
+      "n": 1,
+      "goal_utf8_bytes": 4096,
+      "goal_sha256": "de446ea839da0cb7d50d003493db20e8eef9d49c8821ae33884c4f1c7faccd35",
+      "key": "rc:80e1389982d550e59904e270c13f226e:1:de446ea839da0cb7"
+    }
+  ]
+}
