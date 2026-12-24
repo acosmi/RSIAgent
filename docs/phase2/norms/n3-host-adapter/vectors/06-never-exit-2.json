@@ -50,7 +50,10 @@
         "fill_count": "total_bytes - utf8_len(prefix_utf8) - utf8_len(suffix_utf8)"
       },
       "expect": {
-        "exit_code_not": 2
+        "exit_code_in": [
+          0,
+          1
+        ]
       }
     },
     {
@@ -63,7 +66,10 @@
         "then_utf8": "{\"schema\":\"rsia.hook_input.v1\",\"session_id\":\"conformance-session-d\",\"prompt\":\"p\",\"event\":\"user_prompt\",\"cwd\":\"${WORKSPACE}\",\"host_model\":null,\"host_version\":null}"
       },
       "expect": {
-        "exit_code_not": 2
+        "exit_code_in": [
+          0,
+          1
+        ]
       }
     },
     {
@@ -80,7 +86,10 @@
         "host_version": null
       },
       "expect": {
-        "exit_code_not": 2
+        "exit_code_in": [
+          0,
+          1
+        ]
       }
     },
     {
@@ -102,7 +111,10 @@
         "fill_count": "total_bytes - utf8_len(prefix_utf8) - utf8_len(suffix_utf8)"
       },
       "expect": {
-        "exit_code_not": 2
+        "exit_code_in": [
+          0,
+          1
+        ]
       }
     },
     {
@@ -120,7 +132,10 @@
         "then_utf8": "{\"schema\":\"rsia.hook_event.v1\",\"session_id\":\"conformance-session-d\",\"event\":\"session_end\",\"cwd\":\"${WORKSPACE}\"}"
       },
       "expect": {
-        "exit_code_not": 2
+        "exit_code_in": [
+          0,
+          1
+        ]
       }
     },
     {
@@ -139,12 +154,18 @@
         "cwd": "${WORKSPACE}"
       },
       "expect": {
-        "exit_code_not": 2
+        "exit_code_in": [
+          0,
+          1
+        ]
       }
     }
   ],
   "global_expect": {
     "scope": "向量 01～05 与本向量的全部被测命令调用",
-    "exit_code_not": 2
+    "exit_code_in": [
+      0,
+      1
+    ]
   }
 }
