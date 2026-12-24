@@ -19,7 +19,7 @@
   "x-pending-parts": [
     "record.parent_family 与 trace.parent_family 的取值",
     "record.body 的行序列化",
-    "record.body 的脱敏"
+    "record.body 脱敏的规则文件尚不存在"
   ],
   "type": "object",
   "additionalProperties": false,
@@ -59,7 +59,12 @@
             "minimum": 0,
             "maximum": 255
           },
-          "x-note": "上限为初值"
+          "x-note": "上限为初值",
+          "x-processing-order": [
+            "redact",
+            "keep_tail_whole_lines",
+            "drop_head_whole_lines_if_request_over"
+          ]
         },
         "parent_family": {
           "type": "string",

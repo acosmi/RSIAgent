@@ -147,6 +147,11 @@
       "excerpt_end": 36
     }
   },
+  "processing_order": [
+    "redact",
+    "keep_tail_whole_lines",
+    "drop_head_whole_lines_if_request_over"
+  ],
   "truncation_note": "占位行：char 重复 bytes-1 次加换行；只验按整行丢头部",
   "truncation_cases": [
     {

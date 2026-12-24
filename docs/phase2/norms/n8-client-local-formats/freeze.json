@@ -12,7 +12,7 @@
     {
       "id": "n8-cli",
       "path": "cli.json",
-      "sha256": "5611a33cc4d432998561671970d9db82f66944b877c0218794adc8950bcb6096",
+      "sha256": "78d7efe106407fd8373007593e025231d6be60e3588f943c3e9e66ab59243773",
       "anchors": [
         "plan2:AM-22",
         "plan2:AM-24",
@@ -30,6 +30,7 @@
         "plan2:H3-05",
         "plan2:H3-06",
         "plan2:MT-11",
+        "plan2:MT-16",
         "plan2:RV-115",
         "plan2:RV-118",
         "plan2:RV-119",
@@ -45,7 +46,8 @@
       "status": "candidate",
       "scope": "mixed",
       "pending_parts": [
-        "rsia serve (identity loading)"
+        "rsia serve (identity loading)",
+        "rsia recall 与轨迹提交脱敏的规则文件尚不存在"
       ],
       "rulings": [
         "E08"
@@ -145,7 +147,7 @@
     {
       "id": "n8-trusted-trace-submission-schema",
       "path": "schemas/trusted-trace-submission.schema.json",
-      "sha256": "b2714975529a9c49def1f306a35bb8fd7467413c38e6ddb9c7f1643e69c147fa",
+      "sha256": "7ea5e9092c2f9d2d62bce6bd7b0a82d20856542fb9496d08cd5b46998d9817bd",
       "anchors": [
         "plan2:D-97",
         "plan2:D-115",
@@ -160,7 +162,7 @@
       "pending_parts": [
         "record.parent_family 与 trace.parent_family 的取值",
         "record.body 的行序列化",
-        "record.body 的脱敏"
+        "record.body 脱敏的规则文件尚不存在"
       ],
       "scope": "indexed"
     },
@@ -396,7 +398,7 @@
     {
       "id": "n8-trusted-trace",
       "path": "vectors/trusted-trace.json",
-      "sha256": "058f3435f68a118933495a943658f089186dba4d106f5233dcee11c0e3ed8ae6",
+      "sha256": "686c740e9235437bef6d76e79b9bff366858a7c9cc97efb3f3038dfa9f6b7b49",
       "anchors": [
         "plan2:D-97",
         "plan2:D-115",
@@ -409,7 +411,7 @@
       "pending_parts": [
         "record.parent_family 与 trace.parent_family 的取值",
         "record.body 的行序列化",
-        "record.body 的脱敏"
+        "record.body 脱敏的规则文件尚不存在"
       ],
       "scope": "indexed",
       "rulings": [
@@ -445,7 +447,7 @@
     },
     {
       "id": "n8-P06",
-      "reason": "轨迹 body 的行序列化不冻结，脱敏未定",
+      "reason": "轨迹 body 的行序列化不冻结；脱敏规则文件尚不存在",
       "blocked_by": "n8-Q08、governance/memory-tripwire.toml"
     },
     {
@@ -923,6 +925,34 @@
         "合同固定"
       ],
       "handled_as": "样例非规范",
+      "resolution": "not_frozen"
+    },
+    {
+      "id": "n8-Q34",
+      "anchors": [
+        "plan2:AM-55",
+        "plan2:D-97",
+        "plan2:D-115"
+      ],
+      "question": "脱敏规则文件缺失、读不出或格式错时的处置及其路径基准未写",
+      "readings": [
+        "不发送",
+        "报错退出"
+      ],
+      "handled_as": "不定；两处都不得未经脱敏就发送",
+      "resolution": "not_frozen"
+    },
+    {
+      "id": "n8-Q35",
+      "anchors": [
+        "plan2:AM-55"
+      ],
+      "question": "无提问宿主的固定 goal 是否走脱敏与截断步骤",
+      "readings": [
+        "走同一步骤",
+        "固定串直接发送"
+      ],
+      "handled_as": "不定；固定串远短于上限",
       "resolution": "not_frozen"
     }
   ],

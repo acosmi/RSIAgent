@@ -33,7 +33,37 @@
       "wait_ms": 1000,
       "on_timeout": "退出，不改文件"
     },
-    "scope": "indexed"
+    "scope": "indexed",
+    "stores_prompt_text": false,
+    "distinct_generic_adapters_share_dir": false,
+    "cleanup": {
+      "by": "rsia capture 每次运行",
+      "unchanged_days": 30,
+      "only_state_file_kinds": true
+    }
+  },
+  "client_common": {
+    "anchors": [
+      "plan2:MT-16"
+    ],
+    "applies_to": [
+      "rsia mcp-bridge",
+      "rsia mcp-config",
+      "rsia recall",
+      "rsia capture",
+      "rsia init"
+    ],
+    "opens_data_dir": false,
+    "autostarts_serve": false,
+    "scope": "indexed",
+    "dependency_tree": {
+      "package": "evo-bridge",
+      "excludes": [
+        "evo-storage",
+        "evo-engine",
+        "sqlx"
+      ]
+    }
   },
   "commands": {
     "rsia recall": {
@@ -157,7 +187,8 @@
       },
       "no_prompt_host": {
         "memory_mode": "recent",
-        "goal": "session_start"
+        "goal": "session_start",
+        "goal_processing": "未定：n8-Q35"
       },
       "bank_selection": [
         {
@@ -183,7 +214,61 @@
           "stderr": "bank_not_selected"
         }
       ],
-      "scope": "indexed"
+      "scope": "indexed",
+      "goal_processing": {
+        "applies_to": "钩子输入中的提问文字",
+        "steps": [
+          {
+            "step": "redact",
+            "rules_file": "governance/memory-tripwire.toml",
+            "replacement": "[REDACTED:<rule_id>]"
+          },
+          {
+            "step": "truncate",
+            "max_bytes": 4096,
+            "boundary": "utf8_char",
+            "keep": "head"
+          },
+          {
+            "step": "send"
+          }
+        ],
+        "persist_before_redaction": false,
+        "reason": "goal 会被服务端存库",
+        "rules_file_unavailable": "处置未定（n8-Q34）；不得未经脱敏就发送"
+      },
+      "single_part_calls": {
+        "sequential": true,
+        "parallel": false
+      },
+      "stderr_content": {
+        "only": "error_class",
+        "never": [
+          "prompt",
+          "token",
+          "body"
+        ],
+        "x-note": "generic 时为单行状态 JSON"
+      },
+      "empty_stdout_when": [
+        "no_content",
+        "serve_unreachable",
+        "timeout",
+        "version_mismatch"
+      ],
+      "prepare_409_environment": {
+        "exit_code": 0,
+        "inject": false,
+        "handled_as": "服务不可用"
+      },
+      "session_reuse": {
+        "resume_with_state_file": "不重取",
+        "fork_or_clear": "按新会话",
+        "notice_key_once_per_session": true,
+        "delivered_parts_repeat_within_n": false
+      },
+      "gate_vectors": "vectors/recall-gate.json",
+      "idempotency_key_vectors": "vectors/recall-keys.json"
     },
     "rsia capture": {
       "anchors": [
@@ -308,7 +393,18 @@
       "phases": {
         "start": {
           "network": "仅遗留会话收尾",
-          "legacy_sessions_per_run_max": 1
+          "legacy_sessions_per_run_max": 1,
+          "order": [
+            "capture_pre",
+            "finalize_legacy_session"
+          ],
+          "legacy_pick": "状态文件最近写入最早者",
+          "out_of_time": "留给下次 start",
+          "no_diff_when": [
+            "not_git_worktree",
+            "capture_pre_timeout",
+            "--no-diff"
+          ]
         },
         "event": {
           "network": false,
@@ -318,8 +414,47 @@
           "network": false,
           "counts": false
         },
-        "flush": {},
-        "end": {}
+        "flush": {
+          "order": [
+            "write_batch_if_threshold",
+            "update_turn_end_checkpoint_if_git"
+          ],
+          "checkpoint_timeout": "保留上一个",
+          "otherwise": "不动作"
+        },
+        "end": {
+          "triggers": "会话结束事件或 start 发现遗留会话，先到者",
+          "legacy_condition": {
+            "idle_min": 30,
+            "no_completion_marker": true
+          },
+          "order": [
+            "resend_pending",
+            "write_pending_then_send_ingest",
+            "promote_scope",
+            "cleanup",
+            "submit_trace"
+          ],
+          "pending_written_before_send": true,
+          "promote_when": {
+            "ingest_status": "committed",
+            "records": "仅仍为 active"
+          },
+          "cleanup_when": "成功后",
+          "cleanup": [
+            "pending_file",
+            "buffer",
+            "two_checkpoint_refs"
+          ],
+          "refs_deleted_elsewhere": false,
+          "after_success": "状态文件写收尾标记",
+          "later_events": {
+            "batch": "加 1",
+            "diff": false
+          },
+          "diff_range": "会话开始到最近回合末检查点",
+          "on_session_end_trigger": "先补记回合末检查点"
+        }
       },
       "checkpoint_pre_argv": [
         "rsia-checkpoint",
@@ -392,7 +527,30 @@
         "retry": 0,
         "record_body_max_bytes": 12000,
         "request_max_bytes": 61440,
-        "per_host_identity_per_utc_day": 2
+        "per_host_identity_per_utc_day": 2,
+        "affects_ingest_result": false,
+        "body_processing": {
+          "side": "client",
+          "lines": "本批事件，每行一个",
+          "line_serialization": "未冻结：n8-Q08",
+          "steps": [
+            {
+              "step": "redact",
+              "rules_file": "governance/memory-tripwire.toml",
+              "replacement": "[REDACTED:<rule_id>]"
+            },
+            {
+              "step": "keep_tail_whole_lines",
+              "max_bytes": 12000
+            },
+            {
+              "step": "drop_head_whole_lines_if_request_over",
+              "request_max_bytes": 61440
+            }
+          ],
+          "digest_and_excerpt_from": "处理后的 body",
+          "rules_file_unavailable": "处置未定（n8-Q34）；不得未经脱敏就发送"
+        }
       },
       "flush_threshold": {
         "events": 1500,
@@ -410,7 +568,55 @@
         "unchanged_files_delete_days": 30,
         "no_run_id_buffer_delete_days": 7
       },
-      "scope": "indexed"
+      "scope": "indexed",
+      "boundaries": {
+        "event_source": "hook_payload",
+        "reads_host_credentials": false,
+        "writes_host_config": false,
+        "depends_on_transcript_format": false,
+        "failure_affects_host_session": false
+      },
+      "before_send": {
+        "replace_worktree_root_with_relative": [
+          "path",
+          "command",
+          "content"
+        ],
+        "vectors": "vectors/path-normalization.json"
+      },
+      "payload_mismatch": {
+        "stop_writing": true,
+        "stderr": "payload_schema_changed",
+        "guess_fields": false
+      },
+      "run_id": {
+        "source": "取回状态文件",
+        "file_order": [
+          "recall",
+          "memory",
+          "skills"
+        ],
+        "pick": "首个现存文件中 n、attempts 最大",
+        "unavailable": {
+          "stderr": "run_id_unavailable",
+          "send_request": false,
+          "keep_buffer": true
+        }
+      },
+      "buffer": {
+        "trim_written_batch": true,
+        "lock_before_write": true,
+        "diff_attach_batch": "last"
+      },
+      "local_residue": {
+        "contains_raw_tool_output": true,
+        "file_mode": "0600",
+        "delete_on_send_success": true,
+        "ingest_redaction": "server"
+      },
+      "stderr_content": {
+        "only": "error_class"
+      }
     },
     "rsia mcp-config": {
       "anchors": [
@@ -486,7 +692,8 @@
       ],
       "writes_files": false,
       "x-note": "仅 generic；其余见 n8-P01、n8-P02",
-      "scope": "indexed"
+      "scope": "indexed",
+      "prints_host_config_format": false
     },
     "rsia init files": {
       "anchors": [
@@ -543,9 +750,19 @@
           "encoding": "hex_lower",
           "chars": 64,
           "trailing_newline": false
-        }
+        },
+        "identity_token_form": "token_file",
+        "admin_token_in_identity_file": false
       },
-      "scope": "indexed"
+      "scope": "indexed",
+      "boundaries": {
+        "opens_data_dir": false,
+        "writes_host_config": false
+      },
+      "prints": [
+        "serve_env_vars",
+        "serve_command"
+      ]
     },
     "rsia init instance": {
       "anchors": [
@@ -591,7 +808,8 @@
         {
           "operation": "memory.policy.enable",
           "per": "<base>:<host_class>:mcp_bridge",
-          "skip_with": "--no-policy"
+          "skip_with": "--no-policy",
+          "form": "收益未验证"
         }
       ],
       "request_key_inputs": [
@@ -607,7 +825,19 @@
         ]
       },
       "rerun": "逐步重放",
-      "scope": "indexed"
+      "scope": "indexed",
+      "requires": "serve 已启动",
+      "identity": "admin",
+      "steps_in_order": true,
+      "on_finish_prints": [
+        "各工具的 mcp-config 命令",
+        "策略未经效果验证的固定提示"
+      ],
+      "does_not": [
+        "enable_dev_channel",
+        "register_host_surface",
+        "touch_formal_plane"
+      ]
     },
     "rsia serve (identity loading)": {
       "anchors": [
@@ -730,7 +960,9 @@
       ],
       "write": "临时文件后改名",
       "credential_bytes_in_output": false,
-      "scope": "indexed"
+      "scope": "indexed",
+      "run_in": "该宿主类的 agent shell",
+      "runs_per_host_class": 1
     },
     "rsia findings": {
       "anchors": [
