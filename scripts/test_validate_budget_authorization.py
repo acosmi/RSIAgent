@@ -17,7 +17,7 @@ from unittest.mock import patch
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 import validate_budget_authorization as vba
-from test_signer_registry import signer_entry, write_registry
+from test_owner_approval import FakeGitHub, comment
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 HEX_A = "a" * 64
@@ -1048,70 +1048,69 @@ class BudgetAuthorizationValidatorTests(unittest.TestCase):
         self.assertTrue(json.loads(proc.stdout)["valid"])
 
     # ------------------------------------------------------------------
-    # Signed Git commit & timestamp verification (--verify-git-commit)
+    # Git commit, owner approval & timestamp verification (--verify-git-commit)
     # ------------------------------------------------------------------
-    def _git(self, repo: Path, *args: str, env_extra: dict[str, str] | None = None) -> subprocess.CompletedProcess:
+    def _git(self, repo: Path, *args: str, when: str | None = None) -> str:
         env = {k: v for k, v in os.environ.items() if not k.startswith("GIT_")}
         env.update(
             GIT_CONFIG_NOSYSTEM="1",
             GIT_CONFIG_GLOBAL=os.devnull,
             GIT_CONFIG_SYSTEM=os.devnull,
         )
-        if env_extra:
-            env.update(env_extra)
+        if when:
+            env.update(GIT_AUTHOR_DATE=when, GIT_COMMITTER_DATE=when)
+        identity = ["-c", "user.name=RSIA Test", "-c", "user.email=test@example.test"]
         return subprocess.run(
-            ["git", *args],
+            ["git", *identity, *args],
             cwd=str(repo),
             env=env,
             stdin=subprocess.DEVNULL,
             capture_output=True,
             text=True,
             check=True,
-        )
+        ).stdout.strip()
 
-    def _init_ssh_signed_repo(self) -> Path:
-        repo = self.root / "git-signed-repo"
+    def _init_approved_repo(self) -> tuple[Path, FakeGitHub]:
+        repo = self.root / "git-repo"
         repo.mkdir()
         self._git(repo, "init")
-        self._git(repo, "config", "user.name", "RSIA Test Signer")
-        self._git(repo, "config", "user.email", "signer@example.test")
+        github = FakeGitHub()
+        patcher = patch.object(vba.owner_approval, "_run_gh", github)
+        patcher.start()
+        self.addCleanup(patcher.stop)
+        return repo, github
 
-        key_path = self.root / "test_signing_key"
-        subprocess.run(
-            ["ssh-keygen", "-t", "ed25519", "-N", "", "-f", str(key_path), "-q"],
-            check=True,
-            stdin=subprocess.DEVNULL,
-            capture_output=True,
-        )
-        write_registry(repo, signer_entry(key_path))
-        self._git(repo, "add", "governance/signers.toml")
+    def _commit_authorization(self, repo: Path, rel: str, authorized_at: str, when: str, limit: int | None = None) -> str:
+        line = next(name for name in ("B-03", "B-04", "B-05") if vba.canonical_relative_path(name) == rel)
+        overrides: dict = {"authorized_at_utc": authorized_at}
+        if limit is not None:
+            overrides["limit_usd_micros"] = limit
+        write_json(repo / rel, make_valid_doc(line, **overrides))
+        self._git(repo, "add", rel)
+        self._git(repo, "commit", "-m", "Budget authorization", when=when)
+        return self._git(repo, "rev-parse", "HEAD")
 
-        self._git(repo, "config", "gpg.format", "ssh")
-        self._git(repo, "config", "user.signingkey", str(key_path))
-        self._git(repo, "config", "gpg.ssh.program", "ssh-keygen")
-        return repo
+    def _approve(self, repo: Path, rel: str, number: int, at: str) -> dict:
+        digest = hashlib.sha256((repo / rel).read_bytes()).hexdigest()
+        commit = self._git(repo, "rev-parse", "HEAD")
+        return comment(f"RSIA approve file {rel} commit {commit} sha256 {digest}", number, at)
 
-    def test_verify_git_commit_signed_timestamp_drift_unsigned_and_env_isolation(self) -> None:
-        repo = self._init_ssh_signed_repo()
+    def _entry_errors(self, repo: Path, *args: str) -> set[str]:
+        code, stdout, _ = self.run_cli("--repo-root", str(repo), "--verify-git-commit", *args)
+        entry = json.loads(stdout)["files"][0]
+        self.assertEqual(code, 0 if not entry["errors"] else 1, stdout)
+        return set(error_codes(entry["errors"]))
+
+    def test_verify_git_commit_approval_timestamp_drift_and_env_isolation(self) -> None:
+        repo, github = self._init_approved_repo()
         auth_rel = vba.canonical_relative_path("B-05")
-        auth_path = write_json(
-            repo / auth_rel,
-            make_valid_doc("B-05", authorized_at_utc="2027-06-01T00:00:00Z"),
-        )
-        self._git(repo, "add", auth_rel)
-        # Signed commit at exact timestamp >= authorized_at_utc.
-        self._git(
-            repo,
-            "commit",
-            "-S",
-            "-m",
-            "Signed budget authorization",
-            env_extra={
-                "GIT_AUTHOR_DATE": "2027-06-01T00:00:00Z",
-                "GIT_COMMITTER_DATE": "2027-06-01T00:00:00Z",
-            },
-        )
+        auth_path = repo / auth_rel
+        self._commit_authorization(repo, auth_rel, "2027-06-01T00:00:00Z", "2027-06-01T00:00:00Z")
 
+        # Committed but not approved fails closed.
+        self.assertEqual(self._entry_errors(repo), {"approval_missing"})
+
+        github.comments = [self._approve(repo, auth_rel, 1, "2027-06-01T00:00:00Z")]
         # Passes even when hostile GIT_* redirect variables exist in os.environ.
         with patch.dict(
             os.environ,
@@ -1123,28 +1122,38 @@ class BudgetAuthorizationValidatorTests(unittest.TestCase):
                 "GIT_CONFIG_VALUE_0": "/nonexistent/evil-hooks",
             },
         ):
-            code, stdout, _ = self.run_cli(
-                "--repo-root", str(repo), "--verify-git-commit"
-            )
+            code, stdout, _ = self.run_cli("--repo-root", str(repo), "--verify-git-commit")
         self.assertEqual(code, 0, stdout)
         report = json.loads(stdout)
         self.assertTrue(report["valid"])
-        self.assertTrue(report["files"][0]["git_commit"]["signature_verified"])
+        info = report["files"][0]["git_commit"]
+        self.assertNotIn("signature_verified", info)
+        url, at = github.comments[0]["html_url"], "2027-06-01T00:00:00Z"
         self.assertEqual(
-            report["files"][0]["git_commit"]["committer_timestamp_utc"],
-            "2027-06-01T00:00:00Z",
+            info["approval"],
+            {
+                "comment_id": 1,
+                "url": url,
+                "created_at": at,
+                "effective_at": at,
+                "effective_comment_id": 1,
+                "effective_url": url,
+            },
         )
+        self.assertEqual(info["committer_timestamp_utc"], "2027-06-01T00:00:00Z")
 
         # Working-tree drift fails closed.
         original_bytes = auth_path.read_bytes()
         auth_path.write_bytes(original_bytes + b"\n")
-        code, stdout, _ = self.run_cli("--repo-root", str(repo), "--verify-git-commit")
-        self.assertEqual(code, 1)
-        self.assertIn(
-            "git_working_tree_drift",
-            error_codes(json.loads(stdout)["files"][0]["errors"]),
-        )
+        self.assertIn("git_working_tree_drift", self._entry_errors(repo))
         auth_path.write_bytes(original_bytes)
+
+        # Staged index drift (index != HEAD while working tree == HEAD) fails closed.
+        auth_path.write_bytes(original_bytes + b"\n")
+        self._git(repo, "add", auth_rel)
+        auth_path.write_bytes(original_bytes)
+        self.assertIn("git_working_tree_drift", self._entry_errors(repo))
+        self._git(repo, "add", auth_rel)
 
         # Untracked file fails closed.
         untracked_rel = vba.canonical_relative_path("B-03")
@@ -1153,109 +1162,45 @@ class BudgetAuthorizationValidatorTests(unittest.TestCase):
         self.assertEqual(code, 1)
         by_path = {entry["path"]: entry for entry in json.loads(stdout)["files"]}
         self.assertIn("git_untracked_file", error_codes(by_path[untracked_rel]["errors"]))
-
-        # Commit unsigned file -> fails with git_commit_signature_invalid.
-        self._git(repo, "add", untracked_rel)
-        self._git(
-            repo,
-            "commit",
-            "--no-gpg-sign",
-            "-m",
-            "Unsigned authorization",
-            env_extra={
-                "GIT_AUTHOR_DATE": "2027-06-02T00:00:00Z",
-                "GIT_COMMITTER_DATE": "2027-06-02T00:00:00Z",
-            },
-        )
-        code, stdout, _ = self.run_cli("--repo-root", str(repo), "--verify-git-commit")
-        self.assertEqual(code, 1)
-        by_path = {entry["path"]: entry for entry in json.loads(stdout)["files"]}
-        self.assertIn(
-            "git_commit_signature_invalid",
-            error_codes(by_path[untracked_rel]["errors"]),
-        )
-        # Meanwhile B-05's modifying commit is still signed, so B-05 itself passes when checking HEAD.
         self.assertTrue(by_path[auth_rel]["valid"])
 
-        # Explicit --commit pointing to unsigned HEAD fails even for B-05.
-        head_sha = self._git(repo, "rev-parse", "HEAD").stdout.strip()
-        code, stdout, _ = self.run_cli(
-            "--repo-root",
-            str(repo),
-            "--verify-git-commit",
-            "--commit",
-            head_sha,
-            str(auth_path),
-        )
-        self.assertEqual(code, 1)
-        self.assertIn(
-            "git_commit_signature_invalid",
-            error_codes(json.loads(stdout)["files"][0]["errors"]),
-        )
+    def test_verify_git_commit_time_order(self) -> None:
+        repo, github = self._init_approved_repo()
+        rel = vba.canonical_relative_path("B-04")
+        # authorized_at_utc may equal the approval time, and may not be later than it.
+        self._commit_authorization(repo, rel, "2027-06-05T00:00:01Z", "2027-06-05T00:00:01Z")
+        github.comments = [self._approve(repo, rel, 1, "2027-06-05T00:00:01Z")]
+        self.assertEqual(self._entry_errors(repo), set())
+        github.comments = [self._approve(repo, rel, 1, "2027-06-05T00:00:00Z")]
+        self.assertEqual(self._entry_errors(repo), {"authorized_at_after_approval"})
+        # Saying the same again later does not move the approval time.
+        github.comments.append(self._approve(repo, rel, 2, "2027-06-09T00:00:00Z"))
+        self.assertEqual(self._entry_errors(repo), {"authorized_at_after_approval"})
+        # Nor later than the commit.
+        self._commit_authorization(repo, rel, "2027-06-07T00:00:00Z", "2027-06-06T00:00:00Z")
+        github.comments = [self._approve(repo, rel, 2, "2027-06-08T00:00:00Z")]
+        self.assertEqual(self._entry_errors(repo), {"authorized_at_after_commit"})
 
-        # Signed commit whose committer timestamp is EARLIER than authorized_at_utc fails closed.
-        future_rel = vba.canonical_relative_path("B-04")
-        write_json(
-            repo / future_rel,
-            make_valid_doc("B-04", authorized_at_utc="2027-06-05T00:00:01Z"),
-        )
-        self._git(repo, "add", future_rel)
-        self._git(
-            repo,
-            "commit",
-            "-S",
-            "-m",
-            "Signed commit earlier than authorized_at_utc",
-            env_extra={
-                "GIT_AUTHOR_DATE": "2027-06-05T00:00:00Z",
-                "GIT_COMMITTER_DATE": "2027-06-05T00:00:00Z",
-            },
-        )
-        code, stdout, _ = self.run_cli(
-            "--repo-root",
-            str(repo),
-            "--verify-git-commit",
-            str(repo / future_rel),
-        )
-        self.assertEqual(code, 1)
-        self.assertIn(
-            "authorized_at_after_commit",
-            error_codes(json.loads(stdout)["files"][0]["errors"]),
-        )
+    def test_verify_git_commit_refuses_an_older_authorization_brought_back(self) -> None:
+        repo, github = self._init_approved_repo()
+        rel = vba.canonical_relative_path("B-05")
+        old = self._commit_authorization(repo, rel, "2027-06-01T00:00:00Z", "2027-06-01T00:00:00Z")
+        old_bytes = (repo / rel).read_bytes()
+        first = self._approve(repo, rel, 1, "2027-06-01T00:00:00Z")
+        self._commit_authorization(repo, rel, "2027-06-02T00:00:00Z", "2027-06-02T00:00:00Z")
+        github.comments = [first, self._approve(repo, rel, 2, "2027-06-02T00:00:00Z")]
+        self.assertEqual(self._entry_errors(repo), set())
+        self.assertIn("approval_digest_mismatch", self._entry_errors(repo, "--commit", old, str(repo / rel)))
+        (repo / rel).write_bytes(old_bytes)
+        self._git(repo, "commit", "-am", "Go back", when="2027-06-03T00:00:00Z")
+        self.assertEqual(self._entry_errors(repo), {"approval_digest_mismatch"})
 
-        # Staged index drift (index != HEAD while working tree == HEAD) fails closed.
-        auth_bytes = auth_path.read_bytes()
-        auth_path.write_bytes(auth_bytes + b"\n")
-        self._git(repo, "add", auth_rel)
-        auth_path.write_bytes(auth_bytes)
-        code, stdout, _ = self.run_cli(
-            "--repo-root",
-            str(repo),
-            "--verify-git-commit",
-            str(auth_path),
-        )
-        self.assertEqual(code, 1)
-        self.assertIn(
-            "git_working_tree_drift",
-            error_codes(json.loads(stdout)["files"][0]["errors"]),
-        )
-
-    def test_verify_git_commit_trusts_only_the_registry_committed_with_the_commit(self) -> None:
-        repo = self._init_ssh_signed_repo()
-        self._git(repo, "rm", "-q", "--cached", "governance/signers.toml")
-        auth_rel = vba.canonical_relative_path("B-05")
-        write_json(repo / auth_rel, make_valid_doc("B-05", authorized_at_utc="2027-06-01T00:00:00Z"))
-        self._git(repo, "add", auth_rel)
-        when = {"GIT_AUTHOR_DATE": "2027-06-01T00:00:00Z", "GIT_COMMITTER_DATE": "2027-06-01T00:00:00Z"}
-        self._git(repo, "commit", "-S", "-m", "Authorization without a signer registry", env_extra=when)
-
-        # The registry still sits in the working tree, which is not evidence.
-        self.assertTrue((repo / "governance/signers.toml").is_file())
-        code, stdout, _ = self.run_cli("--repo-root", str(repo), "--verify-git-commit")
-        self.assertEqual(code, 1)
-        entry = json.loads(stdout)["files"][0]
-        self.assertIn("signer_registry_missing", error_codes(entry["errors"]))
-        self.assertFalse(entry["git_commit"]["signature_verified"])
+    def test_verify_git_commit_refuses_when_github_cannot_be_read(self) -> None:
+        repo, github = self._init_approved_repo()
+        rel = vba.canonical_relative_path("B-05")
+        self._commit_authorization(repo, rel, "2027-06-01T00:00:00Z", "2027-06-01T00:00:00Z")
+        github.pages = {1: {"message": "Bad credentials"}}
+        self.assertEqual(self._entry_errors(repo), {"approval_source_error"})
 
     def test_additional_edge_cases_paths_snapshots_and_malformed_parts(self) -> None:
         # Canonical path helper covers all 12 lines accurately and rejects B-11.

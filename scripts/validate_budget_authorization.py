@@ -3,7 +3,7 @@
 
 Validates single budget authorization documents, multi-file series conservation
 rules, canonical repository paths, optional canary price-snapshot arithmetic,
-and optional signed Git commit timestamp bindings using only the Python
+and optional Git commit, timestamp and owner-approval bindings using only the Python
 standard library.
 """
 from __future__ import annotations
@@ -23,9 +23,9 @@ from types import MappingProxyType
 from typing import Any, Mapping, Sequence
 
 try:
-    import signer_registry
+    import owner_approval
 except ImportError:  # pragma: no cover - when imported as scripts.validate_budget_authorization
-    from scripts import signer_registry
+    from scripts import owner_approval
 
 SCHEMA_VERSION = "rsia.budget_authorization.v1"
 RESULT_SCHEMA_VERSION = "rsia.budget_authorization_validation.v1"
@@ -1205,10 +1205,9 @@ def verify_file_git_commit(
     *,
     repo_root: Path | None = None,
     commit_ref: str = "HEAD",
-    explicit_commit: bool = False,
     source: str | None = None,
 ) -> tuple[dict[str, Any] | None, list[dict[str, Any]]]:
-    """Verify commit tracking, zero drift, commit signature, and timestamp <= committer time."""
+    """Verify commit tracking, zero drift, owner approval, and timestamp <= commit and approval times."""
     errors: list[dict[str, Any]] = []
     if not commit_ref or commit_ref.startswith("-"):
         errors.append(
@@ -1358,26 +1357,20 @@ def verify_file_git_commit(
         )
         return None, errors
 
-    signed_commits = [("modifying", modifying_commit)]
-    if explicit_commit and target_commit != modifying_commit:
-        signed_commits.append(("target", target_commit))
-    signature_errors = []
-    for label, sha in signed_commits:
-        # Each commit is judged by the signer registry that commit itself holds.
-        try:
-            verified = signer_registry.verify_signature(git_root, ["verify-commit", sha], sha)
-        except signer_registry.SignerRegistryError as exc:
-            signature_errors.append(_error(exc.code, f"{label} commit {sha}: {exc.message}", source=source))
-            continue
-        if verified.returncode != 0:
-            signature_errors.append(
-                _error(
-                    "git_commit_signature_invalid",
-                    f"git verify-commit failed for {label} commit {sha}",
-                    source=source,
-                )
+    approval: owner_approval.Approval | None = None
+    try:
+        approval = owner_approval.verify_file(git_root, target_commit, rel_posix)
+    except owner_approval.ApprovalError as exc:
+        errors.append(_error(exc.code, exc.message, source=source))
+    if approval is not None and auth_dt > parse_iso_utc(approval.effective_at):
+        errors.append(
+            _error(
+                "authorized_at_after_approval",
+                f"authorized_at_utc ({authorized_at_utc}) is later than the owner approval ({approval.effective_at})",
+                field="authorized_at_utc",
+                source=source,
             )
-    errors.extend(signature_errors)
+        )
 
     committer_dt = datetime.fromtimestamp(committer_unix, tz=timezone.utc)
     committer_iso = committer_dt.strftime("%Y-%m-%dT%H:%M:%SZ")
@@ -1395,7 +1388,7 @@ def verify_file_git_commit(
         "target_commit": target_commit,
         "modifying_commit": modifying_commit,
         "committer_timestamp_utc": committer_iso,
-        "signature_verified": not signature_errors,
+        "approval": None if approval is None else approval.as_dict(),
     }
     return git_info, errors
 
@@ -1448,7 +1441,6 @@ def validate_files(
     expected_price_snapshot_sha256: str | None = None,
     verify_git_commit: bool = False,
     commit_ref: str = "HEAD",
-    explicit_commit: bool = False,
 ) -> dict[str, Any]:
     """Validate one or more authorization JSON files on disk."""
     _validate_max_attempts_m(max_attempts_m)
@@ -1545,7 +1537,6 @@ def validate_files(
                     auth_utc if type(auth_utc) is str else "",
                     repo_root=Path(repo_root) if repo_root is not None else None,
                     commit_ref=commit_ref,
-                    explicit_commit=explicit_commit,
                     source=label,
                 )
                 errors.extend(git_errors)
@@ -1588,7 +1579,6 @@ def validate_repo(
     expected_price_snapshot_sha256: str | None = None,
     verify_git_commit: bool = False,
     commit_ref: str = "HEAD",
-    explicit_commit: bool = False,
 ) -> dict[str, Any]:
     """Discover and validate all committed authorization files under repo_root."""
     _validate_max_attempts_m(max_attempts_m)
@@ -1615,7 +1605,6 @@ def validate_repo(
         expected_price_snapshot_sha256=expected_price_snapshot_sha256,
         verify_git_commit=verify_git_commit,
         commit_ref=commit_ref,
-        explicit_commit=explicit_commit,
     )
 
 
@@ -1642,7 +1631,7 @@ def build_arg_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         description=(
             "Validate rsia.budget_authorization.v1 JSON files, series conservation "
-            "rules, canonical repository paths, and optional signed Git commit bindings."
+            "rules, canonical repository paths, and optional Git commit and owner-approval bindings."
         )
     )
     parser.add_argument(
@@ -1693,7 +1682,7 @@ def build_arg_parser() -> argparse.ArgumentParser:
     parser.add_argument(
         "--verify-git-commit",
         action="store_true",
-        help="Fail-closed check that each file is cleanly tracked in a signed Git commit with authorized_at_utc <= commit timestamp.",
+        help="Fail-closed check that each file is cleanly tracked, approved by the owner's GitHub comment, with authorized_at_utc <= commit and approval times.",
     )
     parser.add_argument(
         "--commit",
@@ -1739,7 +1728,6 @@ def main(argv: Sequence[str] | None = None) -> int:
             return 1
 
     commit_ref = args.commit if args.commit is not None else "HEAD"
-    explicit_commit = args.commit is not None
 
     if args.repo_root is not None and not args.files:
         report = validate_repo(
@@ -1749,7 +1737,6 @@ def main(argv: Sequence[str] | None = None) -> int:
             expected_price_snapshot_sha256=expected_price_sha,
             verify_git_commit=args.verify_git_commit,
             commit_ref=commit_ref,
-            explicit_commit=explicit_commit,
         )
     else:
         check_series = bool(args.check_series or len(args.files) > 1)
@@ -1763,7 +1750,6 @@ def main(argv: Sequence[str] | None = None) -> int:
             expected_price_snapshot_sha256=expected_price_sha,
             verify_git_commit=args.verify_git_commit,
             commit_ref=commit_ref,
-            explicit_commit=explicit_commit,
         )
 
     print(json.dumps(report, indent=2, sort_keys=True))
