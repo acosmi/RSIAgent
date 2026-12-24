@@ -69,8 +69,8 @@
       "$ref": "common.schema.json#/$defs/sha256"
     },
     "acceptance_attestation_digest": {
-      "$ref": "common.schema.json#/$defs/sha256",
-      "x-note": "格式不符返 invalid_attestation，非 400"
+      "type": "string",
+      "x-note": "应为 64 位小写十六进制，不符返 invalid_attestation"
     }
   },
   "x-maxBytes": 65536

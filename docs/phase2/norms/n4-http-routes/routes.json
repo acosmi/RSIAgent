@@ -29,7 +29,9 @@
     "count": 13
   },
   "anchors": [
-    "plan2:MT-19"
+    "plan2:MT-19",
+    "plan2:AM-57",
+    "plan2:D-121"
   ],
   "routes": [
     {
@@ -156,7 +158,18 @@
       ],
       "change_phase": "A-2",
       "v1_request_and_response": "unchanged",
-      "scope": "indexed"
+      "scope": "indexed",
+      "idempotency": {
+        "key": [
+          "namespace",
+          "actor",
+          "operation",
+          "request_key"
+        ],
+        "mismatch_code": "idempotency_payload_mismatch",
+        "operation": "prepare_v2",
+        "applies_to": "protocol_version 2"
+      }
     },
     {
       "method": "POST",
@@ -173,6 +186,7 @@
       "error_codes": [
         "run_archived",
         "conflict",
+        "not_found",
         "invalid_feedback_payload"
       ],
       "request_body_max_bytes": 65536,
@@ -197,6 +211,7 @@
       "response_schema": null,
       "error_codes": [
         "conflict",
+        "not_found",
         "invalid_proposal_payload"
       ],
       "request_body_max_bytes": 65536,
@@ -220,6 +235,7 @@
       "request_schema": null,
       "response_schema": null,
       "error_codes": [
+        "not_found",
         "invalid_inspect_payload"
       ],
       "request_body_max_bytes": 65536,
@@ -237,19 +253,51 @@
         ]
       },
       "phase": "baseline",
-      "phase2_change": "none",
+      "phase2_change": "rejects_diagnosis_and_unusable_excerpt",
       "request_schema": null,
       "response_schema": null,
       "error_codes": [
+        "invalid_input",
         "conflict",
         "invalid_trace_payload"
       ],
       "request_body_max_bytes": 65536,
       "anchors": [
         "plan2:AM-42",
-        "crates/evo-http/src/lib.rs:244@df5fc78"
+        "crates/evo-http/src/lib.rs:244@df5fc78",
+        "plan2:AM-57",
+        "plan2:D-121"
       ],
-      "scope": "dependency"
+      "scope": "dependency",
+      "change_phase": "H-2",
+      "request_constraints": {
+        "schema": "schemas/host-trace.request-constraints.schema.json",
+        "status": 400,
+        "code": "invalid_input",
+        "zero_write": true
+      },
+      "check_order": [
+        {
+          "step": "authenticate"
+        },
+        {
+          "step": "parse",
+          "code": "invalid_trace_payload"
+        },
+        {
+          "step": "role",
+          "status": 403,
+          "code": "forbidden"
+        },
+        {
+          "step": "request_constraints",
+          "status": 400,
+          "code": "invalid_input"
+        },
+        {
+          "step": "stored_trace_authority"
+        }
+      ]
     },
     {
       "method": "POST",
@@ -265,6 +313,7 @@
       "response_schema": null,
       "error_codes": [
         "not_found",
+        "conflict",
         "invalid_snapshot_payload"
       ],
       "request_body_max_bytes": 65536,
@@ -323,7 +372,14 @@
         "review_unavailable",
         "review_internal_error"
       ],
-      "scope": "dependency"
+      "scope": "dependency",
+      "common_code_overrides": [
+        {
+          "code": "forbidden",
+          "status": 404,
+          "returns": "review_unavailable"
+        }
+      ]
     },
     {
       "method": "POST",
@@ -410,7 +466,8 @@
       "auth": {
         "roles": [
           "host"
-        ]
+        ],
+        "precheck": "run host_class"
       },
       "phase": "A-1",
       "phase2_change": "new",
@@ -442,7 +499,15 @@
         "plan2:RV-61",
         "plan2:A1-15"
       ],
-      "scope": "indexed"
+      "scope": "indexed",
+      "idempotency": {
+        "key": [
+          "bank_id",
+          "bank_epoch_id",
+          "ingest_id"
+        ],
+        "mismatch_code": "ingest_payload_mismatch"
+      }
     },
     {
       "method": "POST",
@@ -450,7 +515,8 @@
       "auth": {
         "roles": [
           "host"
-        ]
+        ],
+        "precheck": "anchor_run host_class"
       },
       "phase": "A-2",
       "phase2_change": "new",
@@ -473,7 +539,15 @@
         "plan2:RV-61",
         "plan2:RV-68"
       ],
-      "scope": "indexed"
+      "scope": "indexed",
+      "idempotency": {
+        "key": [
+          "bank_id",
+          "bank_epoch_id",
+          "freeze_request_id"
+        ],
+        "mismatch_code": "snapshot_request_mismatch"
+      }
     },
     {
       "method": "POST",
@@ -511,7 +585,8 @@
         "roles": [
           "host"
         ],
-        "bank_flag": "allow_host_scope_promotion=1"
+        "bank_flag": "allow_host_scope_promotion=1",
+        "precheck": "source_run host_class"
       },
       "phase": "A-2",
       "phase2_change": "new",
@@ -544,7 +619,15 @@
         "plan2:RV-66",
         "plan2:RV-67"
       ],
-      "scope": "indexed"
+      "scope": "indexed",
+      "idempotency": {
+        "key": [
+          "bank_id",
+          "bank_epoch_id",
+          "intent_id"
+        ],
+        "mismatch_code": "promotion_payload_mismatch"
+      }
     },
     {
       "method": "GET",
