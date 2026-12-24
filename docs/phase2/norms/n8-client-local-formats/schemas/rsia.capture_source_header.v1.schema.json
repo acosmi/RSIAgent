@@ -23,12 +23,17 @@
     "project_scope": {
       "type": "string",
       "minLength": 1,
-      "x-note": "实际使用的 ScopeId"
+      "maxLength": 128,
+      "not": {
+        "pattern": "^(sess:|@session$)"
+      },
+      "x-note": "实际使用的 ScopeId；写法同 n4 common.schema.json 的 scope_id"
     },
     "run_id": {
       "type": "string",
-      "minLength": 1,
-      "x-note": "prepare 的 run_id"
+      "pattern": "^[A-Za-z0-9_.:-]+$",
+      "maxLength": 128,
+      "x-note": "prepare 的 run_id；取值同 identifier()（crates/evo-core/src/lib.rs:112@df5fc78）"
     },
     "schema": {
       "const": "rsia.capture_source_header.v1"

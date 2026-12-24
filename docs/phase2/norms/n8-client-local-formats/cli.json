@@ -593,7 +593,7 @@
             "excerpt_end": "body 长度"
           },
           "source_digest_over": "整个 body",
-          "rules_file_unavailable": "未定：n8-Q34"
+          "rules_file_unavailable": "处置未定（n8-Q34）；不得未经脱敏就发送"
         },
         "only_outcome": "success",
         "parent_family": "rsia-capture-sessions",

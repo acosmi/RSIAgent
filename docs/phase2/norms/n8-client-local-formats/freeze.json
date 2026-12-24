@@ -17,7 +17,7 @@
     {
       "id": "n8-cli",
       "path": "cli.json",
-      "sha256": "92ef47c147c5558bbe7097404938bc5d0090828f71fa07c45b2c2ce871d4a31b",
+      "sha256": "85682a42144c043dc604370a6731cd7e081c58bb2ecf94115de5c747c451153d",
       "anchors": [
         "plan2:AM-22",
         "plan2:AM-24",
@@ -91,7 +91,7 @@
     {
       "id": "n8-rsia.capture_source_header.v1-schema",
       "path": "schemas/rsia.capture_source_header.v1.schema.json",
-      "sha256": "b162e2411ef5486fd9ac3fe233e4c42a44810f9c91865a9a517490decb142753",
+      "sha256": "7ea5bc12d5321228f0b68e59c52ba5951c7e89e5a9a3edbfcf4f68eaf5ec0854",
       "anchors": [
         "plan2:D-120"
       ],
