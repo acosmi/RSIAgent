@@ -1,0 +1,42 @@
+$ [changes + diagnostic prints] RUST_MIN_STACK=16777216 <test binary> --nocapture --test-threads=1 gate_accepts
+running 1 test
+test gate_accepts_lineage_listed_in_the_control ... r1: outcome=candidate_observed model_calls=2 ledger=[("finalized", 6)]
+r1: node=node-world-r1-1 status={"quality_micros":500000,"status":"valid"} evidence="trusted" candidate="1c4343c20b58e6323c72edab17ec78084bf9bf8d6216cf24666469716c31ed03"
+enabled candidate 1c4343c2.. source_ids=["run-failure-r1", "run-success-r1"]
+DIAG gate error=Conflict("development observation sources differ from the registered control")
+lineage-aware-gate=false: outcome=development_evidence_rejected model_calls=2 ledger=[("finalized", 12)]
+lineage-aware-gate=false: node=node-world-r2-1 status={"status":"hard_failure"} evidence="evidence_rejected" candidate="edd4c38c78eae1faa85d2fcfc7ef56b01d1286cde557ab12dff92e38d9f032c2"
+r1: outcome=candidate_observed model_calls=2 ledger=[("finalized", 6)]
+r1: node=node-world-r1-1 status={"quality_micros":500000,"status":"valid"} evidence="trusted" candidate="1c4343c20b58e6323c72edab17ec78084bf9bf8d6216cf24666469716c31ed03"
+enabled candidate 1c4343c2.. source_ids=["run-failure-r1", "run-success-r1"]
+lineage-aware-gate=true: outcome=candidate_observed model_calls=2 ledger=[("finalized", 12)]
+lineage-aware-gate=true: node=node-world-r2-1 status={"quality_micros":1000000,"status":"valid"} evidence="trusted" candidate="edd4c38c78eae1faa85d2fcfc7ef56b01d1286cde557ab12dff92e38d9f032c2"
+enabled candidate edd4c38c.. source_ids=["run-failure-r2", "run-success-r2"]
+round-three: outcome=keep_incumbent_not_improved model_calls=2 ledger=[("finalized", 18)]
+round-three: node=node-world-r3-1 status={"status":"hard_failure"} evidence="not_observed" candidate=null
+ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 7 filtered out; finished in 32.61s
+
+exit=0
+
+$ [changes + diagnostic prints] RUST_MIN_STACK=16777216 <test binary> --nocapture --test-threads=1 three_steps_at_once
+running 1 test
+test three_steps_at_once_meet_the_instance_limit ... fixed: outcome=candidate_observed model_calls=2 ledger=[("finalized", 6)]
+fixed: node=node-world-fixed-1 status={"quality_micros":500000,"status":"valid"} evidence="trusted" candidate="73abd5fddfe885d82e81b9a7f1bf7c4e9e3a473de71d5976edec7923759698b7"
+evolving: outcome=candidate_observed model_calls=2 ledger=[("finalized", 12)]
+evolving: node=node-world-evolving-1 status={"quality_micros":500000,"status":"valid"} evidence="trusted" candidate="561dffa5081dc5e71d443ffe80511311fe56e2cbf89b798373d76294d5a71219"
+random: outcome=candidate_observed model_calls=2 ledger=[("finalized", 18)]
+random: node=node-world-random-1 status={"quality_micros":500000,"status":"valid"} evidence="trusted" candidate="869f0e6d4db2eb9995e525d02f1e8b01d5b36f95b55ee4923ac2ec98e7bacf0f"
+DIAG step error=Capacity(CapacityConflict { item: ConcurrentOptimizationJob, used: 1, limit: 1, delta: 1 })
+DIAG step error=Capacity(CapacityConflict { item: ConcurrentOptimizationJob, used: 1, limit: 1, delta: 1 })
+world-fixed-r2: Ok("keep_incumbent_not_improved") nodes=1 remaining_root_micros=990
+world-evolving-r2: Ok("optimization_dispatch_outcome_uncertain") nodes=1 remaining_root_micros=990
+world-random-r2: Ok("optimization_dispatch_outcome_uncertain") nodes=1 remaining_root_micros=990
+model_calls=2 ledger=[("finalized", 24)]
+ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 7 filtered out; finished in 27.39s
+
+exit=0
+

@@ -1,0 +1,46 @@
+$ [prereqs] RUST_MIN_STACK=16777216 <test binary> --nocapture --test-threads=1 revoked_
+running 3 tests
+test revoked_before_the_world_is_registered ... r1: outcome=candidate_observed model_calls=2 ledger=[("finalized", 6)]
+r1: node=node-world-r1-1 status={"quality_micros":500000,"status":"valid"} evidence="trusted" candidate="1c4343c20b58e6323c72edab17ec78084bf9bf8d6216cf24666469716c31ed03"
+enabled candidate 1c4343c2.. source_ids=["run-failure-r1", "run-success-r1"]
+  source.revoke run-failure-r1: succeeded None watermark=Some(2)
+derive(candidate parent after revoke): Err(Conflict("formal content's dependency closure holds run run-failure-r1, whose source was revoked"))
+register_world: Ok(())
+revoked-before-registration: error=Conflict("formal content's dependency closure holds run run-failure-r1, whose source was revoked") model_calls=0 ledger=[("finalized", 6)]
+ok
+test revoked_between_registration_and_the_step ... r1: outcome=candidate_observed model_calls=2 ledger=[("finalized", 6)]
+r1: node=node-world-r1-1 status={"quality_micros":500000,"status":"valid"} evidence="trusted" candidate="1c4343c20b58e6323c72edab17ec78084bf9bf8d6216cf24666469716c31ed03"
+enabled candidate 1c4343c2.. source_ids=["run-failure-r1", "run-success-r1"]
+  source.revoke run-failure-r1: succeeded None watermark=Some(2)
+lineage-source old-world: error=Conflict("full P/B profile/environment/version/capability binding mismatch") model_calls=0 ledger=[("finalized", 6)]
+lineage-source old-world, new-watermark request: error=Conflict("formal content's dependency closure holds run run-failure-r1, whose source was revoked") model_calls=0 ledger=[("finalized", 6)]
+lineage-source register_world(new): Ok(())
+lineage-source new-world: error=Conflict("formal content's dependency closure holds run run-failure-r1, whose source was revoked") model_calls=0 ledger=[("finalized", 6)]
+r1: outcome=candidate_observed model_calls=2 ledger=[("finalized", 6)]
+r1: node=node-world-r1-1 status={"quality_micros":500000,"status":"valid"} evidence="trusted" candidate="1c4343c20b58e6323c72edab17ec78084bf9bf8d6216cf24666469716c31ed03"
+enabled candidate 1c4343c2.. source_ids=["run-failure-r1", "run-success-r1"]
+  source.revoke run-failure-other: succeeded None watermark=Some(2)
+unrelated-source old-world: error=Conflict("full P/B profile/environment/version/capability binding mismatch") model_calls=0 ledger=[("finalized", 6)]
+unrelated-source old-world, new-watermark request: error=Conflict("exploration world source watermark changed") model_calls=0 ledger=[("finalized", 6)]
+unrelated-source register_world(new): Ok(())
+unrelated-source new-world: outcome=development_evidence_rejected model_calls=2 ledger=[("finalized", 12)]
+unrelated-source new-world: node=node-world-r3-1 status={"status":"hard_failure"} evidence="evidence_rejected" candidate="edd4c38c78eae1faa85d2fcfc7ef56b01d1286cde557ab12dff92e38d9f032c2"
+ok
+test revoked_while_the_step_runs ... r1: outcome=candidate_observed model_calls=2 ledger=[("finalized", 6)]
+r1: node=node-world-r1-1 status={"quality_micros":500000,"status":"valid"} evidence="trusted" candidate="1c4343c20b58e6323c72edab17ec78084bf9bf8d6216cf24666469716c31ed03"
+enabled candidate 1c4343c2.. source_ids=["run-failure-r1", "run-success-r1"]
+  source.revoke run-failure-r1: succeeded None watermark=Some(2)
+in-flight run-failure-r1: outcome=exploration_source_closure_changed_after_dispatch model_calls=1 ledger=[("finalized", 7)]
+in-flight run-failure-r1: node=node-world-r2-1 status={"status":"usage_uncertain"} evidence="not_observed" candidate=null
+r1: outcome=candidate_observed model_calls=2 ledger=[("finalized", 6)]
+r1: node=node-world-r1-1 status={"quality_micros":500000,"status":"valid"} evidence="trusted" candidate="1c4343c20b58e6323c72edab17ec78084bf9bf8d6216cf24666469716c31ed03"
+enabled candidate 1c4343c2.. source_ids=["run-failure-r1", "run-success-r1"]
+  source.revoke run-failure-other: succeeded None watermark=Some(2)
+in-flight run-failure-other: outcome=exploration_source_closure_changed_after_dispatch model_calls=1 ledger=[("finalized", 7)]
+in-flight run-failure-other: node=node-world-r2-1 status={"status":"usage_uncertain"} evidence="not_observed" candidate=null
+ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 9 filtered out; finished in 34.98s
+
+exit=0
+

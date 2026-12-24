@@ -1,0 +1,154 @@
+$ [prereqs] RUST_MIN_STACK=16777216 <test binary> --nocapture --test-threads=1 cleanup_after
+running 1 test
+test cleanup_after_revoking_a_lineage_run ... r1: outcome=candidate_observed model_calls=2 ledger=[("finalized", 6)]
+r1: node=node-world-r1-1 status={"quality_micros":500000,"status":"valid"} evidence="trusted" candidate="044e15368ac939279b7298510a9e0fbf25b77b2b5b010f1284b9537d12422061"
+enabled candidate 044e1536.. source_ids=["run-failure-r1", "run-success-r1"]
+control-lists-the-run: outcome=candidate_observed model_calls=2 ledger=[("finalized", 12)]
+control-lists-the-run: node=node-world-r2-1 status={"quality_micros":1000000,"status":"valid"} evidence="trusted" candidate="1e43f346508c664c4aa535778b282a7c7a9c1b3f5e1408ece09311dc81777b15"
+control-lists-the-run: before revoke: call bodies with parent text=10 of 12 stored; object rows=17
+  source.revoke: succeeded None result={"cleanup_job_id":"revoke-8e479dc64e4a87b77350ac441ce29cf7","cleanup_state":"pending","result":"source_revoked","source_id":"run-success-r1","source_kind":"run","watermark_seq":2}
+  cleanup.continue: blocked Some("blocked_unknown_scope") result={"cleanup_job_id":"revoke-8e479dc64e4a87b77350ac441ce29cf7","cleanup_state":"failed","pending_nodes":0,"processed_nodes":82,"result":"cleanup_continued","source_id":"run-success-r1","source_kind":"run","watermark_seq":2}
+control-lists-the-run: cleanup pages=2
+control-lists-the-run: after cleanup: call bodies with parent text=1 of 12 stored; object rows=2
+control-lists-the-run: calls still holding it: [("reflection", "finalized")]
+control-lists-the-run: sources that call names: ["run-failure-r1", "run-failure-r2"]
+control-lists-the-run: object rows still holding it: [("artifact", 2)]
+control-lists-the-run: unknown scopes: [("artifact", "formal-bundle-1e43f346508c664c4aa535778b282a7c7a9c1b3f5e1408ece09311dc81777b15", "{\"error\":\"blocked_unknown_scope:artifact:rsia.dev_authenticated_bundle.v1:\"}"), ("artifact", "dev-enable-21af785b68e60bd14b3baa79d11836c326f6916d2c224ed49210c8ac9a132973", "{\"error\":\"blocked_unknown_scope:artifact:rsia.dev_channel_enablement_probe.v1:\"}"), ("artifact", "dev-parent-044e15368ac939279b7298510a9e0fbf25b77b2b5b010f1284b9537d12422061", "{\"error\":\"blocked_unknown_scope:artifact:rsia.dev_parent_selection.v1:\"}")]
+control-lists-the-run: residue of the marker, all 24 tables searched
+  objects.body kind=artifact id=formal-bundle-044e15368ac939279b7298510a9e0fbf25b77b2b5b010f1284b9537d12422061
+      schema_version=rsia.dev_authenticated_bundle.v1 record_kind=- holds_marker=1
+      cleanup: not-reached
+      edges: ["artifact:dev-parent-041ac53a18cf8b0cac815b1a97eb6c60d0da604cb03657aa35759807b2a4e702", "artifact:dev-profile-p08-dev-profile", "artifact:p08-dev-registration", "artifact:p08-dev-root"]
+  objects.body kind=artifact id=formal-bundle-1e43f346508c664c4aa535778b282a7c7a9c1b3f5e1408ece09311dc81777b15
+      schema_version=rsia.dev_authenticated_bundle.v1 record_kind=- holds_marker=1
+      cleanup: frontier=["expanded=1"] events=["blocked_unknown_scope", "node_expanded"]
+      edges: ["artifact:compiler-binding-5f12039f05d01aa91d45e6964a4770de9aa14675a010e4d5ecdd42a255136c08", "artifact:dev-candidate-044e15368ac93927", "artifact:dev-enable-21af785b68e60bd14b3baa79d11836c326f6916d2c224ed49210c8ac9a132973", "artifact:dev-parent-041ac53a18cf8b0cac815b1a97eb6c60d0da604cb03657aa35759807b2a4e702", "artifact:dev-parent-044e15368ac939279b7298510a9e0fbf25b77b2b5b010f1284b9537d12422061", "artifact:dev-profile-p08-dev-profile", "artifact:formal-bundle-044e15368ac939279b7298510a9e0fbf25b77b2b5b010f1284b9537d12422061", "artifact:p08-dev-registration", "artifact:p08-dev-root", "run:run-failure-r1", "run:run-success-r1"]
+  root_budget_calls.request_artifact_body reflection state=finalized call_id=optrequest-396dce1b0dfc091f3478064c1fa9c54372556ba036cc4d1171a4d7215caad0ae schema=rsia.bound_model_request.v2 registered_sources=["run-failure-r1","run-failure-r2"] request_sources=run-failure-r1,run-failure-r2
+  root_budget_calls.transport_artifact_body reflection state=finalized call_id=optrequest-b5a10e9d10aa3c9b86fc056ce424ae42d10485d10832bd8b11ad712aaf5398fe schema=rsia.bound_model_request.v2 registered_sources=["run-failure-r1"] request_sources=run-failure-r1
+  root_budget_calls.response_artifact_body reflection state=finalized call_id=optrequest-b5a10e9d10aa3c9b86fc056ce424ae42d10485d10832bd8b11ad712aaf5398fe schema=rsia.bound_model_request.v2 registered_sources=["run-failure-r1"] request_sources=run-failure-r1
+control-lists-the-run: 2 objects named compiler-use-*
+  kind=artifact id=compiler-use-12822ba1bf45c83d5022b075e28cec34d0ec0128584fe46bdcc2f1a6897ea6d5
+      schema_version=rsia.optimization.compiler_use.v2 record_kind=- holds_marker=0
+      cleanup: not-reached
+      edges: ["artifact:dev-parent-041ac53a18cf8b0cac815b1a97eb6c60d0da604cb03657aa35759807b2a4e702", "artifact:dev-profile-p08-dev-profile", "artifact:p08-dev-registration", "artifact:p08-dev-root"]
+  kind=artifact id=compiler-use-cb182afd6ff3757a08f5959b3ec782bd37018fb00a7235546453baca49c341f0
+      schema_version=rsia.redacted.v1 record_kind=- holds_marker=0
+      cleanup: frontier=["expanded=1"] events=["content_redacted", "node_expanded"]
+      edges: ["artifact:compiler-binding-5f12039f05d01aa91d45e6964a4770de9aa14675a010e4d5ecdd42a255136c08", "artifact:dev-candidate-044e15368ac93927", "artifact:dev-enable-21af785b68e60bd14b3baa79d11836c326f6916d2c224ed49210c8ac9a132973", "artifact:dev-parent-041ac53a18cf8b0cac815b1a97eb6c60d0da604cb03657aa35759807b2a4e702", "artifact:dev-parent-044e15368ac939279b7298510a9e0fbf25b77b2b5b010f1284b9537d12422061", "artifact:dev-profile-p08-dev-profile", "artifact:formal-bundle-044e15368ac939279b7298510a9e0fbf25b77b2b5b010f1284b9537d12422061", "artifact:p08-dev-registration", "artifact:p08-dev-root", "run:run-failure-r1", "run:run-success-r1"]
+control-lists-the-run: 3 objects named formal-bundle-*
+  kind=artifact id=formal-bundle-bd42facc433f3222b7bcc62f268ec0350a71a962abcbf54fd3edd8017041f05b
+      schema_version=rsia.dev_authenticated_bundle.v1 record_kind=- holds_marker=0
+      cleanup: not-reached
+      edges: ["artifact:dev-parent-041ac53a18cf8b0cac815b1a97eb6c60d0da604cb03657aa35759807b2a4e702", "artifact:dev-profile-p08-dev-profile", "artifact:p08-dev-registration", "artifact:p08-dev-root"]
+  kind=artifact id=formal-bundle-044e15368ac939279b7298510a9e0fbf25b77b2b5b010f1284b9537d12422061
+      schema_version=rsia.dev_authenticated_bundle.v1 record_kind=- holds_marker=1
+      cleanup: not-reached
+      edges: ["artifact:dev-parent-041ac53a18cf8b0cac815b1a97eb6c60d0da604cb03657aa35759807b2a4e702", "artifact:dev-profile-p08-dev-profile", "artifact:p08-dev-registration", "artifact:p08-dev-root"]
+  kind=artifact id=formal-bundle-1e43f346508c664c4aa535778b282a7c7a9c1b3f5e1408ece09311dc81777b15
+      schema_version=rsia.dev_authenticated_bundle.v1 record_kind=- holds_marker=1
+      cleanup: frontier=["expanded=1"] events=["blocked_unknown_scope", "node_expanded"]
+      edges: ["artifact:compiler-binding-5f12039f05d01aa91d45e6964a4770de9aa14675a010e4d5ecdd42a255136c08", "artifact:dev-candidate-044e15368ac93927", "artifact:dev-enable-21af785b68e60bd14b3baa79d11836c326f6916d2c224ed49210c8ac9a132973", "artifact:dev-parent-041ac53a18cf8b0cac815b1a97eb6c60d0da604cb03657aa35759807b2a4e702", "artifact:dev-parent-044e15368ac939279b7298510a9e0fbf25b77b2b5b010f1284b9537d12422061", "artifact:dev-profile-p08-dev-profile", "artifact:formal-bundle-044e15368ac939279b7298510a9e0fbf25b77b2b5b010f1284b9537d12422061", "artifact:p08-dev-registration", "artifact:p08-dev-root", "run:run-failure-r1", "run:run-success-r1"]
+r1: outcome=candidate_observed model_calls=2 ledger=[("finalized", 6)]
+r1: node=node-world-r1-1 status={"quality_micros":500000,"status":"valid"} evidence="trusted" candidate="044e15368ac939279b7298510a9e0fbf25b77b2b5b010f1284b9537d12422061"
+enabled candidate 044e1536.. source_ids=["run-failure-r1", "run-success-r1"]
+control-lacks-the-run: outcome=development_execution_outcome_unknown model_calls=2 ledger=[("finalized", 8)]
+control-lacks-the-run: node=node-world-r2-1 status={"status":"usage_uncertain"} evidence="not_observed" candidate=null
+control-lacks-the-run: before revoke: call bodies with parent text=6 of 8 stored; object rows=15
+  source.revoke: succeeded None result={"cleanup_job_id":"revoke-b14ddbeff3fd76b06eef666681a1ca46","cleanup_state":"pending","result":"source_revoked","source_id":"run-success-r1","source_kind":"run","watermark_seq":2}
+  cleanup.continue: blocked Some("blocked_unknown_scope") result={"cleanup_job_id":"revoke-b14ddbeff3fd76b06eef666681a1ca46","cleanup_state":"failed","pending_nodes":0,"processed_nodes":63,"result":"cleanup_continued","source_id":"run-success-r1","source_kind":"run","watermark_seq":2}
+control-lacks-the-run: cleanup pages=2
+control-lacks-the-run: after cleanup: call bodies with parent text=1 of 8 stored; object rows=2
+control-lacks-the-run: calls still holding it: [("reflection", "finalized")]
+control-lacks-the-run: sources that call names: ["run-failure-r1", "run-failure-r2"]
+control-lacks-the-run: object rows still holding it: [("artifact", 2)]
+control-lacks-the-run: unknown scopes: [("artifact", "formal-bundle-1e43f346508c664c4aa535778b282a7c7a9c1b3f5e1408ece09311dc81777b15", "{\"error\":\"blocked_unknown_scope:artifact:rsia.dev_authenticated_bundle.v1:\"}"), ("artifact", "dev-enable-21af785b68e60bd14b3baa79d11836c326f6916d2c224ed49210c8ac9a132973", "{\"error\":\"blocked_unknown_scope:artifact:rsia.dev_channel_enablement_probe.v1:\"}"), ("artifact", "dev-parent-044e15368ac939279b7298510a9e0fbf25b77b2b5b010f1284b9537d12422061", "{\"error\":\"blocked_unknown_scope:artifact:rsia.dev_parent_selection.v1:\"}")]
+control-lacks-the-run: residue of the marker, all 24 tables searched
+  objects.body kind=artifact id=formal-bundle-044e15368ac939279b7298510a9e0fbf25b77b2b5b010f1284b9537d12422061
+      schema_version=rsia.dev_authenticated_bundle.v1 record_kind=- holds_marker=1
+      cleanup: not-reached
+      edges: ["artifact:dev-parent-041ac53a18cf8b0cac815b1a97eb6c60d0da604cb03657aa35759807b2a4e702", "artifact:dev-profile-p08-dev-profile", "artifact:p08-dev-registration", "artifact:p08-dev-root"]
+  objects.body kind=artifact id=formal-bundle-1e43f346508c664c4aa535778b282a7c7a9c1b3f5e1408ece09311dc81777b15
+      schema_version=rsia.dev_authenticated_bundle.v1 record_kind=- holds_marker=1
+      cleanup: frontier=["expanded=1"] events=["blocked_unknown_scope", "node_expanded"]
+      edges: ["artifact:compiler-binding-5f12039f05d01aa91d45e6964a4770de9aa14675a010e4d5ecdd42a255136c08", "artifact:dev-candidate-044e15368ac93927", "artifact:dev-enable-21af785b68e60bd14b3baa79d11836c326f6916d2c224ed49210c8ac9a132973", "artifact:dev-parent-041ac53a18cf8b0cac815b1a97eb6c60d0da604cb03657aa35759807b2a4e702", "artifact:dev-parent-044e15368ac939279b7298510a9e0fbf25b77b2b5b010f1284b9537d12422061", "artifact:dev-profile-p08-dev-profile", "artifact:formal-bundle-044e15368ac939279b7298510a9e0fbf25b77b2b5b010f1284b9537d12422061", "artifact:p08-dev-registration", "artifact:p08-dev-root", "run:run-failure-r1", "run:run-success-r1"]
+  root_budget_calls.request_artifact_body reflection state=finalized call_id=optrequest-396dce1b0dfc091f3478064c1fa9c54372556ba036cc4d1171a4d7215caad0ae schema=rsia.bound_model_request.v2 registered_sources=["run-failure-r1","run-failure-r2"] request_sources=run-failure-r1,run-failure-r2
+  root_budget_calls.transport_artifact_body reflection state=finalized call_id=optrequest-b5a10e9d10aa3c9b86fc056ce424ae42d10485d10832bd8b11ad712aaf5398fe schema=rsia.bound_model_request.v2 registered_sources=["run-failure-r1"] request_sources=run-failure-r1
+  root_budget_calls.response_artifact_body reflection state=finalized call_id=optrequest-b5a10e9d10aa3c9b86fc056ce424ae42d10485d10832bd8b11ad712aaf5398fe schema=rsia.bound_model_request.v2 registered_sources=["run-failure-r1"] request_sources=run-failure-r1
+control-lacks-the-run: 2 objects named compiler-use-*
+  kind=artifact id=compiler-use-12822ba1bf45c83d5022b075e28cec34d0ec0128584fe46bdcc2f1a6897ea6d5
+      schema_version=rsia.optimization.compiler_use.v2 record_kind=- holds_marker=0
+      cleanup: not-reached
+      edges: ["artifact:dev-parent-041ac53a18cf8b0cac815b1a97eb6c60d0da604cb03657aa35759807b2a4e702", "artifact:dev-profile-p08-dev-profile", "artifact:p08-dev-registration", "artifact:p08-dev-root"]
+  kind=artifact id=compiler-use-cb182afd6ff3757a08f5959b3ec782bd37018fb00a7235546453baca49c341f0
+      schema_version=rsia.redacted.v1 record_kind=- holds_marker=0
+      cleanup: frontier=["expanded=1"] events=["content_redacted", "node_expanded"]
+      edges: ["artifact:compiler-binding-5f12039f05d01aa91d45e6964a4770de9aa14675a010e4d5ecdd42a255136c08", "artifact:dev-candidate-044e15368ac93927", "artifact:dev-enable-21af785b68e60bd14b3baa79d11836c326f6916d2c224ed49210c8ac9a132973", "artifact:dev-parent-041ac53a18cf8b0cac815b1a97eb6c60d0da604cb03657aa35759807b2a4e702", "artifact:dev-parent-044e15368ac939279b7298510a9e0fbf25b77b2b5b010f1284b9537d12422061", "artifact:dev-profile-p08-dev-profile", "artifact:formal-bundle-044e15368ac939279b7298510a9e0fbf25b77b2b5b010f1284b9537d12422061", "artifact:p08-dev-registration", "artifact:p08-dev-root", "run:run-failure-r1", "run:run-success-r1"]
+control-lacks-the-run: 3 objects named formal-bundle-*
+  kind=artifact id=formal-bundle-bd42facc433f3222b7bcc62f268ec0350a71a962abcbf54fd3edd8017041f05b
+      schema_version=rsia.dev_authenticated_bundle.v1 record_kind=- holds_marker=0
+      cleanup: not-reached
+      edges: ["artifact:dev-parent-041ac53a18cf8b0cac815b1a97eb6c60d0da604cb03657aa35759807b2a4e702", "artifact:dev-profile-p08-dev-profile", "artifact:p08-dev-registration", "artifact:p08-dev-root"]
+  kind=artifact id=formal-bundle-044e15368ac939279b7298510a9e0fbf25b77b2b5b010f1284b9537d12422061
+      schema_version=rsia.dev_authenticated_bundle.v1 record_kind=- holds_marker=1
+      cleanup: not-reached
+      edges: ["artifact:dev-parent-041ac53a18cf8b0cac815b1a97eb6c60d0da604cb03657aa35759807b2a4e702", "artifact:dev-profile-p08-dev-profile", "artifact:p08-dev-registration", "artifact:p08-dev-root"]
+  kind=artifact id=formal-bundle-1e43f346508c664c4aa535778b282a7c7a9c1b3f5e1408ece09311dc81777b15
+      schema_version=rsia.dev_authenticated_bundle.v1 record_kind=- holds_marker=1
+      cleanup: frontier=["expanded=1"] events=["blocked_unknown_scope", "node_expanded"]
+      edges: ["artifact:compiler-binding-5f12039f05d01aa91d45e6964a4770de9aa14675a010e4d5ecdd42a255136c08", "artifact:dev-candidate-044e15368ac93927", "artifact:dev-enable-21af785b68e60bd14b3baa79d11836c326f6916d2c224ed49210c8ac9a132973", "artifact:dev-parent-041ac53a18cf8b0cac815b1a97eb6c60d0da604cb03657aa35759807b2a4e702", "artifact:dev-parent-044e15368ac939279b7298510a9e0fbf25b77b2b5b010f1284b9537d12422061", "artifact:dev-profile-p08-dev-profile", "artifact:formal-bundle-044e15368ac939279b7298510a9e0fbf25b77b2b5b010f1284b9537d12422061", "artifact:p08-dev-registration", "artifact:p08-dev-root", "run:run-failure-r1", "run:run-success-r1"]
+r1: outcome=candidate_observed model_calls=2 ledger=[("finalized", 6)]
+r1: node=node-world-r1-1 status={"quality_micros":500000,"status":"valid"} evidence="trusted" candidate="044e15368ac939279b7298510a9e0fbf25b77b2b5b010f1284b9537d12422061"
+enabled candidate 044e1536.. source_ids=["run-failure-r1", "run-success-r1"]
+own-selection-only: outcome=development_evidence_rejected model_calls=2 ledger=[("finalized", 12)]
+own-selection-only: node=node-world-r2-1 status={"status":"hard_failure"} evidence="evidence_rejected" candidate="1e43f346508c664c4aa535778b282a7c7a9c1b3f5e1408ece09311dc81777b15"
+own-selection-only: before revoke: call bodies with parent text=10 of 12 stored; object rows=17
+  source.revoke: succeeded None result={"cleanup_job_id":"revoke-0c332920cfd2683af5eba5c6e07c50b1","cleanup_state":"pending","result":"source_revoked","source_id":"run-success-r1","source_kind":"run","watermark_seq":2}
+  cleanup.continue: blocked Some("blocked_unknown_scope") result={"cleanup_job_id":"revoke-0c332920cfd2683af5eba5c6e07c50b1","cleanup_state":"failed","pending_nodes":0,"processed_nodes":77,"result":"cleanup_continued","source_id":"run-success-r1","source_kind":"run","watermark_seq":2}
+own-selection-only: cleanup pages=2
+own-selection-only: after cleanup: call bodies with parent text=2 of 12 stored; object rows=2
+own-selection-only: calls still holding it: [("reflection", "finalized"), ("reflection", "finalized")]
+own-selection-only: sources that call names: ["run-failure-r2"]
+own-selection-only: sources that call names: ["run-success-r2"]
+own-selection-only: object rows still holding it: [("artifact", 2)]
+own-selection-only: unknown scopes: [("artifact", "formal-bundle-1e43f346508c664c4aa535778b282a7c7a9c1b3f5e1408ece09311dc81777b15", "{\"error\":\"blocked_unknown_scope:artifact:rsia.dev_authenticated_bundle.v1:\"}"), ("artifact", "dev-enable-21af785b68e60bd14b3baa79d11836c326f6916d2c224ed49210c8ac9a132973", "{\"error\":\"blocked_unknown_scope:artifact:rsia.dev_channel_enablement_probe.v1:\"}"), ("artifact", "dev-parent-044e15368ac939279b7298510a9e0fbf25b77b2b5b010f1284b9537d12422061", "{\"error\":\"blocked_unknown_scope:artifact:rsia.dev_parent_selection.v1:\"}")]
+own-selection-only: residue of the marker, all 24 tables searched
+  objects.body kind=artifact id=formal-bundle-044e15368ac939279b7298510a9e0fbf25b77b2b5b010f1284b9537d12422061
+      schema_version=rsia.dev_authenticated_bundle.v1 record_kind=- holds_marker=1
+      cleanup: not-reached
+      edges: ["artifact:dev-parent-041ac53a18cf8b0cac815b1a97eb6c60d0da604cb03657aa35759807b2a4e702", "artifact:dev-profile-p08-dev-profile", "artifact:p08-dev-registration", "artifact:p08-dev-root"]
+  objects.body kind=artifact id=formal-bundle-1e43f346508c664c4aa535778b282a7c7a9c1b3f5e1408ece09311dc81777b15
+      schema_version=rsia.dev_authenticated_bundle.v1 record_kind=- holds_marker=1
+      cleanup: frontier=["expanded=1"] events=["blocked_unknown_scope", "node_expanded"]
+      edges: ["artifact:compiler-binding-5f12039f05d01aa91d45e6964a4770de9aa14675a010e4d5ecdd42a255136c08", "artifact:dev-candidate-044e15368ac93927", "artifact:dev-enable-21af785b68e60bd14b3baa79d11836c326f6916d2c224ed49210c8ac9a132973", "artifact:dev-parent-041ac53a18cf8b0cac815b1a97eb6c60d0da604cb03657aa35759807b2a4e702", "artifact:dev-parent-044e15368ac939279b7298510a9e0fbf25b77b2b5b010f1284b9537d12422061", "artifact:dev-profile-p08-dev-profile", "artifact:formal-bundle-044e15368ac939279b7298510a9e0fbf25b77b2b5b010f1284b9537d12422061", "artifact:p08-dev-registration", "artifact:p08-dev-root", "run:run-failure-r1", "run:run-success-r1"]
+  root_budget_calls.request_artifact_body reflection state=finalized call_id=optrequest-396dce1b0dfc091f3478064c1fa9c54372556ba036cc4d1171a4d7215caad0ae schema=rsia.bound_model_request.v2 registered_sources=["run-failure-r2"] request_sources=run-failure-r2
+  root_budget_calls.request_artifact_body reflection state=finalized call_id=optrequest-2f5cbcd170737e6c3cd951ff172a4f227dbe6300e5be67a2d1f765630756e36c schema=rsia.bound_model_request.v2 registered_sources=["run-success-r2"] request_sources=run-success-r2
+  root_budget_calls.transport_artifact_body reflection state=finalized call_id=optrequest-b5a10e9d10aa3c9b86fc056ce424ae42d10485d10832bd8b11ad712aaf5398fe schema=rsia.bound_model_request.v2 registered_sources=["run-failure-r1"] request_sources=run-failure-r1
+  root_budget_calls.response_artifact_body reflection state=finalized call_id=optrequest-b5a10e9d10aa3c9b86fc056ce424ae42d10485d10832bd8b11ad712aaf5398fe schema=rsia.bound_model_request.v2 registered_sources=["run-failure-r1"] request_sources=run-failure-r1
+own-selection-only: 2 objects named compiler-use-*
+  kind=artifact id=compiler-use-12822ba1bf45c83d5022b075e28cec34d0ec0128584fe46bdcc2f1a6897ea6d5
+      schema_version=rsia.optimization.compiler_use.v2 record_kind=- holds_marker=0
+      cleanup: not-reached
+      edges: ["artifact:dev-parent-041ac53a18cf8b0cac815b1a97eb6c60d0da604cb03657aa35759807b2a4e702", "artifact:dev-profile-p08-dev-profile", "artifact:p08-dev-registration", "artifact:p08-dev-root"]
+  kind=artifact id=compiler-use-cb182afd6ff3757a08f5959b3ec782bd37018fb00a7235546453baca49c341f0
+      schema_version=rsia.redacted.v1 record_kind=- holds_marker=0
+      cleanup: frontier=["expanded=1"] events=["content_redacted", "node_expanded"]
+      edges: ["artifact:compiler-binding-5f12039f05d01aa91d45e6964a4770de9aa14675a010e4d5ecdd42a255136c08", "artifact:dev-candidate-044e15368ac93927", "artifact:dev-enable-21af785b68e60bd14b3baa79d11836c326f6916d2c224ed49210c8ac9a132973", "artifact:dev-parent-041ac53a18cf8b0cac815b1a97eb6c60d0da604cb03657aa35759807b2a4e702", "artifact:dev-parent-044e15368ac939279b7298510a9e0fbf25b77b2b5b010f1284b9537d12422061", "artifact:dev-profile-p08-dev-profile", "artifact:formal-bundle-044e15368ac939279b7298510a9e0fbf25b77b2b5b010f1284b9537d12422061", "artifact:p08-dev-registration", "artifact:p08-dev-root", "run:run-failure-r1", "run:run-success-r1"]
+own-selection-only: 3 objects named formal-bundle-*
+  kind=artifact id=formal-bundle-bd42facc433f3222b7bcc62f268ec0350a71a962abcbf54fd3edd8017041f05b
+      schema_version=rsia.dev_authenticated_bundle.v1 record_kind=- holds_marker=0
+      cleanup: not-reached
+      edges: ["artifact:dev-parent-041ac53a18cf8b0cac815b1a97eb6c60d0da604cb03657aa35759807b2a4e702", "artifact:dev-profile-p08-dev-profile", "artifact:p08-dev-registration", "artifact:p08-dev-root"]
+  kind=artifact id=formal-bundle-044e15368ac939279b7298510a9e0fbf25b77b2b5b010f1284b9537d12422061
+      schema_version=rsia.dev_authenticated_bundle.v1 record_kind=- holds_marker=1
+      cleanup: not-reached
+      edges: ["artifact:dev-parent-041ac53a18cf8b0cac815b1a97eb6c60d0da604cb03657aa35759807b2a4e702", "artifact:dev-profile-p08-dev-profile", "artifact:p08-dev-registration", "artifact:p08-dev-root"]
+  kind=artifact id=formal-bundle-1e43f346508c664c4aa535778b282a7c7a9c1b3f5e1408ece09311dc81777b15
+      schema_version=rsia.dev_authenticated_bundle.v1 record_kind=- holds_marker=1
+      cleanup: frontier=["expanded=1"] events=["blocked_unknown_scope", "node_expanded"]
+      edges: ["artifact:compiler-binding-5f12039f05d01aa91d45e6964a4770de9aa14675a010e4d5ecdd42a255136c08", "artifact:dev-candidate-044e15368ac93927", "artifact:dev-enable-21af785b68e60bd14b3baa79d11836c326f6916d2c224ed49210c8ac9a132973", "artifact:dev-parent-041ac53a18cf8b0cac815b1a97eb6c60d0da604cb03657aa35759807b2a4e702", "artifact:dev-parent-044e15368ac939279b7298510a9e0fbf25b77b2b5b010f1284b9537d12422061", "artifact:dev-profile-p08-dev-profile", "artifact:formal-bundle-044e15368ac939279b7298510a9e0fbf25b77b2b5b010f1284b9537d12422061", "artifact:p08-dev-registration", "artifact:p08-dev-root", "run:run-failure-r1", "run:run-success-r1"]
+ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 11 filtered out; finished in 32.33s
+
+exit=0
+

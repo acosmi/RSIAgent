@@ -1,0 +1,38 @@
+$ steps/stack-control.sh <repo-root>   # debug build; "one case" is a_valid_repair_leaves_its_failed_node_as_it_was_and_counts_as_the_replay_counts_it
+# exit=134: the test thread overflowed its stack and the process aborted. default = 2 MiB (2097152).
+base one case, stack=1572864 exit=134
+base one case, stack=1835008 exit=134
+base one case, stack=default exit=0
+base one case, stack=2359296 exit=0
+base one case, stack=2621440 exit=0
+base one case, stack=3145728 exit=0
+base one case, stack=4194304 exit=0
+base whole target, stack=default exit=0 test result: ok. 17 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 103.84s
+prereq-1 one case, stack=1572864 exit=134
+prereq-1 one case, stack=1835008 exit=134
+prereq-1 one case, stack=default exit=0
+prereq-1 one case, stack=2359296 exit=0
+prereq-1 one case, stack=2621440 exit=0
+prereq-1 one case, stack=3145728 exit=0
+prereq-1 one case, stack=4194304 exit=0
+prereq-1 whole target, stack=default exit=0 test result: ok. 17 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 64.53s
+prereqs one case, stack=1572864 exit=134
+prereqs one case, stack=1835008 exit=134
+prereqs one case, stack=default exit=134
+prereqs one case, stack=2359296 exit=0
+prereqs one case, stack=2621440 exit=0
+prereqs one case, stack=3145728 exit=0
+prereqs one case, stack=4194304 exit=0
+prereqs whole target, stack=default exit=134
+changes one case, stack=1572864 exit=134
+changes one case, stack=1835008 exit=134
+changes one case, stack=default exit=134
+changes one case, stack=2359296 exit=0
+changes one case, stack=2621440 exit=0
+changes one case, stack=3145728 exit=0
+changes one case, stack=4194304 exit=0
+changes whole target, stack=default exit=134
+changes whole target, stack=16777216 exit=0 test result: ok. 17 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 85.37s
+changes meta_trial_v42, stack=default exit=0 test result: ok. 29 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 51.37s
+changes monitoring, stack=default exit=0 test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.66s
+changes monitoring_consolidation_v42, stack=default exit=0 test result: ok. 21 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 29.33s

@@ -1,0 +1,610 @@
+$ [changes config_precedence_development_v45] RUST_MIN_STACK=default <test binary> --nocapture --test-threads=1 
+running 10 tests
+test active_zero_truncated_and_missing_projection_evidence_are_invalid ... ok
+test both_explicit_full_bundles_are_required_and_loaded_from_frozen_request ... ok
+test changed_projection_policy_changes_fd_resolver_behavior ... ok
+test config_projection_control_requires_complete_development_registration_and_separated_roles ... ok
+test development_replay_and_recovery_leave_active_and_production_projection_unchanged ... ok
+test different_loaded_content_can_keep_behavior_and_quality_equal ... ok
+test equal_content_reaches_equal_real_projection_inputs_across_execution_identities ... ok
+test forged_output_or_projection_does_not_verify_even_with_recomputed_outer_digests ... ok
+test legacy_clamp_contracts_and_receipt_wire_keep_identity_only_semantics ... ok
+test source_revocation_redacts_real_projection_execution_and_cannot_upgrade_legacy_on_recovery ... ok
+
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 55.45s
+
+exit=0
+
+$ [changes dev_lineage_p08] RUST_MIN_STACK=16777216 <test binary> --nocapture --test-threads=1 
+running 11 tests
+test after_revocation_the_zero_parent ... step-r1: job state=succeeded error_code=None model_calls=2
+  parent bundle=bd42facc433f3222b7bcc62f268ec0350a71a962abcbf54fd3edd8017041f05b
+  candidate bundle=3ed729ec4c9d308a0af0bca7d5b79c97fe590c81568ce74aa6ab0d0e8edd0df1
+enabled candidate 3ed729ec.. source_ids=["run-failure-r1", "run-success-r1"]
+  source.revoke run-success-r1: succeeded None watermark=Some(2)
+  candidate record: Conflict("dev candidate record's dependency closure holds run run-success-r1, whose source was revoked")
+  channel still points at Some("3ed729ec"); admission: Err(Conflict("dev candidate record's dependency closure holds run run-success-r1, whose source was revoked"))
+step-r2: job state=failed error_code=Some("conflict") model_calls=0
+  step on the zero parent: failed Some("conflict") paid_model_calls=0
+ok
+test candidate_record_staging_on_the_dev_lane ... step-r1: job state=succeeded error_code=None model_calls=2
+  parent bundle=bd42facc433f3222b7bcc62f268ec0350a71a962abcbf54fd3edd8017041f05b
+  candidate bundle=3ed729ec4c9d308a0af0bca7d5b79c97fe590c81568ce74aa6ab0d0e8edd0df1
+  stage, formal readers only: NotFound
+  stage, dev resolution, principal checks unchanged: Conflict("stored authority schema is unreadable; quarantine")
+  stage, dev resolution and no principal on the dev lane: ok id=dev-candidate-3ed729ec4c9d308a sources=["run-failure-r1", "run-success-r1"]
+ok
+test control_scope_across_generations ... == round-1-control-unchanged
+step-r1: job state=succeeded error_code=None model_calls=2
+  parent bundle=bd42facc433f3222b7bcc62f268ec0350a71a962abcbf54fd3edd8017041f05b
+  candidate bundle=3ed729ec4c9d308a0af0bca7d5b79c97fe590c81568ce74aa6ab0d0e8edd0df1
+enabled candidate 3ed729ec.. source_ids=["run-failure-r1", "run-success-r1"]
+step-round-1-control-unchanged: job state=succeeded error_code=None model_calls=2
+  round-1-control-unchanged: succeeded None
+== new-sources-only
+step-r1: job state=succeeded error_code=None model_calls=2
+  parent bundle=bd42facc433f3222b7bcc62f268ec0350a71a962abcbf54fd3edd8017041f05b
+  candidate bundle=3ed729ec4c9d308a0af0bca7d5b79c97fe590c81568ce74aa6ab0d0e8edd0df1
+enabled candidate 3ed729ec.. source_ids=["run-failure-r1", "run-success-r1"]
+step-new-sources-only: job state=blocked error_code=Some("blocked_partial_commit") model_calls=2
+  new-sources-only: blocked Some("blocked_partial_commit")
+ok
+test derived_compiler_equals_the_handmade_one ... field baseline: equal=true
+field baseline_strategy: equal=true
+field capabilities: equal=true
+field environment_digest: equal=true
+field expected_parent_strategy_digest: equal=true
+field profile: equal=true
+field purpose: equal=true
+field revoke_watermark: equal=true
+field search_parent: equal=true
+field search_parent_strategy: equal=true
+vector formal: profile_id=p08-profile parent_digest=e053610b602aa164261e1b747e0c2cb90ebd2b2b636701c99f687e97a903cd11 watermark=1 compiler_digest=3aeae8dd8df7a4fc9f49229094a4729f61a3cf2704788d01632d0a086fada1df
+ok
+test dev_and_formal_refuse_each_other ... dev profile resolves with no formal host: parent=041ac53a18cf8b0cac815b1a97eb6c60d0da604cb03657aa35759807b2a4e702
+deserialize formal profile reader <- dev profile: unsupported FrozenCompilerProfile schema
+deserialize formal root reader <- dev root: unsupported schema_version
+deserialize formal root reader <- formal shape, dev schema: unsupported schema_version
+deserialize formal profile reader <- formal shape, dev schema: unsupported FrozenCompilerProfile schema
+deserialize dev profile reader <- formal profile: unknown field `dependencies`, expected one of `id`, `schema_version`, `namespace`, `profile_id`, `version`, `system_snapshot`, `capabilities`, `environment_digest`, `baseline_skill`, `baseline_strategy`, `purpose`, `application_order`, `authorized_by`
+deserialize dev root reader <- formal root: unknown field `host_registration_id`, expected one of `id`, `schema_version`, `namespace`, `profile_registration_id`, `profile_digest`, `skill`, `strategy`, `authorized_by`
+deserialize dev root reader <- dev shape, formal schema: unsupported schema_version
+deserialize dev profile reader <- dev shape, formal schema: unsupported schema_version
+dev selection stored under the formal id: Conflict("missing authenticated content authorization; quarantine")
+formal selection stored under the dev id: Conflict("missing authenticated content authorization; quarantine")
+dev derive after a formal host registration: Conflict("dev_channel_forbidden_formal_instance")
+dev register on a formal instance: Conflict("dev_channel_forbidden_formal_instance")
+ok
+test dev_derivation_vectors ... vector dev-zero: profile_id=p08-dev-profile parent_digest=041ac53a18cf8b0cac815b1a97eb6c60d0da604cb03657aa35759807b2a4e702 baseline_digest=d21f65cb0ffd9e603fef2aaccae7937531f53d2fe11c195264250b49573d4056 watermark=1 compiler_digest=c2db7b23456ff79469cd12656381e1d6b816dc2b5a30cd384652e16f5d771be1
+step-r1: job state=succeeded error_code=None model_calls=2
+  parent bundle=bd42facc433f3222b7bcc62f268ec0350a71a962abcbf54fd3edd8017041f05b
+  candidate bundle=3ed729ec4c9d308a0af0bca7d5b79c97fe590c81568ce74aa6ab0d0e8edd0df1
+enabled candidate 3ed729ec.. source_ids=["run-failure-r1", "run-success-r1"]
+vector dev-candidate: parent_digest=3ed729ec4c9d308a0af0bca7d5b79c97fe590c81568ce74aa6ab0d0e8edd0df1 watermark=1 search_parent="note: draft\nconfig_precedence.v1: lowest_layer_first" compiler_digest=02cbed17afc9f0cb44b2a3f4cafe37ea9817fb580a50f0ee78c29b515019f7fe
+after watermark bump: watermark=2 compiler_digest=960a52c8866f3b8054a77e863cc4b98ca16816379689513c595915feffa13e34
+ok
+test enable_does_not_age_the_parent_record ... step-r1: job state=succeeded error_code=None model_calls=2
+  parent bundle=bd42facc433f3222b7bcc62f268ec0350a71a962abcbf54fd3edd8017041f05b
+  candidate bundle=3ed729ec4c9d308a0af0bca7d5b79c97fe590c81568ce74aa6ab0d0e8edd0df1
+  current verification before enable: Ok("1430b0313314cecaf0a6f2145d6ba08483c85bacb125634c5aa20df409d7b30f")
+enabled candidate 3ed729ec.. source_ids=["run-failure-r1", "run-success-r1"]
+  current verification after enable:  Ok("1430b0313314cecaf0a6f2145d6ba08483c85bacb125634c5aa20df409d7b30f")
+  current verification after disable: Ok("1430b0313314cecaf0a6f2145d6ba08483c85bacb125634c5aa20df409d7b30f")
+  stored observations: watermark=1 live_profile_pointer_digest=null closure_kinds=["artifact", "artifact", "artifact", "artifact"]
+ok
+test revocation_reaches_candidate_records ... == enablement-to-record edge=false, child-to-parent record edge=false, revoke run-success-r1
+step-r1: job state=succeeded error_code=None model_calls=2
+  parent bundle=bd42facc433f3222b7bcc62f268ec0350a71a962abcbf54fd3edd8017041f05b
+  candidate bundle=3ed729ec4c9d308a0af0bca7d5b79c97fe590c81568ce74aa6ab0d0e8edd0df1
+enabled candidate 3ed729ec.. source_ids=["run-failure-r1", "run-success-r1"]
+step-r2: job state=succeeded error_code=None model_calls=2
+  parent bundle=3ed729ec4c9d308a0af0bca7d5b79c97fe590c81568ce74aa6ab0d0e8edd0df1
+  candidate bundle=3d16348f7f9cf6833c6c52b3117678798a76cfd032a8e7829e7bddef44b493c0
+enabled candidate 3d16348f.. source_ids=["run-failure-r2", "run-success-r2"]
+  before: first=live second=live
+  source.revoke run-success-r1: succeeded None watermark=Some(2)
+  first  record: Conflict("dev candidate record's dependency closure holds run run-success-r1, whose source was revoked")
+  second record: live
+  derive on second: Ok("ok")
+== enablement-to-record edge=false, child-to-parent record edge=true, revoke run-success-r1
+step-r1: job state=succeeded error_code=None model_calls=2
+  parent bundle=bd42facc433f3222b7bcc62f268ec0350a71a962abcbf54fd3edd8017041f05b
+  candidate bundle=3ed729ec4c9d308a0af0bca7d5b79c97fe590c81568ce74aa6ab0d0e8edd0df1
+enabled candidate 3ed729ec.. source_ids=["run-failure-r1", "run-success-r1"]
+step-r2: job state=succeeded error_code=None model_calls=2
+  parent bundle=3ed729ec4c9d308a0af0bca7d5b79c97fe590c81568ce74aa6ab0d0e8edd0df1
+  candidate bundle=3d16348f7f9cf6833c6c52b3117678798a76cfd032a8e7829e7bddef44b493c0
+enabled candidate 3d16348f.. source_ids=["run-failure-r2", "run-success-r2"]
+  before: first=live second=live
+  source.revoke run-success-r1: succeeded None watermark=Some(2)
+  first  record: Conflict("dev candidate record's dependency closure holds run run-success-r1, whose source was revoked")
+  second record: Conflict("dev candidate record's dependency closure holds run run-success-r1, whose source was revoked")
+  derive on second: Ok("ok")
+== enablement-to-record edge=false, child-to-parent record edge=true, revoke unrelated
+step-r1: job state=succeeded error_code=None model_calls=2
+  parent bundle=bd42facc433f3222b7bcc62f268ec0350a71a962abcbf54fd3edd8017041f05b
+  candidate bundle=3ed729ec4c9d308a0af0bca7d5b79c97fe590c81568ce74aa6ab0d0e8edd0df1
+enabled candidate 3ed729ec.. source_ids=["run-failure-r1", "run-success-r1"]
+step-r2: job state=succeeded error_code=None model_calls=2
+  parent bundle=3ed729ec4c9d308a0af0bca7d5b79c97fe590c81568ce74aa6ab0d0e8edd0df1
+  candidate bundle=3d16348f7f9cf6833c6c52b3117678798a76cfd032a8e7829e7bddef44b493c0
+enabled candidate 3d16348f.. source_ids=["run-failure-r2", "run-success-r2"]
+  before: first=live second=live
+  source.revoke run-success-x: succeeded None watermark=Some(2)
+  first  record: live
+  second record: live
+  derive on second: Ok("ok")
+== enablement-to-record edge=true, child-to-parent record edge=false, revoke run-success-r1
+step-r1: job state=succeeded error_code=None model_calls=2
+  parent bundle=bd42facc433f3222b7bcc62f268ec0350a71a962abcbf54fd3edd8017041f05b
+  candidate bundle=3ed729ec4c9d308a0af0bca7d5b79c97fe590c81568ce74aa6ab0d0e8edd0df1
+enabled candidate 3ed729ec.. source_ids=["run-failure-r1", "run-success-r1"]
+step-r2: job state=succeeded error_code=None model_calls=2
+  parent bundle=3ed729ec4c9d308a0af0bca7d5b79c97fe590c81568ce74aa6ab0d0e8edd0df1
+  candidate bundle=3d16348f7f9cf6833c6c52b3117678798a76cfd032a8e7829e7bddef44b493c0
+enabled candidate 3d16348f.. source_ids=["run-failure-r2", "run-success-r2"]
+  before: first=live second=live
+  source.revoke run-success-r1: succeeded None watermark=Some(2)
+  first  record: Conflict("dev candidate record's dependency closure holds run run-success-r1, whose source was revoked")
+  second record: Conflict("dev candidate record's dependency closure holds run run-success-r1, whose source was revoked")
+  derive on second: Err(Conflict("formal content's dependency closure holds run run-success-r1, whose source was revoked"))
+ok
+test revoked_source_and_formal_instance_refuse_the_candidate_parent ... == revoked-source
+step-r1: job state=succeeded error_code=None model_calls=2
+  parent bundle=bd42facc433f3222b7bcc62f268ec0350a71a962abcbf54fd3edd8017041f05b
+  candidate bundle=3ed729ec4c9d308a0af0bca7d5b79c97fe590c81568ce74aa6ab0d0e8edd0df1
+enabled candidate 3ed729ec.. source_ids=["run-failure-r1", "run-success-r1"]
+  derive: Conflict("formal content's dependency closure holds run run-failure-r1, whose source was revoked")
+step-revoked-source: refused at submit: Conflict("management request's dependency closure holds run run-failure-r1, whose source was revoked")
+== unrelated-revocation
+step-r1: job state=succeeded error_code=None model_calls=2
+  parent bundle=bd42facc433f3222b7bcc62f268ec0350a71a962abcbf54fd3edd8017041f05b
+  candidate bundle=3ed729ec4c9d308a0af0bca7d5b79c97fe590c81568ce74aa6ab0d0e8edd0df1
+enabled candidate 3ed729ec.. source_ids=["run-failure-r1", "run-success-r1"]
+  derive: ok watermark=2
+step-unrelated-revocation: job state=succeeded error_code=None model_calls=2
+  evaluator read of the parent candidate at watermark 2: Err(Conflict("compiled bundle record identity mismatch"))
+  zero package compiled again at watermark 2: Err(Conflict("compiled bundle identity reused"))
+== formal-host
+step-r1: job state=succeeded error_code=None model_calls=2
+  parent bundle=bd42facc433f3222b7bcc62f268ec0350a71a962abcbf54fd3edd8017041f05b
+  candidate bundle=3ed729ec4c9d308a0af0bca7d5b79c97fe590c81568ce74aa6ab0d0e8edd0df1
+enabled candidate 3ed729ec.. source_ids=["run-failure-r1", "run-success-r1"]
+  derive: Conflict("dev_channel_forbidden_formal_instance")
+step-formal-host: job state=failed error_code=Some("conflict") model_calls=0
+ok
+test second_generation_across_revocations ... == parent read as history=false: no-revocation
+step-r1: job state=succeeded error_code=None model_calls=2
+  parent bundle=bd42facc433f3222b7bcc62f268ec0350a71a962abcbf54fd3edd8017041f05b
+  candidate bundle=3ed729ec4c9d308a0af0bca7d5b79c97fe590c81568ce74aa6ab0d0e8edd0df1
+enabled candidate 3ed729ec.. source_ids=["run-failure-r1", "run-success-r1"]
+step-r2: job state=succeeded error_code=None model_calls=2
+  no-revocation: succeeded None paid_model_calls=2
+  parent bundle=3ed729ec4c9d308a0af0bca7d5b79c97fe590c81568ce74aa6ab0d0e8edd0df1
+  candidate bundle=3d16348f7f9cf6833c6c52b3117678798a76cfd032a8e7829e7bddef44b493c0
+  scores=[(0, 1000000), (1000000, 1000000)]
+== parent read as history=false: unrelated-source
+step-r1: job state=succeeded error_code=None model_calls=2
+  parent bundle=bd42facc433f3222b7bcc62f268ec0350a71a962abcbf54fd3edd8017041f05b
+  candidate bundle=3ed729ec4c9d308a0af0bca7d5b79c97fe590c81568ce74aa6ab0d0e8edd0df1
+enabled candidate 3ed729ec.. source_ids=["run-failure-r1", "run-success-r1"]
+  source.revoke run-success-x: succeeded None watermark=Some(2)
+step-r2: job state=blocked error_code=Some("blocked_partial_commit") model_calls=2
+  unrelated-source: blocked Some("blocked_partial_commit") paid_model_calls=2
+  current verification of the parent at watermark 2: Err(Conflict("compiled bundle record identity mismatch"))
+== parent read as history=true: no-revocation
+step-r1: job state=succeeded error_code=None model_calls=2
+  parent bundle=bd42facc433f3222b7bcc62f268ec0350a71a962abcbf54fd3edd8017041f05b
+  candidate bundle=3ed729ec4c9d308a0af0bca7d5b79c97fe590c81568ce74aa6ab0d0e8edd0df1
+enabled candidate 3ed729ec.. source_ids=["run-failure-r1", "run-success-r1"]
+step-r2: job state=succeeded error_code=None model_calls=2
+  no-revocation: succeeded None paid_model_calls=2
+  parent bundle=3ed729ec4c9d308a0af0bca7d5b79c97fe590c81568ce74aa6ab0d0e8edd0df1
+  candidate bundle=3d16348f7f9cf6833c6c52b3117678798a76cfd032a8e7829e7bddef44b493c0
+  scores=[(0, 1000000), (1000000, 1000000)]
+== parent read as history=true: unrelated-source
+step-r1: job state=succeeded error_code=None model_calls=2
+  parent bundle=bd42facc433f3222b7bcc62f268ec0350a71a962abcbf54fd3edd8017041f05b
+  candidate bundle=3ed729ec4c9d308a0af0bca7d5b79c97fe590c81568ce74aa6ab0d0e8edd0df1
+enabled candidate 3ed729ec.. source_ids=["run-failure-r1", "run-success-r1"]
+  source.revoke run-success-x: succeeded None watermark=Some(2)
+step-r2: job state=succeeded error_code=None model_calls=2
+  unrelated-source: succeeded None paid_model_calls=2
+  parent bundle=3ed729ec4c9d308a0af0bca7d5b79c97fe590c81568ce74aa6ab0d0e8edd0df1
+  candidate bundle=3d16348f7f9cf6833c6c52b3117678798a76cfd032a8e7829e7bddef44b493c0
+  scores=[(0, 1000000), (1000000, 1000000)]
+== parent read as history=true: candidate-source
+step-r1: job state=succeeded error_code=None model_calls=2
+  parent bundle=bd42facc433f3222b7bcc62f268ec0350a71a962abcbf54fd3edd8017041f05b
+  candidate bundle=3ed729ec4c9d308a0af0bca7d5b79c97fe590c81568ce74aa6ab0d0e8edd0df1
+enabled candidate 3ed729ec.. source_ids=["run-failure-r1", "run-success-r1"]
+  source.revoke run-success-r1: succeeded None watermark=Some(2)
+  derive: Err(Conflict("formal content's dependency closure holds run run-success-r1, whose source was revoked"))
+  current verification of the candidate: Err(Conflict("compiled bundle record identity mismatch"))
+ok
+test two_rounds_and_a_third_admission ... == round 1
+step-r1: job state=succeeded error_code=None model_calls=2
+  parent bundle=bd42facc433f3222b7bcc62f268ec0350a71a962abcbf54fd3edd8017041f05b
+  candidate bundle=3ed729ec4c9d308a0af0bca7d5b79c97fe590c81568ce74aa6ab0d0e8edd0df1
+enabled candidate 3ed729ec.. source_ids=["run-failure-r1", "run-success-r1"]
+  record 3ed729ec.. schema="rsia.dev_authenticated_bundle.v1" parent authority="dev_root" content="note: draft\nconfig_precedence.v1: lowest_layer_first"
+== round 2, template of round 1 reused
+step-r2-old-template: job state=blocked error_code=Some("edit_compile_failed") model_calls=2
+  terminal_rejected fact: Some(Object {"class": Object {"class": String("edit_compile_failed")}, "reason": String("edit_compile_failed")})
+  compile_skill_edit_batch with the round-1 template: Conflict("edit_scope_mismatch:input_digest")
+== round 2, template registered for this round
+step-r2: job state=succeeded error_code=None model_calls=2
+  parent bundle=3ed729ec4c9d308a0af0bca7d5b79c97fe590c81568ce74aa6ab0d0e8edd0df1
+  candidate bundle=3d16348f7f9cf6833c6c52b3117678798a76cfd032a8e7829e7bddef44b493c0
+  record 3d16348f.. schema="rsia.dev_authenticated_bundle.v1" parent authority="dev_candidate" content="note: draft\nconfig_precedence.v1: highest_layer_first"
+== enable the second candidate, then ask for the first as parent again
+enabled candidate 3d16348f.. source_ids=["run-failure-r2", "run-success-r2"]
+step-not-current: job state=failed error_code=Some("conflict") model_calls=0
+  currently enabled=Some("3d16348f"); lineage replay of 3ed729ec..: Ok(()); admission of a new step: Err(Conflict("dev_candidate_not_currently_enabled"))
+== round 3 on the second candidate: a deletion, nothing left to gain
+step-r3: job state=blocked error_code=Some("keep_incumbent_not_improved") model_calls=2
+  parent bundle=3d16348f7f9cf6833c6c52b3117678798a76cfd032a8e7829e7bddef44b493c0
+  candidate bundle=1641154fa00375bb10420b593fcdd9a9705b261a003e805317374c43d6905646
+  edit_compiled output content="config_precedence.v1: highest_layer_first" removed_text="note: draft\n"
+  candidate record for a candidate that was not selected: Conflict("dev_candidate_was_not_selected")
+== disabled
+step-disabled: job state=failed error_code=Some("conflict") model_calls=0
+  currently enabled=None; lineage replay of 3d16348f..: Ok(()); admission of a new step: Err(Conflict("dev_candidate_not_currently_enabled"))
+== a source of the first generation is revoked after the second was enabled
+  derive on the second candidate: Conflict("formal content's dependency closure holds run run-failure-r1, whose source was revoked")
+ok
+
+test result: ok. 11 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1110.52s
+
+exit=0
+
+$ [changes zero_skill_parent_p08] RUST_MIN_STACK=16777216 <test binary> --nocapture --test-threads=1 
+running 14 tests
+test a_reserved_call_made_outside_the_job_is_refused ... outside reservation: state=Reserved
+job state=draining error_code=Some("blocked_partial_commit") model_calls=2 evaluator_clock_reads=1
+ledger stage=DevelopmentExecution state=Reserved cost=None
+ledger stage=Reflection state=Finalized cost=Some(10)
+ledger stage=Reflection state=Finalized cost=Some(10)
+raw job state="draining" step="optimization_partial_commit" error_code="blocked_partial_commit" pending_terminal_state="blocked"
+job call producer=Model actor=rsia-engine-worker
+job call producer=Model actor=rsia-engine-worker
+ledger rows=3 job-recorded calls=2 journal_actor=rsia-engine-worker
+development rows=["reserved"]
+after releasing the outside row: state=draining error_code=Some("blocked_partial_commit")
+ok
+test actors_must_be_pairwise_distinct ... executor=a grader=a proposer=b: Invalid("executor, grader, and proposer must be distinct actors")
+executor=a grader=b proposer=a: Invalid("executor, grader, and proposer must be distinct actors")
+executor=a grader=b proposer=b: Invalid("executor, grader, and proposer must be distinct actors")
+runner constructor with executor=grader: Forbidden
+wiring rsia-dev-executor/rsia-dev-executor/rsia-engine-worker: Forbidden
+wiring rsia-dev-executor/rsia-dev-grader/rsia-dev-executor: failed Some("conflict")
+wiring rsia-dev-executor/rsia-dev-grader/rsia-dev-grader: failed Some("conflict")
+ok
+test broker_actor_different_from_proposer ... job state=succeeded error_code=None model_calls=2
+broker actor other than proposer: succeeded None
+ok
+test cancel_between_the_two_executions ... cancel accepted: state=Draining
+job state=blocked error_code=Some("blocked_partial_commit") model_calls=2 evaluator_clock_reads=2
+ledger stage=DevelopmentExecution state=Finalized cost=Some(0)
+ledger stage=Reflection state=Finalized cost=Some(10)
+ledger stage=Reflection state=Finalized cost=Some(10)
+raw job state="blocked" step="optimization_partial_commit" error_code="blocked_partial_commit" pending_terminal_state=null
+job call producer=Model actor=rsia-engine-worker
+job call producer=Model actor=rsia-engine-worker
+job call producer=Development actor=rsia-dev-executor
+ledger rows=3 job-recorded calls=3 journal_actor=rsia-engine-worker
+development rows=["finalized"]
+ok
+test candidate_with_an_empty_body_ends_as_edit_compile_failed ... job state=blocked error_code=Some("edit_compile_failed") model_calls=2
+ledger stage=Reflection state=Finalized cost=Some(10)
+ledger stage=Reflection state=Finalized cost=Some(10)
+raw job state="blocked" step="optimization_completed" error_code="edit_compile_failed" pending_terminal_state=null
+job call producer=Model actor=rsia-engine-worker
+job call producer=Model actor=rsia-engine-worker
+ledger rows=2 job-recorded calls=2 journal_actor=rsia-engine-worker
+edit_compiled fact=false terminal payload={"class":{"class":"edit_compile_failed"},"reason":"edit_compile_failed"} bundle records=1
+ok
+test crash_child ... ignored, child process of kill_after_a_reservation_then_restart
+test empty_parent_that_is_not_the_zero_baseline_is_refused ... job state=succeeded error_code=None model_calls=2
+direct other-empty: Conflict("development_projection_mismatch")
+direct empty-candidate: Conflict("development_projection_mismatch")
+direct zero-as-candidate: Conflict("development_projection_mismatch")
+direct zero: parent=0 candidate=1000000
+direct nonempty-low: parent=0 candidate=1000000
+direct nonempty-high: parent=1000000 candidate=1000000
+development_execution_receipt_v1: side="parent" executor_actor="rsia-dev-executor" cost_state={"currency":"USD","micros":0,"pricing_version":"price-v1","state":"known"}
+development_execution_output_v1: request=p08-direct-nonempty- side="candidate" output_utf8="{\"key\":\"/enabled\",\"present\":true,\"value\":false,\"source_layer\":\"override\",\"source_path\":\"override/config.json\",\"json_pointer\":\"/enabled\"}"
+development_grader_receipt_v1: task="F-L2-B-E-s1" grader_actor="rsia-dev-grader" parent_score=0 passed=false candidate_score=1000000 passed=true
+development_execution_receipt_v1: side="candidate" executor_actor="rsia-dev-executor" cost_state={"currency":"USD","micros":0,"pricing_version":"price-v1","state":"known"}
+development_execution_output_v1: request=p08-direct-nonempty- side="parent" output_utf8="{\"key\":\"/enabled\",\"present\":true,\"value\":true,\"source_layer\":\"defaults\",\"source_path\":\"defaults/base.json\",\"json_pointer\":\"/enabled\"}"
+development_grader_receipt_v1: task="F-L2-B-E-s1" grader_actor="rsia-dev-grader" parent_score=1000000 passed=true candidate_score=1000000 passed=true
+development_grader_receipt_v1: task="F-L2-B-E-s1" grader_actor="rsia-dev-grader" parent_score=0 passed=false candidate_score=1000000 passed=true
+development_execution_receipt_v1: side="parent" executor_actor="rsia-dev-executor" cost_state={"currency":"USD","micros":0,"pricing_version":"price-v1","state":"known"}
+development_execution_output_v1: request=p08-direct-nonempty- side="candidate" output_utf8="{\"key\":\"/enabled\",\"present\":true,\"value\":false,\"source_layer\":\"override\",\"source_path\":\"override/config.json\",\"json_pointer\":\"/enabled\"}"
+development_execution_receipt_v1: side="parent" executor_actor="rsia-dev-executor" cost_state={"currency":"USD","micros":0,"pricing_version":"price-v1","state":"known"}
+development_grader_receipt_v1: task="F-L2-B-E-s1" grader_actor="rsia-dev-grader" parent_score=0 passed=false candidate_score=1000000 passed=true
+development_execution_receipt_v1: side="candidate" executor_actor="rsia-dev-executor" cost_state={"currency":"USD","micros":0,"pricing_version":"price-v1","state":"known"}
+development_execution_output_v1: request=p08-direct-nonempty- side="parent" output_utf8="{\"key\":\"/enabled\",\"present\":true,\"value\":false,\"source_layer\":\"override\",\"source_path\":\"override/config.json\",\"json_pointer\":\"/enabled\"}"
+development_execution_output_v1: request=optdev-de8967f9ba2d5 side="parent" output_utf8="null"
+development_execution_output_v1: request=p08-direct-zero side="parent" output_utf8="null"
+development_execution_output_v1: request=p08-direct-zero side="candidate" output_utf8="{\"key\":\"/enabled\",\"present\":true,\"value\":false,\"source_layer\":\"override\",\"source_path\":\"override/config.json\",\"json_pointer\":\"/enabled\"}"
+development_execution_receipt_v1: side="candidate" executor_actor="rsia-dev-executor" cost_state={"currency":"USD","micros":0,"pricing_version":"price-v1","state":"known"}
+development_execution_receipt_v1: side="parent" executor_actor="rsia-dev-executor" cost_state={"currency":"USD","micros":0,"pricing_version":"price-v1","state":"known"}
+development_execution_receipt_v1: side="candidate" executor_actor="rsia-dev-executor" cost_state={"currency":"USD","micros":0,"pricing_version":"price-v1","state":"known"}
+development_execution_output_v1: request=optdev-de8967f9ba2d5 side="candidate" output_utf8="{\"key\":\"/enabled\",\"present\":true,\"value\":false,\"source_layer\":\"override\",\"source_path\":\"override/config.json\",\"json_pointer\":\"/enabled\"}"
+ok
+test identity_only_control_never_selects_a_candidate ... job state=blocked error_code=Some("keep_incumbent_not_improved") model_calls=2
+ok
+test kill_after_a_reservation_then_restart ... development rows when the process was killed: ["reserved"]
+recover_pending=1
+after restart: state=blocked error_code=Some("blocked_partial_commit") model_calls_after_restart=0
+ledger stage=DevelopmentExecution state=Cancelled cost=None
+ledger stage=Reflection state=Finalized cost=Some(10)
+ledger stage=Reflection state=Finalized cost=Some(10)
+raw job state="blocked" step="optimization_partial_commit" error_code="blocked_partial_commit" pending_terminal_state=null
+job call producer=Model actor=rsia-engine-worker
+job call producer=Model actor=rsia-engine-worker
+job call producer=Development actor=rsia-dev-executor
+ledger rows=3 job-recorded calls=3 journal_actor=rsia-engine-worker
+development rows=["cancelled"]
+ok
+test revoke_a_source_after_both_executions_settled ... source.revoke run-failure: state=succeeded error_code=None
+job state=blocked error_code=Some("blocked_partial_commit") model_calls=2 evaluator_clock_reads=3
+ledger stage=DevelopmentExecution state=Finalized cost=Some(0)
+ledger stage=DevelopmentExecution state=Finalized cost=Some(0)
+ledger stage=Reflection state=Finalized cost=Some(10)
+ledger stage=Reflection state=Finalized cost=Some(10)
+raw job state="blocked" step="optimization_partial_commit" error_code="blocked_partial_commit" pending_terminal_state=null
+job call producer=Model actor=rsia-engine-worker
+job call producer=Model actor=rsia-engine-worker
+job call producer=Development actor=rsia-dev-executor
+job call producer=Development actor=rsia-dev-executor
+ledger rows=4 job-recorded calls=4 journal_actor=rsia-engine-worker
+development rows=["finalized", "finalized"]
+final: state=blocked error_code=Some("blocked_partial_commit")
+ok
+test second_step_after_revoking_an_unrelated_run_conflicts ... job state=succeeded error_code=None model_calls=2
+source.revoke job state=succeeded error_code=None result={"cleanup_job_id":"revoke-e09e9784a505ad04c232d0c183165a33","cleanup_state":"pending","result":"source_revoked","source_id":"run-unrelated","source_kind":"run","watermark_seq":2}
+second step watermark=2: state=failed error_code=Some("conflict") model_calls_total=2
+zero-skill package compile at watermark 2: Conflict("compiled bundle identity reused")
+ok
+test second_step_at_the_same_watermark_does_not_conflict ... job state=succeeded error_code=None model_calls=2
+second step watermark=1: state=succeeded error_code=None model_calls_total=4
+ledger stage=DevelopmentExecution state=Finalized cost=Some(0)
+ledger stage=DevelopmentExecution state=Finalized cost=Some(0)
+ledger stage=Reflection state=Finalized cost=Some(10)
+ledger stage=Reflection state=Finalized cost=Some(10)
+raw job state="succeeded" step="optimization_completed" error_code=null pending_terminal_state=null
+job call producer=Model actor=rsia-engine-worker
+job call producer=Model actor=rsia-engine-worker
+job call producer=Development actor=rsia-dev-executor
+job call producer=Development actor=rsia-dev-executor
+ledger rows=4 job-recorded calls=4 journal_actor=rsia-engine-worker
+ok
+test three_development_tasks_account_for_every_execution ... job state=succeeded error_code=None model_calls=2
+ledger stage=DevelopmentExecution state=Finalized cost=Some(0)
+ledger stage=DevelopmentExecution state=Finalized cost=Some(0)
+ledger stage=DevelopmentExecution state=Finalized cost=Some(0)
+ledger stage=DevelopmentExecution state=Finalized cost=Some(0)
+ledger stage=DevelopmentExecution state=Finalized cost=Some(0)
+ledger stage=DevelopmentExecution state=Finalized cost=Some(0)
+ledger stage=Reflection state=Finalized cost=Some(10)
+ledger stage=Reflection state=Finalized cost=Some(10)
+raw job state="succeeded" step="optimization_completed" error_code=null pending_terminal_state=null
+job call producer=Model actor=rsia-engine-worker
+job call producer=Model actor=rsia-engine-worker
+job call producer=Development actor=rsia-dev-executor
+job call producer=Development actor=rsia-dev-executor
+job call producer=Development actor=rsia-dev-executor
+job call producer=Development actor=rsia-dev-executor
+job call producer=Development actor=rsia-dev-executor
+job call producer=Development actor=rsia-dev-executor
+ledger rows=8 job-recorded calls=8 journal_actor=rsia-engine-worker
+ok
+test zero_skill_parent_reaches_a_stored_candidate ... empty-root parent object digest=e053610b602aa164261e1b747e0c2cb90ebd2b2b636701c99f687e97a903cd11
+job state=succeeded error_code=None model_calls=2
+ledger stage=DevelopmentExecution state=Finalized cost=Some(0)
+ledger stage=DevelopmentExecution state=Finalized cost=Some(0)
+ledger stage=Reflection state=Finalized cost=Some(10)
+ledger stage=Reflection state=Finalized cost=Some(10)
+raw job state="succeeded" step="optimization_completed" error_code=null pending_terminal_state=null
+job call producer=Model actor=rsia-engine-worker
+job call producer=Model actor=rsia-engine-worker
+job call producer=Development actor=rsia-dev-executor
+job call producer=Development actor=rsia-dev-executor
+ledger rows=4 job-recorded calls=4 journal_actor=rsia-engine-worker
+development_grader_receipt_v1: task="F-L2-B-E-s1" grader_actor="rsia-dev-grader" parent_score=0 passed=false candidate_score=1000000 passed=true
+development_execution_receipt_v1: side="candidate" executor_actor="rsia-dev-executor" cost_state={"currency":"USD","micros":0,"pricing_version":"price-v1","state":"known"}
+development_execution_receipt_v1: side="parent" executor_actor="rsia-dev-executor" cost_state={"currency":"USD","micros":0,"pricing_version":"price-v1","state":"known"}
+development_execution_output_v1: request=optdev-de8967f9ba2d5 side="parent" output_utf8="null"
+development_execution_output_v1: request=optdev-de8967f9ba2d5 side="candidate" output_utf8="{\"key\":\"/enabled\",\"present\":true,\"value\":false,\"source_layer\":\"override\",\"source_path\":\"override/config.json\",\"json_pointer\":\"/enabled\"}"
+parent bundle digest=aaac0fba23ac08cc838f0899ab543a048cf2ed515f0da8edf74fb280267de6a4
+candidate bundle digest=53951212732dea761b8ae4aefb45e619d453d2620d54c6ef732cc1868f14f928
+record formal-bundle-aaac0fba.. content="" original_parent_keys=Some(["authority", "root"])
+record formal-bundle-53951212.. content="config_precedence.v1: highest_layer_first" original_parent_keys=Some(["authority", "root"])
+terminal_candidate fact stored=true
+ok
+
+test result: ok. 13 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 414.49s
+
+exit=0
+
+$ [changes exploration_v41] RUST_MIN_STACK=default <test binary> --nocapture --test-threads=1 
+running 5 tests
+test coordinator_calls_the_existing_optimization_consumer_before_observing ... ok
+test history_is_persisted_bounded_and_hidden_feedback_is_rejected ... ok
+test intermediate_world_cannot_be_presented_as_final_candidate ... ok
+test persistent_world_reconnects_to_the_same_pure_decision ... ok
+test run_next_refuses_a_new_node_at_capacity_before_any_model_call ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.74s
+
+exit=0
+
+$ [changes exploration_trust_v42] RUST_MIN_STACK=default <test binary> --nocapture --test-threads=1 
+running 16 tests
+test a_claim_without_receipts_is_refused_and_the_consumed_dispatch_never_blocks_the_world ... ok
+test a_final_candidate_needs_a_valid_node_and_trusted_evidence ... ok
+test a_fixture_report_is_a_labelled_terminal_failure_that_drives_no_successor ... ok
+test a_recovered_step_carries_the_same_evidence_label_as_an_uninterrupted_one ... ok
+test a_report_whose_scores_differ_from_its_receipts_is_rejected_whatever_it_claims ... ok
+test an_outcome_without_a_candidate_carries_no_verdict ... ok
+test identity_only_candidate_is_refused_as_skill_content ... ok
+test legacy_runner_contract_cannot_register_a_new_control ... ok
+test legacy_trusted_nodes_stay_readable_but_cannot_drive_current_selection ... ok
+test legacy_v1_control_stays_readable_and_grants_no_skill_content ... ok
+test projection_consumed_node_is_current_content_and_can_deepen_and_finalize ... ok
+test records_without_an_evidence_label_read_as_not_observed_and_are_no_final_candidate ... ok
+test replayed_identity_candidate_stays_refused_without_new_spend ... ok
+test revoking_a_source_still_redacts_labelled_nodes_and_dispatch_facts ... ok
+test the_node_quality_is_the_mean_of_the_scores_the_gate_recomputed ... ok
+test the_registered_runner_executes_both_sides_alike_so_it_never_yields_a_candidate ... ok
+
+test result: ok. 16 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 84.15s
+
+exit=0
+
+$ [changes exploration_legal_actions_v42] RUST_MIN_STACK=default <test binary> --nocapture --test-threads=1 
+running 11 tests
+test a_claimed_deepen_stays_legal_and_resumes_without_paying_again ... ok
+test a_deepen_that_was_dispatched_is_not_offered_again_so_the_world_stops ... ok
+test a_regressing_parent_does_not_brick_its_children ... ok
+test a_trusted_root_below_the_baseline_can_be_deepened_without_bricking_the_world ... ok
+test a_valid_node_is_deepened_only_when_its_evidence_is_trusted ... ok
+test a_valid_row_without_trusted_evidence_leaves_the_other_root_offered ... ok
+test a_world_runs_many_rounds_to_stop_without_a_dispatch_conflict ... ok
+test a_world_whose_rounds_are_forced_by_fairness_runs_to_the_node_cap_and_stops ... ok
+test each_node_of_a_chain_is_offered_one_successor_up_to_the_depth_cap ... ok
+test the_legal_action_conditions_of_recover_are_unchanged ... ok
+test the_legal_actions_of_a_world_without_old_nodes_are_what_they_were ... ok
+
+test result: ok. 11 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 540.02s
+
+exit=0
+
+$ [changes exploration_start_after_dispatch_v42] RUST_MIN_STACK=default <test binary> --nocapture --test-threads=1 
+running 25 tests
+test a_claimed_dispatch_fact_is_bound_to_the_worlds_cost_but_spends_nothing ... ok
+test a_claimed_dispatch_resumed_to_completion_keeps_status_and_registration ... ok
+test a_crash_re_run_after_a_dispatch_reports_the_first_decision ... ok
+test a_deepen_fact_is_bound_to_the_successor_cost_of_the_world ... ok
+test a_different_counter_declaration_is_a_conflict_and_only_the_registered_one_is_accepted ... ok
+test a_dispatch_that_spent_a_recovery_dispatch_is_added_back ... ok
+test a_job_declaring_other_counters_for_a_world_that_dispatched_fails_with_a_conflict ... ok
+test a_recorded_cost_lowered_with_the_counter_raised_to_match_is_refused_everywhere ... ok
+test a_world_dispatched_through_the_coordinator_can_still_be_reported_by_a_job ... ok
+test a_world_whose_facts_do_not_account_for_its_counters_is_not_the_registered_one ... ok
+test an_uncertain_dispatch_spent_its_cost_and_a_claimed_one_has_spent_nothing ... ok
+test another_request_key_for_a_world_that_dispatched_reports_the_first_decision ... ok
+test every_immutable_field_is_still_compared_before_and_after_a_dispatch ... ok
+test re_registering_a_world_after_dispatches_is_already_registered_and_writes_nothing ... ok
+test status_and_re_registration_hold_while_a_dispatch_is_claimed_and_not_completed ... ok
+test status_of_a_started_world_refuses_a_stored_world_that_changed_its_policy_caps_or_context ... ok
+test status_of_a_started_world_refuses_a_stored_world_whose_source_closure_was_replaced ... ok
+test status_of_a_started_world_refuses_facts_that_do_not_account_for_its_counters ... ok
+test status_of_a_started_world_refuses_rewritten_counters_and_registration_facts ... ok
+test status_of_a_started_world_still_fails_closed_on_a_revoked_source ... ok
+test status_of_a_started_world_still_refuses_a_stored_result_that_does_not_match ... ok
+test status_of_a_started_world_whose_record_was_redacted_is_a_named_conflict ... ok
+test status_of_a_world_that_never_started_still_compares_the_stored_worlds_decision ... ok
+test status_of_an_exploration_start_job_holds_after_the_world_dispatched ... ok
+test the_registration_fingerprint_ignores_what_run_next_moves_and_nothing_else ... ok
+
+test result: ok. 25 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 79.19s
+
+exit=0
+
+$ [changes exploration_recovery_counting_v42] RUST_MIN_STACK=default <test binary> --nocapture --test-threads=1 
+running 17 tests
+test a_claimed_recover_stays_legal_and_resumes_without_paying_again ... ok
+test a_failed_repair_leaves_its_failed_node_as_it_was_and_counts_as_the_replay_counts_it ... ok
+test a_failure_of_a_kind_that_cannot_be_repaired_is_offered_no_recover_and_stops_the_world ... ok
+test a_recover_fact_is_held_to_a_repairable_failure_of_a_supported_kind ... ok
+test a_repair_that_ends_in_a_hard_failure_is_counted_as_the_replay_counts_it ... ok
+test a_repair_that_fails_again_in_a_repairable_way_is_offered_no_second_repair_and_the_world_stops ... ok
+test a_repair_whose_target_is_gone_leaves_the_failed_node_as_it_was_and_ends_uncertain ... ok
+test a_valid_repair_leaves_its_failed_node_as_it_was_and_counts_as_the_replay_counts_it ... 
+thread 'a_valid_repair_leaves_its_failed_node_as_it_was_and_counts_as_the_replay_counts_it' has overflowed its stack
+fatal runtime error: stack overflow, aborting
+run.sh: line 21: 28224 Aborted                 setpriv --reuid=65534 --regid=65534 --clear-groups "$@"
+exit=134
+
+$ [changes exploration_postpaid_v42] RUST_MIN_STACK=default <test binary> --nocapture --test-threads=1 
+running 15 tests
+test a_claim_whose_inputs_changed_before_it_resumed_ends_in_a_terminal_uncertain_node ... ok
+test a_claimed_dispatch_without_ports_is_not_found_and_a_claim_that_did_not_move_resumes ... ok
+test a_deepen_fact_is_held_to_the_node_it_produced ... ok
+test a_deepen_settled_after_the_world_moved_is_spent_like_any_other ... ok
+test a_recover_fact_is_held_to_its_node_like_a_deepen ... ok
+test a_recover_target_that_is_gone_ends_in_a_terminal_uncertain_node ... ok
+test a_request_with_prefilled_scheduling_state_does_not_converge_on_the_registered_world ... ok
+test a_root_dispatch_rewritten_into_a_deepen_with_its_counters_is_refused_everywhere ... ok
+test a_settlement_never_overwrites_a_node_and_leaves_the_claim_resumable ... ok
+test a_world_rewritten_while_the_step_was_paid_for_ends_in_a_terminal_uncertain_node ... ok
+test a_world_that_cannot_name_its_nodes_is_refused_before_anything_is_paid_for ... ok
+test a_world_with_prefilled_scheduling_state_is_refused_at_registration ... ok
+test another_request_never_settles_a_claim_it_did_not_make ... ok
+test registration_refuses_a_world_id_past_120_bytes_and_accepts_120 ... ok
+test the_lagging_one_of_two_resumers_of_a_request_returns_the_terminal_state_of_the_winner ... ok
+
+test result: ok. 15 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 47.31s
+
+exit=0
+
+$ [changes development_receipts] RUST_MIN_STACK=default <test binary> --nocapture --test-threads=1 
+running 23 tests
+test ag054_public_cancelled_development_call_retries_keep_terminal_facts ... ok
+test ag054_public_development_concurrency_refusal_releases_one_micro ... ok
+test ag054_public_development_lease_refusal_releases_one_micro ... ok
+test ag054_public_dispatched_and_unknown_development_calls_are_never_refunded ... ok
+test ag054_public_receipt_clock_failure_after_begin_keeps_finalized_zero_cost_facts ... ok
+test ag129_minimum_second_clock_preserves_reserved_micro_without_new_records ... ok
+test ag129_second_clock_failure_preserves_reserved_micro_without_new_records ... ok
+test ag129_snapshot_preserves_nul_text_real_bits_and_storage_classes ... ok
+test begin_stage_refusal_releases_the_reserved_micro_and_writes_one_event ... ok
+test budget_rows_must_be_closed_development_rows_with_a_registered_settlement ... ok
+test current_bound_pair_reloads_task_control_grader_and_metered_receipts ... ok
+test e12_record_cycle_accepts_a_real_registered_cycle_and_revocation_blocks_it ... ok
+test generic_model_response_never_becomes_current_execution_evidence ... ok
+test issuer_recomputes_frozen_target_output_before_receipt ... ok
+test issuer_rejects_another_settler_without_rewriting_accounted_call ... ok
+test legacy_receipts_and_stage_cache_never_gain_current_authority ... ok
+test receipts_from_a_different_control_are_a_conflict ... ok
+test registered_runner_issues_zero_cost_receipts_and_the_gate_verifies_them ... ok
+test registered_runner_rechecks_the_reserved_bundle_before_dispatch_without_a_watermark_change ... ok
+test revocation_cleanup_traverses_receipts_and_redacts_outputs ... ok
+test roles_and_actor_separation_are_enforced_at_issuance ... ok
+test settlement_preserves_legacy_bytes_and_current_identity_on_replay ... ok
+test settlement_records_actual_actor_and_role_without_caller_fields ... ok
+
+test result: ok. 23 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 28.37s
+
+exit=0
+
+$ [changes step_terminal_classes_v42] RUST_MIN_STACK=default <test binary> --nocapture --test-threads=1 
+running 20 tests
+test a_finished_step_answers_again_from_its_journal_without_reaching_a_port ... ok
+test a_rejected_model_response_keeps_its_typed_kind_and_never_its_words ... ok
+test a_rejection_or_an_unknown_usage_is_reported_with_its_typed_kind_and_no_text ... ok
+test a_skill_group_reports_the_class_of_its_step_and_no_text_of_an_error_or_a_model ... ok
+test a_step_whose_terminal_fact_was_written_before_the_classes_still_answers_from_it ... ok
+test a_world_whose_closure_moved_while_the_step_ran_ends_uncertain_with_a_fixed_code ... ok
+test ag129_exploration_keeps_dispatched_budget_on_clock_refusal_without_settlement ... ok
+test ag129_exploration_returns_initial_clock_refusal_without_new_node_or_round ... ok
+test ag129_optimization_preserves_broker_clock_refusal_over_uncertain_terminal ... ok
+test an_accepted_candidate_is_recorded_as_it_always_was ... ok
+test an_answer_that_is_no_suggestion_list_is_refused_without_echoing_it ... ok
+test bound_broker_cache_and_expired_refence_keep_exact_input_charge_and_no_resend ... ok
+test bound_cache_and_dispatch_claim_observe_admin_pointer_change_without_run_watermark_change ... ok
+test bound_transport_outcome_unknown_is_preserved_and_never_automatically_resent ... ok
+test consolidation::a_rejected_consolidation_keeps_only_a_fixed_code_before_and_after_its_sources_are_revoked ... ok
+test consolidation::an_uncertain_consolidation_keeps_only_a_fixed_code_before_and_after_its_sources_are_revoked ... ok
+test every_exit_of_a_step_ends_in_a_fixed_code_and_a_typed_class ... ok
+test nodes_and_dispatch_facts_written_before_the_classes_are_read_registered_and_served_as_before ... ok
+test the_database_scan_finds_what_a_store_holds ... ok
+test the_node_and_the_dispatch_fact_of_each_terminal_class_are_recorded_apart ... ok
+
+test result: ok. 20 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 71.50s
+
+exit=0
+
