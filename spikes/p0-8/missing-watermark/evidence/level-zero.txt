@@ -1,0 +1,80 @@
+# changes.patch + level-zero.patch
+$ cargo test --locked -p evo-engine --no-fail-fast --test seeds_v41 --test replay_economics
+     Running tests/replay_economics.rs (replay_economics-816f99860a735f04)
+
+running 15 tests
+test actual_parent_legacy_writer_retries_existing_only_and_conflicts_without_any_write ... ok
+test actual_parent_e11_paid_uncertain_cancel_and_owner_history_is_preserved ... ok
+test actual_parent_outer_row_id_constraint_refuses_damage_before_any_reader ... ok
+test actual_parent_reader_roles_remain_distinct_and_duplicate_wire_fails_closed ... ok
+test actor_source_and_watermark_changes_block_reuse ... ok
+test actual_parent_v1_report_golden_bytes_read_as_legacy_and_the_cleanup_keeps_them ... ok
+test actual_parent_selection_is_auditable_but_rejected_at_all_new_e11_write_gates ... ok
+test a_v1_report_reads_legacy_over_a_current_selection_and_new_reports_are_v2 ... ok
+test level_zero_experiment_is_valid ... ok
+test actual_parent_report_corruption_and_future_versions_are_never_legacy_or_public_payload ... ok
+test invalid_derived_current_edges_preserve_the_real_parent_audit_and_all_read_facts ... ok
+test real_budget_call_state_maps_to_final_uncertain_and_not_incurred_without_double_count ... ok
+test registration_start_restart_blocked_report_and_cancel_are_persistent ... ok
+test derived_economic_audit_propagates_real_formal_source_legacy ... ok
+test paired_legacy_formal_report_is_not_a_new_economic_input ... ok
+
+test result: ok. 15 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 8.03s
+
+     Running tests/seeds_v41.rs (seeds_v41-d64f089b1690145c)
+
+running 15 tests
+test f18_pure_seed_reset_rejects_install_records_that_are_not_installed ... ok
+test legacy_install_read_confers_no_current_authority ... ok
+test level_zero_reset_refuses_a_lost_row_and_a_row_behind_the_install ... ok
+test management_seed_replay_preserves_original_baseline_and_local_bytes ... ok
+test persistent_seed_install_restart_identity_and_reset_staging ... ok
+test prepared_seed_install_resumes_after_restart_without_unregistered_blobs ... ok
+test test_f05_review_seed_reset_requires_consistent_current_watermark ... ok
+test test_v038_staging_session_commit_and_abort ... ok
+test test_v063_blu_all_branches ... ok
+test test_v064_auto_activate_is_always_forbidden ... ok
+test test_v065_three_way_diff_clean_and_conflicts ... ok
+test test_v078_safe_reset_to_baseline_gates ... ok
+test seed_reset_reads_current_watermark_sources_environment_and_permissions ... ok
+test level_zero_install_resets_until_its_source_is_revoked ... ok
+test management_seed_install_shares_the_global_capacity_gates ... ok
+
+test result: ok. 15 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.42s
+
+exit 0
+$ cargo test --locked -p evo-engine --no-fail-fast --test seeds_v41 --test replay_economics -- level_zero --nocapture
+     Running tests/replay_economics.rs (replay_economics-816f99860a735f04)
+
+running 1 test
+source_watermark=0: Ok(())
+test level_zero_experiment_is_valid ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 14 filtered out; finished in 0.13s
+
+     Running tests/seeds_v41.rs (seeds_v41-d64f089b1690145c)
+
+running 2 tests
+install_watermark=0 "DELETE FROM revoke_watermark": Err("state conflict: missing current revocation watermark")
+install_watermark=1 revoke_source=false before=Ok(()) after_revocation_seq=2 after=Ok(())
+install_watermark=1 "UPDATE revoke_watermark SET seq=0": Err("state conflict: seed install is stale or invalid")
+test level_zero_reset_refuses_a_lost_row_and_a_row_behind_the_install ... ok
+install_watermark=0 revoke_source=false before=Ok(()) after_revocation_seq=1 after=Ok(())
+install_watermark=1 revoke_source=true before=Ok(()) after_revocation_seq=2 after=Err("state conflict: seed install is stale or invalid")
+install_watermark=0 revoke_source=true before=Ok(()) after_revocation_seq=1 after=Err("state conflict: seed install is stale or invalid")
+test level_zero_install_resets_until_its_source_is_revoked ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 13 filtered out; finished in 0.34s
+
+exit 0
+$ env RSIA_PROBE_WATERMARK=zero cargo test --locked -p evo-engine --no-fail-fast --test replay_economics -- registration_start_restart_blocked_report_and_cancel_are_persistent real_budget_call_state_maps_to_final_uncertain_and_not_incurred_without_double_count actor_source_and_watermark_changes_block_reuse
+     Running tests/replay_economics.rs (replay_economics-816f99860a735f04)
+
+running 3 tests
+test actor_source_and_watermark_changes_block_reuse ... ok
+test real_budget_call_state_maps_to_final_uncertain_and_not_incurred_without_double_count ... ok
+test registration_start_restart_blocked_report_and_cancel_are_persistent ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 12 filtered out; finished in 0.47s
+
+exit 0

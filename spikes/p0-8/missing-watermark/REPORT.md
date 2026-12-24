@@ -6,10 +6,10 @@
 
 以下标“裁定”的内容，均为：裁定（待规范窗口写回并经审定，审定前现状不变）。
 
-- 裁定：水位 0 只有一种表示，即 0 级行；不把“无行”读作 0，缺行继续拒绝；读取处不为冷启动改动。
+- 裁定：水位 0 只有一种表示，即 0 级行；不把“无行”读作 0，缺行继续拒绝；读取处不为冷启动改动。落行之后，把合法的 0 级当成“没有水位”的比较另行处理（4.3 节）。
 - 裁定：出生行只随命名空间的首次真实写入产生；读路径不落行，也不为没有任何状态的命名空间单独落行。不变式双向：有状态必有行，有行必有状态。
 - 裁定：内核标签之前水位语义不改，无行即放行的写法保持原样，登记为一期已知限制；二期把 `formal_authority.rs:3940`、`:7956`、`:5978` 收紧为缺行即拒。
-- 裁定：已有实例在升级前由一条新版离线命令处理，次序为取锁、不迁移打开、扫描、补 0 级行、检查点、快照。撤权痕迹类判据命中即硬拒；只有“水位为 null”的记录可凭操作者同意放行（第 6 节）。
+- 裁定：已有实例在升级前由一条新版离线命令处理，次序为取锁、不迁移打开、扫描、补 0 级行、检查点、快照。前提是升级前后使用同一命名空间；要更换命名空间，须在快照之前先开通（完成首次真实写入），否则退回窗口在新版首次启动时关闭。撤权痕迹类判据命中即硬拒；只有“水位为 null”的记录可凭操作者同意放行（第 6 节）。
 
 ## 1. 结论表
 
@@ -26,10 +26,10 @@
 | J-9 冷命名空间的备份与控制面事实 | 通 | `backup.create` 成功，控制面事实收到该命名空间的受保护对象 | `birth-new.txt` |
 | J-10 “有行无状态”能否存在 | 不能 | 基线上给没有任何状态的命名空间单独插 0 级行后做内核备份，`restore_backup.py` 以退出码 1 报 `ISOLATE manifest/database watermark mismatch; not mounting`；不插这一行时恢复成功 | `restore-bare-row.txt` |
 | J-11 无行时能否造出包凭证 | **能（库入口）** | 基线上编译保存成功；补 0 级行后复核失败，同一输入无法重新编译 | `package-credential.txt` |
-| J-12 0 级行下仍然更严的读取处 | 已查清 | 经济实验水位 0 返回 `Invalid`；0 级安装的种子在无关撤权后不能重置（1 级安装可以） | `limits.txt` |
+| J-12 0 级行下仍然更严的读取处 | 已查清 | 经济实验水位 0 返回 `Invalid`；0 级安装的种子在无关撤权后不能重置（1 级安装可以）。去掉这两处条件后都通，处置见 4.3 | `limits.txt`、`level-zero.txt` |
 | J-13 只走产品入口能否落下水位为“无”的记录 | **未发现**（不等于不可能） | 已走到的入口见 2.9，落库结果没有一处水位为 null | `entry-serve.txt`、`stage-current.txt`、`before-product.txt`、`rowless-probes.txt`、`sweep.txt` |
 | J-14 出生行原型遇到“有状态、无行”的已有实例 | **写入被拒（按不变式）** | 用原始 SQL 装入旧实例的 4 条既有用例失败于 `missing source revoke watermark`；给这些夹具补 0 级行后 14/14 通过。另 1 条既有用例的前提改变 | `normal.txt`、`attribution.txt` |
-| J-15 三处收紧为缺行即拒会影响什么 | 已测（第 9 节） | 用例不改时只有 9 条因收紧而失败；收紧后冒烟脚本通过；产品入口 `optimization.step` 在无行时会走到宽容读取，但不写记录 | `tighten-full.txt`、`tighten.txt` |
+| J-15 三处收紧为缺行即拒会影响什么 | 已测（第 9 节） | 用例不改时只有 9 条因收紧而失败（范围见 9.1）；收紧后冒烟脚本通过；产品入口 `optimization.step` 在无行时会走到宽容读取，但不写记录 | `tighten-full.txt`、`masked.txt`、`masked-sqlite.txt`、`tighten.txt` |
 
 ## 2. 实测过程
 
@@ -38,7 +38,7 @@
 - `RSIA_PROBE_WATERMARK`：未设时各夹具照旧自己写一行（期望 1）；`zero` 只插入 0 级行、期望 0；`none` 什么都不插、期望 0。涉及 `exploration_v41`、`import_v41`（全部 12 处前置写行）、`replay_root_source_v43`、`streaming_evaluator`、`evo-storage` `replay`，以及 `management_cancellation_v43` 的付费夹具。
 - `none` 模式下 `import_v41` 另写一条审计开通命名空间。这是夹具开通，不是产品改动；`RSIA_PROBE_NO_OPEN=1` 去掉它。
 - 断言没有放宽或删除。
-- 一次跑全部：`run.sh <仓库根目录>`；加 `--sweep` 另跑可选的“从不建行”全量（2.10）。`run.sh` 末尾依次调用 `attribution.sh`、`tighten.sh`、`tighten-full.sh`（也可单独运行）。各证据文件首部写明所用补丁。
+- 一次跑全部：`run.sh <仓库根目录>`；加 `--sweep` 另跑可选的“从不建行”全量（2.10）。`run.sh` 末尾依次调用 `attribution.sh`、`tighten.sh`、`tighten-full.sh`（也可单独运行）。`masked.sh`、`masked-sqlite.sh`、`level-zero.sh` 不在 `run.sh` 里，单独运行。各证据文件首部写明所用补丁。
 
 ### 2.2 三种补丁状态
 
@@ -47,7 +47,8 @@
 | `before*.txt`、`zero-row.txt`、`restore-bare-row.txt`、`package-credential.txt`、`stage-current.txt`、`entry-serve.txt` | 基线（只加 `repro.patch`） |
 | `rowless-probes.txt`、`sweep.txt` | 基线，测试树经 `make_rowless_tests.py` 改写；前者另加 `rowless-probes.patch` |
 | `attribution.txt` | 依次为基线、原型、原型加 `attribution.patch` |
-| `tighten.txt`、`tighten-full.txt` | 基线与基线加 `tighten.patch` 对照（第 9 节） |
+| `tighten.txt`、`tighten-full.txt`、`masked.txt`、`masked-sqlite.txt` | 基线与基线加 `tighten.patch` 对照（第 9 节） |
+| `level-zero.txt` | 原型加 `level-zero.patch`（4.3 节） |
 | `read-as-zero.txt` | 对照 `read-as-zero.patch`，不建议合入 |
 | `birth-*.txt`、`product-path.txt`、`serve.txt`、`limits.txt`、`unit.txt`、`normal.txt`、`verdicts.txt` | 原型 `changes.patch` |
 
@@ -110,7 +111,7 @@ J-4 只覆盖 `import.register` 与 `asset.stage` 两个操作，没有逐个核
 
 | 入口 | 走法 | 结果 |
 |---|---|---|
-| `rsia serve` 冷启动、prepare、结果提交（trace、feedback、propose）、MCP、正式放行流程 | 原样跑 `scripts/smoke_cli.py`，只保留它的临时目录 | 通过；见 `entry-serve.txt` |
+| `rsia serve` 冷启动、HTTP prepare/snapshot/application、MCP prepare/feedback/propose/inspect、管理 `replay.run` 提交、恢复门与单写者锁（脚本不含正式评测、批准、放行） | 原样跑 `scripts/smoke_cli.py`，只保留它的临时目录 | 通过；见 `entry-serve.txt` |
 | 导入登记、资产暂存 | 真实管理受理 | 两者 `failed` / `conflict`，结束后仍无行；见 `before-product.txt`。归因于缺行是按读码并对照原型下同一用例成功，作业状态不带错误文字 |
 | `optimization.step`，授权不允许模型摘录 | 真实管理受理 | `failed` / `forbidden`，模型调用 0 次。按读码，`optimization.rs:2591-2603` 在任何写入前先验授权、再 `validate_stored_sources`；授权允许时同样在此被拒 |
 | StageCurrent | 直接调 `ReleaseStore::stage_current_bundle` | 来源为空：`release candidate requires source closure`（在查水位之前）；来源非空：`missing source revoke watermark`；见 `stage-current.txt` |
@@ -154,7 +155,7 @@ J-4 只覆盖 `import.register` 与 `asset.stage` 两个操作，没有逐个核
 | 库 | 结果 | 证据 |
 |---|---|---|
 | “从不建行”全量跑法的库（1591 个） | 列出 13 条，与宽扫描的 13 处一一对应：包凭证 8、`compiler_use` 3、`stage_fact` 对象 1、幂等回复 1（按来源分类见 2.10）；两种形态没有漏掉任何一处（`not_caught=0`）。另有 6 个库打不开，脚本按失败处理（退出码 1） | `sweep.txt` |
-| 冒烟脚本的库（含 serve、MCP、正式放行） | 0 条 | `entry-serve.txt` |
+| 冒烟脚本的库（含 serve、MCP；不含正式评测与放行） | 0 条 | `entry-serve.txt` |
 | 导入登记、资产暂存 | 0 条 | `before-product.txt` |
 | `optimization.step`（授权拒绝与允许各一次） | 0 条 | `rowless-probes.txt` |
 | StageCurrent | 0 条 | `stage-current.txt` |
@@ -209,14 +210,20 @@ J-4 只覆盖 `import.register` 与 `asset.stage` 两个操作，没有逐个核
 | `restore_backup.py:609`、`:756` | 整表比较；重放只更新已有行 | 同上 |
 | `packages.rs:1543` | `missing current revocation watermark` | 同上（`stage_package` 已测） |
 | `lib.rs:3920`、`:4042`、`:4110`、`curriculum.rs:1148`、`:2181` | 拒绝 | 同上（未实测） |
-| `replay_experiment.rs:879`、`evo-core/src/replay_economics.rs:403` | 经济实验拒绝水位 0 | 保守限制，不放宽 |
-| `seeds.rs:745`、`:1605` 一带、`revocation.rs:174` | 种子重置要求水位大于 0 或物理依赖复核 | 保守限制，不放宽 |
+| `replay_experiment.rs:879` | 拒绝，随后要求与当前水位相等 | 不改 |
+| `evo-core/src/replay_economics.rs:403` | 与缺行无关：把合法的 0 级当成缺失 | 裁定：随经济实验合同推到三期改，此前保持拒绝，登记为已知限制 |
+| `seeds.rs:745` | 与缺行无关：0 级安装的种子在水位前进后不能重置。安装与重置都经 `packages.rs:1541` 读水位、缺行即拒，所以记录里的 0 只来自 0 级行 | 裁定：二期去掉“等于 0”的条件，与落 0 级行同一个 PR；验收四条见表后 |
+| `seeds.rs:1605` 一带、`revocation.rs:174` | 当前水位高于记录水位时才走到，此时当前水位必大于 0 | 不改 |
 | `monitoring.rs:3475` `require_watermark` | 显式拒绝“不推断为 0” | 漂移监控保守限制，不放宽；0 级行下的行为未实测 |
 | `lifecycle.rs:4723` | 拒绝（仅撤权之后） | 不改 |
 
+`seeds.rs:745` 的验收四条（裁定）：0 级安装后，无关撤权仍可重置；相关来源被撤则拒；缺行仍拒；记录水位大于当前水位仍拒。原型加 `level-zero.patch` 实测四条都符合（`level-zero.txt`），直接调 `stage_reset_to_baseline`；没有经管理操作 `seed.reset_stage` 走一遍。
+
+同一补丁也去掉了 `replay_economics.rs:403` 的条件，只作三期依据：水位 0 的经济实验能登记、开始、取消，三条既有用例留在 0 级行上全过。
+
 一期已知限制（上述宽容读取）。这类记录只在命名空间还没有水位行期间有效：在内核里首次撤权同样使它失效，补行没有引入新的失败类别，且失败时是拒绝。
 
-现有实例的影响范围：经产品入口（服务启动与提交、MCP、管理作业、正式放行流程）未发现会写下这类记录的路径；直接调用库函数可以写下；升级前逐实例检查，查到即拒绝并列出。
+现有实例的影响范围：经已走到的产品入口（服务启动与提交、MCP、管理作业）未发现会写下这类记录的路径；正式评测与放行路径未走到；直接调用库函数可以写下；升级前逐实例检查，查到即拒绝并列出。
 
 盲区（基线上就有，不是本原型造成的）：控制面事实与恢复核对的受保护对象只收有水位行的命名空间。Rust 生成的备份不可能含无行命名空间，所以漏比的是备份之后才出现、尚未撤权的命名空间。出生行原型下这类命名空间一出现就有行。
 
@@ -225,7 +232,7 @@ J-4 只覆盖 `import.register` 与 `asset.stage` 两个操作，没有逐个核
 | 条款 | 一致/不一致 | 实测 | 建议 |
 |---|---|---|---|
 | plan2:RV-114（缺行的处理） | 不一致 | J-2、J-11、2.7 | 按裁定改为出生行 |
-| plan2:RV-114（点名的读取处） | 不再需要改读取处 | J-2 | 以 4.3 清单为准 |
+| plan2:RV-114（点名的读取处） | 缺行读取处不再需要改；另有两处把合法的 0 级当缺失 | J-2、J-12 | 以 4.3 清单为准：`seeds.rs:745` 二期改，`replay_economics.rs:403` 三期改 |
 | plan2:D-112 第 6 项 (j) | 不一致：读取处多于所列 | 4.3 | 改为引用清单 |
 | plan2:RV-37 | 未实测 | 该操作尚不存在 | 无行即拒，不返回 0 |
 
@@ -247,6 +254,7 @@ J-4 只覆盖 `import.register` 与 `asset.stage` 两个操作，没有逐个核
 - 扫描的两类判据处置不同：
   - 撤权痕迹类判据（无行却有撤权痕迹）：命中即硬拒，没有放行开关。
   - 水位为 null 的记录：按形态扫描待补行命名空间内的对象体与幂等回复体，命中条件是编译输入绑定或正式权威记录的水位为 null；不按 schema 名单枚举，未识别的 schema 命中也拒绝。默认拒绝并列出（零写入、非零退出，逐条输出命名空间、kind、id、schema）；操作者用专用开关显式同意后照常补行，清单条数与摘要写入该次审计。不提供跳过，不改写记录，复核时也不把“无”当 0。
+  - 二期实现时，逐列列出全部存 JSON 正文的列，写明查或不查及理由（裁定）。原型查了对象体与幂等回复体两列，13 处命中里有 1 处在幂等回复体。
 - 被拒后嵌入方的三条出路：带同意开关补行，再改内容重编译、开新 episode；升级前先在该命名空间做一次真实撤权；弃用该命名空间另起。
 - 0 级行常量写明固定值（64 个 `0`），配固定向量。
 
@@ -254,11 +262,12 @@ J-4 只覆盖 `import.register` 与 `asset.stage` 两个操作，没有逐个核
 
 ## 7. 未覆盖与限制
 
-- 未实测：原型对其余测试目标的影响面；`ga18_candidate_binding` 冷路径；正式权威在冷命名空间的签发与校验；发布核对的夹具级路径；2.9 末表所列入口；`curriculum.step`、导出后续、漂移监控、经济实验执行在 0 级行下的行为；除 `import.register`、`asset.stage` 外的管理操作首写顺序；原型下的 `smoke_cli.py`（基线与收紧补丁下跑过，均通过）。
+- 未实测：原型对其余测试目标的影响面；`ga18_candidate_binding` 冷路径；正式权威在冷命名空间的签发与校验；发布核对的夹具级路径；2.9 末表所列入口；`curriculum.step`、导出后续、漂移监控在 0 级行下的行为；经济实验在 0 级行下的完整执行（`level-zero.patch` 下只跑了三条既有用例）；种子重置经管理操作的路径；除 `import.register`、`asset.stage` 外的管理操作首写顺序；原型下的 `smoke_cli.py`（基线与收紧补丁下跑过，均通过）。
 - 退出码 0 只表示用例跑完、没有断言失败，**不等于结论通过**。`package-credential.txt`（J-11）与 `stage-current.txt` 的用例没有断言，`sweep.txt` 按设计有大量用例失败，三者的结论都取自打印行与扫库结果；转成验收用例时须补断言。
+- 所有 `*.patch` 仅供探路，不可照搬合入。
 - 没有实现补行子命令。
 - 没有跑 clippy 和登记检查脚本。
-- `evidence/` 取自最终补丁与脚本从干净基线的重跑。主体、`attribution.sh`、`tighten.sh` 由 `run.sh` 一次串接跑出；`tighten-full.sh` 与 `sweep.sh` 因单次运行时长限制分别单独跑，所以 `run.sh --sweep` 没有从头到尾一次跑完过。
+- `evidence/` 取自最终补丁与脚本从干净基线的重跑。主体、`attribution.sh`、`tighten.sh` 由 `run.sh` 一次串接跑出；`tighten-full.sh` 与 `sweep.sh` 因单次运行时长限制分别单独跑，`masked.sh`、`masked-sqlite.sh`、`level-zero.sh` 是后补的单独跑，所以 `run.sh --sweep` 没有从头到尾一次跑完过。
 - “从不建行”跑法里扫描不到的 6 个库没有逐个查明原因。
 - 预置数据清单：
   - 各夹具原有的来源、授权、控制、根预算。
@@ -294,13 +303,22 @@ J-4 只覆盖 `import.register` 与 `asset.stage` 两个操作，没有逐个核
 | `compiler_preflight_atomic_v42` | `current_empty_root_required_baselines_bind_loaded_preimages`、`full_compiler_use_gate_and_effect_share_the_same_caller_transaction`、`latest_profile_update_is_seen_inside_the_callers_existing_session` |
 | 库内单元测试 | `formal_authority::current_source_test_support::current_empty_root_preimages_are_reloaded_in_one_session` |
 
-另有 73 条在基线与收紧后都失败（其中 15 条轨迹导出用例是因构建的源码树被改过），其余没有逐条归因，两边失败原因是否逐条相同**未核对**。对照时基线树也须是改过的状态（只加一行注释）：构建会记录源码树是否干净，轨迹导出拒绝不干净的构建，否则 15 条轨迹导出用例会被误算成收紧造成。
+这次整跑以 root 进行，另有 73 条在基线与收紧后都失败，单看它看不出收紧是否也影响这些用例。换掉环境因素后重跑，73 条在基线与收紧后**都通过**，所以在本节范围内，因收紧而失败的就是这 9 条：
 
-第 2.10 节 13 处 null 是另一回事：那是先把夹具的建行拿掉才出现的。对应的 9 条用例（目标与处数见 2.10），在“从不建行”的树上（`tighten.txt`）：2 条（`compiler_input_binding_v42`、`compiler_preflight_atomic_v42` 那两条）基线通过、收紧后失败；其余 7 条基线上本来就因后续步骤要求有行而失败，收紧后失败点提前。这 7 条的夹具平时自己建行，用例不改时不受收紧影响。
+| 条数 | 整跑时失败的原因 | 补跑 |
+|---|---|---|
+| 62 | 15 条轨迹导出：构建的源码树被改过，导出拒绝不干净的构建。其余 47 条归因于 root：14 条的失败信息直接写明不允许 root，其余是连带失败或没有直接写明；47 条里有 28 条在 [output-contract](../output-contract/evidence/regression-nonroot.txt) 里已有 root 与非 root 对照（在那份报告的补丁树上） | 非 root 用户、干净源码树，18 个目标两边各跑一遍，这 62 条都通过（`masked.txt`）。两个条件是一起换的，没有分开验证 |
+| 11 | `early_stop_certificate_binding_v42` 10 条、`replay_economics` 1 条：本机默认 `python3` 自带的 SQLite 3.55.0 把虚拟表隐藏列的类型报成 `BLOB`，存档夹具里是空串 | 换用 SQLite 3.45.1 的 `python3`，两个目标两边都全过（`masked-sqlite.txt`） |
 
-一条未查明的失败：收紧半段共跑过三次，其中一次多出 `formal_external_host_authority_v42` 的 `registered_external_host_complete_batch_issues_authority_and_release_view_recognizes_it`。那次运行后来被中途停止，日志没有留下。另两次的整份输出逐字节相同，这条用例都通过。之后在收紧版与基线上各重复 13 次（单独跑 10 次、整文件 3 次，其中 8 次在 CPU 满载下），全部通过。没有计入上面的 9 条，**原因未查明**。
+- 已核实须非 root 才能通过的有 `exploration_recovery_counting_v42` 3 条和库内 `hosts::config_precedence_tests` 2 条，都在 62 条里。
+- `masked.txt` 里两边各多 1 条失败 `trace_export_v45::trace_export_uses_compiled_exporter_identity`，断言处是读仓库 HEAD；它在 root 整跑里两边都通过，不在 73 条里。
+- 整跑对照时基线树也须是改过的状态（只加一行注释），否则 15 条轨迹导出用例会被误算成收紧造成。
 
-只跑了 `evo-engine`；其他包**未实测**。
+第 2.10 节 13 处 null 是另一回事：那是先把夹具的建行拿掉才出现的。对应的 9 条用例（目标与处数见 2.10），在“从不建行”的树上（`tighten.txt`）：2 条（`compiler_input_binding_v42`、`compiler_preflight_atomic_v42` 那两条）基线通过、收紧后失败；其余 7 条基线上本来就失败（其中 5 条直接报缺行，另 2 条的输出没有点名缺行），收紧后失败点提前。这 7 条的夹具平时自己建行，用例不改时不受收紧影响。
+
+一条未查明的失败：收紧半段共跑过三次，其中一次多出 `formal_external_host_authority_v42` 的 `registered_external_host_complete_batch_issues_authority_and_release_view_recognizes_it`。那次运行后来被中途停止，日志没有留下。另两次写下的 `tighten-full.txt` 逐字节相同，这条用例都通过。之后在收紧版与基线上各重复 13 次（单独跑 10 次、整文件 3 次，其中 8 次在 CPU 满载下），全部通过。那次停下的运行、这些重复与逐字节比较的输出**未入库**。没有计入上面的 9 条，**原因未查明**。
+
+只跑了 `evo-engine`，跳过了慢用例 `batch_and_read_recompute_use_same_threshold`；其他包**未实测**。
 
 ### 9.2 有没有产品入口在无行时走到这三处
 
@@ -309,7 +327,7 @@ J-4 只覆盖 `import.register` 与 `asset.stage` 两个操作，没有逐个核
 | `:3940` / `:7956` | **走到了**：真实管理受理的 `optimization.step`。授权不允许摘录时，基线返回 `forbidden`、收紧后返回 `conflict`，说明无行时先通过了宽容读取，才走到授权检查。授权允许时两边都是 `conflict`。两种情形都没有写下绑定、模型调用 0 次、仍无行。没有区分走的是两处中的哪一处 |
 | `:5978` | 未发现 |
 
-这一点与收紧方向不冲突：该入口在无行时本来就以拒绝结束，收紧只改变拒绝码。另外，`tighten.patch` 下 `scripts/smoke_cli.py` 通过（服务启动与提交、MCP、正式放行流程），已覆盖的这些入口不依赖宽容读取。
+这一点与收紧方向不冲突：该入口在无行时本来就以拒绝结束，收紧只改变拒绝码。另外，`tighten.patch` 下 `scripts/smoke_cli.py` 通过（服务启动与提交、MCP、管理作业），已覆盖的这些入口不依赖宽容读取。
 
 没有走到的入口同 2.9 末表（二期补行命令合入前补齐）。按读码，`exploration` 的逐步执行和监控归纳也会先做同一读取，未实测。
 
