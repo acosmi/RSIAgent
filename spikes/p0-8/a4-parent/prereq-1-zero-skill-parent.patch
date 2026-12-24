@@ -1,0 +1,2016 @@
+diff --git a/crates/evo-engine/src/development.rs b/crates/evo-engine/src/development.rs
+index a4332ca..934bc4f 100644
+--- a/crates/evo-engine/src/development.rs
++++ b/crates/evo-engine/src/development.rs
+@@ -2510,12 +2510,42 @@ pub(crate) async fn run_receipt_candidate_consumption(
+     runner_candidate_consumption(&control.runner_digest)
+ }
+ 
++/// The fields of a registered development control that `optimization.step` reads.
++pub(crate) struct ManagementControl {
++    pub(crate) id: String,
++    pub(crate) namespace: String,
++    pub(crate) billing_scope: String,
++    pub(crate) root_budget_id: String,
++    pub(crate) proposer_actor: String,
++    pub(crate) environment_digest: String,
++    pub(crate) grader_digest: String,
++    pub(crate) rules_digest: String,
++    pub(crate) tools_digest: String,
++    pub(crate) manifest: DevelopmentManifest,
++}
++
++/// Decodes the control by the type of the stored record.
+ pub(crate) async fn management_control_in_session(
+     session: &mut Session,
+     ctx: &Context,
+     id: &str,
+-) -> Result<DevelopmentControlV1> {
+-    need_control(session, ctx, id).await
++) -> Result<ManagementControl> {
++    if projection::is_config_control(session, ctx, id).await? {
++        return projection::management_control_in_session(session, ctx, id).await;
++    }
++    let control = need_control(session, ctx, id).await?;
++    Ok(ManagementControl {
++        manifest: control.manifest()?,
++        id: control.id,
++        namespace: control.namespace,
++        billing_scope: control.billing_scope,
++        root_budget_id: control.root_budget_id,
++        proposer_actor: control.proposer_actor,
++        environment_digest: control.environment_digest,
++        grader_digest: control.grader_digest,
++        rules_digest: control.rules_digest,
++        tools_digest: control.tools_digest,
++    })
+ }
+ 
+ /// Read-only identity check of the actual registered producer's complete wire.
+@@ -2527,6 +2557,9 @@ pub(crate) async fn verify_management_budget_call(
+     request: &DevelopmentRunRequest,
+ ) -> Result<()> {
+     let artifact = call.request_artifact.as_ref().ok_or(Error::NotFound)?;
++    if artifact.schema_version == projection::CONFIG_PROJECTION_REQUEST_SCHEMA {
++        return projection::verify_management_budget_call(session, ctx, call, request).await;
++    }
+     if artifact.schema_version != REGISTERED_EXECUTION_REQUEST_SCHEMA
+         || evo_core::hash(artifact.body.as_bytes()) != artifact.digest
+     {
+@@ -2667,8 +2700,12 @@ impl RegisteredDevelopmentRunner {
+         }
+     }
+ 
+-    pub(crate) async fn management_control(&self) -> Result<DevelopmentControlV1> {
+-        load_development_control(&self.store, &self.executor, &self.control_id).await
++    pub(crate) async fn management_control(&self) -> Result<ManagementControl> {
++        let mut session = self.store.session().await?;
++        let control =
++            management_control_in_session(&mut session, &self.executor, &self.control_id).await?;
++        session.commit().await?;
++        Ok(control)
+     }
+ 
+     fn now(&self) -> Result<i64> {
+diff --git a/crates/evo-engine/src/development_projection.rs b/crates/evo-engine/src/development_projection.rs
+index ea37e47..583e3a3 100644
+--- a/crates/evo-engine/src/development_projection.rs
++++ b/crates/evo-engine/src/development_projection.rs
+@@ -487,6 +487,57 @@ async fn need_config_control(s: &mut Session, ctx: &Context, id: &str) -> Result
+     Ok(control)
+ }
+ 
++pub(crate) async fn management_control_in_session(
++    s: &mut Session,
++    ctx: &Context,
++    id: &str,
++) -> Result<super::ManagementControl> {
++    let control = need_config_control(s, ctx, id).await?;
++    let manifest = control.record.manifest()?;
++    let record = control.record;
++    Ok(super::ManagementControl {
++        manifest,
++        id: record.id,
++        namespace: record.namespace,
++        billing_scope: record.billing_scope,
++        root_budget_id: record.root_budget_id,
++        proposer_actor: record.proposer_actor,
++        environment_digest: record.environment_digest,
++        grader_digest: record.grader_digest,
++        rules_digest: record.rules_digest,
++        tools_digest: record.tools_digest,
++    })
++}
++
++/// Read-only identity check of one job-recorded call of this evaluator.
++pub(crate) async fn verify_management_budget_call(
++    s: &mut Session,
++    ctx: &Context,
++    call: &BudgetCallRecord,
++    request: &DevelopmentRunRequest,
++) -> Result<()> {
++    let unknown = || Error::Conflict("management_optimization_origin_unknown".into());
++    let artifact = call.request_artifact.as_ref().ok_or(Error::NotFound)?;
++    if hash(artifact.body.as_bytes()) != artifact.digest {
++        return Err(unknown());
++    }
++    let original: ConfigProjectionExecutionRequestV1 =
++        serde_json::from_value(evo_storage::lifecycle::parse_strict_json(&artifact.body)?)
++            .map_err(|_| unknown())?;
++    let control = need_config_control(s, ctx, &original.control_id).await?;
++    control.bind(request)?;
++    if original.control_digest != control.digest
++        || fingerprint(&original.request)? != fingerprint(request)?
++        || fingerprint(&original)? != call.actual_input_digest
++        || call.call_id
++            != execution_budget_call_id(&request.request_id, &original.task_id, original.side)?
++        || call.stage != BudgetStage::DevelopmentExecution
++    {
++        return Err(unknown());
++    }
++    Ok(())
++}
++
+ /// Registers local config development under the existing three-actor/root authority.
+ pub async fn register_config_projection_control(
+     ctx: &Context,
+@@ -759,6 +810,29 @@ struct ConfigBundles {
+     practice_closure: bool,
+ }
+ 
++/// The registered zero-skill baseline: the all-empty skill whose parent is the
++/// Admin-attested `EmptyRootAuthorization` itself, compared against a candidate
++/// of the same profile, root and safe baseline.
++/// `verify_current_bundle_in_session` has already replayed both records against
++/// their current authority.
++fn is_zero_skill_baseline(
++    parent: &LoadedAuthenticatedBundleRecord,
++    candidate: &LoadedAuthenticatedBundleRecord,
++) -> bool {
++    let skill = &parent.bundle.skill;
++    matches!(
++        parent.original_parent,
++        crate::formal_authority::CurrentParentMaterial::EmptyRoot { .. }
++    ) && parent.bundle.profile_id == candidate.bundle.profile_id
++        && parent.bundle.parent_digest == candidate.bundle.parent_digest
++        && parent.bundle.baseline_digest == candidate.bundle.baseline_digest
++        && skill.content.is_empty()
++        && skill.applicability.is_empty()
++        && skill.counterexample.is_empty()
++        && skill.required_capabilities.is_empty()
++        && skill.dependencies.is_empty()
++}
++
+ async fn load_bundles(
+     s: &mut Session,
+     ctx: &Context,
+@@ -785,9 +859,6 @@ async fn load_bundles(
+             Error::NotFound | Error::Invalid(_) | Error::Conflict(_) => projection_mismatch(),
+             other => other,
+         })?;
+-        if record.bundle.skill.content.is_empty() {
+-            return Err(projection_mismatch());
+-        }
+         for source in record
+             .binding
+             .closure
+@@ -803,6 +874,11 @@ async fn load_bundles(
+     }
+     let candidate = records.pop().ok_or(Error::Internal)?;
+     let parent = records.pop().ok_or(Error::Internal)?;
++    if candidate.bundle.skill.content.is_empty()
++        || (parent.bundle.skill.content.is_empty() && !is_zero_skill_baseline(&parent, &candidate))
++    {
++        return Err(projection_mismatch());
++    }
+     Ok(ConfigBundles {
+         parent,
+         candidate,
+@@ -863,6 +939,13 @@ fn execute_frozen(
+     case: &GeneratedConfigCase,
+     frozen: &ConfigProjectionExecutionRequestV1,
+ ) -> Result<String> {
++    // The zero-skill baseline projects no instruction, so there is nothing to
++    // run: it answers nothing and therefore scores 0.
++    if frozen.side == DevelopmentSide::Parent
++        && is_zero_skill_baseline(&frozen.parent, &frozen.candidate)
++    {
++        return Ok("null".into());
++    }
+     let actual = crate::hosts::run_owned_config_projection(case.selector(), &frozen.projection)
+         .map_err(|error| Error::Invalid(format!("config projection execution: {error}")))?;
+     if actual.snapshot_material != frozen.fd_snapshot {
+@@ -1401,6 +1484,7 @@ pub async fn issue_config_projection_execution_receipt(
+         issue.side,
+         issue.lease_seconds,
+         issue.issued_at_unix_seconds,
++        None,
+     )
+     .await
+ }
+@@ -1418,6 +1502,7 @@ async fn execute_side(
+     side: DevelopmentSide,
+     lease_seconds: i64,
+     now: i64,
++    management: Option<&crate::dispatch::ManagementOptimizationClaim>,
+ ) -> Result<ConfigProjectionExecutionReceiptV1> {
+     let frozen = freeze_request(c, request, bundles, task, case, side)?;
+     let receipt_id =
+@@ -1497,6 +1582,27 @@ async fn execute_side(
+     };
+     // Official reserve has checked root, actor, fixed id and this exact artifact.
+     require_call_sources(&mut s, ctx, c, &call, new_call).await?;
++    // Under `optimization.step` every paid row belongs to the job that owns it.
++    if let Some(claim) = management {
++        let artifact = reservation
++            .request_artifact
++            .as_ref()
++            .ok_or(Error::Internal)?;
++        if call.state == BudgetCallState::Reserved {
++            claim
++                .record_call(
++                    &mut s,
++                    ctx.actor(),
++                    crate::dispatch::ManagementOptimizationCallSource::Development(request),
++                    &call,
++                    root,
++                    artifact,
++                )
++                .await?;
++        } else {
++            claim.require_call(&mut s, &call, artifact).await?;
++        }
++    }
+     s.commit().await?;
+     let fence = BudgetCallFence {
+         billing_scope: call.billing_scope.clone(),
+@@ -1853,6 +1959,7 @@ pub struct ConfigProjectionDevelopmentRunner {
+     control_id: String,
+     lease_seconds: i64,
+     clock: Arc<dyn Fn() -> Result<i64> + Send + Sync>,
++    management: Option<Arc<crate::dispatch::ManagementOptimizationClaim>>,
+ }
+ 
+ impl ConfigProjectionDevelopmentRunner {
+@@ -1916,9 +2023,33 @@ impl ConfigProjectionDevelopmentRunner {
+             control_id,
+             lease_seconds,
+             clock,
++            management: None,
+         })
+     }
+ 
++    pub(crate) fn for_management(
++        &self,
++        claim: Arc<crate::dispatch::ManagementOptimizationClaim>,
++    ) -> Self {
++        Self {
++            store: self.store.clone(),
++            executor: self.executor.clone(),
++            grader: self.grader.clone(),
++            control_id: self.control_id.clone(),
++            lease_seconds: self.lease_seconds,
++            clock: self.clock.clone(),
++            management: Some(claim),
++        }
++    }
++
++    pub(crate) async fn management_control(&self) -> Result<super::ManagementControl> {
++        let mut s = self.store.session().await?;
++        let control =
++            management_control_in_session(&mut s, &self.executor, &self.control_id).await?;
++        s.commit().await?;
++        Ok(control)
++    }
++
+     fn now(&self) -> Result<i64> {
+         let now = (self.clock)()?;
+         if now < 0 {
+@@ -1985,6 +2116,7 @@ impl DevRunner for ConfigProjectionDevelopmentRunner {
+                     side,
+                     self.lease_seconds,
+                     self.now()?,
++                    self.management.as_deref(),
+                 ))
+                 .await?;
+                 executions.insert(receipt.execution.receipt_id);
+diff --git a/crates/evo-engine/src/formal_authority.rs b/crates/evo-engine/src/formal_authority.rs
+index bc99057..b191bec 100644
+--- a/crates/evo-engine/src/formal_authority.rs
++++ b/crates/evo-engine/src/formal_authority.rs
+@@ -9181,6 +9181,9 @@ pub enum CurrentParentMaterial {
+     },
+ }
+ impl CurrentVerifiedCompilerInputs {
++    pub(crate) fn parent_is_empty_root(&self) -> bool {
++        matches!(self.parent, CurrentParentBody::EmptyRoot(_))
++    }
+     pub(crate) fn original_material(&self) -> (LoadedFrozenCompilerProfile, CurrentParentMaterial) {
+         let parent = match &self.parent {
+             CurrentParentBody::EmptyRoot(root) => {
+diff --git a/crates/evo-engine/src/optimization.rs b/crates/evo-engine/src/optimization.rs
+index 63913a1..678d04b 100644
+--- a/crates/evo-engine/src/optimization.rs
++++ b/crates/evo-engine/src/optimization.rs
+@@ -2490,7 +2490,7 @@ pub struct ManagementOptimizationRuntime {
+ #[async_trait]
+ trait ManagementOptimizationBackend: Send + Sync {
+     async fn budget_binding(&self, namespace: &str) -> Result<crate::broker::BudgetPortBinding>;
+-    async fn development_control(&self) -> Result<crate::development::DevelopmentControlV1>;
++    async fn development_control(&self) -> Result<crate::development::ManagementControl>;
+     fn model(
+         &self,
+         claim: std::sync::Arc<crate::dispatch::ManagementOptimizationClaim>,
+@@ -2513,7 +2513,36 @@ impl<T: crate::broker::ModelTransport + 'static> ManagementOptimizationBackend
+     async fn budget_binding(&self, namespace: &str) -> Result<crate::broker::BudgetPortBinding> {
+         self.broker.budget_binding(namespace).await
+     }
+-    async fn development_control(&self) -> Result<crate::development::DevelopmentControlV1> {
++    async fn development_control(&self) -> Result<crate::development::ManagementControl> {
++        self.runner.management_control().await
++    }
++    fn model(
++        &self,
++        claim: std::sync::Arc<crate::dispatch::ManagementOptimizationClaim>,
++    ) -> std::sync::Arc<dyn ModelPort> {
++        std::sync::Arc::new(self.broker.for_management(claim))
++    }
++    fn runner(
++        &self,
++        claim: std::sync::Arc<crate::dispatch::ManagementOptimizationClaim>,
++    ) -> std::sync::Arc<dyn DevRunner> {
++        std::sync::Arc::new(self.runner.for_management(claim))
++    }
++}
++
++struct ManagementConfigProjectionBackends<T> {
++    broker: std::sync::Arc<crate::broker::PersistentModelBroker<T>>,
++    runner: std::sync::Arc<crate::development::projection::ConfigProjectionDevelopmentRunner>,
++}
++
++#[async_trait]
++impl<T: crate::broker::ModelTransport + 'static> ManagementOptimizationBackend
++    for ManagementConfigProjectionBackends<T>
++{
++    async fn budget_binding(&self, namespace: &str) -> Result<crate::broker::BudgetPortBinding> {
++        self.broker.budget_binding(namespace).await
++    }
++    async fn development_control(&self) -> Result<crate::development::ManagementControl> {
+         self.runner.management_control().await
+     }
+     fn model(
+@@ -2531,6 +2560,20 @@ impl<T: crate::broker::ModelTransport + 'static> ManagementOptimizationBackend
+ }
+ 
+ impl ManagementOptimizationRuntime {
++    /// Same wiring with the `projection_consumed` configuration evaluator.
++    pub fn with_config_projection<T: crate::broker::ModelTransport + 'static>(
++        broker: std::sync::Arc<crate::broker::PersistentModelBroker<T>>,
++        runner: std::sync::Arc<crate::development::projection::ConfigProjectionDevelopmentRunner>,
++        journal_context: Context,
++        settings: ManagementOptimizationSettings,
++    ) -> Result<Self> {
++        Self::with_backend(
++            std::sync::Arc::new(ManagementConfigProjectionBackends { broker, runner }),
++            journal_context,
++            settings,
++        )
++    }
++
+     /// Takes already configured ordinary backends and their real Context.
+     /// The private live claim is created later by the dispatcher, not here.
+     pub fn new<T: crate::broker::ModelTransport + 'static>(
+@@ -2538,6 +2581,18 @@ impl ManagementOptimizationRuntime {
+         runner: std::sync::Arc<crate::development::RegisteredDevelopmentRunner>,
+         journal_context: Context,
+         settings: ManagementOptimizationSettings,
++    ) -> Result<Self> {
++        Self::with_backend(
++            std::sync::Arc::new(ManagementOptimizationBackends { broker, runner }),
++            journal_context,
++            settings,
++        )
++    }
++
++    fn with_backend(
++        backend: std::sync::Arc<dyn ManagementOptimizationBackend>,
++        journal_context: Context,
++        settings: ManagementOptimizationSettings,
+     ) -> Result<Self> {
+         journal_context.require(&[Role::Worker, Role::Admin])?;
+         validate_digest(&settings.model_digest, "management model digest")?;
+@@ -2548,7 +2603,7 @@ impl ManagementOptimizationRuntime {
+             ));
+         }
+         Ok(Self {
+-            backend: std::sync::Arc::new(ManagementOptimizationBackends { broker, runner }),
++            backend,
+             journal_context,
+             settings,
+         })
+@@ -2659,6 +2714,22 @@ impl ManagementOptimizationRuntime {
+                 "management optimization root differs".into(),
+             ));
+         }
++        // Under an empty root, `profile.parent_digest` names the parent authority
++        // object, which has no bundle record. The evaluator's parent is the
++        // zero-skill package: the all-Keep compile of that root.
++        let parent_bundle_digest = if current.parent_is_empty_root() {
++            crate::compiler::compile_current_in_session(
++                &mut session,
++                caller,
++                &request.compiler,
++                &Default::default(),
++                &Default::default(),
++            )
++            .await?
++            .digest
++        } else {
++            request.compiler.profile.parent_digest.clone()
++        };
+         let identity = fingerprint(&(caller.namespace(), caller.actor(), job_id))?;
+         let model_context = ModelRequestContext {
+             request_id: format!("management-opt-{identity}"),
+@@ -2685,9 +2756,9 @@ impl ManagementOptimizationRuntime {
+             episode_id: model_context.episode_id.clone(),
+             step: model_context.step,
+             attempt: model_context.attempt,
+-            manifest: control.manifest()?,
+-            parent_bundle_digest: request.compiler.profile.parent_digest.clone(),
+-            candidate_bundle_digest: request.compiler.profile.parent_digest.clone(),
++            manifest: control.manifest.clone(),
++            candidate_bundle_digest: parent_bundle_digest.clone(),
++            parent_bundle_digest,
+             environment_digest: control.environment_digest.clone(),
+             grader_digest: control.grader_digest.clone(),
+             rules_digest: control.rules_digest.clone(),
+@@ -3344,6 +3415,20 @@ async fn run_optimization_step_inner(
+         .await?;
+         return Ok(OptimizationStepOutcome::NoChange { class });
+     }
++    // A candidate that projects no instruction is not executable: end here,
++    // before an EditCompiled fact or a candidate bundle exists.
++    if compiled.output.content.is_empty() {
++        let class = StepTerminalClass::EditCompileFailed;
++        commit_terminal(
++            journal,
++            &request.model_context,
++            StageFactKind::TerminalRejected,
++            &class,
++            vec![],
++        )
++        .await?;
++        return Ok(OptimizationStepOutcome::Rejected { class });
++    }
+     let bundle = if let Some(saved) = &saved_compile {
+         let bundle =
+             serde_json::from_value(saved.payload["bundle"].clone()).map_err(|_| Error::Internal)?;
+diff --git a/crates/evo-engine/tests/zero_skill_parent_p08.rs b/crates/evo-engine/tests/zero_skill_parent_p08.rs
+new file mode 100644
+index 0000000..52dbedb
+--- /dev/null
++++ b/crates/evo-engine/tests/zero_skill_parent_p08.rs
+@@ -0,0 +1,1543 @@
++//! P0-8 spike: empty root + zero-skill parent package through the actual
++//! `ManagementDispatcher` `optimization.step`. Loopback model transport only.
++#[path = "support/trusted_compiler_inputs.rs"]
++mod trusted_compiler_inputs;
++use async_trait::async_trait;
++use evo_core::contract::{HostCapabilities, ImproverPatch, PatchOp, SkillPatch, SkillSnapshot};
++use evo_core::evidence::{ExecutionAttestation, Purpose, SourceSelection, TaskOrigin};
++use evo_core::optimization::{EditSuggestion, ModelRequest, ModelStage};
++use evo_core::optimization::{
++    OptimizationTrace, SkillFailureDiagnosis, SkillFailureKind, TraceOutcome,
++};
++use evo_core::skill_edit::{
++    EvidenceClosure, EvidenceRef, SKILL_EDIT_COMPILER_VERSION, SKILL_EDIT_SCHEMA, SkillEditBatch,
++    SkillTextEdit, SkillTextField, TextEditOperation, skill_snapshot_digest,
++};
++use evo_core::{Context, Error, Result, Role, Strategy, fingerprint, hash};
++use evo_engine::broker::{
++    BrokerConfig, ModelTransport, PersistentModelBroker, TransportCompletion,
++};
++use evo_engine::curriculum_profiles::RegisteredPureFunctionProfileV1;
++use evo_engine::development::projection::{
++    ConfigProjectionControlV1, ConfigProjectionDevelopmentRunner, ConfigProjectionTaskV1,
++    register_config_projection_control,
++};
++use evo_engine::development::{
++    DevelopmentControlV1, DevelopmentEvidenceScope, DevelopmentSide, DevelopmentTaskSpecV1,
++    RegisteredDevelopmentRunner, RegisteredTargetInputV1, execution_budget_call_id,
++    register_development_control, registered_runner_digest,
++};
++use evo_engine::dispatch::{ManagementDispatcher, OptimizationStepManagementRequest};
++use evo_engine::evidence::{
++    StoredRunRecord, StoredTraceAuthority, store_source_selection, store_trace_authority,
++};
++use evo_engine::formal_authority::CompilerInputRequest;
++use evo_engine::model::ModelExecutionProvenance;
++use evo_engine::optimization::{
++    DevRunner, DevelopmentRunRequest, ManagementOptimizationRuntime,
++    ManagementOptimizationSettings, OPTIMIZATION_STAGE_FACT_SCHEMA, OptimizationJournalStage,
++    StageDependency, StageFact, StageFactKind,
++};
++use evo_engine::streaming_evaluator::{FixedGraderMethod, FixedGraderSpec};
++use evo_storage::budget::{
++    BudgetCallFence, BudgetCallReservation, BudgetStage, RootBudgetAuthorization,
++};
++use evo_storage::{Store, VersionedManagementJob, decode_management_job, sqlx};
++use serde_json::{Value, json};
++use std::collections::BTreeSet;
++use std::sync::Arc;
++use std::sync::atomic::{AtomicUsize, Ordering};
++use std::time::Duration;
++
++const NS: &str = "p08";
++const ADMIN: &str = "admin";
++const PROPOSER: &str = "rsia-engine-worker";
++const EXECUTOR: &str = "rsia-dev-executor";
++const GRADER: &str = "rsia-dev-grader";
++const SCOPE: &str = "p08-scope";
++const ROOT: &str = "p08-root";
++const CONTROL: &str = "p08-config-control";
++
++#[derive(Clone)]
++struct Loopback {
++    calls: Arc<AtomicUsize>,
++    /// Line proposed into the empty parent skill.
++    line: &'static str,
++    field: SkillTextField,
++}
++
++#[async_trait]
++impl ModelTransport for Loopback {
++    fn provenance(&self) -> Option<ModelExecutionProvenance> {
++        Some(ModelExecutionProvenance::Fixture)
++    }
++    async fn execute(
++        &self,
++        request: &ModelRequest,
++        _dispatch_id: &str,
++    ) -> Result<TransportCompletion> {
++        self.calls.fetch_add(1, Ordering::SeqCst);
++        let output = if request.stage == ModelStage::ReflectFailure {
++            let source = request
++                .source_closure
++                .first()
++                .ok_or(Error::NotFound)?
++                .clone();
++            serde_json::to_string(&vec![EditSuggestion {
++                id: "add-rule".into(),
++                hypothesis: "state the layer order".into(),
++                batch_ids: vec!["reflection-failure".into()],
++                support: vec![source.clone()],
++                counterexamples: vec![],
++                dependencies: vec![source],
++                edit: SkillTextEdit {
++                    field: self.field,
++                    start: 0,
++                    end: 0,
++                    expected_text_digest: hash(b""),
++                    exact_anchor: None,
++                    operation: TextEditOperation::Insert {
++                        text: self.line.into(),
++                    },
++                },
++            }])
++            .map_err(|_| Error::Internal)?
++        } else {
++            "[]".into()
++        };
++        Ok(TransportCompletion {
++            response_id: format!("loopback-response-{}", request.request_id),
++            provider_request_id: format!("loopback-provider-{}", request.request_id),
++            usage_record_id: format!("loopback-usage-{}", request.request_id),
++            actual_model_digest: request.model_digest.clone(),
++            output,
++            actual_cost_micros: 10,
++            currency: "USD".into(),
++            pricing_version: "price-v1".into(),
++        })
++    }
++}
++
++/// Directory holding the database of one fixture.
++struct DbDir(std::path::PathBuf);
++impl DbDir {
++    fn path(&self) -> &std::path::Path {
++        &self.0
++    }
++}
++
++struct Fx {
++    _dir: DbDir,
++    store: Store,
++    admin: Context,
++    compiler: CompilerInputRequest,
++    gate: Loopback,
++    dispatcher: ManagementDispatcher,
++    request: Value,
++}
++
++#[derive(Clone, Copy)]
++struct Opts {
++    field: SkillTextField,
++    identity_only: bool,
++    broker_actor: &'static str,
++    /// Development tasks of the configuration control.
++    tasks: usize,
++}
++const CONFIG: Opts = Opts {
++    field: SkillTextField::Content,
++    identity_only: false,
++    broker_actor: PROPOSER,
++    tasks: 1,
++};
++
++async fn fixture(opts: Opts) -> Fx {
++    // Left for the test process to own: `TMPDIR` of one run.
++    let dir = DbDir(tempfile::tempdir().unwrap().keep());
++    let store = Store::open(&dir.path().join("p08.sqlite3")).await.unwrap();
++    let admin = Context::new(NS, ADMIN, Role::Admin).unwrap();
++    let host = Context::new(NS, "host", Role::Host).unwrap();
++    let caps = HostCapabilities {
++        available: BTreeSet::new(),
++        granted: BTreeSet::new(),
++    };
++    // Frozen profile whose baseline is the empty skill; explicit empty root.
++    let originals = trusted_compiler_inputs::inputs(
++        NS,
++        "p08-profile",
++        SkillSnapshot::empty(),
++        Strategy::default(),
++        caps.clone(),
++        &hash(b"environment"),
++    );
++    trusted_compiler_inputs::install(&store, &originals)
++        .await
++        .unwrap();
++    let compiler = CompilerInputRequest {
++        profile: originals.profile.clone(),
++        search_parent: originals.root.skill.clone(),
++        baseline: originals.frozen.baseline_skill.clone(),
++        search_parent_strategy: originals.root.strategy.clone(),
++        expected_parent_strategy_digest: None,
++        baseline_strategy: originals.frozen.baseline_strategy.clone(),
++        capabilities: caps,
++        environment_digest: hash(b"environment"),
++        purpose: Purpose::Development,
++        revoke_watermark: 1,
++    };
++    for (id, family, outcome) in [
++        ("run-failure", "family-a", TraceOutcome::TaskFailure),
++        ("run-success", "family-b", TraceOutcome::Success),
++    ] {
++        let trace = OptimizationTrace {
++            run_id: id.into(),
++            parent_family: family.into(),
++            source_digest: hash(id.as_bytes()),
++            purpose: Purpose::Development,
++            outcome,
++            diagnosis: (outcome == TraceOutcome::TaskFailure).then(|| SkillFailureDiagnosis {
++                kind: SkillFailureKind::SkillDefect,
++                skill_id: "skill-a".into(),
++                bundle_digest: compiler.profile.parent_digest.clone(),
++                request_digest: hash(b"task-request"),
++                rule_id: Some("rule-a".into()),
++                support: vec![EvidenceRef {
++                    id: id.into(),
++                    digest: hash(id.as_bytes()),
++                }],
++                counterexamples: vec![],
++                reason: "fixture defect".into(),
++            }),
++            excerpt: id.into(),
++            seed: 1,
++        };
++        store_trace_authority(
++            &store,
++            &host,
++            &StoredTraceAuthority {
++                schema_version: "rsia.optimization.source.v1".into(),
++                record: StoredRunRecord {
++                    id: id.into(),
++                    body: id.as_bytes().to_vec(),
++                    parent_family: family.into(),
++                    task_origin: TaskOrigin::TrustedRun,
++                    execution_attestation: ExecutionAttestation::TrustedHost,
++                    purpose: Purpose::Development,
++                },
++                trace,
++                excerpt_start: 0,
++                excerpt_end: id.len(),
++            },
++        )
++        .await
++        .unwrap();
++    }
++    let selection = SourceSelection {
++        roots: vec![],
++        run_ids: vec!["run-failure".into(), "run-success".into()],
++        purpose: Purpose::Development,
++        allow_model_excerpts: true,
++    };
++    store_source_selection(&store, &host, &selection)
++        .await
++        .unwrap();
++    // Preset: the revoke watermark row (seq 1). Missing-row behaviour is another probe.
++    let mut s = store.session().await.unwrap();
++    s.bump_watermark(&admin, &hash(b"initial-watermark"))
++        .await
++        .unwrap();
++    let template = SkillEditBatch {
++        schema_version: SKILL_EDIT_SCHEMA.into(),
++        compiler_version: SKILL_EDIT_COMPILER_VERSION.into(),
++        namespace: NS.into(),
++        profile_id: compiler.profile.id.clone(),
++        skill_id: "skill-a".into(),
++        skill_version: "v1".into(),
++        input_digest: skill_snapshot_digest(&compiler.search_parent).unwrap(),
++        approved_parent_digest: compiler.profile.parent_digest.clone(),
++        safe_baseline_digest: compiler.profile.baseline_digest.clone(),
++        evidence: EvidenceClosure {
++            support: vec![],
++            counterexamples: vec![],
++            dependencies: vec![],
++        },
++        edits: vec![],
++    };
++    s.put(
++        &admin,
++        "artifact",
++        "p08-edit-template",
++        admin.actor(),
++        &template,
++    )
++    .await
++    .unwrap();
++    s.put(
++        &admin,
++        "artifact",
++        "p08-improver-patch",
++        admin.actor(),
++        &ImproverPatch::default(),
++    )
++    .await
++    .unwrap();
++    s.commit().await.unwrap();
++    store
++        .authorize_root_budget(
++            &admin,
++            &RootBudgetAuthorization {
++                root_budget_id: ROOT.into(),
++                billing_scope: SCOPE.into(),
++                allowed_namespaces: vec![NS.into()],
++                currency: "USD".into(),
++                pricing_version: "price-v1".into(),
++                payment_subject: "fixture-only".into(),
++                authorization_receipt_digest: hash(b"software-authorization"),
++                per_call_cap_micros: 20,
++                total_limit_micros: 1000,
++                created_at: 1,
++            },
++        )
++        .await
++        .unwrap();
++    if opts.identity_only {
++        register_identity_control(&store, &admin, &compiler.environment_digest).await;
++    } else {
++        // (placement, seed) of each generated case; the first is the default one.
++        let tasks = [("E", 1), ("E", 0), ("M", 1)][..opts.tasks]
++            .iter()
++            .map(|(placement, seed)| {
++                let selector = json!(
++                    {"template":"F","layer_count":2,"key_type":"B","placement":placement,"seed":seed}
++                );
++                ConfigProjectionTaskV1::registered("family-a", selector).unwrap()
++            })
++            .collect();
++        let control = ConfigProjectionControlV1::registered(
++            CONTROL,
++            NS,
++            SCOPE,
++            ROOT,
++            EXECUTOR,
++            GRADER,
++            PROPOSER,
++            "p08-manifest",
++            tasks,
++            hash(b"environment"),
++            hash(b"rules"),
++            hash(b"tools"),
++            vec!["run-failure".into(), "run-success".into()],
++            1,
++        )
++        .unwrap();
++        register_config_projection_control(&admin, &store, control)
++            .await
++            .unwrap();
++    }
++    let gate = Loopback {
++        calls: Arc::new(AtomicUsize::new(0)),
++        line: "config_precedence.v1: highest_layer_first",
++        field: opts.field,
++    };
++    let runtime = if opts.identity_only {
++        identity_runtime(&store, gate.clone()).unwrap()
++    } else {
++        runtime(
++            &store,
++            gate.clone(),
++            EXECUTOR,
++            GRADER,
++            PROPOSER,
++            opts.broker_actor,
++        )
++        .unwrap()
++    };
++    let dispatcher = ManagementDispatcher::with_optimization_runtime(
++        store.clone(),
++        vec![admin.clone()],
++        Some(runtime),
++    )
++    .unwrap();
++    let request = serde_json::to_value(OptimizationStepManagementRequest {
++        schema_version: "rsia.management.optimization_step.v1".into(),
++        request_key: "p08-step".into(),
++        compiler: compiler.clone(),
++        source_selection_ref: format!("optgrant-{}", fingerprint(&selection).unwrap()),
++        edit_template_ref: "p08-edit-template".into(),
++        improver_patch_ref: "p08-improver-patch".into(),
++        development_control_id: CONTROL.into(),
++    })
++    .unwrap();
++    Fx {
++        _dir: dir,
++        store,
++        admin,
++        compiler,
++        gate,
++        dispatcher,
++        request,
++    }
++}
++
++/// Runtime wiring under test.
++fn runtime(
++    store: &Store,
++    gate: Loopback,
++    executor: &str,
++    grader: &str,
++    proposer: &str,
++    broker_actor: &str,
++) -> Result<ManagementOptimizationRuntime> {
++    let broker = Arc::new(PersistentModelBroker::new(
++        store.clone(),
++        gate,
++        BrokerConfig {
++            billing_scope: SCOPE.into(),
++            actor: broker_actor.into(),
++            currency: "USD".into(),
++            pricing_version: "price-v1".into(),
++            max_cost_micros: 20,
++            lease_seconds: 180,
++        },
++    )?);
++    let runner = Arc::new(ConfigProjectionDevelopmentRunner::new(
++        store.clone(),
++        Context::new(NS, executor, Role::Worker)?,
++        Context::new(NS, grader, Role::Evaluator)?,
++        CONTROL,
++        180,
++    )?);
++    ManagementOptimizationRuntime::with_config_projection(
++        broker,
++        runner,
++        Context::new(NS, proposer, Role::Worker)?,
++        settings(),
++    )
++}
++
++/// The pre-existing `identity_only` wiring, unchanged public API.
++fn identity_runtime(store: &Store, gate: Loopback) -> Result<ManagementOptimizationRuntime> {
++    let broker = Arc::new(PersistentModelBroker::new(
++        store.clone(),
++        gate,
++        BrokerConfig {
++            billing_scope: SCOPE.into(),
++            actor: PROPOSER.into(),
++            currency: "USD".into(),
++            pricing_version: "price-v1".into(),
++            max_cost_micros: 20,
++            lease_seconds: 180,
++        },
++    )?);
++    let runner = Arc::new(RegisteredDevelopmentRunner::new(
++        store.clone(),
++        Context::new(NS, EXECUTOR, Role::Worker)?,
++        Context::new(NS, GRADER, Role::Evaluator)?,
++        CONTROL,
++        180,
++    )?);
++    ManagementOptimizationRuntime::new(
++        broker,
++        runner,
++        Context::new(NS, PROPOSER, Role::Worker)?,
++        settings(),
++    )
++}
++
++async fn register_identity_control(store: &Store, admin: &Context, environment: &str) {
++    let profile = RegisteredPureFunctionProfileV1::clamp_i64();
++    let grader = FixedGraderSpec {
++        schema_version: FixedGraderSpec::SCHEMA.into(),
++        version: "exact-json-v1".into(),
++        method: FixedGraderMethod::ExactJsonAnswerV1,
++    };
++    let mut control = DevelopmentControlV1 {
++        schema_version: DevelopmentControlV1::SCHEMA.into(),
++        id: CONTROL.into(),
++        namespace: NS.into(),
++        billing_scope: SCOPE.into(),
++        root_budget_id: ROOT.into(),
++        executor_actor: EXECUTOR.into(),
++        grader_actor: GRADER.into(),
++        proposer_actor: PROPOSER.into(),
++        manifest_id: "p08-manifest".into(),
++        manifest_digest: String::new(),
++        tasks: vec![
++            DevelopmentTaskSpecV1::registered(
++                "task-a",
++                "family-a",
++                RegisteredTargetInputV1::ClampI64 {
++                    value: 2,
++                    min: -1,
++                    max: 1,
++                },
++            )
++            .unwrap(),
++        ],
++        environment_digest: environment.into(),
++        fixed_grader: grader.clone(),
++        grader_digest: fingerprint(&grader).unwrap(),
++        oracle_digest: profile.oracle_digest,
++        target_digest: profile.target_digest,
++        runner_digest: registered_runner_digest().unwrap(),
++        rules_digest: hash(b"rules"),
++        tools_digest: hash(b"tools"),
++        source_ids: vec!["run-failure".into(), "run-success".into()],
++        evidence_scope: DevelopmentEvidenceScope::RegisteredPureFunctionExecution,
++        created_at_unix_seconds: 1,
++    };
++    control.manifest_digest = control.manifest().unwrap().digest;
++    register_development_control(admin, store, control)
++        .await
++        .unwrap();
++}
++
++fn settings() -> ManagementOptimizationSettings {
++    ManagementOptimizationSettings {
++        model_digest: hash(b"fixture-model"),
++        sampling_digest: hash(b"sampling"),
++        max_suggestions: 1,
++        protected_ranges: vec![],
++        allow_rank_call: false,
++    }
++}
++
++async fn wait(
++    dispatcher: &ManagementDispatcher,
++    admin: &Context,
++    id: &str,
++) -> (String, Option<String>) {
++    let mut state = String::new();
++    let mut error = None;
++    let started = std::time::Instant::now();
++    while started.elapsed() < Duration::from_secs(90) {
++        tokio::time::sleep(Duration::from_millis(20)).await;
++        // The view refuses a job that changes while it is projected; poll again.
++        let Ok(job) = dispatcher.status_view(admin, id).await else {
++            continue;
++        };
++        let view = serde_json::to_value(&job).unwrap();
++        state = view["state"].as_str().unwrap_or_default().to_owned();
++        error = view["error_code"].as_str().map(str::to_owned);
++        if !matches!(state.as_str(), "queued" | "running" | "draining") {
++            break;
++        }
++    }
++    (state, error)
++}
++
++/// Submit and wait for a terminal state; print the observable facts.
++async fn run_step(fx: &Fx) -> (String, Option<String>, String) {
++    let id = fx
++        .dispatcher
++        .submit(&fx.admin, "optimization.step", fx.request.clone())
++        .await
++        .unwrap()
++        .identity()
++        .id
++        .to_owned();
++    let (state, error) = wait(&fx.dispatcher, &fx.admin, &id).await;
++    println!(
++        "job state={state} error_code={error:?} model_calls={}",
++        fx.gate.calls.load(Ordering::SeqCst)
++    );
++    (state, error, id)
++}
++
++async fn artifact(fx: &Fx, id: &str) -> Option<Value> {
++    let mut s = fx.store.session().await.unwrap();
++    s.get::<Value>(&fx.admin, "artifact", id).await.unwrap()
++}
++
++async fn pool(fx: &Fx) -> sqlx::SqlitePool {
++    sqlx::SqlitePool::connect(&format!(
++        "sqlite://{}",
++        fx._dir.path().join("p08.sqlite3").display()
++    ))
++    .await
++    .unwrap()
++}
++
++/// The single stored optimization stage fact of one kind.
++async fn fact_of_kind(fx: &Fx, kind: &str) -> Option<Value> {
++    let pool = pool(fx).await;
++    let body: Option<String> = sqlx::query_scalar(
++        "SELECT body FROM objects WHERE kind='artifact' AND json_extract(body,'$.kind')=?",
++    )
++    .bind(kind)
++    .fetch_optional(&pool)
++    .await
++    .unwrap();
++    pool.close().await;
++    body.map(|body| serde_json::from_str(&body).unwrap())
++}
++
++/// The stored execution outputs, execution receipts and grader receipts.
++async fn print_receipts(fx: &Fx) -> Vec<(String, String)> {
++    let pool = pool(fx).await;
++    let bodies: Vec<String> = sqlx::query_scalar(
++        "SELECT body FROM objects WHERE kind='artifact' \
++         AND json_extract(body,'$.record_kind') LIKE 'development_%' ORDER BY id",
++    )
++    .fetch_all(&pool)
++    .await
++    .unwrap();
++    pool.close().await;
++    let mut outputs = Vec::new();
++    for body in bodies {
++        let envelope: Value = serde_json::from_str(&body).unwrap();
++        let p = &envelope["payload"];
++        let kind = envelope["record_kind"].as_str().unwrap();
++        if p["output_utf8"].is_string() {
++            println!(
++                "{kind}: request={} side={} output_utf8={}",
++                p["request_id"]
++                    .as_str()
++                    .map(|v| &v[..v.len().min(20)])
++                    .unwrap_or(""),
++                p["side"],
++                p["output_utf8"]
++            );
++            outputs.push((
++                p["side"].as_str().unwrap().to_owned(),
++                p["output_utf8"].as_str().unwrap().to_owned(),
++            ));
++        } else if p["execution"].is_object() {
++            let e = &p["execution"];
++            println!(
++                "{kind}: side={} executor_actor={} cost_state={}",
++                e["side"], e["executor_actor"], e["cost_state"]
++            );
++        } else if p["grader_actor"].is_string() && p["parent_score_micros"].is_number() {
++            println!(
++                "{kind}: task={} grader_actor={} parent_score={} passed={} candidate_score={} passed={}",
++                p["task_id"],
++                p["grader_actor"],
++                p["parent_score_micros"],
++                p["parent_passed"],
++                p["candidate_score_micros"],
++                p["candidate_passed"]
++            );
++        }
++    }
++    outputs
++}
++
++fn episode_of(job_id: &str) -> String {
++    format!(
++        "management-episode-{}",
++        fingerprint(&(NS, ADMIN, job_id)).unwrap()
++    )
++}
++
++/// Job-recorded calls against the ledger rows of the same dispatch group.
++async fn print_accounting(fx: &Fx, job_id: &str) -> (usize, usize) {
++    let episode = &episode_of(job_id);
++    let mut s = fx.store.session().await.unwrap();
++    let rows = s
++        .budget_calls_for_group(&fx.admin, SCOPE, episode)
++        .await
++        .unwrap();
++    s.commit().await.unwrap();
++    for row in &rows {
++        println!(
++            "ledger stage={:?} state={:?} cost={:?}",
++            row.stage, row.state, row.actual_cost_micros
++        );
++    }
++    let pool = pool(fx).await;
++    let body: String = sqlx::query_scalar("SELECT body FROM objects WHERE kind='job' AND id=?")
++        .bind(job_id)
++        .fetch_one(&pool)
++        .await
++        .unwrap();
++    pool.close().await;
++    let raw: Value = serde_json::from_str(&body).unwrap();
++    println!(
++        "raw job state={} step={} error_code={} pending_terminal_state={}",
++        raw["state"], raw["step"], raw["error_code"], raw["pending_terminal_state"]
++    );
++    let VersionedManagementJob::V2(job) = decode_management_job(&body).unwrap() else {
++        panic!("v2 job expected")
++    };
++    let progress = job.optimization.expect("optimization progress");
++    for call in &progress.calls {
++        println!(
++            "job call producer={:?} actor={}",
++            call.producer, call.producer_actor
++        );
++    }
++    println!(
++        "ledger rows={} job-recorded calls={} journal_actor={}",
++        rows.len(),
++        progress.calls.len(),
++        progress.journal_actor
++    );
++    (rows.len(), progress.calls.len())
++}
++
++#[tokio::test]
++async fn zero_skill_parent_reaches_a_stored_candidate() {
++    let fx = fixture(CONFIG).await;
++    println!(
++        "empty-root parent object digest={}",
++        fx.compiler.profile.parent_digest
++    );
++    let (state, error, job) = run_step(&fx).await;
++    let (ledger, recorded) = print_accounting(&fx, &job).await;
++    let outputs = print_receipts(&fx).await;
++    assert!(outputs.contains(&("parent".into(), "null".into())));
++    assert!(
++        outputs
++            .iter()
++            .any(|(side, out)| side == "candidate" && out.starts_with('{'))
++    );
++    let fact = fact_of_kind(&fx, "development_observed")
++        .await
++        .expect("development observation");
++    let report = &fact["payload"];
++    let request = fact_of_kind(&fx, "development_request_prepared")
++        .await
++        .unwrap();
++    let parent = request["payload"]["parent_bundle_digest"].as_str().unwrap();
++    let candidate = request["payload"]["candidate_bundle_digest"]
++        .as_str()
++        .unwrap();
++    println!("parent bundle digest={parent}");
++    println!("candidate bundle digest={candidate}");
++    for result in report["results"].as_array().unwrap() {
++        println!(
++            "task={} parent_score_micros={} candidate_score_micros={}",
++            result["task_id"], result["parent_score_micros"], result["candidate_score_micros"]
++        );
++    }
++    for digest in [parent, candidate] {
++        let record = artifact(&fx, &format!("formal-bundle-{digest}"))
++            .await
++            .expect("stored bundle record");
++        println!(
++            "record formal-bundle-{}.. content={} original_parent_keys={:?}",
++            &digest[..8],
++            record["bundle"]["skill"]["content"],
++            record["original_parent"]
++                .as_object()
++                .map(|o| o.keys().cloned().collect::<Vec<_>>())
++        );
++    }
++    println!(
++        "terminal_candidate fact stored={}",
++        fact_of_kind(&fx, "terminal_candidate").await.is_some()
++    );
++    assert_ne!(parent, fx.compiler.profile.parent_digest);
++    assert_ne!(parent, candidate);
++    assert_eq!(report["results"][0]["parent_score_micros"], 0);
++    assert_eq!(report["results"][0]["candidate_score_micros"], 1_000_000);
++    assert_eq!((state.as_str(), error), ("succeeded", None));
++    assert_eq!(ledger, recorded);
++}
++
++#[tokio::test]
++async fn identity_only_control_never_selects_a_candidate() {
++    let fx = fixture(Opts {
++        identity_only: true,
++        ..CONFIG
++    })
++    .await;
++    let (state, error, _) = run_step(&fx).await;
++    assert_eq!(state, "blocked");
++    assert_eq!(error.as_deref(), Some("keep_incumbent_not_improved"));
++}
++
++#[tokio::test]
++async fn actors_must_be_pairwise_distinct() {
++    let fx = fixture(CONFIG).await;
++    for (executor, grader, proposer) in [
++        ("a", "a", "b"), // executor = grader
++        ("a", "b", "a"), // executor = proposer
++        ("a", "b", "b"), // grader = proposer
++    ] {
++        let mut value = artifact(&fx, &control_storage_id()).await.unwrap()["payload"].clone();
++        value["id"] = "p08-overlap".into();
++        value["executor_actor"] = executor.into();
++        value["grader_actor"] = grader.into();
++        value["proposer_actor"] = proposer.into();
++        let refused = register_config_projection_control(
++            &fx.admin,
++            &fx.store,
++            serde_json::from_value(value).unwrap(),
++        )
++        .await
++        .unwrap_err();
++        println!("executor={executor} grader={grader} proposer={proposer}: {refused:?}");
++    }
++    let refused = ConfigProjectionDevelopmentRunner::new(
++        fx.store.clone(),
++        Context::new(NS, EXECUTOR, Role::Worker).unwrap(),
++        Context::new(NS, EXECUTOR, Role::Evaluator).unwrap(),
++        CONTROL,
++        180,
++    )
++    .err()
++    .expect("executor = grader must be refused");
++    println!("runner constructor with executor=grader: {refused:?}");
++    // Runtime wiring that disagrees with the registered three actors.
++    for (executor, grader, proposer) in [
++        (EXECUTOR, EXECUTOR, PROPOSER),
++        (EXECUTOR, GRADER, EXECUTOR),
++        (EXECUTOR, GRADER, GRADER),
++    ] {
++        let gate = fx.gate.clone();
++        match runtime(&fx.store, gate, executor, grader, proposer, proposer) {
++            Err(refused) => {
++                println!("wiring {executor}/{grader}/{proposer}: {refused:?}");
++            }
++            Ok(wired) => {
++                let dispatcher = ManagementDispatcher::with_optimization_runtime(
++                    fx.store.clone(),
++                    vec![fx.admin.clone()],
++                    Some(wired),
++                )
++                .unwrap();
++                let calls = fx.gate.calls.load(Ordering::SeqCst);
++                let mut request = fx.request.clone();
++                request["request_key"] = format!("p08-{proposer}").into();
++                let id = dispatcher
++                    .submit(&fx.admin, "optimization.step", request)
++                    .await
++                    .unwrap()
++                    .identity()
++                    .id
++                    .to_owned();
++                let (state, error) = wait(&dispatcher, &fx.admin, &id).await;
++                println!("wiring {executor}/{grader}/{proposer}: {state} {error:?}");
++                assert_eq!(state, "failed");
++                assert_eq!(fx.gate.calls.load(Ordering::SeqCst), calls);
++            }
++        }
++    }
++}
++
++fn control_storage_id() -> String {
++    evo_engine::development::storage_id(evo_engine::development::CONTROL_KIND, CONTROL).unwrap()
++}
++
++async fn count_rows(fx: &Fx, sql: &str) -> i64 {
++    let pool = pool(fx).await;
++    let count: i64 = sqlx::query_scalar(sql).fetch_one(&pool).await.unwrap();
++    pool.close().await;
++    count
++}
++
++#[tokio::test]
++async fn candidate_with_an_empty_body_ends_as_edit_compile_failed() {
++    let fx = fixture(Opts {
++        field: SkillTextField::Applicability,
++        ..CONFIG
++    })
++    .await;
++    let (state, error, job) = run_step(&fx).await;
++    let (ledger, recorded) = print_accounting(&fx, &job).await;
++    let edit_compiled = fact_of_kind(&fx, "edit_compiled").await.is_some();
++    let terminal = fact_of_kind(&fx, "terminal_rejected")
++        .await
++        .expect("terminal fact");
++    let bundles = count_rows(
++        &fx,
++        "SELECT count(*) FROM objects WHERE id LIKE 'formal-bundle-%'",
++    )
++    .await;
++    println!(
++        "edit_compiled fact={edit_compiled} terminal payload={} bundle records={bundles}",
++        terminal["payload"]
++    );
++    assert_eq!(
++        (state.as_str(), error.as_deref()),
++        ("blocked", Some("edit_compile_failed"))
++    );
++    assert_eq!(fx.gate.calls.load(Ordering::SeqCst), 2);
++    assert_eq!((ledger, recorded), (2, 2)); // the two model rows, no execution
++    assert!(!edit_compiled);
++    // Only the zero-skill parent stored while resolving inputs; no candidate.
++    assert_eq!(bundles, 1);
++}
++
++/// Same empty root, empty body, but not the zero-skill package.
++#[tokio::test]
++async fn empty_parent_that_is_not_the_zero_baseline_is_refused() {
++    let fx = fixture(CONFIG).await;
++    let (state, _, _) = run_step(&fx).await;
++    assert_eq!(state, "succeeded");
++    let fact = fact_of_kind(&fx, "development_request_prepared")
++        .await
++        .unwrap();
++    let original: DevelopmentRunRequest = serde_json::from_value(fact["payload"].clone()).unwrap();
++    let mut s = fx.store.session().await.unwrap();
++    let other = evo_engine::compiler::compile_current_in_session(
++        &mut s,
++        &fx.admin,
++        &fx.compiler,
++        &SkillPatch {
++            applicability: PatchOp::Set {
++                value: "not the zero package".into(),
++            },
++            ..Default::default()
++        },
++        &ImproverPatch::default(),
++    )
++    .await
++    .unwrap();
++    s.commit().await.unwrap();
++    let runner = ConfigProjectionDevelopmentRunner::new(
++        fx.store.clone(),
++        Context::new(NS, EXECUTOR, Role::Worker).unwrap(),
++        Context::new(NS, GRADER, Role::Evaluator).unwrap(),
++        CONTROL,
++        180,
++    )
++    .unwrap();
++    let zero = original.parent_bundle_digest.clone();
++    let mut s = fx.store.session().await.unwrap();
++    let low = evo_engine::compiler::compile_current_in_session(
++        &mut s,
++        &fx.admin,
++        &fx.compiler,
++        &SkillPatch {
++            content: PatchOp::Set {
++                value: "config_precedence.v1: lowest_layer_first".into(),
++            },
++            ..Default::default()
++        },
++        &ImproverPatch::default(),
++    )
++    .await
++    .unwrap();
++    s.commit().await.unwrap();
++    let high = original.candidate_bundle_digest.clone();
++    for (label, parent, candidate) in [
++        ("other-empty", other.digest.clone(), high.clone()),
++        ("empty-candidate", zero.clone(), other.digest.clone()),
++        ("zero-as-candidate", zero.clone(), zero.clone()),
++        ("zero", zero.clone(), high.clone()),
++        ("nonempty-low", low.digest.clone(), high.clone()),
++        ("nonempty-high", high.clone(), high.clone()),
++    ] {
++        let mut request = original.clone();
++        request.request_id = format!("p08-direct-{label}");
++        request.idempotency_key = format!("p08-direct-idem-{label}");
++        request.parent_bundle_digest = parent;
++        request.candidate_bundle_digest = candidate;
++        // Preset: the prepared-request fact the runner requires, written directly.
++        let prepared = StageFact {
++            schema_version: OPTIMIZATION_STAGE_FACT_SCHEMA.into(),
++            artifact_id: String::new(),
++            namespace: request.namespace.clone(),
++            episode_id: request.episode_id.clone(),
++            step: request.step,
++            attempt: request.attempt,
++            stage: OptimizationJournalStage::Development,
++            kind: StageFactKind::DevelopmentRequestPrepared,
++            request_id: request.request_id.clone(),
++            input_digest: request.manifest.digest.clone(),
++            output_digest: None,
++            dependencies: [
++                ("bundle", &request.parent_bundle_digest),
++                ("bundle", &request.candidate_bundle_digest),
++                ("environment", &request.environment_digest),
++                ("grader", &request.grader_digest),
++            ]
++            .into_iter()
++            .map(|(kind, id)| StageDependency {
++                kind: kind.into(),
++                id: id.clone(),
++            })
++            .collect(),
++            payload: serde_json::to_value(&request).unwrap(),
++        }
++        .seal()
++        .unwrap();
++        let mut s = fx.store.session().await.unwrap();
++        s.put(
++            &fx.admin,
++            "artifact",
++            &prepared.artifact_id,
++            PROPOSER,
++            &prepared,
++        )
++        .await
++        .unwrap();
++        s.commit().await.unwrap();
++        let outcome = runner.run(request).await;
++        match (label, outcome) {
++            ("other-empty" | "empty-candidate" | "zero-as-candidate", Err(error)) => {
++                println!("direct {label}: {error:?}");
++                assert!(
++                    matches!(&error, Error::Conflict(code) if code == "development_projection_mismatch")
++                );
++            }
++            ("zero" | "nonempty-low" | "nonempty-high", Ok(report)) => {
++                println!(
++                    "direct {label}: parent={} candidate={}",
++                    report.results[0].parent_score_micros, report.results[0].candidate_score_micros
++                );
++                let expected = if label == "nonempty-high" {
++                    1_000_000
++                } else {
++                    0
++                };
++                assert_eq!(report.results[0].parent_score_micros, expected);
++            }
++            (label, outcome) => panic!("{label}: {:?}", outcome.map(|r| r.results.len())),
++        }
++    }
++    let outputs = print_receipts(&fx).await;
++    let parents: Vec<_> = outputs
++        .iter()
++        .filter(|(side, _)| side == "parent")
++        .collect();
++    // Only the two zero-baseline executions answer `null`; non-empty parents ran the target.
++    assert_eq!(parents.iter().filter(|(_, out)| out == "null").count(), 2);
++    assert_eq!(
++        parents
++            .iter()
++            .filter(|(_, out)| out.starts_with('{'))
++            .count(),
++        2
++    );
++}
++
++async fn second_step(fx: &Fx, watermark: u64) -> (String, Option<String>, String) {
++    let mut request = fx.request.clone();
++    request["request_key"] = "p08-step-2".into();
++    request["compiler"]["revoke_watermark"] = watermark.into();
++    let id = fx
++        .dispatcher
++        .submit(&fx.admin, "optimization.step", request)
++        .await
++        .unwrap()
++        .identity()
++        .id
++        .to_owned();
++    let (state, error) = wait(&fx.dispatcher, &fx.admin, &id).await;
++    println!(
++        "second step watermark={watermark}: state={state} error_code={error:?} model_calls_total={}",
++        fx.gate.calls.load(Ordering::SeqCst)
++    );
++    (state, error, id)
++}
++
++#[tokio::test]
++async fn second_step_at_the_same_watermark_does_not_conflict() {
++    let fx = fixture(CONFIG).await;
++    let (state, _, _) = run_step(&fx).await;
++    assert_eq!(state, "succeeded");
++    let (state, error, job) = second_step(&fx, 1).await;
++    let (ledger, recorded) = print_accounting(&fx, &job).await;
++    assert_eq!((state.as_str(), error), ("succeeded", None));
++    assert_eq!(ledger, recorded);
++}
++
++#[tokio::test]
++async fn second_step_after_revoking_an_unrelated_run_conflicts() {
++    let fx = fixture(CONFIG).await;
++    let (state, _, _) = run_step(&fx).await;
++    assert_eq!(state, "succeeded");
++    // A run that neither the selection, the control nor any package refers to.
++    let host = Context::new(NS, "host", Role::Host).unwrap();
++    let id = "run-unrelated";
++    store_trace_authority(
++        &fx.store,
++        &host,
++        &StoredTraceAuthority {
++            schema_version: "rsia.optimization.source.v1".into(),
++            record: StoredRunRecord {
++                id: id.into(),
++                body: id.as_bytes().to_vec(),
++                parent_family: "family-z".into(),
++                task_origin: TaskOrigin::TrustedRun,
++                execution_attestation: ExecutionAttestation::TrustedHost,
++                purpose: Purpose::Development,
++            },
++            trace: OptimizationTrace {
++                run_id: id.into(),
++                parent_family: "family-z".into(),
++                source_digest: hash(id.as_bytes()),
++                purpose: Purpose::Development,
++                outcome: TraceOutcome::Success,
++                diagnosis: None,
++                excerpt: id.into(),
++                seed: 1,
++            },
++            excerpt_start: 0,
++            excerpt_end: id.len(),
++        },
++    )
++    .await
++    .unwrap();
++    let revoke = fx
++        .dispatcher
++        .submit(
++            &fx.admin,
++            "source.revoke",
++            json!({
++                "schema_version": "rsia.management.source_revoke.v1",
++                "request_key": "p08-revoke",
++                "source_kind": "run",
++                "source_id": id,
++            }),
++        )
++        .await
++        .unwrap()
++        .identity()
++        .id
++        .to_owned();
++    let (state, error) = wait(&fx.dispatcher, &fx.admin, &revoke).await;
++    let view =
++        serde_json::to_value(fx.dispatcher.status_view(&fx.admin, &revoke).await.unwrap()).unwrap();
++    println!(
++        "source.revoke job state={state} error_code={error:?} result={}",
++        view["result"]
++    );
++    assert_eq!(state, "succeeded");
++    let calls = fx.gate.calls.load(Ordering::SeqCst);
++    let (state, error, _) = second_step(&fx, 2).await;
++    assert_eq!(
++        (state.as_str(), error.as_deref()),
++        ("failed", Some("conflict"))
++    );
++    assert_eq!(fx.gate.calls.load(Ordering::SeqCst), calls);
++    // The job keeps only the code; the same compile names the reason.
++    let mut compiler = fx.compiler.clone();
++    compiler.revoke_watermark = 2;
++    let mut s = fx.store.session().await.unwrap();
++    let refused = evo_engine::compiler::compile_current_in_session(
++        &mut s,
++        &fx.admin,
++        &compiler,
++        &SkillPatch::default(),
++        &ImproverPatch::default(),
++    )
++    .await
++    .unwrap_err();
++    println!("zero-skill package compile at watermark 2: {refused:?}");
++    assert!(matches!(&refused, Error::Conflict(m) if m == "compiled bundle identity reused"));
++}
++
++#[tokio::test]
++async fn broker_actor_different_from_proposer() {
++    let fx = fixture(Opts {
++        broker_actor: "other-broker",
++        ..CONFIG
++    })
++    .await;
++    let (state, error, _) = run_step(&fx).await;
++    println!("broker actor other than proposer: {state} {error:?}");
++}
++
++type HookFuture = std::pin::Pin<Box<dyn std::future::Future<Output = ()> + Send>>;
++
++/// A second dispatcher over the same store whose evaluator runs `action` once,
++/// at its `at`-th clock read: 1 = before the parent reservation, 2 = after the
++/// parent settled and before the candidate reservation, 3 = after both
++/// executions settled and before grading. The clock is a public constructor
++/// argument; no product code is added for it.
++struct Hooked {
++    dispatcher: Arc<std::sync::OnceLock<ManagementDispatcher>>,
++    job: Arc<std::sync::OnceLock<String>>,
++    reads: Arc<AtomicUsize>,
++}
++
++fn hooked(
++    fx: &Fx,
++    at: usize,
++    action: impl Fn(ManagementDispatcher, String) -> HookFuture + Send + Sync + 'static,
++) -> Hooked {
++    let dispatcher = Arc::new(std::sync::OnceLock::<ManagementDispatcher>::new());
++    let job = Arc::new(std::sync::OnceLock::<String>::new());
++    let reads = Arc::new(AtomicUsize::new(0));
++    let handle = tokio::runtime::Handle::current();
++    let (d, j, n) = (dispatcher.clone(), job.clone(), reads.clone());
++    let clock = Arc::new(move || {
++        if n.fetch_add(1, Ordering::SeqCst) + 1 == at {
++            let dispatcher = d.get().unwrap().clone();
++            while j.get().is_none() {
++                std::thread::sleep(Duration::from_millis(5));
++            }
++            let id = j.get().unwrap().clone();
++            tokio::task::block_in_place(|| handle.block_on(action(dispatcher, id)));
++        }
++        evo_core::now().unwrap()
++    });
++    let broker = Arc::new(
++        PersistentModelBroker::new(
++            fx.store.clone(),
++            fx.gate.clone(),
++            BrokerConfig {
++                billing_scope: SCOPE.into(),
++                actor: PROPOSER.into(),
++                currency: "USD".into(),
++                pricing_version: "price-v1".into(),
++                max_cost_micros: 20,
++                lease_seconds: 180,
++            },
++        )
++        .unwrap(),
++    );
++    let runner = Arc::new(
++        ConfigProjectionDevelopmentRunner::with_clock(
++            fx.store.clone(),
++            Context::new(NS, EXECUTOR, Role::Worker).unwrap(),
++            Context::new(NS, GRADER, Role::Evaluator).unwrap(),
++            CONTROL,
++            180,
++            clock,
++        )
++        .unwrap(),
++    );
++    let runtime = ManagementOptimizationRuntime::with_config_projection(
++        broker,
++        runner,
++        Context::new(NS, PROPOSER, Role::Worker).unwrap(),
++        settings(),
++    )
++    .unwrap();
++    dispatcher
++        .set(
++            ManagementDispatcher::with_optimization_runtime(
++                fx.store.clone(),
++                vec![fx.admin.clone()],
++                Some(runtime),
++            )
++            .unwrap(),
++        )
++        .ok()
++        .unwrap();
++    Hooked {
++        dispatcher,
++        job,
++        reads,
++    }
++}
++
++async fn run_hooked(fx: &Fx, hooked: &Hooked) -> (String, Option<String>, String) {
++    let dispatcher = hooked.dispatcher.get().unwrap();
++    let id = dispatcher
++        .submit(&fx.admin, "optimization.step", fx.request.clone())
++        .await
++        .unwrap()
++        .identity()
++        .id
++        .to_owned();
++    hooked.job.set(id.clone()).unwrap();
++    let (state, error) = wait(dispatcher, &fx.admin, &id).await;
++    println!(
++        "job state={state} error_code={error:?} model_calls={} evaluator_clock_reads={}",
++        fx.gate.calls.load(Ordering::SeqCst),
++        hooked.reads.load(Ordering::SeqCst)
++    );
++    (state, error, id)
++}
++
++async fn development_states(fx: &Fx) -> Vec<String> {
++    let pool = pool(fx).await;
++    let states = sqlx::query_scalar(
++        "SELECT state FROM root_budget_calls WHERE stage='development_execution' ORDER BY state",
++    )
++    .fetch_all(&pool)
++    .await
++    .unwrap();
++    pool.close().await;
++    states
++}
++
++#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
++async fn cancel_between_the_two_executions() {
++    let fx = fixture(CONFIG).await;
++    let admin = fx.admin.clone();
++    let hooked = hooked(&fx, 2, move |dispatcher, id| {
++        let admin = admin.clone();
++        Box::pin(async move {
++            let record = dispatcher.cancel(&admin, &id).await.unwrap();
++            println!("cancel accepted: state={:?}", record.identity().state);
++        })
++    });
++    let (state, error, job) = run_hooked(&fx, &hooked).await;
++    let (ledger, recorded) = print_accounting(&fx, &job).await;
++    let states = development_states(&fx).await;
++    println!("development rows={states:?}");
++    assert_eq!(
++        (state.as_str(), error.as_deref()),
++        ("blocked", Some("blocked_partial_commit"))
++    );
++    assert_eq!(states, ["finalized"]);
++    assert_eq!(ledger, recorded);
++}
++
++#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
++async fn revoke_a_source_after_both_executions_settled() {
++    let fx = fixture(CONFIG).await;
++    let admin = fx.admin.clone();
++    let hooked = hooked(&fx, 3, move |dispatcher, _| {
++        let admin = admin.clone();
++        Box::pin(async move {
++            let id = dispatcher
++                .submit(
++                    &admin,
++                    "source.revoke",
++                    json!({
++                        "schema_version": "rsia.management.source_revoke.v1",
++                        "request_key": "p08-revoke",
++                        "source_kind": "run",
++                        "source_id": "run-failure",
++                    }),
++                )
++                .await
++                .unwrap()
++                .identity()
++                .id
++                .to_owned();
++            let (state, error) = wait(&dispatcher, &admin, &id).await;
++            println!("source.revoke run-failure: state={state} error_code={error:?}");
++        })
++    });
++    let (state, error, job) = run_hooked(&fx, &hooked).await;
++    let (ledger, recorded) = print_accounting(&fx, &job).await;
++    let states = development_states(&fx).await;
++    println!("development rows={states:?}");
++    println!("final: state={state} error_code={error:?}");
++    assert!(!matches!(state.as_str(), "queued" | "running" | "draining"));
++    assert_ne!(state, "succeeded");
++    assert_eq!(states, ["finalized", "finalized"]);
++    assert_eq!(ledger, recorded);
++}
++
++#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
++async fn a_reserved_call_made_outside_the_job_is_refused() {
++    let fx = fixture(CONFIG).await;
++    let store = fx.store.clone();
++    let db = fx._dir.path().join("p08.sqlite3");
++    let hooked = hooked(&fx, 1, move |_, _| {
++        let store = store.clone();
++        let db = db.clone();
++        Box::pin(async move {
++            let pool = sqlx::SqlitePool::connect(&format!("sqlite://{}", db.display()))
++                .await
++                .unwrap();
++            let body: String = sqlx::query_scalar(
++                "SELECT body FROM objects WHERE kind='artifact' \
++                 AND json_extract(body,'$.kind')='development_request_prepared'",
++            )
++            .fetch_one(&pool)
++            .await
++            .unwrap();
++            pool.close().await;
++            let fact: Value = serde_json::from_str(&body).unwrap();
++            let request: DevelopmentRunRequest =
++                serde_json::from_value(fact["payload"].clone()).unwrap();
++            let now = evo_core::now().unwrap();
++            let call = store
++                .reserve_budget_call(
++                    &Context::new(NS, EXECUTOR, Role::Worker).unwrap(),
++                    &BudgetCallReservation {
++                        billing_scope: SCOPE.into(),
++                        call_id: execution_budget_call_id(
++                            &request.request_id,
++                            &request.manifest.tasks[0].id,
++                            DevelopmentSide::Parent,
++                        )
++                        .unwrap(),
++                        dispatch_group_id: request.episode_id.clone(),
++                        stage: BudgetStage::DevelopmentExecution,
++                        actual_input_digest: hash(b"made-outside-the-job"),
++                        request_artifact: None,
++                        max_cost_micros: 1,
++                        lease_token: "lease-outside".into(),
++                        lease_until: now + 180,
++                        now,
++                    },
++                )
++                .await
++                .unwrap();
++            println!("outside reservation: state={:?}", call.state);
++        })
++    });
++    let (state, error, job) = run_hooked(&fx, &hooked).await;
++    let (ledger, recorded) = print_accounting(&fx, &job).await;
++    let states = development_states(&fx).await;
++    println!("development rows={states:?}");
++    assert_ne!(state, "succeeded");
++    assert!(error.is_some() || state == "draining");
++    assert_eq!(states, ["reserved"]);
++    assert_eq!((ledger, recorded), (3, 2));
++    assert_eq!(state, "draining");
++    // Settling the outside row does not let the job close: the group still
++    // holds a row the job never recorded, so its accounting stays unknown.
++    settle_outside(&fx).await;
++    let dispatcher = hooked.dispatcher.get().unwrap();
++    let (state, error) = wait(dispatcher, &fx.admin, &job).await;
++    println!("after releasing the outside row: state={state} error_code={error:?}");
++    assert_eq!(state, "draining");
++    assert_eq!(development_states(&fx).await, ["cancelled"]);
++}
++
++async fn settle_outside(fx: &Fx) {
++    let executor = Context::new(NS, EXECUTOR, Role::Worker).unwrap();
++    let pool = pool(fx).await;
++    let (call_id, lease_epoch): (String, i64) = sqlx::query_as(
++        "SELECT call_id, lease_epoch FROM root_budget_calls WHERE stage='development_execution'",
++    )
++    .fetch_one(&pool)
++    .await
++    .unwrap();
++    pool.close().await;
++    fx.store
++        .cancel_budget_call(
++            &executor,
++            &BudgetCallFence {
++                billing_scope: SCOPE.into(),
++                call_id,
++                actual_input_digest: hash(b"made-outside-the-job"),
++                lease_token: "lease-outside".into(),
++                lease_epoch,
++                now: evo_core::now().unwrap(),
++            },
++            "p08_outside_row_released",
++        )
++        .await
++        .unwrap();
++}
++
++#[tokio::test]
++async fn three_development_tasks_account_for_every_execution() {
++    let fx = fixture(Opts { tasks: 3, ..CONFIG }).await;
++    let (state, error, job) = run_step(&fx).await;
++    let (ledger, recorded) = print_accounting(&fx, &job).await;
++    let states = development_states(&fx).await;
++    let report = fact_of_kind(&fx, "development_observed").await.unwrap();
++    for result in report["payload"]["results"].as_array().unwrap() {
++        println!(
++            "task={} parent_score_micros={} candidate_score_micros={}",
++            result["task_id"], result["parent_score_micros"], result["candidate_score_micros"]
++        );
++    }
++    assert_eq!((state.as_str(), error), ("succeeded", None));
++    assert_eq!(states.len(), 2 * 3);
++    assert_eq!((ledger, recorded), (2 * 3 + 2, 2 * 3 + 2));
++}
++
++/// Child half of the crash probe: started only by the test below.
++#[tokio::test]
++#[ignore = "child process of kill_after_a_reservation_then_restart"]
++async fn crash_child() {
++    let Ok(handoff) = std::env::var("P08_HANDOFF") else {
++        return;
++    };
++    let fx = fixture(CONFIG).await;
++    let id = fx
++        .dispatcher
++        .submit(&fx.admin, "optimization.step", fx.request.clone())
++        .await
++        .unwrap()
++        .identity()
++        .id
++        .to_owned();
++    let body = json!({
++        "db": fx._dir.path().join("p08.sqlite3"),
++        "job": id,
++        "compiler": fx.compiler,
++        "request": fx.request,
++    });
++    std::fs::write(format!("{handoff}.part"), body.to_string()).unwrap();
++    std::fs::rename(format!("{handoff}.part"), handoff).unwrap();
++    tokio::time::sleep(Duration::from_secs(600)).await;
++}
++
++/// The real process is killed while a development reservation is committed and
++/// not yet dispatched, then a new dispatcher runs the startup recovery.
++#[tokio::test]
++async fn kill_after_a_reservation_then_restart() {
++    let dir = tempfile::tempdir().unwrap();
++    let handoff = dir.path().join("handoff.json");
++    let mut child = std::process::Command::new(std::env::current_exe().unwrap())
++        .args(["crash_child", "--exact", "--ignored", "--nocapture"])
++        .env("P08_HANDOFF", &handoff)
++        .env("TMPDIR", dir.path())
++        .stdout(std::process::Stdio::null())
++        .spawn()
++        .unwrap();
++    let started = std::time::Instant::now();
++    while !handoff.exists() {
++        assert!(started.elapsed() < Duration::from_secs(120));
++        tokio::time::sleep(Duration::from_millis(10)).await;
++    }
++    let body: Value = serde_json::from_slice(&std::fs::read(&handoff).unwrap()).unwrap();
++    let db = body["db"].as_str().unwrap().to_owned();
++    let id = body["job"].as_str().unwrap().to_owned();
++    let watch = sqlx::SqlitePool::connect(&format!("sqlite://{db}"))
++        .await
++        .unwrap();
++    const ROWS: &str = "SELECT state FROM root_budget_calls WHERE stage='development_execution'";
++    loop {
++        assert!(started.elapsed() < Duration::from_secs(120));
++        let rows: Vec<String> = sqlx::query_scalar(ROWS).fetch_all(&watch).await.unwrap();
++        if !rows.is_empty() {
++            break;
++        }
++        tokio::time::sleep(Duration::from_millis(1)).await;
++    }
++    // Take the writer lock so the child cannot move past the reservation.
++    let mut lock = watch.acquire().await.unwrap();
++    sqlx::query("BEGIN IMMEDIATE")
++        .execute(&mut *lock)
++        .await
++        .unwrap();
++    let at_kill: Vec<String> = sqlx::query_scalar(ROWS)
++        .fetch_all(&mut *lock)
++        .await
++        .unwrap();
++    child.kill().unwrap();
++    child.wait().unwrap();
++    sqlx::query("ROLLBACK").execute(&mut *lock).await.unwrap();
++    drop(lock);
++    watch.close().await;
++    println!("development rows when the process was killed: {at_kill:?}");
++    assert_eq!(at_kill, ["reserved"], "the kill window was missed");
++
++    let store = Store::open(std::path::Path::new(&db)).await.unwrap();
++    let admin = Context::new(NS, ADMIN, Role::Admin).unwrap();
++    let gate = Loopback {
++        calls: Arc::new(AtomicUsize::new(0)),
++        line: "config_precedence.v1: highest_layer_first",
++        field: SkillTextField::Content,
++    };
++    let restarted = ManagementDispatcher::with_optimization_runtime(
++        store.clone(),
++        vec![admin.clone()],
++        Some(runtime(&store, gate.clone(), EXECUTOR, GRADER, PROPOSER, PROPOSER).unwrap()),
++    )
++    .unwrap();
++    let fx = Fx {
++        _dir: DbDir(std::path::Path::new(&db).parent().unwrap().to_owned()),
++        store,
++        admin,
++        compiler: serde_json::from_value(body["compiler"].clone()).unwrap(),
++        gate,
++        dispatcher: restarted,
++        request: body["request"].clone(),
++    };
++    println!(
++        "recover_pending={}",
++        fx.dispatcher.recover_pending().await.unwrap()
++    );
++    let (state, error) = wait(&fx.dispatcher, &fx.admin, &id).await;
++    println!(
++        "after restart: state={state} error_code={error:?} model_calls_after_restart={}",
++        fx.gate.calls.load(Ordering::SeqCst)
++    );
++    let (ledger, recorded) = print_accounting(&fx, &id).await;
++    let states = development_states(&fx).await;
++    println!("development rows={states:?}");
++    assert!(!matches!(state.as_str(), "queued" | "running" | "draining"));
++    assert_eq!(fx.gate.calls.load(Ordering::SeqCst), 0);
++    assert_eq!(states, ["cancelled"]);
++    assert_eq!(ledger, recorded);
++}

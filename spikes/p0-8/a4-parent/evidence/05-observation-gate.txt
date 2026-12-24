@@ -1,0 +1,37 @@
+$ [changes] RUST_MIN_STACK=16777216 <test binary> --nocapture --test-threads=1 gate_accepts
+running 1 test
+test gate_accepts_lineage_listed_in_the_control ... r1: outcome=candidate_observed model_calls=2 ledger=[("finalized", 6)]
+r1: node=node-world-r1-1 status={"quality_micros":500000,"status":"valid"} evidence="trusted" candidate="1c4343c20b58e6323c72edab17ec78084bf9bf8d6216cf24666469716c31ed03"
+enabled candidate 1c4343c2.. source_ids=["run-failure-r1", "run-success-r1"]
+lineage-aware-gate=false: outcome=development_evidence_rejected model_calls=2 ledger=[("finalized", 12)]
+lineage-aware-gate=false: node=node-world-r2-1 status={"status":"hard_failure"} evidence="evidence_rejected" candidate="edd4c38c78eae1faa85d2fcfc7ef56b01d1286cde557ab12dff92e38d9f032c2"
+r1: outcome=candidate_observed model_calls=2 ledger=[("finalized", 6)]
+r1: node=node-world-r1-1 status={"quality_micros":500000,"status":"valid"} evidence="trusted" candidate="1c4343c20b58e6323c72edab17ec78084bf9bf8d6216cf24666469716c31ed03"
+enabled candidate 1c4343c2.. source_ids=["run-failure-r1", "run-success-r1"]
+lineage-aware-gate=true: outcome=candidate_observed model_calls=2 ledger=[("finalized", 12)]
+lineage-aware-gate=true: node=node-world-r2-1 status={"quality_micros":1000000,"status":"valid"} evidence="trusted" candidate="edd4c38c78eae1faa85d2fcfc7ef56b01d1286cde557ab12dff92e38d9f032c2"
+enabled candidate edd4c38c.. source_ids=["run-failure-r2", "run-success-r2"]
+round-three: outcome=keep_incumbent_not_improved model_calls=2 ledger=[("finalized", 18)]
+round-three: node=node-world-r3-1 status={"status":"hard_failure"} evidence="not_observed" candidate=null
+ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 7 filtered out; finished in 38.50s
+
+exit=0
+
+$ [changes] RUST_MIN_STACK=16777216 <test binary> --nocapture --test-threads=1 third_generation
+running 1 test
+test third_generation_node_passes_the_gate ... r1: outcome=candidate_observed model_calls=2 ledger=[("finalized", 6)]
+r1: node=node-world-r1-1 status={"quality_micros":500000,"status":"valid"} evidence="trusted" candidate="1c4343c20b58e6323c72edab17ec78084bf9bf8d6216cf24666469716c31ed03"
+enabled candidate 1c4343c2.. source_ids=["run-failure-r1", "run-success-r1"]
+round-two: outcome=candidate_observed model_calls=2 ledger=[("finalized", 12)]
+round-two: node=node-world-r2-1 status={"quality_micros":1000000,"status":"valid"} evidence="trusted" candidate="edd4c38c78eae1faa85d2fcfc7ef56b01d1286cde557ab12dff92e38d9f032c2"
+enabled candidate edd4c38c.. source_ids=["run-failure-r2", "run-success-r2"]
+round-three: outcome=candidate_observed model_calls=2 ledger=[("finalized", 18)]
+round-three: node=node-world-r3-1 status={"quality_micros":1000000,"status":"valid"} evidence="trusted" candidate="2a873f5390abcb399c252f3ca625b5656d3bff8c0f6b7f7211e1bd41074d60e7"
+ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 7 filtered out; finished in 27.30s
+
+exit=0
+

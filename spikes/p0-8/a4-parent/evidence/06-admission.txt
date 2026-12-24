@@ -1,0 +1,81 @@
+$ [changes] RUST_MIN_STACK=16777216 <test binary> --nocapture --test-threads=1 ruled_admission_admits
+running 1 test
+test ruled_admission_admits_the_enabled_group_only ... fixed: outcome=candidate_observed model_calls=2 ledger=[("finalized", 6)]
+fixed: node=node-world-fixed-1 status={"quality_micros":500000,"status":"valid"} evidence="trusted" candidate="73abd5fddfe885d82e81b9a7f1bf7c4e9e3a473de71d5976edec7923759698b7"
+evolving: outcome=candidate_observed model_calls=2 ledger=[("finalized", 12)]
+evolving: node=node-world-evolving-1 status={"quality_micros":500000,"status":"valid"} evidence="trusted" candidate="561dffa5081dc5e71d443ffe80511311fe56e2cbf89b798373d76294d5a71219"
+random: outcome=candidate_observed model_calls=2 ledger=[("finalized", 18)]
+random: node=node-world-random-1 status={"quality_micros":500000,"status":"valid"} evidence="trusted" candidate="869f0e6d4db2eb9995e525d02f1e8b01d5b36f95b55ee4923ac2ec98e7bacf0f"
+fixed: Err(Conflict("dev_candidate_not_currently_enabled"))
+evolving: Err(Conflict("dev_candidate_not_currently_enabled"))
+random: Ok("keep_incumbent_not_improved")
+model_calls=2 enabled=Some("869f0e6d")
+ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 7 filtered out; finished in 28.70s
+
+exit=0
+
+$ [changes] RUST_MIN_STACK=16777216 <test binary> --nocapture --test-threads=1 ruled_admission_enabling
+running 1 test
+test ruled_admission_enabling_group_by_group ... fixed: outcome=candidate_observed model_calls=2 ledger=[("finalized", 6)]
+fixed: node=node-world-fixed-1 status={"quality_micros":500000,"status":"valid"} evidence="trusted" candidate="73abd5fddfe885d82e81b9a7f1bf7c4e9e3a473de71d5976edec7923759698b7"
+evolving: outcome=candidate_observed model_calls=2 ledger=[("finalized", 12)]
+evolving: node=node-world-evolving-1 status={"quality_micros":500000,"status":"valid"} evidence="trusted" candidate="561dffa5081dc5e71d443ffe80511311fe56e2cbf89b798373d76294d5a71219"
+random: outcome=candidate_observed model_calls=2 ledger=[("finalized", 18)]
+random: node=node-world-random-1 status={"quality_micros":500000,"status":"valid"} evidence="trusted" candidate="869f0e6d4db2eb9995e525d02f1e8b01d5b36f95b55ee4923ac2ec98e7bacf0f"
+enabled candidate 73abd5fd.. source_ids=["run-failure-fixed", "run-success-fixed"]
+enabled candidate 561dffa5.. source_ids=["run-failure-evolving", "run-success-evolving"]
+fixed, slot moved while it ran: outcome=keep_incumbent_not_improved model_calls=2 ledger=[("finalized", 24)]
+fixed, slot moved while it ran: node=node-world-fixed-r2-1 status={"status":"hard_failure"} evidence="not_observed" candidate=null
+evolving, enabled then submitted: outcome=keep_incumbent_not_improved model_calls=2 ledger=[("finalized", 30)]
+evolving, enabled then submitted: node=node-world-evolving-r2-1 status={"status":"hard_failure"} evidence="not_observed" candidate=null
+enabled candidate 869f0e6d.. source_ids=["run-failure-random", "run-success-random"]
+random, enabled then submitted: outcome=keep_incumbent_not_improved model_calls=2 ledger=[("finalized", 36)]
+random, enabled then submitted: node=node-world-random-r2-1 status={"status":"hard_failure"} evidence="not_observed" candidate=null
+channel left on the last group: true
+ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 7 filtered out; finished in 54.92s
+
+exit=0
+
+$ [changes] RUST_MIN_STACK=16777216 <test binary> --nocapture --test-threads=1 authority_without_enabling
+running 1 test
+test authority_without_enabling_runs_three_groups_in_turn ... fixed: outcome=candidate_observed model_calls=2 ledger=[("finalized", 6)]
+fixed: node=node-world-fixed-1 status={"quality_micros":500000,"status":"valid"} evidence="trusted" candidate="73abd5fddfe885d82e81b9a7f1bf7c4e9e3a473de71d5976edec7923759698b7"
+evolving: outcome=candidate_observed model_calls=2 ledger=[("finalized", 12)]
+evolving: node=node-world-evolving-1 status={"quality_micros":500000,"status":"valid"} evidence="trusted" candidate="561dffa5081dc5e71d443ffe80511311fe56e2cbf89b798373d76294d5a71219"
+random: outcome=candidate_observed model_calls=2 ledger=[("finalized", 18)]
+random: node=node-world-random-1 status={"quality_micros":500000,"status":"valid"} evidence="trusted" candidate="869f0e6d4db2eb9995e525d02f1e8b01d5b36f95b55ee4923ac2ec98e7bacf0f"
+fixed: outcome=keep_incumbent_not_improved model_calls=2 ledger=[("finalized", 24)]
+fixed: node=node-world-fixed-r2-1 status={"status":"hard_failure"} evidence="not_observed" candidate=null
+evolving: outcome=keep_incumbent_not_improved model_calls=2 ledger=[("finalized", 30)]
+evolving: node=node-world-evolving-r2-1 status={"status":"hard_failure"} evidence="not_observed" candidate=null
+random: outcome=keep_incumbent_not_improved model_calls=2 ledger=[("finalized", 36)]
+random: node=node-world-random-r2-1 status={"status":"hard_failure"} evidence="not_observed" candidate=null
+enabled=None
+ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 7 filtered out; finished in 48.76s
+
+exit=0
+
+$ [changes] RUST_MIN_STACK=16777216 <test binary> --nocapture --test-threads=1 three_steps_at_once
+running 1 test
+test three_steps_at_once_meet_the_instance_limit ... fixed: outcome=candidate_observed model_calls=2 ledger=[("finalized", 6)]
+fixed: node=node-world-fixed-1 status={"quality_micros":500000,"status":"valid"} evidence="trusted" candidate="73abd5fddfe885d82e81b9a7f1bf7c4e9e3a473de71d5976edec7923759698b7"
+evolving: outcome=candidate_observed model_calls=2 ledger=[("finalized", 12)]
+evolving: node=node-world-evolving-1 status={"quality_micros":500000,"status":"valid"} evidence="trusted" candidate="561dffa5081dc5e71d443ffe80511311fe56e2cbf89b798373d76294d5a71219"
+random: outcome=candidate_observed model_calls=2 ledger=[("finalized", 18)]
+random: node=node-world-random-1 status={"quality_micros":500000,"status":"valid"} evidence="trusted" candidate="869f0e6d4db2eb9995e525d02f1e8b01d5b36f95b55ee4923ac2ec98e7bacf0f"
+world-fixed-r2: Ok("keep_incumbent_not_improved") nodes=1 remaining_root_micros=990
+world-evolving-r2: Ok("optimization_dispatch_outcome_uncertain") nodes=1 remaining_root_micros=990
+world-random-r2: Ok("optimization_dispatch_outcome_uncertain") nodes=1 remaining_root_micros=990
+model_calls=2 ledger=[("finalized", 24)]
+ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 7 filtered out; finished in 28.76s
+
+exit=0
+

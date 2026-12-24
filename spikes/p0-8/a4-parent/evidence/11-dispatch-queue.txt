@@ -1,0 +1,12 @@
+$ [changes] RUST_MIN_STACK=16777216 <test binary> --nocapture --test-threads=1 three_jobs
+running 1 test
+test three_jobs_submitted_together_queue ... fixed: states=["running", "draining", "succeeded"] error_code=None
+evolving: states=["queued", "running", "draining", "succeeded"] error_code=None
+random: states=["succeeded"] error_code=None
+model_calls=6 ledger=[("finalized", 18)]
+ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 7 filtered out; finished in 69.47s
+
+exit=0
+
