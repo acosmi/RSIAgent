@@ -1,0 +1,918 @@
+{
+  "anchors": [
+    "plan2:D-105",
+    "plan2:D-116",
+    "plan2:RV-98",
+    "plan2:RV-99",
+    "plan2:RV-104"
+  ],
+  "note": "单价、上限、长度全部为合成值，与任何预算无关",
+  "reserve": [
+    {
+      "name": "declared",
+      "input": {
+        "prices": {
+          "p_in": 3,
+          "p_out": 11,
+          "other": [
+            {
+              "usage_field": "cache_creation.ephemeral_5m_input_tokens",
+              "kind": "input",
+              "micros_per_mtok": 5
+            },
+            {
+              "usage_field": "cache_creation.ephemeral_1h_input_tokens",
+              "kind": "input",
+              "micros_per_mtok": 7
+            },
+            {
+              "usage_field": "cache_read_input_tokens",
+              "kind": "input",
+              "micros_per_mtok": 1
+            }
+          ],
+          "usage_fields": {
+            "input": "input_tokens",
+            "output": "output_tokens"
+          },
+          "subset_fields": [
+            "cache_creation_input_tokens",
+            "output_tokens_details.thinking_tokens"
+          ]
+        },
+        "margin_bytes": 13,
+        "body_bytes": 1000000,
+        "declared_max_out": 500000,
+        "profile_max_out": 9
+      },
+      "expected": 13
+    },
+    {
+      "name": "profile_fallback",
+      "input": {
+        "prices": {
+          "p_in": 3,
+          "p_out": 11,
+          "other": [
+            {
+              "usage_field": "cache_creation.ephemeral_5m_input_tokens",
+              "kind": "input",
+              "micros_per_mtok": 5
+            },
+            {
+              "usage_field": "cache_creation.ephemeral_1h_input_tokens",
+              "kind": "input",
+              "micros_per_mtok": 7
+            },
+            {
+              "usage_field": "cache_read_input_tokens",
+              "kind": "input",
+              "micros_per_mtok": 1
+            }
+          ],
+          "usage_fields": {
+            "input": "input_tokens",
+            "output": "output_tokens"
+          },
+          "subset_fields": [
+            "cache_creation_input_tokens",
+            "output_tokens_details.thinking_tokens"
+          ]
+        },
+        "margin_bytes": 13,
+        "body_bytes": 7,
+        "declared_max_out": null,
+        "profile_max_out": 1000001
+      },
+      "expected": 12
+    },
+    {
+      "name": "exact_multiple",
+      "input": {
+        "prices": {
+          "p_in": 3,
+          "p_out": 11,
+          "other": [
+            {
+              "usage_field": "cache_creation.ephemeral_5m_input_tokens",
+              "kind": "input",
+              "micros_per_mtok": 5
+            },
+            {
+              "usage_field": "cache_creation.ephemeral_1h_input_tokens",
+              "kind": "input",
+              "micros_per_mtok": 7
+            },
+            {
+              "usage_field": "cache_read_input_tokens",
+              "kind": "input",
+              "micros_per_mtok": 1
+            }
+          ],
+          "usage_fields": {
+            "input": "input_tokens",
+            "output": "output_tokens"
+          },
+          "subset_fields": [
+            "cache_creation_input_tokens",
+            "output_tokens_details.thinking_tokens"
+          ]
+        },
+        "margin_bytes": 13,
+        "body_bytes": 999987,
+        "declared_max_out": 0,
+        "profile_max_out": 9
+      },
+      "expected": 7
+    }
+  ],
+  "settlement": [
+    {
+      "name": "full",
+      "input": {
+        "prices": {
+          "p_in": 3,
+          "p_out": 11,
+          "other": [
+            {
+              "usage_field": "cache_creation.ephemeral_5m_input_tokens",
+              "kind": "input",
+              "micros_per_mtok": 5
+            },
+            {
+              "usage_field": "cache_creation.ephemeral_1h_input_tokens",
+              "kind": "input",
+              "micros_per_mtok": 7
+            },
+            {
+              "usage_field": "cache_read_input_tokens",
+              "kind": "input",
+              "micros_per_mtok": 1
+            }
+          ],
+          "usage_fields": {
+            "input": "input_tokens",
+            "output": "output_tokens"
+          },
+          "subset_fields": [
+            "cache_creation_input_tokens",
+            "output_tokens_details.thinking_tokens"
+          ]
+        },
+        "status": 200,
+        "usage": {
+          "input_tokens": 1234567,
+          "output_tokens": 7654,
+          "cache_creation_input_tokens": 300,
+          "cache_read_input_tokens": 999999,
+          "cache_creation": {
+            "ephemeral_5m_input_tokens": 100,
+            "ephemeral_1h_input_tokens": 200
+          },
+          "output_tokens_details": {
+            "thinking_tokens": 40
+          }
+        },
+        "reserve": 9000
+      },
+      "expected": {
+        "usage_incomplete": false,
+        "settled": 5,
+        "counts_layer3": 5,
+        "unpriced_token_fields": []
+      }
+    },
+    {
+      "name": "ceil_from_one",
+      "input": {
+        "prices": {
+          "p_in": 3,
+          "p_out": 11,
+          "other": [
+            {
+              "usage_field": "cache_creation.ephemeral_5m_input_tokens",
+              "kind": "input",
+              "micros_per_mtok": 5
+            },
+            {
+              "usage_field": "cache_creation.ephemeral_1h_input_tokens",
+              "kind": "input",
+              "micros_per_mtok": 7
+            },
+            {
+              "usage_field": "cache_read_input_tokens",
+              "kind": "input",
+              "micros_per_mtok": 1
+            }
+          ],
+          "usage_fields": {
+            "input": "input_tokens",
+            "output": "output_tokens"
+          },
+          "subset_fields": [
+            "cache_creation_input_tokens",
+            "output_tokens_details.thinking_tokens"
+          ]
+        },
+        "status": 200,
+        "usage": {
+          "input_tokens": 1,
+          "output_tokens": 0
+        },
+        "reserve": 50
+      },
+      "expected": {
+        "usage_incomplete": false,
+        "settled": 1,
+        "counts_layer3": 1,
+        "unpriced_token_fields": []
+      }
+    },
+    {
+      "name": "missing_other_is_zero",
+      "input": {
+        "prices": {
+          "p_in": 3,
+          "p_out": 11,
+          "other": [
+            {
+              "usage_field": "cache_creation.ephemeral_5m_input_tokens",
+              "kind": "input",
+              "micros_per_mtok": 5
+            },
+            {
+              "usage_field": "cache_creation.ephemeral_1h_input_tokens",
+              "kind": "input",
+              "micros_per_mtok": 7
+            },
+            {
+              "usage_field": "cache_read_input_tokens",
+              "kind": "input",
+              "micros_per_mtok": 1
+            }
+          ],
+          "usage_fields": {
+            "input": "input_tokens",
+            "output": "output_tokens"
+          },
+          "subset_fields": [
+            "cache_creation_input_tokens",
+            "output_tokens_details.thinking_tokens"
+          ]
+        },
+        "status": 200,
+        "usage": {
+          "input_tokens": 2000000,
+          "output_tokens": 1000000
+        },
+        "reserve": 50
+      },
+      "expected": {
+        "usage_incomplete": false,
+        "settled": 17,
+        "counts_layer3": 17,
+        "unpriced_token_fields": []
+      }
+    },
+    {
+      "name": "missing_output",
+      "input": {
+        "prices": {
+          "p_in": 3,
+          "p_out": 11,
+          "other": [
+            {
+              "usage_field": "cache_creation.ephemeral_5m_input_tokens",
+              "kind": "input",
+              "micros_per_mtok": 5
+            },
+            {
+              "usage_field": "cache_creation.ephemeral_1h_input_tokens",
+              "kind": "input",
+              "micros_per_mtok": 7
+            },
+            {
+              "usage_field": "cache_read_input_tokens",
+              "kind": "input",
+              "micros_per_mtok": 1
+            }
+          ],
+          "usage_fields": {
+            "input": "input_tokens",
+            "output": "output_tokens"
+          },
+          "subset_fields": [
+            "cache_creation_input_tokens",
+            "output_tokens_details.thinking_tokens"
+          ]
+        },
+        "status": 200,
+        "usage": {
+          "input_tokens": 5
+        },
+        "reserve": 777
+      },
+      "expected": {
+        "usage_incomplete": true,
+        "settled": 777,
+        "counts_layer3": 0,
+        "unpriced_token_fields": []
+      }
+    },
+    {
+      "name": "negative_input",
+      "input": {
+        "prices": {
+          "p_in": 3,
+          "p_out": 11,
+          "other": [
+            {
+              "usage_field": "cache_creation.ephemeral_5m_input_tokens",
+              "kind": "input",
+              "micros_per_mtok": 5
+            },
+            {
+              "usage_field": "cache_creation.ephemeral_1h_input_tokens",
+              "kind": "input",
+              "micros_per_mtok": 7
+            },
+            {
+              "usage_field": "cache_read_input_tokens",
+              "kind": "input",
+              "micros_per_mtok": 1
+            }
+          ],
+          "usage_fields": {
+            "input": "input_tokens",
+            "output": "output_tokens"
+          },
+          "subset_fields": [
+            "cache_creation_input_tokens",
+            "output_tokens_details.thinking_tokens"
+          ]
+        },
+        "status": 200,
+        "usage": {
+          "input_tokens": -1,
+          "output_tokens": 2
+        },
+        "reserve": 777
+      },
+      "expected": {
+        "usage_incomplete": true,
+        "settled": 777,
+        "counts_layer3": 0,
+        "unpriced_token_fields": []
+      }
+    },
+    {
+      "name": "broken_stream",
+      "input": {
+        "prices": {
+          "p_in": 3,
+          "p_out": 11,
+          "other": [
+            {
+              "usage_field": "cache_creation.ephemeral_5m_input_tokens",
+              "kind": "input",
+              "micros_per_mtok": 5
+            },
+            {
+              "usage_field": "cache_creation.ephemeral_1h_input_tokens",
+              "kind": "input",
+              "micros_per_mtok": 7
+            },
+            {
+              "usage_field": "cache_read_input_tokens",
+              "kind": "input",
+              "micros_per_mtok": 1
+            }
+          ],
+          "usage_fields": {
+            "input": "input_tokens",
+            "output": "output_tokens"
+          },
+          "subset_fields": [
+            "cache_creation_input_tokens",
+            "output_tokens_details.thinking_tokens"
+          ]
+        },
+        "status": 200,
+        "usage": {
+          "input_tokens": 5
+        },
+        "reserve": 888,
+        "broken_before_message_delta": true
+      },
+      "expected": {
+        "usage_incomplete": true,
+        "settled": 888,
+        "counts_layer3": 0,
+        "unpriced_token_fields": []
+      }
+    },
+    {
+      "name": "non_2xx",
+      "input": {
+        "prices": {
+          "p_in": 3,
+          "p_out": 11,
+          "other": [
+            {
+              "usage_field": "cache_creation.ephemeral_5m_input_tokens",
+              "kind": "input",
+              "micros_per_mtok": 5
+            },
+            {
+              "usage_field": "cache_creation.ephemeral_1h_input_tokens",
+              "kind": "input",
+              "micros_per_mtok": 7
+            },
+            {
+              "usage_field": "cache_read_input_tokens",
+              "kind": "input",
+              "micros_per_mtok": 1
+            }
+          ],
+          "usage_fields": {
+            "input": "input_tokens",
+            "output": "output_tokens"
+          },
+          "subset_fields": [
+            "cache_creation_input_tokens",
+            "output_tokens_details.thinking_tokens"
+          ]
+        },
+        "status": 529,
+        "usage": null,
+        "reserve": 888
+      },
+      "expected": {
+        "usage_incomplete": false,
+        "settled": 0,
+        "counts_layer3": 0,
+        "unpriced_token_fields": []
+      }
+    },
+    {
+      "name": "unpriced_field",
+      "input": {
+        "prices": {
+          "p_in": 3,
+          "p_out": 11,
+          "other": [
+            {
+              "usage_field": "cache_creation.ephemeral_5m_input_tokens",
+              "kind": "input",
+              "micros_per_mtok": 5
+            },
+            {
+              "usage_field": "cache_creation.ephemeral_1h_input_tokens",
+              "kind": "input",
+              "micros_per_mtok": 7
+            },
+            {
+              "usage_field": "cache_read_input_tokens",
+              "kind": "input",
+              "micros_per_mtok": 1
+            }
+          ],
+          "usage_fields": {
+            "input": "input_tokens",
+            "output": "output_tokens"
+          },
+          "subset_fields": [
+            "cache_creation_input_tokens",
+            "output_tokens_details.thinking_tokens"
+          ]
+        },
+        "status": 200,
+        "usage": {
+          "input_tokens": 10,
+          "output_tokens": 10,
+          "x": {
+            "new_kind_tokens": 3
+          }
+        },
+        "reserve": 888
+      },
+      "expected": {
+        "usage_incomplete": false,
+        "settled": 1,
+        "counts_layer3": 1,
+        "unpriced_token_fields": [
+          "x.new_kind_tokens"
+        ]
+      }
+    },
+    {
+      "name": "large_prices",
+      "input": {
+        "prices": {
+          "p_in": 3000009,
+          "p_out": 11000033,
+          "other": [
+            {
+              "usage_field": "cache_creation.ephemeral_5m_input_tokens",
+              "kind": "input",
+              "micros_per_mtok": 5000015
+            },
+            {
+              "usage_field": "cache_creation.ephemeral_1h_input_tokens",
+              "kind": "input",
+              "micros_per_mtok": 7000021
+            },
+            {
+              "usage_field": "cache_read_input_tokens",
+              "kind": "input",
+              "micros_per_mtok": 1000003
+            }
+          ],
+          "usage_fields": {
+            "input": "input_tokens",
+            "output": "output_tokens"
+          },
+          "subset_fields": [
+            "cache_creation_input_tokens",
+            "output_tokens_details.thinking_tokens"
+          ]
+        },
+        "status": 200,
+        "usage": {
+          "input_tokens": 1234567,
+          "output_tokens": 7654,
+          "cache_creation_input_tokens": 300,
+          "cache_read_input_tokens": 999999,
+          "cache_creation": {
+            "ephemeral_5m_input_tokens": 100,
+            "ephemeral_1h_input_tokens": 200
+          },
+          "output_tokens_details": {
+            "thinking_tokens": 40
+          }
+        },
+        "reserve": 9000
+      },
+      "expected": {
+        "usage_incomplete": false,
+        "settled": 4789809,
+        "counts_layer3": 4789809,
+        "unpriced_token_fields": []
+      }
+    }
+  ],
+  "hard_stop": [
+    {
+      "name": "pass",
+      "input": {
+        "settled_total": 50,
+        "inflight_total": 10,
+        "u": 5,
+        "limit_total": 100,
+        "settled_part": 20,
+        "inflight_part": 10,
+        "limit_part": 50,
+        "usage_reported_settled_arm": 3,
+        "c_cap": 9
+      },
+      "expected": {
+        "refused": false,
+        "layers_hit": []
+      }
+    },
+    {
+      "name": "total_equal_ok",
+      "input": {
+        "settled_total": 50,
+        "inflight_total": 10,
+        "u": 5,
+        "limit_total": 65,
+        "settled_part": 20,
+        "inflight_part": 10,
+        "limit_part": 50,
+        "usage_reported_settled_arm": 3,
+        "c_cap": 9
+      },
+      "expected": {
+        "refused": false,
+        "layers_hit": []
+      }
+    },
+    {
+      "name": "total_over",
+      "input": {
+        "settled_total": 50,
+        "inflight_total": 10,
+        "u": 5,
+        "limit_total": 64,
+        "settled_part": 20,
+        "inflight_part": 10,
+        "limit_part": 50,
+        "usage_reported_settled_arm": 3,
+        "c_cap": 9
+      },
+      "expected": {
+        "refused": true,
+        "layers_hit": [
+          1
+        ]
+      }
+    },
+    {
+      "name": "part_equal_ok",
+      "input": {
+        "settled_total": 50,
+        "inflight_total": 10,
+        "u": 5,
+        "limit_total": 100,
+        "settled_part": 20,
+        "inflight_part": 10,
+        "limit_part": 35,
+        "usage_reported_settled_arm": 3,
+        "c_cap": 9
+      },
+      "expected": {
+        "refused": false,
+        "layers_hit": []
+      }
+    },
+    {
+      "name": "part_over",
+      "input": {
+        "settled_total": 50,
+        "inflight_total": 10,
+        "u": 5,
+        "limit_total": 100,
+        "settled_part": 20,
+        "inflight_part": 10,
+        "limit_part": 34,
+        "usage_reported_settled_arm": 3,
+        "c_cap": 9
+      },
+      "expected": {
+        "refused": true,
+        "layers_hit": [
+          2
+        ]
+      }
+    },
+    {
+      "name": "arm_at_cap",
+      "input": {
+        "settled_total": 50,
+        "inflight_total": 10,
+        "u": 5,
+        "limit_total": 100,
+        "settled_part": 20,
+        "inflight_part": 10,
+        "limit_part": 50,
+        "usage_reported_settled_arm": 9,
+        "c_cap": 9
+      },
+      "expected": {
+        "refused": true,
+        "layers_hit": [
+          3
+        ]
+      }
+    },
+    {
+      "name": "arm_below_cap_large_u",
+      "input": {
+        "settled_total": 50,
+        "inflight_total": 10,
+        "u": 30,
+        "limit_total": 1000,
+        "settled_part": 20,
+        "inflight_part": 10,
+        "limit_part": 1000,
+        "usage_reported_settled_arm": 8,
+        "c_cap": 9
+      },
+      "expected": {
+        "refused": false,
+        "layers_hit": []
+      }
+    }
+  ],
+  "wall_clock": [
+    {
+      "name": "below",
+      "input": {
+        "sessions_ms": [
+          [
+            0,
+            300
+          ],
+          [
+            5000,
+            5300
+          ],
+          [
+            9000,
+            9399
+          ]
+        ],
+        "limit_ms": 1000
+      },
+      "expected": {
+        "wall_clock_ms": 999,
+        "truncated_wall_clock": false
+      }
+    },
+    {
+      "name": "above",
+      "input": {
+        "sessions_ms": [
+          [
+            0,
+            600
+          ],
+          [
+            5000,
+            5600
+          ],
+          [
+            9000,
+            9600
+          ]
+        ],
+        "limit_ms": 1000
+      },
+      "expected": {
+        "wall_clock_ms": 1800,
+        "truncated_wall_clock": true
+      }
+    },
+    {
+      "name": "gaps_excluded",
+      "input": {
+        "sessions_ms": [
+          [
+            0,
+            10
+          ],
+          [
+            100000,
+            100010
+          ]
+        ],
+        "limit_ms": 1000
+      },
+      "expected": {
+        "wall_clock_ms": 20,
+        "truncated_wall_clock": false
+      }
+    }
+  ],
+  "canary": [
+    {
+      "name": "at_limit",
+      "input": {
+        "prices": {
+          "p_in": 3,
+          "p_out": 11,
+          "other": [
+            {
+              "usage_field": "cache_creation.ephemeral_5m_input_tokens",
+              "kind": "input",
+              "micros_per_mtok": 5
+            },
+            {
+              "usage_field": "cache_creation.ephemeral_1h_input_tokens",
+              "kind": "input",
+              "micros_per_mtok": 7
+            },
+            {
+              "usage_field": "cache_read_input_tokens",
+              "kind": "input",
+              "micros_per_mtok": 1
+            }
+          ],
+          "usage_fields": {
+            "input": "input_tokens",
+            "output": "output_tokens"
+          },
+          "subset_fields": [
+            "cache_creation_input_tokens",
+            "output_tokens_details.thinking_tokens"
+          ]
+        },
+        "probe_in_tokens": 1000000,
+        "probe_out_tokens": 2000000,
+        "body_bytes": 50,
+        "body_bytes_max": 50
+      },
+      "expected": {
+        "dispatch": true,
+        "mark": null,
+        "reserve_exact": {
+          "num_micro_times_1e6": 25000000,
+          "exact_micros": 25
+        }
+      }
+    },
+    {
+      "name": "over_limit",
+      "input": {
+        "prices": {
+          "p_in": 3,
+          "p_out": 11,
+          "other": [
+            {
+              "usage_field": "cache_creation.ephemeral_5m_input_tokens",
+              "kind": "input",
+              "micros_per_mtok": 5
+            },
+            {
+              "usage_field": "cache_creation.ephemeral_1h_input_tokens",
+              "kind": "input",
+              "micros_per_mtok": 7
+            },
+            {
+              "usage_field": "cache_read_input_tokens",
+              "kind": "input",
+              "micros_per_mtok": 1
+            }
+          ],
+          "usage_fields": {
+            "input": "input_tokens",
+            "output": "output_tokens"
+          },
+          "subset_fields": [
+            "cache_creation_input_tokens",
+            "output_tokens_details.thinking_tokens"
+          ]
+        },
+        "probe_in_tokens": 1000000,
+        "probe_out_tokens": 2000000,
+        "body_bytes": 51,
+        "body_bytes_max": 50
+      },
+      "expected": {
+        "dispatch": false,
+        "mark": "canary_oversize",
+        "reserve_exact": null
+      }
+    }
+  ],
+  "arm_token_totals": [
+    {
+      "name": "two_requests",
+      "input": {
+        "prices": {
+          "p_in": 3,
+          "p_out": 11,
+          "other": [
+            {
+              "usage_field": "cache_creation.ephemeral_5m_input_tokens",
+              "kind": "input",
+              "micros_per_mtok": 5
+            },
+            {
+              "usage_field": "cache_creation.ephemeral_1h_input_tokens",
+              "kind": "input",
+              "micros_per_mtok": 7
+            },
+            {
+              "usage_field": "cache_read_input_tokens",
+              "kind": "input",
+              "micros_per_mtok": 1
+            }
+          ],
+          "usage_fields": {
+            "input": "input_tokens",
+            "output": "output_tokens"
+          },
+          "subset_fields": [
+            "cache_creation_input_tokens",
+            "output_tokens_details.thinking_tokens"
+          ]
+        },
+        "usages": [
+          {
+            "input_tokens": 1234567,
+            "output_tokens": 7654,
+            "cache_creation_input_tokens": 300,
+            "cache_read_input_tokens": 999999,
+            "cache_creation": {
+              "ephemeral_5m_input_tokens": 100,
+              "ephemeral_1h_input_tokens": 200
+            },
+            "output_tokens_details": {
+              "thinking_tokens": 40
+            }
+          },
+          {
+            "input_tokens": 3,
+            "output_tokens": 4
+          }
+        ]
+      },
+      "expected": {
+        "input_tokens": 2234869,
+        "output_tokens": 7658
+      }
+    }
+  ]
+}

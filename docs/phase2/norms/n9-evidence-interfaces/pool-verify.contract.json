@@ -1,0 +1,32 @@
+{
+  "anchors": [
+    "plan2:D-80",
+    "plan2:AM-44"
+  ],
+  "script": "eval/runner/verify_pool.py",
+  "output": "eval/pools/<pool_id>.verify.json",
+  "per_task_gradings": {
+    "without_solution": 3,
+    "with_solution": 3,
+    "same_result_within_group": true
+  },
+  "expected": {
+    "without_solution": "fail",
+    "with_solution": "pass"
+  },
+  "state": {
+    "without_solution": "base_commit_plus_prior_solutions",
+    "with_solution": "previous_plus_this_solution"
+  },
+  "on_any_unqualified": {
+    "exit": "nonzero",
+    "pool_file": "not_produced"
+  },
+  "reviewer_differs_from_author": {
+    "exception": "plan2:D-43"
+  },
+  "output_schema": {
+    "status": "pending",
+    "see": "OQ-13"
+  }
+}

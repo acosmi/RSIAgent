@@ -1,0 +1,105 @@
+{
+  "anchors": [
+    "plan2:RV-101",
+    "plan2:D-116"
+  ],
+  "note": "标识为合成占位；含 Gate 0 臂字面例",
+  "cases": [
+    {
+      "name": "first",
+      "input": {
+        "schema": "rsia.arm_run.v1",
+        "registration_id": "g0-synthetic-a",
+        "cluster_id": "syn-c1",
+        "arm": "arm-x",
+        "candidate_id": null,
+        "run_index": 0,
+        "attempt_no": 0
+      },
+      "canonical_utf8": "{\"arm\":\"arm-x\",\"attempt_no\":0,\"candidate_id\":null,\"cluster_id\":\"syn-c1\",\"registration_id\":\"g0-synthetic-a\",\"run_index\":0,\"schema\":\"rsia.arm_run.v1\"}",
+      "canonical_hex": "7b2261726d223a2261726d2d78222c22617474656d70745f6e6f223a302c2263616e6469646174655f6964223a6e756c6c2c22636c75737465725f6964223a2273796e2d6331222c22726567697374726174696f6e5f6964223a2267302d73796e7468657469632d61222c2272756e5f696e646578223a302c22736368656d61223a22727369612e61726d5f72756e2e7631227d",
+      "sha256": "7cb4c385cb8f206ed81208ba657b99efa473cabdeb8bb5e83d5e095e25a073f2",
+      "expected": "7cb4c385cb8f206ed81208ba657b99ef"
+    },
+    {
+      "name": "rerun",
+      "input": {
+        "schema": "rsia.arm_run.v1",
+        "registration_id": "g0-synthetic-a",
+        "cluster_id": "syn-c1",
+        "arm": "arm-x",
+        "candidate_id": null,
+        "run_index": 0,
+        "attempt_no": 1
+      },
+      "canonical_utf8": "{\"arm\":\"arm-x\",\"attempt_no\":1,\"candidate_id\":null,\"cluster_id\":\"syn-c1\",\"registration_id\":\"g0-synthetic-a\",\"run_index\":0,\"schema\":\"rsia.arm_run.v1\"}",
+      "canonical_hex": "7b2261726d223a2261726d2d78222c22617474656d70745f6e6f223a312c2263616e6469646174655f6964223a6e756c6c2c22636c75737465725f6964223a2273796e2d6331222c22726567697374726174696f6e5f6964223a2267302d73796e7468657469632d61222c2272756e5f696e646578223a302c22736368656d61223a22727369612e61726d5f72756e2e7631227d",
+      "sha256": "b769bfef2b15b9b7f839d3bf2447c70f19fc0c5b44fca39dd741e57362ed6aae",
+      "expected": "b769bfef2b15b9b7f839d3bf2447c70f"
+    },
+    {
+      "name": "candidate",
+      "input": {
+        "schema": "rsia.arm_run.v1",
+        "registration_id": "g0-synthetic-a",
+        "cluster_id": "syn-c1",
+        "arm": "arm-x",
+        "candidate_id": "cand-1",
+        "run_index": 0,
+        "attempt_no": 0
+      },
+      "canonical_utf8": "{\"arm\":\"arm-x\",\"attempt_no\":0,\"candidate_id\":\"cand-1\",\"cluster_id\":\"syn-c1\",\"registration_id\":\"g0-synthetic-a\",\"run_index\":0,\"schema\":\"rsia.arm_run.v1\"}",
+      "canonical_hex": "7b2261726d223a2261726d2d78222c22617474656d70745f6e6f223a302c2263616e6469646174655f6964223a2263616e642d31222c22636c75737465725f6964223a2273796e2d6331222c22726567697374726174696f6e5f6964223a2267302d73796e7468657469632d61222c2272756e5f696e646578223a302c22736368656d61223a22727369612e61726d5f72756e2e7631227d",
+      "sha256": "ef053b6316656b787efc0afdd6d6a0d5a6141f81534ba84f2dd463726ba4b803",
+      "expected": "ef053b6316656b787efc0afdd6d6a0d5"
+    },
+    {
+      "name": "non_ascii",
+      "input": {
+        "schema": "rsia.arm_run.v1",
+        "registration_id": "g0-synthetic-a",
+        "cluster_id": "簇-α",
+        "arm": "arm-y",
+        "candidate_id": null,
+        "run_index": 1,
+        "attempt_no": 2
+      },
+      "canonical_utf8": "{\"arm\":\"arm-y\",\"attempt_no\":2,\"candidate_id\":null,\"cluster_id\":\"簇-α\",\"registration_id\":\"g0-synthetic-a\",\"run_index\":1,\"schema\":\"rsia.arm_run.v1\"}",
+      "canonical_hex": "7b2261726d223a2261726d2d79222c22617474656d70745f6e6f223a322c2263616e6469646174655f6964223a6e756c6c2c22636c75737465725f6964223a22e7b0872dceb1222c22726567697374726174696f6e5f6964223a2267302d73796e7468657469632d61222c2272756e5f696e646578223a312c22736368656d61223a22727369612e61726d5f72756e2e7631227d",
+      "sha256": "f18b2a09408969b80bc57109d093303dd7bb25ee441dcde6f00435a6730692f9",
+      "expected": "f18b2a09408969b80bc57109d093303d"
+    },
+    {
+      "name": "gate0_control",
+      "input": {
+        "schema": "rsia.arm_run.v1",
+        "registration_id": "g0-synthetic-a",
+        "cluster_id": "syn-c1",
+        "arm": "no_mem_matched",
+        "candidate_id": null,
+        "run_index": 0,
+        "attempt_no": 0
+      },
+      "canonical_utf8": "{\"arm\":\"no_mem_matched\",\"attempt_no\":0,\"candidate_id\":null,\"cluster_id\":\"syn-c1\",\"registration_id\":\"g0-synthetic-a\",\"run_index\":0,\"schema\":\"rsia.arm_run.v1\"}",
+      "canonical_hex": "7b2261726d223a226e6f5f6d656d5f6d617463686564222c22617474656d70745f6e6f223a302c2263616e6469646174655f6964223a6e756c6c2c22636c75737465725f6964223a2273796e2d6331222c22726567697374726174696f6e5f6964223a2267302d73796e7468657469632d61222c2272756e5f696e646578223a302c22736368656d61223a22727369612e61726d5f72756e2e7631227d",
+      "sha256": "f8f06ca85991598bfa527f3fe35688e29c493f43b57daafe9af8989fa2ae8cc9",
+      "expected": "f8f06ca85991598bfa527f3fe35688e2"
+    },
+    {
+      "name": "gate0_treatment",
+      "input": {
+        "schema": "rsia.arm_run.v1",
+        "registration_id": "g0-synthetic-a",
+        "cluster_id": "syn-c1",
+        "arm": "mem_min",
+        "candidate_id": null,
+        "run_index": 0,
+        "attempt_no": 0
+      },
+      "canonical_utf8": "{\"arm\":\"mem_min\",\"attempt_no\":0,\"candidate_id\":null,\"cluster_id\":\"syn-c1\",\"registration_id\":\"g0-synthetic-a\",\"run_index\":0,\"schema\":\"rsia.arm_run.v1\"}",
+      "canonical_hex": "7b2261726d223a226d656d5f6d696e222c22617474656d70745f6e6f223a302c2263616e6469646174655f6964223a6e756c6c2c22636c75737465725f6964223a2273796e2d6331222c22726567697374726174696f6e5f6964223a2267302d73796e7468657469632d61222c2272756e5f696e646578223a302c22736368656d61223a22727369612e61726d5f72756e2e7631227d",
+      "sha256": "851c781df1c351bbad0d1203b4514f0d2c7384ddff55fd15f338a1fcfd0aa354",
+      "expected": "851c781df1c351bbad0d1203b4514f0d"
+    }
+  ]
+}

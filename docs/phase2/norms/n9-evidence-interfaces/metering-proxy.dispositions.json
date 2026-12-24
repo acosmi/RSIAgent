@@ -1,0 +1,197 @@
+{
+  "anchors": [
+    "plan2:D-105",
+    "plan2:D-116",
+    "plan2:RV-98",
+    "plan2:RV-99",
+    "plan2:RV-104"
+  ],
+  "credential": {
+    "source_file_mode": "0600",
+    "injected_by": "proxy_request_header",
+    "only_to_host": "model_endpoint_host",
+    "in_sandbox_env_or_fs": false
+  },
+  "usage_source_streaming": {
+    "input_categories": "message_start",
+    "output": "last message_delta"
+  },
+  "reserve": {
+    "general": "ceil(((body_bytes + margin_bytes) * p_in_max + declared_max_out * p_out) / 1e6)",
+    "margin_bytes": {
+      "see": "plan2:AS-06"
+    },
+    "no_declared_max_out": "exec_profile.max_output_tokens",
+    "p_in_max": "输入类单价最大值",
+    "canary": "(probe_in_tokens * p_in + probe_out_tokens * p_out) / 1e6",
+    "canary_preconditions": {
+      "body_bytes_max": {
+        "see": "plan2:RV-98"
+      },
+      "cache_marker": false,
+      "max_output_tokens": {
+        "see": "plan2:D-105"
+      }
+    }
+  },
+  "actual_cost": "ceil(sum(count * unit_price) / 1e6); subset_fields 不计",
+  "per_call_ceiling_smoke": {
+    "see": "plan2:B-01",
+    "on_exceed": "refuse_dispatch"
+  },
+  "hard_stops": [
+    {
+      "layer": 1,
+      "scope": "authorization_total",
+      "refuse_when": "settled + inflight_u + u > limit",
+      "http": 429,
+      "runner": [
+        "mark budget_stopped",
+        "stop_dispatch"
+      ]
+    },
+    {
+      "layer": 2,
+      "scope": "part",
+      "refuse_when": "settled + inflight_u + u > part_limit",
+      "http": 429,
+      "runner": [
+        "mark budget_stopped",
+        "stop_dispatch"
+      ]
+    },
+    {
+      "layer": 3,
+      "scope": "arm_run",
+      "refuse_when": "usage_reported_settled >= c_cap",
+      "http": 429,
+      "mark": "truncated_cost_cap",
+      "y": 0,
+      "runner": [
+        "continue_next_arm_run"
+      ]
+    }
+  ],
+  "events": [
+    {
+      "when": "base_usage_field_missing_or_not_nonneg_int",
+      "mark": "usage_incomplete",
+      "settle": "reserve_u",
+      "counts_layers": [
+        1,
+        2
+      ],
+      "voids_arm_run": false
+    },
+    {
+      "when": "stream_broken_before_message_delta",
+      "mark": "usage_incomplete",
+      "settle": "reserve_u",
+      "counts_layers": [
+        1,
+        2
+      ],
+      "voids_arm_run": false
+    },
+    {
+      "when": "non_2xx",
+      "settle": "zero",
+      "mark": null
+    },
+    {
+      "when": "other_category_field_missing",
+      "settle": "count_as_zero"
+    },
+    {
+      "when": "token_field_gt_0_not_priced_nor_subset",
+      "action": [
+        "record_in_outcomes",
+        "escalate"
+      ],
+      "see": "OQ-08"
+    },
+    {
+      "when": "actual_gt_reserve",
+      "action": [
+        "record_in_outcomes",
+        "escalate"
+      ],
+      "see": "OQ-08"
+    },
+    {
+      "when": "canary_body_over_limit",
+      "mark": "canary_oversize",
+      "dispatch": false,
+      "checkpoint": "incomplete",
+      "action": [
+        "escalate"
+      ]
+    },
+    {
+      "when": "canary_response_input_over_probe_limit",
+      "mark": "canary_oversize"
+    },
+    {
+      "when": "arm_token_total_over_cap_in_or_cap_out_main",
+      "mark": "token_cap_exceeded",
+      "truncate": false,
+      "y_forced": null
+    },
+    {
+      "when": "pilot_arm_input_or_output_total_reached_cap",
+      "mark": "truncated_pilot",
+      "y": 0,
+      "terminate_executor": true,
+      "caps": {
+        "input_total": {
+          "see": "plan2:P0-6"
+        },
+        "output_total": {
+          "rule": "取条文所定初值；无可引编号"
+        }
+      },
+      "scope": "dependency",
+      "needed_by": [
+        "plan2:RV-113"
+      ]
+    },
+    {
+      "when": "arm_wall_clock_reached",
+      "mark": "truncated_wall_clock",
+      "y": 0,
+      "terminate_executor": true
+    },
+    {
+      "when": "grader_timeout",
+      "handle_as": "infra_failure"
+    },
+    {
+      "when": "sandbox_setup_failed",
+      "handle_as": "infra_failure"
+    },
+    {
+      "when": "layer1_or_2_stop_leaves_stage_unfinished",
+      "result": "invalid_budget_stopped",
+      "stages": [
+        "smoke",
+        "pilot",
+        "canary",
+        "main"
+      ]
+    }
+  ],
+  "wall_clock": {
+    "measure": "sum over sessions of (executor_exit - executor_start)",
+    "excludes": [
+      "grader",
+      "memory_module"
+    ],
+    "limit_ms": 3600000,
+    "provisional": true,
+    "same_for": [
+      "arms",
+      "pilot_and_main"
+    ],
+    "latency_ms_same_window": true
+  }
+}

@@ -1,0 +1,819 @@
+{
+  "task": "n9-evidence-interfaces",
+  "scope_note": "标 extra 的文件与条目只是草稿，本次不冻结",
+  "ruling_note": "ruled 表示条文未写明，按授权裁决定稿，尚未并入规范",
+  "source": {
+    "spec_sha256": [
+      "30adae9a948263c5f86773cd4a5b0e35ce96819486636477e7fba85294f65e6c",
+      "5685d41409912ce4bffbeefe109072b21808b88336653c847ca9c6eb1a831431"
+    ],
+    "code_baseline": "df5fc783d9df03d0ef5385b7b27ff0e0de2e5af6"
+  },
+  "items": [
+    {
+      "id": "N9-dst-capacity",
+      "path": "dst-capacity.json",
+      "sha256": "0058f3dfa9c846024955c5158fdc09a4c257609d7268e87fead8e7976bc4aa9e",
+      "anchors": [
+        "plan2:RV-112",
+        "plan2:D-104",
+        "plan2:D-116"
+      ],
+      "target_path": "crates/evo-engine/tests/dst/capacity.json",
+      "status": "candidate",
+      "scope": "indexed",
+      "pending_parts": [
+        "缩小上限的作用域与键名（OQ-16）"
+      ]
+    },
+    {
+      "id": "N9-gate0-registration-delta",
+      "path": "gate0-registration.delta.json",
+      "sha256": "85968b63f248a614ca6f215142c1d002389eac54195e41e534f0a04e67f614e0",
+      "anchors": [
+        "plan2:D-105",
+        "plan2:D-116",
+        "plan2:RV-94",
+        "plan2:RV-99",
+        "plan2:RV-113"
+      ],
+      "target_path": "eval/gate0/schema/（按差异清单改现行文件）",
+      "status": "candidate",
+      "scope": "mixed",
+      "pending_parts": [
+        "S-05",
+        "V-06",
+        "V-07 的探针集文件格式、计长字节串、缓存标记判定",
+        "钩子摘要字符集（OQ-17）",
+        "仓级基线字段含义（OQ-18b）",
+        "续签累计的取数来源（OQ-23）"
+      ],
+      "rulings": [
+        "E04",
+        "E20",
+        "E21",
+        "E22"
+      ]
+    },
+    {
+      "id": "N9-metering-proxy-dispositions",
+      "path": "metering-proxy.dispositions.json",
+      "sha256": "2c32e9839f460588e43f827f5214326425afe219e73ba24e7c33122b7daecb76",
+      "anchors": [
+        "plan2:D-105",
+        "plan2:D-116",
+        "plan2:RV-98",
+        "plan2:RV-99",
+        "plan2:RV-104"
+      ],
+      "target_path": "eval/runner/contract/metering-proxy.dispositions.json",
+      "status": "candidate",
+      "scope": "indexed",
+      "pending_parts": [
+        "终止原因与非 2xx 结算来源（OQ-04）",
+        "两类异常的记录列（OQ-08）",
+        "预留取整与烟测拒发状态码（OQ-21）",
+        "缓存标记判定与计长字节串（P-10）"
+      ]
+    },
+    {
+      "id": "N9-pool-verify-contract",
+      "path": "pool-verify.contract.json",
+      "sha256": "6be2912baaeacf95bb072557c95e9459520fd3c2272c3c5dc2df3bfdf0fbe1c8",
+      "anchors": [
+        "plan2:D-80",
+        "plan2:AM-44"
+      ],
+      "target_path": "eval/runner/contract/pool-verify.contract.json",
+      "status": "candidate",
+      "scope": "indexed",
+      "pending_parts": [
+        "验证结果文件结构与失败时写出（OQ-13）"
+      ]
+    },
+    {
+      "id": "N9-arm-run-id-preimage-schema",
+      "path": "schemas/arm-run-id-preimage.schema.json",
+      "sha256": "0501a12095c86dbb4e2c1cea55caf4eff8cbacf8b54919eb2beaa5645f64fdcd",
+      "anchors": [
+        "plan2:RV-101",
+        "plan2:D-116"
+      ],
+      "target_path": "eval/runner/schema/arm-run-id-preimage.schema.json",
+      "status": "candidate",
+      "scope": "indexed"
+    },
+    {
+      "id": "N9-budget-authorization-reauth-schema",
+      "path": "schemas/budget-authorization-reauth.schema.json",
+      "sha256": "c2943eab1c6cf4636b41e37cb0f9b839f7711991d760d88bfbdb3cc5a48e3c58",
+      "anchors": [
+        "plan2:D-79",
+        "plan2:D-116",
+        "plan2:RV-95",
+        "plan2:RV-97"
+      ],
+      "target_path": "eval/budget/schema/budget-authorization-reauth.schema.json",
+      "status": "candidate",
+      "scope": "indexed",
+      "pending_parts": [
+        "billing_scopes 数量与分项细分（plan2:D-112）",
+        "billing_scopes 取值、唯一性与顺序（OQ-14）",
+        "续签累计的取数来源（OQ-23）"
+      ]
+    },
+    {
+      "id": "N9-dispatch-record-schema",
+      "path": "schemas/dispatch-record.schema.json",
+      "sha256": "755cc4da0670bac5c6b76256ed1ddb721c74e23b447b3e39333cf823f55aade5",
+      "anchors": [
+        "plan2:D-116",
+        "plan2:RV-101"
+      ],
+      "target_path": "eval/runner/schema/dispatch-record.schema.json",
+      "status": "candidate",
+      "scope": "dependency",
+      "needed_by": [
+        "plan2:RV-101"
+      ],
+      "pending_parts": [
+        "terminal_reason 取值（OQ-04）",
+        "无臂次调用填法（OQ-05b）"
+      ]
+    },
+    {
+      "id": "N9-dst-capacity-profile-schema",
+      "path": "schemas/dst-capacity-profile.schema.json",
+      "sha256": "b108c20860c7072db030e78b3fa9fa1201025acbce54aed8ffb669d997c06702",
+      "anchors": [
+        "plan2:RV-112",
+        "plan2:D-104"
+      ],
+      "target_path": "crates/evo-engine/tests/dst/dst-capacity-profile.schema.json",
+      "status": "candidate",
+      "scope": "indexed",
+      "pending_parts": [
+        "缩小上限的作用域与键名（OQ-16）"
+      ]
+    },
+    {
+      "id": "N9-f1-variance-input-schema",
+      "path": "schemas/f1-variance-input.schema.json",
+      "sha256": "7a7d891e803afd8ffb1e67e201edfd22f39395537fbb802de4385bf3a0be8968",
+      "anchors": [
+        "plan2:D-105",
+        "plan2:RV-103"
+      ],
+      "target_path": "eval/runner/schema/f1-variance-input.schema.json",
+      "status": "candidate",
+      "scope": "indexed"
+    },
+    {
+      "id": "N9-f1-variance-output-schema",
+      "path": "schemas/f1-variance-output.schema.json",
+      "sha256": "ac4f933dc9e9fed436c123d733eaef6ef2a433c6a5824cf701a36114269433da",
+      "anchors": [
+        "plan2:D-105",
+        "plan2:D-116",
+        "plan2:RV-111"
+      ],
+      "target_path": "eval/runner/schema/f1-variance-output.schema.json",
+      "status": "candidate",
+      "scope": "indexed",
+      "pending_parts": [
+        "标准差双精度容差与序列化（OQ-01）",
+        "MDE 进位与常量精度（OQ-02）"
+      ]
+    },
+    {
+      "id": "N9-gate0-result-schema",
+      "path": "schemas/gate0-result.schema.json",
+      "sha256": "4141fc27da982ab4bd55d2fb6a2a07d698291f627a1ee02c722b78b8ebe20f8e",
+      "anchors": [
+        "plan2:D-105",
+        "plan2:D-116",
+        "plan2:RV-100",
+        "plan2:RV-107"
+      ],
+      "target_path": "eval/runner/schema/gate0-result.schema.json",
+      "status": "pending",
+      "scope": "extra",
+      "blocked_by": "plan2:D-103"
+    },
+    {
+      "id": "N9-host-config-manifest-schema",
+      "path": "schemas/host-config-manifest.schema.json",
+      "sha256": "760e967aa1101b1c18563150e8cd82ec11edc17147c798fb984bc685fd9d0838",
+      "anchors": [
+        "plan2:D-85",
+        "plan2:D-96",
+        "plan2:RV-101"
+      ],
+      "target_path": "eval/runner/schema/host-config-manifest.schema.json",
+      "status": "candidate",
+      "scope": "indexed",
+      "rulings": [
+        "E20"
+      ]
+    },
+    {
+      "id": "N9-outcome-row-l1l2-schema",
+      "path": "schemas/outcome-row-l1l2.schema.json",
+      "sha256": "919a1f5f279b97cb3a440797927faf23f8a79db62f1aaaef07bd978e4332cd85",
+      "anchors": [
+        "plan2:RV-101",
+        "plan2:D-105"
+      ],
+      "target_path": "eval/runner/schema/outcome-row-l1l2.schema.json",
+      "status": "pending",
+      "scope": "extra",
+      "blocked_by": "plan2:D-103",
+      "rulings": [
+        "E22"
+      ]
+    },
+    {
+      "id": "N9-outcome-row-schema",
+      "path": "schemas/outcome-row.schema.json",
+      "sha256": "69cedc8d959db2f946c655efbee05618c8b52f8ba05583dd4e98a2db5cba5a68",
+      "anchors": [
+        "plan2:D-116",
+        "plan2:D-105",
+        "plan2:RV-99",
+        "plan2:RV-101"
+      ],
+      "target_path": "eval/runner/schema/outcome-row.schema.json",
+      "status": "candidate",
+      "scope": "dependency",
+      "needed_by": [
+        "plan2:RV-101"
+      ],
+      "pending_parts": [
+        "usage_by_category 形状（OQ-06）",
+        "子任务与移出清单字段类型（OQ-07）",
+        "两类异常的记录列（OQ-08）",
+        "无效行能否为 null（OQ-24）"
+      ],
+      "rulings": [
+        "E22"
+      ]
+    },
+    {
+      "id": "N9-registration-delta-schema",
+      "path": "schemas/registration-delta.schema.json",
+      "sha256": "c4e335ede2b0d44ea9bc236d45cb7807b126ef72fe3d66c23e3fd1f0c1f0e7b3",
+      "anchors": [
+        "plan2:D-116"
+      ],
+      "target_path": "eval/runner/schema/registration-delta.schema.json",
+      "status": "candidate",
+      "scope": "indexed"
+    },
+    {
+      "id": "N9-sample-unit-cal1-schema",
+      "path": "schemas/sample-unit-cal1.schema.json",
+      "sha256": "cd76fb4ca2756f8771bc4e2c1f678d4d07ba2a87aa02719080da3e44f6f1d1b3",
+      "anchors": [
+        "plan2:RV-101",
+        "plan2:AM-20"
+      ],
+      "target_path": "eval/runner/schema/sample-unit-cal1.schema.json",
+      "status": "candidate",
+      "scope": "indexed"
+    },
+    {
+      "id": "N9-shared-host-config",
+      "path": "shared-host-config.json",
+      "sha256": "bb75cb75cd58f1c43e4cdf68da211e241a2cc43ad3b8ebdc28a309bb72119163",
+      "anchors": [
+        "plan2:D-85",
+        "plan2:D-115",
+        "plan2:RV-101"
+      ],
+      "target_path": "eval/runner/contract/shared-host-config.json",
+      "status": "candidate",
+      "scope": "indexed"
+    },
+    {
+      "id": "N9-arm-run-id-v",
+      "path": "vectors/arm-run-id.json",
+      "sha256": "b90f50b212e23d4232b2a355f50ed05b8ca1d686d52ffebaf2f9e49323a32a20",
+      "anchors": [
+        "plan2:RV-101",
+        "plan2:D-116"
+      ],
+      "target_path": "conformance-vectors/p0-9/evidence/arm-run-id.json",
+      "status": "candidate",
+      "scope": "indexed"
+    },
+    {
+      "id": "N9-budget-authorization-v",
+      "path": "vectors/budget-authorization.json",
+      "sha256": "e0c26b18c7c981cb79f6597b824ae03569d4828fd3fd38821bd68d232e319d5e",
+      "anchors": [
+        "plan2:D-116",
+        "plan2:RV-95"
+      ],
+      "target_path": "conformance-vectors/p0-9/evidence/budget-authorization.json",
+      "status": "candidate",
+      "scope": "indexed",
+      "rulings": [
+        "E21"
+      ],
+      "pending_parts": [
+        "续签累计的取数来源（OQ-23）"
+      ]
+    },
+    {
+      "id": "N9-canary-probe-set-v",
+      "path": "vectors/canary-probe-set.json",
+      "sha256": "d70670c1486c84a3af407c2e94ddc2f1874b4e6bfa7b47e7f3b227c3ebf3249b",
+      "anchors": [
+        "plan2:RV-98"
+      ],
+      "target_path": "conformance-vectors/p0-9/evidence/canary-probe-set.json",
+      "status": "candidate",
+      "scope": "indexed",
+      "rulings": [
+        "E04"
+      ],
+      "pending_parts": [
+        "探针集文件格式、计长字节串、缓存标记判定"
+      ]
+    },
+    {
+      "id": "N9-dst-selection-v",
+      "path": "vectors/dst-selection.json",
+      "sha256": "3f360e77aa4afaa8e8f2dbf2bdbb4b514a8523f059d50c483c2944fdfa21b99c",
+      "anchors": [
+        "plan2:RV-112"
+      ],
+      "target_path": "conformance-vectors/p0-9/evidence/dst-selection.json",
+      "status": "candidate",
+      "scope": "indexed"
+    },
+    {
+      "id": "N9-f1-variance-v",
+      "path": "vectors/f1-variance.json",
+      "sha256": "644eac5913bea623724a331ef268a2ecbbfb5d42c1754c559890a128d1579b53",
+      "anchors": [
+        "plan2:D-105",
+        "plan2:D-116",
+        "plan2:RV-103"
+      ],
+      "target_path": "conformance-vectors/p0-9/evidence/f1-variance.json",
+      "status": "candidate",
+      "scope": "indexed",
+      "pending_parts": [
+        "标准差双精度容差与序列化（OQ-01）",
+        "MDE 进位与常量精度（OQ-02）"
+      ]
+    },
+    {
+      "id": "N9-host-config-digest-v",
+      "path": "vectors/host-config-digest.json",
+      "sha256": "a8abcd6cd5848829c83474baa8812bd68c2a59b93e50a7159a7b0b335e2e18fe",
+      "anchors": [
+        "plan2:D-85",
+        "plan2:RV-101"
+      ],
+      "target_path": "conformance-vectors/p0-9/evidence/host-config-digest.json",
+      "status": "candidate",
+      "scope": "indexed",
+      "rulings": [
+        "E20"
+      ]
+    },
+    {
+      "id": "N9-metering-v",
+      "path": "vectors/metering.json",
+      "sha256": "72212b989a75260066f7c9e02d85641e9ab6f22caaaea71f428cd58c654554b9",
+      "anchors": [
+        "plan2:D-105",
+        "plan2:D-116",
+        "plan2:RV-98",
+        "plan2:RV-99",
+        "plan2:RV-104"
+      ],
+      "target_path": "conformance-vectors/p0-9/evidence/metering.json",
+      "status": "candidate",
+      "scope": "indexed",
+      "pending_parts": [
+        "预留取整与烟测拒发状态码（OQ-21）"
+      ]
+    },
+    {
+      "id": "N9-sample-unit-cal1-v",
+      "path": "vectors/sample-unit-cal1.json",
+      "sha256": "b2ccfd17647f7869365002d23491403935c73ab315119c0c4078221b6a49dd74",
+      "anchors": [
+        "plan2:RV-101"
+      ],
+      "target_path": "conformance-vectors/p0-9/evidence/sample-unit-cal1.json",
+      "status": "candidate",
+      "scope": "indexed"
+    }
+  ],
+  "pending": [
+    {
+      "id": "P-04",
+      "reason": "派发行部分字段取值与填法",
+      "blocked_by": "OQ-04, OQ-05b"
+    },
+    {
+      "id": "P-07",
+      "reason": "条目数量随元进化段重写待定，暂不编码",
+      "blocked_by": "plan2:D-112"
+    },
+    {
+      "id": "P-09",
+      "reason": "rsia.gate0_caps.v1（caps.json）未写定义",
+      "blocked_by": "plan2:D-103",
+      "scope": "extra",
+      "anchors": [
+        "plan2:D-116",
+        "plan2:RV-106"
+      ]
+    },
+    {
+      "id": "P-10",
+      "reason": "探针集文件格式、计长字节串、缓存标记判定",
+      "blocked_by": "ruling pending"
+    }
+  ],
+  "open_questions": [
+    {
+      "id": "OQ-01",
+      "anchors": [
+        "plan2:D-105"
+      ],
+      "question": "F1 标准差双精度值的容差与序列化。",
+      "readings": [
+        "只比有理数",
+        "另给容差"
+      ],
+      "handled_as": "只冻结有理数",
+      "resolution": "not_frozen"
+    },
+    {
+      "id": "OQ-02",
+      "anchors": [
+        "plan2:D-116",
+        "plan2:RV-111"
+      ],
+      "question": "MDE 进位前精度与分位数常量精度。",
+      "readings": [
+        "双精度直接进位",
+        "指定常量"
+      ],
+      "handled_as": "不出 MDE 向量",
+      "resolution": "not_frozen"
+    },
+    {
+      "id": "OQ-03a",
+      "anchors": [
+        "plan2:D-116",
+        "plan2:RV-101"
+      ],
+      "question": "结局行的键是否必带，未知键是否拒收。",
+      "readings": [
+        "必带且开放",
+        "封闭"
+      ],
+      "handled_as": "列出的键必带，未知键不拒收",
+      "resolution": "determined"
+    },
+    {
+      "id": "OQ-03b",
+      "anchors": [
+        "plan2:D-116",
+        "plan2:RV-101"
+      ],
+      "question": "派发行的必带与封闭性。",
+      "readings": [
+        "封闭且全必带",
+        "开放"
+      ],
+      "handled_as": "列出的键必带，未知键不拒收",
+      "resolution": "determined"
+    },
+    {
+      "id": "OQ-04",
+      "anchors": [
+        "plan2:D-116"
+      ],
+      "question": "终止原因取值与非 2xx 行的结算来源。",
+      "readings": [
+        "枚举",
+        "自由串"
+      ],
+      "handled_as": "不约束",
+      "resolution": "not_frozen"
+    },
+    {
+      "id": "OQ-05a",
+      "anchors": [
+        "plan2:D-116",
+        "plan2:RV-101"
+      ],
+      "question": "派发记录覆盖哪些调用。",
+      "readings": [
+        "全部派发",
+        "只含臂次"
+      ],
+      "handled_as": "覆盖含烟测与金丝雀的全部派发",
+      "resolution": "determined"
+    },
+    {
+      "id": "OQ-05b",
+      "anchors": [
+        "plan2:D-116"
+      ],
+      "question": "无臂次调用的臂次标识如何填。",
+      "readings": [
+        "置空",
+        "另用标识"
+      ],
+      "handled_as": "不约束",
+      "resolution": "not_frozen"
+    },
+    {
+      "id": "OQ-06",
+      "anchors": [
+        "plan2:RV-99"
+      ],
+      "question": "分类别用量的形状与键名，不完整请求是否计入合计。",
+      "readings": [
+        "字段路径为键",
+        "类别名为键"
+      ],
+      "handled_as": "不约束",
+      "resolution": "not_frozen"
+    },
+    {
+      "id": "OQ-07",
+      "anchors": [
+        "plan2:D-85"
+      ],
+      "question": "送达条目字段的类型。",
+      "readings": [
+        "计数",
+        "标识数组"
+      ],
+      "handled_as": "不约束类型",
+      "resolution": "not_frozen"
+    },
+    {
+      "id": "OQ-08",
+      "anchors": [
+        "plan2:RV-99",
+        "plan2:RV-101"
+      ],
+      "question": "两类异常记在结局行哪一列。",
+      "readings": [
+        "加列",
+        "另文件"
+      ],
+      "handled_as": "开放结构，只记动作",
+      "resolution": "not_frozen"
+    },
+    {
+      "id": "OQ-09",
+      "anchors": [
+        "plan2:RV-101"
+      ],
+      "question": "臂名进入标识原像时取哪个字面。",
+      "readings": [
+        "登记的臂字面值",
+        "叙述用名"
+      ],
+      "handled_as": "取登记字面值，不设枚举",
+      "resolution": "determined"
+    },
+    {
+      "id": "OQ-10",
+      "anchors": [
+        "plan2:RV-98"
+      ],
+      "question": "探针长度的登记时核对方式与归类。",
+      "readings": [
+        "并入现有类",
+        "新增类",
+        "运行器预检"
+      ],
+      "handled_as": "归 R-20；文件格式、计长与缓存标记待定",
+      "resolution": "ruled",
+      "ruling": "E04"
+    },
+    {
+      "id": "OQ-11",
+      "anchors": [
+        "plan2:D-85"
+      ],
+      "question": "配置目录摘要原像的路径写法、摘要写法与文件集合。",
+      "readings": [
+        "目录内相对名",
+        "仓库相对路径"
+      ],
+      "handled_as": "目录内相对名、字节序升序、小写摘要、恰三文件",
+      "resolution": "ruled",
+      "ruling": "E20"
+    },
+    {
+      "id": "OQ-12",
+      "anchors": [
+        "plan2:D-85",
+        "plan2:D-115"
+      ],
+      "question": "两处钩子条目描述的适用范围。",
+      "readings": [
+        "分别适用 Gate 0 与 L1、L2",
+        "统一"
+      ],
+      "handled_as": "分别适用",
+      "resolution": "determined"
+    },
+    {
+      "id": "OQ-13",
+      "anchors": [
+        "plan2:D-80"
+      ],
+      "question": "入池验证结果文件结构与失败时是否写出。",
+      "readings": [
+        "逐题逐次",
+        "汇总"
+      ],
+      "handled_as": "只冻结流程",
+      "resolution": "not_frozen"
+    },
+    {
+      "id": "OQ-14",
+      "anchors": [
+        "plan2:D-116"
+      ],
+      "question": "计费范围条目的取值、字符集、唯一性与顺序。",
+      "readings": [
+        "沿用现行规则",
+        "另定"
+      ],
+      "handled_as": "不约束，细分列 pending",
+      "resolution": "not_frozen"
+    },
+    {
+      "id": "OQ-15",
+      "anchors": [
+        "plan2:D-105",
+        "plan2:D-116"
+      ],
+      "question": "判重键含候选与结局行键清单是否矛盾。",
+      "readings": [
+        "两类结局表分别适用",
+        "矛盾"
+      ],
+      "handled_as": "另设含 candidate_id 的变体",
+      "resolution": "determined"
+    },
+    {
+      "id": "OQ-16",
+      "anchors": [
+        "plan2:RV-112"
+      ],
+      "question": "缩小上限的作用域与键名，事件项所指。",
+      "readings": [
+        "记忆事件",
+        "实例级事件"
+      ],
+      "handled_as": "键名非规范，事件项加注",
+      "resolution": "not_frozen"
+    },
+    {
+      "id": "OQ-17",
+      "anchors": [
+        "plan2:D-85"
+      ],
+      "question": "钩子配置摘要在登记 Schema 中的字符集。",
+      "readings": [
+        "64 位小写十六进制",
+        "不限"
+      ],
+      "handled_as": "由 Schema 自定",
+      "resolution": "not_frozen"
+    },
+    {
+      "id": "OQ-18a",
+      "anchors": [
+        "plan2:D-109",
+        "plan2:UV-30"
+      ],
+      "question": "预案是否改变登记结构。",
+      "readings": [
+        "只改核对类",
+        "改结构"
+      ],
+      "handled_as": "只改核对，列条件项",
+      "resolution": "determined"
+    },
+    {
+      "id": "OQ-18b",
+      "anchors": [
+        "plan2:D-109",
+        "plan2:UV-30"
+      ],
+      "question": "预案启用后仓级基线字段的含义。",
+      "readings": [
+        "保留并忽略",
+        "另定"
+      ],
+      "handled_as": "不约束",
+      "resolution": "not_frozen"
+    },
+    {
+      "id": "OQ-19",
+      "anchors": [
+        "plan2:D-116",
+        "plan2:RV-95"
+      ],
+      "question": "固定文件名预算行的续签与重新登记命名。",
+      "readings": [
+        "固定名行加后缀",
+        "分目录",
+        "文件名带登记号"
+      ],
+      "handled_as": "固定名行第 2 份起一律加序号后缀",
+      "resolution": "ruled",
+      "ruling": "E21"
+    },
+    {
+      "id": "OQ-20",
+      "anchors": [
+        "plan2:D-116",
+        "plan2:D-79"
+      ],
+      "question": "哪些续签授权加文件名后缀。",
+      "readings": [
+        "第 2 份起都加",
+        "只有同一登记的续签加"
+      ],
+      "handled_as": "按登记分目录的行照此；固定名行见 OQ-19",
+      "resolution": "determined"
+    },
+    {
+      "id": "OQ-21",
+      "anchors": [
+        "plan2:RV-98",
+        "plan2:D-79"
+      ],
+      "question": "金丝雀单次预留取整与烟测拒发状态码。",
+      "readings": [
+        "不约束",
+        "另定"
+      ],
+      "handled_as": "只用整除样例，不定状态码",
+      "resolution": "not_frozen"
+    },
+    {
+      "id": "OQ-22",
+      "anchors": [
+        "plan2:D-96",
+        "plan2:RV-101"
+      ],
+      "question": "结局表表头的清单摘要在行式文件中的落点。",
+      "readings": [
+        "每行带键",
+        "另文件",
+        "首行表头"
+      ],
+      "handled_as": "结局行每行带 host_config_paths_sha256",
+      "resolution": "ruled",
+      "ruling": "E22"
+    },
+    {
+      "id": "OQ-23",
+      "anchors": [
+        "plan2:D-79",
+        "plan2:D-116"
+      ],
+      "question": "文件不记本份实付，以前各份合计从何处取。",
+      "readings": [
+        "账本或派发记录",
+        "另加字段"
+      ],
+      "handled_as": "只核第 1 份为 0 与上限",
+      "resolution": "not_frozen"
+    },
+    {
+      "id": "OQ-24",
+      "anchors": [
+        "plan2:RV-101",
+        "plan2:D-116"
+      ],
+      "question": "无效行的结果与用量列能否为 null。",
+      "readings": [
+        "可为 null（现行引擎接受 y 为空）",
+        "一律须有值"
+      ],
+      "resolution": "not_frozen",
+      "handled_as": "无效行允许 null；身份与枚举列一律校验"
+    }
+  ]
+}

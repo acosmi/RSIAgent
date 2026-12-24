@@ -1,0 +1,47 @@
+{
+  "anchors": [
+    "plan2:RV-112",
+    "plan2:D-104",
+    "plan2:D-116"
+  ],
+  "reduced_profile": {
+    "active_records_shared": 40,
+    "active_records_session": 20,
+    "upstream_closure_nodes_per_record": 30,
+    "code_threads": 10,
+    "events": 400,
+    "runs": 60
+  },
+  "key_names": "non_normative",
+  "events_note": "所指上限项待 P1-3 确认",
+  "selection": {
+    "reduced_when": {
+      "seed_mod": 4,
+      "equals": 3
+    },
+    "otherwise": {
+      "see": "plan2:AM-07"
+    }
+  },
+  "memory_policy_selection": {
+    "seed_even": "initial",
+    "seed_odd": "uniform_in_range_per_field"
+  },
+  "constructor": {
+    "same_mechanism_as": "plan2:P1-3",
+    "reachable_from_rsia_binary": false
+  },
+  "wall_clock_total_max_secs": {
+    "release_gate": 10000,
+    "pr_gate": 600,
+    "provisional": true,
+    "includes": [
+      "db_create",
+      "migration",
+      "invariant_checks"
+    ],
+    "per_step_budget": null,
+    "on_exceed": "shard_by_seed_range"
+  },
+  "shard_receipts": "seed_range 合并后无重叠无缺口"
+}
