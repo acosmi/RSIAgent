@@ -27,7 +27,38 @@
       "checked_before_wiring": true
     },
     "bff_path": "POST /api/view/<name>",
-    "serve_path": "POST /v1/manage/<name>"
+    "serve_path": "POST /v1/manage/<name>",
+    "shape_error": {
+      "code": "invalid_input",
+      "http_status": 400,
+      "cursor_null_included": true
+    },
+    "response_envelope": {
+      "required": [
+        "items",
+        "next_cursor",
+        "as_of_ms"
+      ],
+      "memory_views_also_required": [
+        "as_of_seq"
+      ]
+    },
+    "revoked_stub": {
+      "keys": [
+        "id",
+        "state"
+      ],
+      "state": "revoked",
+      "other_keys_allowed": false
+    },
+    "truncation": {
+      "item_flag": "item_truncated",
+      "cut_at": "utf8_char_boundary",
+      "item_over": "item_max_bytes",
+      "page_over": "response_max_bytes",
+      "next_cursor_from": "last_returned_item",
+      "applies_to": "paginated"
+    }
   },
   "views": [
     {
@@ -101,7 +132,10 @@
       "needed_by": [
         "plan2:D-75",
         "plan2:RV-121"
-      ]
+      ],
+      "row_filter": {
+        "state": "pending"
+      }
     },
     {
       "name": "view.candidate.diff",
@@ -117,14 +151,22 @@
       "indexes": [],
       "request_max_bytes": 16384,
       "response_max_bytes": 458752,
-      "cursor_max_bytes": null,
+      "cursor_max_bytes": 512,
       "item_max_bytes": null,
       "request_schema": "schemas/view.candidate.diff.request.schema.json",
       "response_schema": null,
       "response_pending": "N7-P1",
       "body_max_bytes": 262144,
       "over_limit_flag": "truncated",
-      "scope": "extra"
+      "scope": "extra",
+      "non_paginated": {
+        "page_size": "type_checked_ignored",
+        "cursor": {
+          "rejected_with": "invalid_cursor",
+          "over_max_bytes": "view_bound_exceeded"
+        },
+        "next_cursor": null
+      }
     },
     {
       "name": "view.releases.chain",
@@ -140,14 +182,22 @@
       "indexes": [],
       "request_max_bytes": 16384,
       "response_max_bytes": 458752,
-      "cursor_max_bytes": null,
+      "cursor_max_bytes": 512,
       "item_max_bytes": null,
       "request_schema": "schemas/view.releases.chain.request.schema.json",
       "response_schema": "schemas/view.releases.chain.response.schema.json",
       "max_nodes": 200,
       "over_limit_flag": "truncated",
       "response_status": "pending",
-      "scope": "extra"
+      "scope": "extra",
+      "non_paginated": {
+        "page_size": "type_checked_ignored",
+        "cursor": {
+          "rejected_with": "invalid_cursor",
+          "over_max_bytes": "view_bound_exceeded"
+        },
+        "next_cursor": null
+      }
     },
     {
       "name": "view.reports.list",

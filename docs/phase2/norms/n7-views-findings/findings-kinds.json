@@ -368,7 +368,8 @@
       "condition": {
         "any_of": [
           {
-            "last_success_older_than_days": 7
+            "last_success_older_than_days": 7,
+            "inclusive": true
           },
           {
             "no_success_in_last": 20
@@ -385,15 +386,20 @@
         "indexes": [
           "objects_view_job_operation"
         ],
-        "operation": "backup.create"
+        "operation": "backup.create",
+        "time_column": "created_at",
+        "time_unit": "s",
+        "latest_order": [
+          "created_at desc",
+          "id desc"
+        ]
       },
       "read_bound": {
         "rows": 20
       },
       "subject_id": "instance",
       "occurrence": "<job_id>|never:<YYYY-MM>",
-      "since_ms_from": "created_at*1000；never 为 null",
-      "age_column_note": "7 天按哪一列量：ruling pending"
+      "since_ms_from": "created_at*1000；never 为 null"
     },
     {
       "kind": "dev_channel_active",
