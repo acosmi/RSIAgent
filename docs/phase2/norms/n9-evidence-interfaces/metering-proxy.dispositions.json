@@ -143,7 +143,12 @@
       "y": 0,
       "terminate_executor": true,
       "caps": {
-        "see": "plan2:D-105"
+        "input_total": {
+          "see": "plan2:P0-6"
+        },
+        "output_total": {
+          "rule": "取条文所定初值；无可引编号"
+        }
       },
       "scope": "dependency",
       "needed_by": [

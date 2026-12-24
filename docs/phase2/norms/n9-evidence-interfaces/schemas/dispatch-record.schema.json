@@ -44,6 +44,15 @@
   },
   "x-file": "dispatches.jsonl",
   "x-dir": "reports/gate0/<registration_id>/",
-  "x-note": "键的必带与未知键处置见 OQ-03b",
-  "x-coverage": "含烟测与金丝雀在内的全部派发"
+  "x-note": "列出的键必带，未知键不拒收",
+  "x-coverage": "含烟测与金丝雀在内的全部派发",
+  "required": [
+    "arm_run_id",
+    "attempt_no",
+    "request_seq",
+    "part",
+    "settled_usd_micros",
+    "settled_by",
+    "terminal_reason"
+  ]
 }

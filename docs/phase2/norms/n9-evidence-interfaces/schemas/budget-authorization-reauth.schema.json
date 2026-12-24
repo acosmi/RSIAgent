@@ -156,6 +156,20 @@
   "x-scope": "只约束新增字段；其余顶层键见现行校验器",
   "x-pending": "条目数量与分项细分见 plan2:D-112",
   "x-limit-caps": {
-    "see": "plan2:D-79"
+    "see_rows": [
+      "plan2:B-01",
+      "plan2:B-02",
+      "plan2:B-03",
+      "plan2:B-04",
+      "plan2:B-05",
+      "plan2:B-06",
+      "plan2:B-07",
+      "plan2:B-08",
+      "plan2:B-09",
+      "plan2:B-10",
+      "plan2:B-12",
+      "plan2:B-13",
+      "plan2:B-14"
+    ]
   }
 }

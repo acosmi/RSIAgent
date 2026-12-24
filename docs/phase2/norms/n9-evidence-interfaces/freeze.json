@@ -21,12 +21,15 @@
       ],
       "target_path": "crates/evo-engine/tests/dst/capacity.json",
       "status": "candidate",
-      "scope": "indexed"
+      "scope": "indexed",
+      "pending_parts": [
+        "缩小上限的作用域与键名（OQ-16）"
+      ]
     },
     {
       "id": "N9-gate0-registration-delta",
       "path": "gate0-registration.delta.json",
-      "sha256": "e1aec64530f6ae4dca151249f23552d77abc759ddc139822c446daeec6fba6fa",
+      "sha256": "85968b63f248a614ca6f215142c1d002389eac54195e41e534f0a04e67f614e0",
       "anchors": [
         "plan2:D-105",
         "plan2:D-116",
@@ -38,10 +41,12 @@
       "status": "candidate",
       "scope": "mixed",
       "pending_parts": [
-        "G-03",
         "S-05",
         "V-06",
-        "V-07 的探针集文件格式、计长字节串、缓存标记判定"
+        "V-07 的探针集文件格式、计长字节串、缓存标记判定",
+        "钩子摘要字符集（OQ-17）",
+        "仓级基线字段含义（OQ-18b）",
+        "续签累计的取数来源（OQ-23）"
       ],
       "rulings": [
         "E04",
@@ -53,7 +58,7 @@
     {
       "id": "N9-metering-proxy-dispositions",
       "path": "metering-proxy.dispositions.json",
-      "sha256": "82949434d3ee01ac07aa98181aff8bf5f71a58cd307d4537f3be07bc9a0fd695",
+      "sha256": "2c32e9839f460588e43f827f5214326425afe219e73ba24e7c33122b7daecb76",
       "anchors": [
         "plan2:D-105",
         "plan2:D-116",
@@ -63,7 +68,13 @@
       ],
       "target_path": "eval/runner/contract/metering-proxy.dispositions.json",
       "status": "candidate",
-      "scope": "indexed"
+      "scope": "indexed",
+      "pending_parts": [
+        "终止原因与非 2xx 结算来源（OQ-04）",
+        "两类异常的记录列（OQ-08）",
+        "预留取整与烟测拒发状态码（OQ-21）",
+        "缓存标记判定与计长字节串（P-10）"
+      ]
     },
     {
       "id": "N9-pool-verify-contract",
@@ -75,7 +86,10 @@
       ],
       "target_path": "eval/runner/contract/pool-verify.contract.json",
       "status": "candidate",
-      "scope": "indexed"
+      "scope": "indexed",
+      "pending_parts": [
+        "验证结果文件结构与失败时写出（OQ-13）"
+      ]
     },
     {
       "id": "N9-arm-run-id-preimage-schema",
@@ -92,7 +106,7 @@
     {
       "id": "N9-budget-authorization-reauth-schema",
       "path": "schemas/budget-authorization-reauth.schema.json",
-      "sha256": "137cb63ba3e67f52cab5c89caa79ed68ace751065577b07af33e81c1d71a9b20",
+      "sha256": "c2943eab1c6cf4636b41e37cb0f9b839f7711991d760d88bfbdb3cc5a48e3c58",
       "anchors": [
         "plan2:D-79",
         "plan2:D-116",
@@ -103,13 +117,15 @@
       "status": "candidate",
       "scope": "indexed",
       "pending_parts": [
-        "billing_scopes 数量与分项细分（plan2:D-112）"
+        "billing_scopes 数量与分项细分（plan2:D-112）",
+        "billing_scopes 取值、唯一性与顺序（OQ-14）",
+        "续签累计的取数来源（OQ-23）"
       ]
     },
     {
       "id": "N9-dispatch-record-schema",
       "path": "schemas/dispatch-record.schema.json",
-      "sha256": "add5115ede813d42599514bd17260d584942049538d6df384527917803e62b90",
+      "sha256": "755cc4da0670bac5c6b76256ed1ddb721c74e23b447b3e39333cf823f55aade5",
       "anchors": [
         "plan2:D-116",
         "plan2:RV-101"
@@ -121,7 +137,6 @@
         "plan2:RV-101"
       ],
       "pending_parts": [
-        "必带与封闭性（OQ-03b）",
         "terminal_reason 取值（OQ-04）",
         "无臂次调用填法（OQ-05b）"
       ]
@@ -136,7 +151,10 @@
       ],
       "target_path": "crates/evo-engine/tests/dst/dst-capacity-profile.schema.json",
       "status": "candidate",
-      "scope": "indexed"
+      "scope": "indexed",
+      "pending_parts": [
+        "缩小上限的作用域与键名（OQ-16）"
+      ]
     },
     {
       "id": "N9-f1-variance-input-schema",
@@ -161,7 +179,11 @@
       ],
       "target_path": "eval/runner/schema/f1-variance-output.schema.json",
       "status": "candidate",
-      "scope": "indexed"
+      "scope": "indexed",
+      "pending_parts": [
+        "标准差双精度容差与序列化（OQ-01）",
+        "MDE 进位与常量精度（OQ-02）"
+      ]
     },
     {
       "id": "N9-gate0-result-schema",
@@ -197,7 +219,7 @@
     {
       "id": "N9-outcome-row-l1l2-schema",
       "path": "schemas/outcome-row-l1l2.schema.json",
-      "sha256": "ea5891786e993d808a23ed8abd17fa0842f697b089531d6e0699e05bc2fed20f",
+      "sha256": "919a1f5f279b97cb3a440797927faf23f8a79db62f1aaaef07bd978e4332cd85",
       "anchors": [
         "plan2:RV-101",
         "plan2:D-105"
@@ -213,7 +235,7 @@
     {
       "id": "N9-outcome-row-schema",
       "path": "schemas/outcome-row.schema.json",
-      "sha256": "7f4ab99695d93f78abf54065dcec563d61e23ac7eefdfdf529407f92e6d2a2f1",
+      "sha256": "69cedc8d959db2f946c655efbee05618c8b52f8ba05583dd4e98a2db5cba5a68",
       "anchors": [
         "plan2:D-116",
         "plan2:D-105",
@@ -228,7 +250,9 @@
       ],
       "pending_parts": [
         "usage_by_category 形状（OQ-06）",
-        "子任务与移出清单字段类型（OQ-07）"
+        "子任务与移出清单字段类型（OQ-07）",
+        "两类异常的记录列（OQ-08）",
+        "无效行能否为 null（OQ-24）"
       ],
       "rulings": [
         "E22"
@@ -285,7 +309,7 @@
     {
       "id": "N9-budget-authorization-v",
       "path": "vectors/budget-authorization.json",
-      "sha256": "6db182879ee15a723cecbe07d5b999b4fc2fc08243c399438e96fea819103743",
+      "sha256": "e0c26b18c7c981cb79f6597b824ae03569d4828fd3fd38821bd68d232e319d5e",
       "anchors": [
         "plan2:D-116",
         "plan2:RV-95"
@@ -295,6 +319,9 @@
       "scope": "indexed",
       "rulings": [
         "E21"
+      ],
+      "pending_parts": [
+        "续签累计的取数来源（OQ-23）"
       ]
     },
     {
@@ -336,7 +363,11 @@
       ],
       "target_path": "conformance-vectors/p0-9/evidence/f1-variance.json",
       "status": "candidate",
-      "scope": "indexed"
+      "scope": "indexed",
+      "pending_parts": [
+        "标准差双精度容差与序列化（OQ-01）",
+        "MDE 进位与常量精度（OQ-02）"
+      ]
     },
     {
       "id": "N9-host-config-digest-v",
@@ -366,7 +397,10 @@
       ],
       "target_path": "conformance-vectors/p0-9/evidence/metering.json",
       "status": "candidate",
-      "scope": "indexed"
+      "scope": "indexed",
+      "pending_parts": [
+        "预留取整与烟测拒发状态码（OQ-21）"
+      ]
     },
     {
       "id": "N9-sample-unit-cal1-v",
@@ -383,8 +417,8 @@
   "pending": [
     {
       "id": "P-04",
-      "reason": "派发行封闭性与部分字段取值",
-      "blocked_by": "OQ-03b, OQ-04, OQ-05b"
+      "reason": "派发行部分字段取值与填法",
+      "blocked_by": "OQ-04, OQ-05b"
     },
     {
       "id": "P-07",
@@ -460,8 +494,8 @@
         "封闭且全必带",
         "开放"
       ],
-      "handled_as": "不约束",
-      "resolution": "not_frozen"
+      "handled_as": "列出的键必带，未知键不拒收",
+      "resolution": "determined"
     },
     {
       "id": "OQ-04",
@@ -685,7 +719,7 @@
         "plan2:D-109",
         "plan2:UV-30"
       ],
-      "question": "预案启用后仓级基线含义与曝光并集算法。",
+      "question": "预案启用后仓级基线字段的含义。",
       "readings": [
         "保留并忽略",
         "另定"
@@ -752,6 +786,34 @@
       "handled_as": "结局行每行带 host_config_paths_sha256",
       "resolution": "ruled",
       "ruling": "E22"
+    },
+    {
+      "id": "OQ-23",
+      "anchors": [
+        "plan2:D-79",
+        "plan2:D-116"
+      ],
+      "question": "文件不记本份实付，以前各份合计从何处取。",
+      "readings": [
+        "账本或派发记录",
+        "另加字段"
+      ],
+      "handled_as": "只核第 1 份为 0 与上限",
+      "resolution": "not_frozen"
+    },
+    {
+      "id": "OQ-24",
+      "anchors": [
+        "plan2:RV-101",
+        "plan2:D-116"
+      ],
+      "question": "无效行的结果与用量列能否为 null。",
+      "readings": [
+        "可为 null（现行引擎接受 y 为空）",
+        "一律须有值"
+      ],
+      "resolution": "not_frozen",
+      "handled_as": "无效行允许 null；身份与枚举列一律校验"
     }
   ]
 }

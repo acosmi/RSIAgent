@@ -128,13 +128,14 @@
       "required": {
         "maximum": {
           "changed": true,
-          "see": "plan2:D-105"
+          "see": "plan2:P0-6"
         }
       },
       "status": "required",
       "anchors": [
         "plan2:D-116",
-        "plan2:RV-113"
+        "plan2:RV-113",
+        "plan2:P0-6"
       ],
       "source": "eval/gate0/schema/rsia.gate0_registration.v1.json:486@df5fc78",
       "scope": "indexed"
@@ -177,7 +178,7 @@
         "redacted": true
       },
       "required": {
-        "see": "plan2:D-105",
+        "value": "默认价格档现用模型的完整名称",
         "rule": "与 decision_config 同值"
       },
       "status": "required",
@@ -186,7 +187,7 @@
         "plan2:RV-113"
       ],
       "source": "eval/gate0/schema/template.registration.json:14@df5fc78",
-      "note": "不写模型名称",
+      "note": "无可引编号，不写模型名称",
       "scope": "indexed"
     },
     {
@@ -197,7 +198,7 @@
         "redacted": true
       },
       "required": {
-        "see": "plan2:D-105",
+        "value": "默认价格档现用模型的完整名称",
         "rule": "与 exec_profile 同值"
       },
       "status": "required",
@@ -206,7 +207,8 @@
         "plan2:RV-113"
       ],
       "source": "eval/gate0/schema/template.registration.json:34@df5fc78",
-      "scope": "indexed"
+      "scope": "indexed",
+      "note": "无可引编号，不写模型名称"
     },
     {
       "id": "T-03",
@@ -263,7 +265,7 @@
           "kind": "input",
           "category": "cache_write_5m",
           "micros_per_mtok": {
-            "see": "plan2:D-79"
+            "rule": "取该缓存类别在默认价格档的现行单价"
           }
         },
         {
@@ -271,7 +273,7 @@
           "kind": "input",
           "category": "cache_write_1h",
           "micros_per_mtok": {
-            "see": "plan2:D-79"
+            "rule": "取该缓存类别在默认价格档的现行单价"
           }
         },
         {
@@ -279,7 +281,7 @@
           "kind": "input",
           "category": "cache_read",
           "micros_per_mtok": {
-            "see": "plan2:D-79"
+            "rule": "取该缓存类别在默认价格档的现行单价"
           }
         }
       ],
@@ -289,7 +291,8 @@
         "plan2:RV-113"
       ],
       "source": "eval/gate0/schema/template.registration.json:48@df5fc78",
-      "scope": "indexed"
+      "scope": "indexed",
+      "note": "缓存单价无可引编号"
     },
     {
       "id": "T-06",
@@ -336,11 +339,12 @@
         "redacted": true
       },
       "required": {
-        "see": "plan2:D-105"
+        "see": "plan2:P0-6"
       },
       "status": "required",
       "anchors": [
-        "plan2:D-116"
+        "plan2:D-116",
+        "plan2:P0-6"
       ],
       "source": "eval/gate0/schema/template.registration.json:121@df5fc78",
       "scope": "indexed"
@@ -385,12 +389,13 @@
       ],
       "current": "输入 token 初值常量为旧值",
       "required": {
-        "see": "plan2:D-105"
+        "see": "plan2:P0-6"
       },
       "status": "required",
       "anchors": [
         "plan2:D-105",
-        "plan2:D-116"
+        "plan2:D-116",
+        "plan2:P0-6"
       ],
       "scope": "indexed"
     },
@@ -579,7 +584,22 @@
         "tier_from": "price_snapshot (p_in,p_out)",
         "flagship_enabled_by": "governance/plan2-manifest.json#budget_flagship_lines",
         "values": {
-          "see": "plan2:D-79"
+          "rule": "各预算行自身的上限",
+          "see_rows": [
+            "plan2:B-01",
+            "plan2:B-02",
+            "plan2:B-03",
+            "plan2:B-04",
+            "plan2:B-05",
+            "plan2:B-06",
+            "plan2:B-07",
+            "plan2:B-08",
+            "plan2:B-09",
+            "plan2:B-10",
+            "plan2:B-12",
+            "plan2:B-13",
+            "plan2:B-14"
+          ]
         }
       },
       "status": "required",
@@ -604,6 +624,70 @@
       "anchors": [
         "plan2:D-79",
         "plan2:D-105"
+      ],
+      "scope": "indexed"
+    },
+    {
+      "id": "B-07t",
+      "file": "scripts/validate_budget_authorization.py",
+      "source": [
+        "scripts/validate_budget_authorization.py:932@df5fc78"
+      ],
+      "current": "无续签序列核对",
+      "required": {
+        "series_key": [
+          "budget_line",
+          "attempt"
+        ],
+        "on_fail": "reject",
+        "checks": [
+          {
+            "id": "prior_files_supplied",
+            "input": "须同时给出以前各份文件",
+            "on_missing": "reject"
+          },
+          {
+            "id": "single_effective",
+            "rule": "同一时刻只有序号最大的一份有效"
+          },
+          {
+            "id": "seq_contiguous",
+            "field": "authorization_seq",
+            "start": 1,
+            "step": 1
+          },
+          {
+            "id": "supersedes_digest",
+            "field": "supersedes_authorization_sha256",
+            "first": null,
+            "later": "前一份文件字节的 SHA-256"
+          },
+          {
+            "id": "prior_totals",
+            "fields": [
+              "prior_settled_usd_micros",
+              "prior_open_reserve_usd_micros"
+            ],
+            "first": 0,
+            "later": "等于以前各份合计",
+            "x-note": "合计的取数来源见 OQ-23"
+          },
+          {
+            "id": "cumulative_cap",
+            "sum_of": [
+              "prior_settled_usd_micros",
+              "prior_open_reserve_usd_micros",
+              "limit_usd_micros"
+            ],
+            "max": "该预算行上限"
+          }
+        ]
+      },
+      "status": "required",
+      "anchors": [
+        "plan2:D-79",
+        "plan2:D-116",
+        "plan2:RV-95"
       ],
       "scope": "indexed"
     },
@@ -653,13 +737,21 @@
         "scripts/signflip_descriptive.py:1124@df5fc78"
       ],
       "current": "判重键无候选字段",
-      "required": "判重键加候选字段",
+      "required": {
+        "unique_key": [
+          "cluster_id",
+          "arm",
+          "run_index",
+          "candidate_id"
+        ],
+        "add_cli_option": "--candidate-id"
+      },
       "status": "required",
       "anchors": [
-        "plan2:D-105"
+        "plan2:D-105",
+        "plan2:AM-02"
       ],
-      "scope": "extra",
-      "blocked_by": "plan2:D-103"
+      "scope": "indexed"
     },
     {
       "id": "G-04",
@@ -683,13 +775,20 @@
         "eval/gate0/rsia-gate0-validate.py:2527@df5fc78"
       ],
       "current": "R-12 比较簇与仓的 base_commit",
-      "required": "预案启用时不做该比较",
+      "required": {
+        "base_commit_comparison": "skip",
+        "exposure_union_key": [
+          "repo",
+          "base_commit"
+        ]
+      },
       "status": "conditional",
       "anchors": [
         "plan2:D-109",
         "plan2:UV-30"
       ],
-      "scope": "indexed"
+      "scope": "indexed",
+      "note": "仅预案启用时适用"
     },
     {
       "id": "R-01",
