@@ -480,10 +480,21 @@
       "version_combination": "allowed"
     }
   },
-  "staging_premise": "只断言版本组合允许。完整暂存另需：各登记在库且与实机一致，父包已批准，来源与依赖有效，水位相符",
+  "staging_premise": "只验版本组合。另需登记同实机、父包已批、来源依赖水位有效、环境摘要匹配、提案人即调用者；有主体集须Worker操作者凭据",
   "environment_bound": [
     "host_registration.grader_code_digest",
     "host_registration.grader_workspace",
-    "host_registration.grader_uid"
+    "host_registration.grader_uid",
+    "host_registration.host_uid",
+    "host_registration.administrator_uid",
+    "host_registration.credential_binding_digest",
+    "principal_set.host.uid",
+    "principal_set.grader.uid",
+    "principal_set.administrator.uid",
+    "principal_set.worker.uid",
+    "principal_set.host.credential_digest",
+    "principal_set.grader.credential_digest",
+    "principal_set.administrator.credential_digest",
+    "principal_set.worker.credential_digest"
   ]
 }

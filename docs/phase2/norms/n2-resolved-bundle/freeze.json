@@ -27,7 +27,7 @@
     {
       "id": "memory-policy-patch.v1",
       "path": "schemas/memory-policy-patch.v1.schema.json",
-      "sha256": "1d4464c21207cc3abc2ba2459c1e74e6eb4791d680452a76112416ba069e8ec8",
+      "sha256": "c6afddf724beb87a4da1c811a54861bc4f4ceee30547b0210b6c15e8678e223d",
       "anchors": [
         "plan2:AM-48",
         "plan2:D-107",
@@ -39,9 +39,6 @@
       "scope": "dependency",
       "needed_by": [
         "plan2:AM-48"
-      ],
-      "pending_parts": [
-        "carrier_record"
       ]
     },
     {
@@ -253,7 +250,7 @@
     {
       "id": "x1-v3-parent-v4-child",
       "path": "vectors/x1-v3-parent-v4-child.json",
-      "sha256": "6b5b9fcd05f7b14f570b6f029fb29623dacdc66324ae98a59be681ee4ef59f4a",
+      "sha256": "ab6cb1a5536c913d105569ce1eb73d5f9c6d54c913a22a3673d23d18a5868193",
       "anchors": [
         "plan2:D-81",
         "plan2:RV-45",
@@ -289,6 +286,34 @@
       "target_path": "conformance-vectors/resolved-bundle/x3-v4-strict-and-origin-set.json",
       "status": "candidate",
       "scope": "indexed"
+    },
+    {
+      "id": "x4-v4-origins-reversed",
+      "path": "vectors/x4-v4-origins-reversed.json",
+      "sha256": "d6f897fd5023754d9bb473cedeb06a8392cb43f389148164024e985d2f4800d5",
+      "anchors": [
+        "plan2:AM-48",
+        "plan2:D-107",
+        "plan2:RV-44",
+        "plan2:A1-18"
+      ],
+      "target_path": "conformance-vectors/resolved-bundle/x4-v4-origins-reversed.json",
+      "status": "candidate",
+      "scope": "indexed"
+    },
+    {
+      "id": "x5-v4-ninth-baseline-with-policy",
+      "path": "vectors/x5-v4-ninth-baseline-with-policy.json",
+      "sha256": "1d4608bf7d2f2239808b42f13385834cfec79ce842ef73aa7aefe48ace681756",
+      "anchors": [
+        "plan2:AM-48",
+        "plan2:D-107",
+        "plan2:RV-44",
+        "plan2:A1-18"
+      ],
+      "target_path": "conformance-vectors/resolved-bundle/x5-v4-ninth-baseline-with-policy.json",
+      "status": "candidate",
+      "scope": "indexed"
     }
   ],
   "pending": [
@@ -308,16 +333,9 @@
     },
     {
       "id": "staging-execution",
-      "reason": "g5 的拒绝与 x1 的版本组合只给输入与期望，未经实现执行",
+      "reason": "g5 的拒绝与 x1 的版本组合未经实现执行；由二期内核改动 PR 补真跑暂存的测试",
       "blocked_by": [
         "V4 暂存实现"
-      ]
-    },
-    {
-      "id": "memory-policy-patch-carrier",
-      "reason": "补丁对象的承载记录未定",
-      "blocked_by": [
-        "ruling pending"
       ]
     }
   ],
@@ -377,8 +395,8 @@
         "只由 origins 反推",
         "随编译输入持久化"
       ],
-      "resolution": "escalated",
-      "handled_as": "现无记录承载补丁；是否持久化待裁决"
+      "resolution": "determined",
+      "handled_as": "不入库，由第 9 项 origin 与包内策略反推"
     },
     {
       "id": "OQ-5",
