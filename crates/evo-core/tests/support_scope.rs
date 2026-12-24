@@ -2629,6 +2629,10 @@ const PUBLIC_RECORD_PINS_SHA256: &str =
     "38bbd223389c9c63b794f344bd45de4873e325cd56af2a13dafa00948288e36a";
 const ORIGINAL_RECORDS_PATH: &str =
     "out/audit-20260930/qa/ag-210-public-evidence/original-records.json";
+const ANCESTRY_EXCEPTIONS: &str =
+    include_str!("../../../reports/support-scope-ancestry-exceptions.json");
+const ANCESTRY_EXCEPTIONS_SHA256: &str =
+    "a848488b5019faf0a374ae7ef022dbaa901c6f2f1a871e49b20053a7ada6b39d";
 
 /// The reviewed V080.d pins shared by both checkers: withdrawn tuples, relation pairs, original
 /// and public record digests, missing-register triples and the register file SHA-256.
@@ -9668,4 +9672,79 @@ fn every_canonical_pull_request_requires_execution() {
             "{error}"
         );
     }
+}
+
+/// D-62: the ancestry exceptions live outside the frozen records, in a file pinned by both
+/// checkers. Git facts are recomputed only by `check_support_scope.py --verify-git-ancestry`;
+/// this side holds the pin and ties every entry to the record it excuses.
+fn validate_ancestry_exceptions(
+    raw: &str,
+    records: &BTreeMap<String, (String, Value)>,
+) -> Result<BTreeMap<String, String>, String> {
+    if evo_core::hash(raw.as_bytes()) != ANCESTRY_EXCEPTIONS_SHA256 {
+        return Err("ancestry exception file differs from its pinned SHA-256".into());
+    }
+    let mut kinds = BTreeMap::new();
+    for entry in load_json_strict(raw)?
+        .as_array()
+        .ok_or("ancestry exception file must be an array")?
+    {
+        let id = nonempty_string(&entry["record_id"], "record_id")?.to_string();
+        let (_, record) = records
+            .get(&id)
+            .ok_or_else(|| format!("{id}: exception names no current record"))?;
+        for field in ["source_sha", "merged_sha"] {
+            if entry[field] != record[field] {
+                return Err(format!("{id}: exception {field} differs from the record"));
+            }
+        }
+        let kind = nonempty_string(&entry["kind"], "kind")?.to_string();
+        if kinds.insert(id.clone(), kind).is_some() {
+            return Err(format!("{id}: duplicate exception"));
+        }
+    }
+    Ok(kinds)
+}
+
+#[test]
+fn ancestry_exceptions_are_the_pinned_five() {
+    let records = collect_records(&load_manifest(&repo_root())["e_scopes"]);
+    let kinds = validate_ancestry_exceptions(ANCESTRY_EXCEPTIONS, &records).unwrap();
+    let missing = "source_object_missing";
+    let stray = "source_not_ancestor_of_merge";
+    let expected = [
+        ("E03.ag079_local_scoped_acceptance", missing),
+        ("E04.ag082_local_scoped_acceptance", missing),
+        ("E04.ag206_reconcile_without_output_v45", stray),
+        ("E13.ag081_local_scoped_acceptance", missing),
+        (
+            "E16.5.ag205_trace_export_capacity_single_authority_v45",
+            stray,
+        ),
+    ];
+    assert_eq!(
+        kinds,
+        expected
+            .iter()
+            .map(|(id, kind)| (id.to_string(), kind.to_string()))
+            .collect()
+    );
+    for tampered in [
+        format!("{ANCESTRY_EXCEPTIONS} "),
+        ANCESTRY_EXCEPTIONS.replacen("false", "true", 1),
+    ] {
+        assert!(
+            validate_ancestry_exceptions(&tampered, &records)
+                .unwrap_err()
+                .contains("pinned SHA-256")
+        );
+    }
+    let id = "E13.ag081_local_scoped_acceptance";
+    let mut changed = records.clone();
+    changed.get_mut(id).unwrap().1["merged_sha"] = Value::Null;
+    let error = validate_ancestry_exceptions(ANCESTRY_EXCEPTIONS, &changed).unwrap_err();
+    assert!(error.contains("exception merged_sha differs"), "{error}");
+    changed.remove(id);
+    let error = validate_ancestry_exceptions(ANCESTRY_EXCEPTIONS, &changed).unwrap_err();
+    assert!(error.contains("names no current record"), "{error}");
 }

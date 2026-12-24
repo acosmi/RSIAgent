@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
 """Read-only validator for the frozen rsia.support_scope.v2 derivative.
 
-The checker never executes manifest commands, starts subprocesses, accesses the
-network, or writes repository files. Exit 0 means structure plus, unless
+The checker never executes manifest commands, accesses the network, or writes
+repository files. It starts no subprocess except read-only git in the separate
+--verify-git-ancestry mode (D-12, D-62). Exit 0 means structure plus, unless
 --structure-only is given, the local evidence judgment; it is not an acceptance,
 effect, license, host, deployment, or merge decision. Without --evidence-root the
 check fails closed once an out/ evidence path is unjudged, unless --structure-only
@@ -13,7 +14,9 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import os
 import re
+import subprocess
 import sys
 import tomllib
 from dataclasses import dataclass, field
@@ -2097,6 +2100,167 @@ def run_check(repo_root: Path, manifest_rel: str, source_of_truth: Path | None, 
         report.fail(str(exc))
     return report
 
+ANCESTRY_EXCEPTIONS_PATH = "reports/support-scope-ancestry-exceptions.json"
+ANCESTRY_EXCEPTIONS_SHA256 = "a848488b5019faf0a374ae7ef022dbaa901c6f2f1a871e49b20053a7ada6b39d"
+ANCESTRY_EXCEPTION_KEYS = {"record_id", "kind", "source_sha", "merged_sha", "checked_at_sha", "predicates"}
+ANCESTRY_PREDICATE_KEYS = ("source_object_present", "merged_object_missing", "is_first_parent_merge", "source_is_ancestor")
+ANCESTRY_KINDS = {"source_object_missing", "source_not_ancestor_of_merge", "merged_object_missing"}
+# The record set R24 is bounded by these immutable first-parent merge commits (D-62), never by pull request numbers.
+R24_MERGES = frozenset((
+    "4f4dc6a2bd6a202e527b51bd5de3d629cca41b4b",
+    "d8849117c9c22f92bf7e3230600a176e55584046",
+    "b88367b6a6e4c7fe8ab3feb05f27c0b7835c8207",
+    "dd5907f2d824e132c4348ec388bf47a87b69050a",
+    "1d3e466051f8524b0cf8fcaebed6dd1c74d27a70",
+))
+
+
+def _ancestry_git(repo_root: Path, *args: str, stdin: str = "", ok: tuple[int, ...] = (0,)) -> subprocess.CompletedProcess[str]:
+    """One read-only git call that neither inherits GIT_* nor fetches objects, and reads parents from the commit objects
+    themselves: replace refs, the graft file and the commit-graph are all ignored."""
+    env = {key: value for key, value in os.environ.items() if not key.startswith("GIT_")}
+    env.update(GIT_NO_REPLACE_OBJECTS="1", GIT_GRAFT_FILE=os.devnull, GIT_NO_LAZY_FETCH="1", GIT_OPTIONAL_LOCKS="0", GIT_TERMINAL_PROMPT="0")
+    result = subprocess.run(["git", "-C", str(repo_root), "-c", "core.commitGraph=false", *args], input=stdin, env=env, capture_output=True, text=True, check=False)
+    if result.returncode not in ok:
+        raise CheckerError(f"git {args[0]} failed: {result.stderr.strip() or result.returncode}")
+    return result
+
+
+def refuse_shallow_clone(repo_root: Path) -> None:
+    """Ancestry answers on a shallow clone are wrong, not merely incomplete (A0A-13)."""
+    if _ancestry_git(repo_root, "rev-parse", "--is-shallow-repository").stdout.strip() != "false":
+        raise CheckerError("shallow_clone_not_supported: ancestry verification needs a clone with full history")
+
+
+def _ancestry_records(manifest: Any) -> dict[str, dict[str, Any]]:
+    """Every current record by id, whichever repository its pull request belongs to."""
+    scopes = manifest.get("e_scopes") if isinstance(manifest, dict) else None
+    if not isinstance(scopes, dict) or not scopes:
+        raise CheckerError("ancestry: e_scopes must be a non-empty object")
+    records: dict[str, dict[str, Any]] = {}
+    for task, entry in scopes.items():
+        items = entry.get("verified_subscopes") if isinstance(entry, dict) else None
+        if not isinstance(items, list):
+            raise CheckerError(f"ancestry: {task}: verified_subscopes must be an array")
+        for record in items:
+            if not isinstance(record, dict):
+                raise CheckerError(f"ancestry: {task}: evidence record is not an object")
+            identifier = nonempty(record.get("id"), f"ancestry: {task} evidence id")
+            if identifier in records:
+                raise CheckerError(f"ancestry: duplicate evidence id {identifier}")
+            if "merged_sha" not in record:
+                raise CheckerError(f"ancestry: {identifier}: merged_sha is absent")
+            fields = ["source_sha"] + (["merged_sha"] if record["merged_sha"] is not None else [])
+            for name in fields:
+                if not isinstance(record.get(name), str) or not HEX40.fullmatch(record[name]):
+                    raise CheckerError(f"ancestry: {identifier}: {name} must be lowercase 40-hex")
+            records[identifier] = record
+    return records
+
+
+def ancestry_predicates(repo_root: Path, commit: str, records: dict[str, dict[str, Any]]) -> dict[str, dict[str, bool]]:
+    """The four predicates of every record that carries a merged_sha, judged on the first-parent chain of `commit`."""
+    merged_records = {identifier: record for identifier, record in records.items() if record["merged_sha"] is not None}
+    wanted = sorted({record[name] for record in merged_records.values() for name in ("source_sha", "merged_sha")})
+    listing = _ancestry_git(repo_root, "cat-file", "--batch-check=%(objectname) %(objecttype)", stdin="".join(f"{sha}\n" for sha in wanted))
+    commits = {line.split(" ")[0] for line in listing.stdout.splitlines() if line.endswith(" commit")}
+    first_parent = set(_ancestry_git(repo_root, "rev-list", "--first-parent", commit).stdout.split())
+    merges = sorted({record["merged_sha"] for record in merged_records.values()} & commits)
+    parents: dict[str, int] = {}
+    if merges:
+        walked = _ancestry_git(repo_root, "rev-list", "--no-walk", "--parents", "--stdin", stdin="".join(f"{sha}\n" for sha in merges))
+        parents = {line.split()[0]: len(line.split()) - 1 for line in walked.stdout.splitlines()}
+    result = {}
+    for identifier, record in merged_records.items():
+        source, merged = record["source_sha"], record["merged_sha"]
+        source_present, merged_present = source in commits, merged in commits
+        ancestor = source_present and merged_present and _ancestry_git(repo_root, "merge-base", "--is-ancestor", source, merged, ok=(0, 1)).returncode == 0
+        result[identifier] = {
+            "source_object_present": source_present,
+            "merged_object_missing": not merged_present,
+            "is_first_parent_merge": merged in first_parent and parents.get(merged, 0) >= 2,
+            "source_is_ancestor": ancestor,
+        }
+    return result
+
+
+def ancestry_passes(predicates: dict[str, bool]) -> bool:
+    return not predicates["merged_object_missing"] and predicates["is_first_parent_merge"] and predicates["source_is_ancestor"]
+
+
+def _ancestry_kinds(predicates: dict[str, bool]) -> set[str]:
+    """The exception kinds that truthfully name a failure; a failure none of them names cannot be excused."""
+    kinds = set()
+    if predicates["merged_object_missing"]:
+        kinds.add("merged_object_missing")
+    if not predicates["source_object_present"]:
+        kinds.add("source_object_missing")
+    if predicates["source_object_present"] and not predicates["merged_object_missing"] and not predicates["source_is_ancestor"]:
+        kinds.add("source_not_ancestor_of_merge")
+    return kinds
+
+
+def load_ancestry_exceptions(repo_root: Path, pin: str) -> dict[str, dict[str, Any]]:
+    path = inspect_relative(repo_root, ANCESTRY_EXCEPTIONS_PATH, "ancestry exception file", True)
+    raw = path.read_bytes()
+    if hashlib.sha256(raw).hexdigest() != pin:
+        raise CheckerError("ancestry exception file differs from its pinned SHA-256")
+    entries = load_json_strict(raw.decode("utf-8"))
+    if not isinstance(entries, list):
+        raise CheckerError("ancestry exception file must be an array")
+    exceptions: dict[str, dict[str, Any]] = {}
+    for index, entry in enumerate(entries):
+        what = f"ancestry_exceptions[{index}]"
+        if not isinstance(entry, dict) or set(entry) != ANCESTRY_EXCEPTION_KEYS:
+            raise CheckerError(f"{what}: keys must be exactly {sorted(ANCESTRY_EXCEPTION_KEYS)}")
+        identifier = nonempty(entry["record_id"], f"{what} record_id")
+        if identifier in exceptions:
+            raise CheckerError(f"{what}: duplicate record_id {identifier}")
+        if not isinstance(entry["kind"], str) or entry["kind"] not in ANCESTRY_KINDS:
+            raise CheckerError(f"{what}: kind must be one of {sorted(ANCESTRY_KINDS)}")
+        for name in ("source_sha", "merged_sha", "checked_at_sha"):
+            if not isinstance(entry[name], str) or not HEX40.fullmatch(entry[name]):
+                raise CheckerError(f"{what}: {name} must be lowercase 40-hex")
+        predicates = entry["predicates"]
+        if not isinstance(predicates, dict) or set(predicates) != set(ANCESTRY_PREDICATE_KEYS) or any(type(value) is not bool for value in predicates.values()):
+            raise CheckerError(f"{what}: predicates must be exactly the booleans {list(ANCESTRY_PREDICATE_KEYS)}")
+        exceptions[identifier] = entry
+    return exceptions
+
+
+def verify_git_ancestry(repo_root: Path, commit: str, manifest_rel: str, pin: str | None = None) -> dict[str, Any]:
+    """Check every merged_sha against git; a failing record needs a matching pinned exception, a passing one none."""
+    refuse_shallow_clone(repo_root)
+    resolved = _ancestry_git(repo_root, "rev-parse", "--verify", "--end-of-options", f"{commit}^{{commit}}").stdout.strip()
+    manifest = load_json_strict(inspect_relative(repo_root, manifest_rel, "manifest", True).read_text(encoding="utf-8"))
+    records = _ancestry_records(manifest)
+    exceptions = load_ancestry_exceptions(repo_root, ANCESTRY_EXCEPTIONS_SHA256 if pin is None else pin)
+    judged = ancestry_predicates(repo_root, resolved, records)
+    errors, applied = [], []
+    for identifier, predicates in judged.items():
+        record, entry = records[identifier], exceptions.get(identifier)
+        observed = f"source_sha {record['source_sha']}, merged_sha {record['merged_sha']}, predicates {json.dumps(predicates, sort_keys=True)}"
+        if ancestry_passes(predicates):
+            if entry is not None:
+                errors.append(f"{identifier}: stale ancestry exception: the record passes git ancestry ({observed})")
+        elif entry is None:
+            errors.append(f"{identifier}: git ancestry failed and no exception is registered ({observed})")
+        elif (entry["source_sha"], entry["merged_sha"]) != (record["source_sha"], record["merged_sha"]) or entry["predicates"] != predicates or entry["kind"] not in _ancestry_kinds(predicates):
+            errors.append(f"{identifier}: ancestry exception (kind {entry['kind']}) does not match the recomputed facts ({observed})")
+        else:
+            applied.append(identifier)
+    errors.extend(f"{identifier}: stale ancestry exception: no current record with a merged_sha has this id" for identifier in sorted(set(exceptions) - set(judged)))
+    r24 = [records[identifier] for identifier in judged if records[identifier]["merged_sha"] in R24_MERGES]
+    return {
+        "commit": resolved,
+        "records_with_merged_sha": len(judged),
+        "records_passing": sum(ancestry_passes(predicates) for predicates in judged.values()),
+        "exceptions_applied": sorted(applied),
+        "r24_records": len(r24),
+        "r24_with_supersedes": sum(bool(record.get("supersedes")) for record in r24),
+        "errors": errors,
+    }
+
 def build_arg_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description="Read-only rsia.support_scope.v2 structural checker")
     parser.add_argument("--repo-root", required=True, type=Path)
@@ -2104,6 +2268,11 @@ def build_arg_parser() -> argparse.ArgumentParser:
     parser.add_argument("--project-license-metadata-only", action="store_true")
     parser.add_argument("--workspace-packages-only", action="store_true")
     parser.add_argument("--source-of-truth", type=Path)
+    parser.add_argument(
+        "--verify-git-ancestry",
+        metavar="COMMIT",
+        help=f"only check every record's merged_sha against git history as seen from COMMIT (needs a full clone); failures need an entry in {ANCESTRY_EXCEPTIONS_PATH}",
+    )
     parser.add_argument("--known-missing", help=f"missing-evidence register relative to --repo-root (default {DEFAULT_KNOWN_MISSING}, the only reviewed register); must equal evidence_missing_register.path")
     judgment = parser.add_mutually_exclusive_group()
     judgment.add_argument("--evidence-root", type=Path, help="directory that holds the local evidence store out/ (normally the primary checkout); every out/ evidence path is judged against it")
@@ -2119,6 +2288,17 @@ def main(argv: list[str] | None = None) -> int:
     parser = build_arg_parser()
     args = parser.parse_args(argv)
     manifest_only = (args.known_missing, args.evidence_root, True if args.structure_only else None)
+    if args.verify_git_ancestry is not None:
+        other_modes = (args.project_license_metadata_only, args.workspace_packages_only)
+        if any(other_modes) or args.source_of_truth is not None or any(item is not None for item in manifest_only):
+            parser.error("verify-git-ancestry accepts only --repo-root and --manifest")
+        try:
+            result = verify_git_ancestry(args.repo_root.absolute(), args.verify_git_ancestry, args.manifest or "reports/support-scope.json")
+        except (CheckerError, OSError, UnicodeError) as exc:
+            print(json.dumps({"errors": [str(exc)]}))
+            return 1
+        print(json.dumps(result, indent=2, sort_keys=True))
+        return 1 if result["errors"] else 0
     if args.workspace_packages_only:
         if args.project_license_metadata_only or args.manifest is not None or args.source_of_truth is not None or any(item is not None for item in manifest_only):
             parser.error("workspace-packages-only accepts only --repo-root")

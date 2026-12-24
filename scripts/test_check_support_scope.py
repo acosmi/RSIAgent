@@ -7,6 +7,8 @@ import copy
 import hashlib
 import io
 import json
+import os
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -2817,6 +2819,257 @@ class FactFunctionTokenTreeTests(unittest.TestCase):
             prefix = 'const PREVIOUS_ITEM: [(); 1] = [()];\n// ([)]\nconst DELIMITER_DOC: &str = "([)]";\n'
             path.write_text(original.replace(function, prefix + function, 1), encoding="utf-8")
             self.assertEqual(css.reviewed_merge_facts(repo.root), css.reviewed_merge_facts(REAL_ROOT))
+
+class _AncestryRepo:
+    """A throwaway git history: one legitimate first-parent merge plus every way a claim can be wrong.
+
+    main:  base - good (merge of source) - squash - latest (merge of topic)
+    `stray` is a commit no merge contains; `nested` is a merge that only a side branch carries."""
+
+    ABSENT = "f" * 40
+
+    def __init__(self, root: Path) -> None:
+        self.root = root
+        self.env = {key: value for key, value in os.environ.items() if not key.startswith("GIT_")}
+        self.env.update(GIT_CONFIG_NOSYSTEM="1", GIT_CONFIG_GLOBAL=os.devnull, GIT_AUTHOR_NAME="Ancestry fixture",
+                        GIT_AUTHOR_EMAIL="fixture@example.invalid", GIT_COMMITTER_NAME="Ancestry fixture",
+                        GIT_COMMITTER_EMAIL="fixture@example.invalid")
+        self.git("init", "-q", "--template=", "--initial-branch=main")
+        self.tree = self.git("mktree", data="")
+        base = self.commit("base")
+        self.source = self.commit("source", base)
+        self.good = self.commit("good", base, self.source)
+        self.squash = self.commit("squash", self.good)
+        self.topic = self.commit("topic", self.squash)
+        self.latest = self.commit("latest", self.squash, self.topic)
+        self.stray = self.commit("stray", base)
+        self.nested = self.commit("nested", self.source, self.stray)
+        self.git("update-ref", "refs/heads/main", self.latest)
+        self.git("update-ref", "refs/heads/side", self.nested)
+
+    def git(self, *args: str, data: str | None = None) -> str:
+        result = subprocess.run(["git", "-C", str(self.root), *args], input=data, env=self.env, capture_output=True, text=True, check=False)
+        if result.returncode:
+            raise AssertionError(result.stderr)
+        return result.stdout.strip()
+
+    def commit(self, message: str, *parents: str) -> str:
+        flags = [item for parent in parents for item in ("-p", parent)]
+        return self.git("-c", "commit.gpgsign=false", "commit-tree", self.tree, *flags, data=message + "\n")
+
+    def record(self, name: str, source: str, merged: str | None, owner: str = "acosmi", number: int = 1) -> dict:
+        return {"id": f"E00.{name}", "source_sha": source, "merged_sha": merged, "pr": f"https://github.com/{owner}/RSIAgent/pull/{number}"}
+
+    def exception(self, record: dict, kind: str, *, present: bool, missing: bool, merge: bool, ancestor: bool) -> dict:
+        return {"record_id": record["id"], "kind": kind, "source_sha": record["source_sha"], "merged_sha": record["merged_sha"],
+                "checked_at_sha": self.latest,
+                "predicates": {"source_object_present": present, "merged_object_missing": missing,
+                               "is_first_parent_merge": merge, "source_is_ancestor": ancestor}}
+
+    def write(self, records: list[dict], exceptions: list[dict]) -> str:
+        _write(self.root / "reports/support-scope.json", json.dumps({"e_scopes": {"E00": {"verified_subscopes": records}}}))
+        raw = json.dumps(exceptions, indent=2) + "\n"
+        _write(self.root / css.ANCESTRY_EXCEPTIONS_PATH, raw)
+        return hashlib.sha256(raw.encode()).hexdigest()
+
+
+class GitAncestryTests(unittest.TestCase):
+    """A0A-03a / A0A-04 (D-12, D-62)."""
+
+    def setUp(self) -> None:
+        temp = tempfile.TemporaryDirectory(prefix="rsia-ancestry-")
+        self.addCleanup(temp.cleanup)
+        self.temp = Path(temp.name)
+        (self.temp / "repo").mkdir()
+        self.repo = _AncestryRepo(self.temp / "repo")
+
+    def verify(self, records: list[dict], exceptions: list[dict] = [], commit: str = "HEAD") -> dict:
+        pin = self.repo.write(records, list(exceptions))
+        return css.verify_git_ancestry(self.repo.root, commit, "reports/support-scope.json", pin)
+
+    def assert_one_error(self, result: dict, text: str) -> None:
+        self.assertEqual(len(result["errors"]), 1, result)
+        self.assertIn(text, result["errors"][0])
+
+    def failures(self) -> dict[str, tuple[dict, dict]]:
+        """name -> (record, its only truthful exception)."""
+        repo = self.repo
+        cases = {
+            "merged_missing": (repo.source, repo.ABSENT, "merged_object_missing", (True, True, False, False)),
+            "source_missing": (repo.ABSENT, repo.good, "source_object_missing", (False, False, True, False)),
+            "source_missing_squash": (repo.ABSENT, repo.squash, "source_object_missing", (False, False, False, False)),
+            "not_ancestor": (repo.stray, repo.good, "source_not_ancestor_of_merge", (True, False, True, False)),
+        }
+        result = {}
+        for name, (source, merged, kind, (present, missing, merge, ancestor)) in cases.items():
+            record = repo.record(name, source, merged)
+            result[name] = (record, repo.exception(record, kind, present=present, missing=missing, merge=merge, ancestor=ancestor))
+        return result
+
+    def test_legitimate_records_of_both_owners_pass_and_unmerged_records_are_skipped(self) -> None:
+        repo = self.repo
+        result = self.verify([
+            repo.record("historical", repo.source, repo.good),
+            repo.record("canonical", repo.topic, repo.latest, owner="openwrok"),
+            repo.record("unmerged", repo.stray, None, owner="openwrok", number=2),
+        ])
+        self.assertEqual((result["errors"], result["records_with_merged_sha"], result["records_passing"], result["commit"]), ([], 2, 2, repo.latest))
+
+    def test_each_predicate_fails_without_an_exception_and_passes_with_the_matching_one(self) -> None:
+        for name, (record, entry) in self.failures().items():
+            with self.subTest(name=name):
+                self.assert_one_error(self.verify([record]), "no exception is registered")
+                result = self.verify([record], [entry])
+                self.assertEqual((result["errors"], result["exceptions_applied"]), ([], [record["id"]]))
+
+    def test_a_merge_off_the_first_parent_chain_or_a_single_parent_commit_fails(self) -> None:
+        repo = self.repo
+        # No exception kind names these two failures while the source is a present ancestor: they can never be excused.
+        for name, merged in (("side_merge", repo.nested), ("single_parent", repo.squash)):
+            record = repo.record(name, repo.source, merged)
+            with self.subTest(name=name):
+                self.assert_one_error(self.verify([record]), '"is_first_parent_merge": false')
+                for kind in sorted(css.ANCESTRY_KINDS):
+                    entry = repo.exception(record, kind, present=True, missing=False, merge=False, ancestor=True)
+                    self.assert_one_error(self.verify([record], [entry]), "does not match")
+        # The same record is judged from the given commit: before its merge, `latest` is not on the chain.
+        record = repo.record("later", repo.topic, repo.latest)
+        self.assert_one_error(self.verify([record], commit=repo.squash), '"is_first_parent_merge": false')
+
+    def test_an_exception_that_differs_from_the_recomputed_facts_is_refused(self) -> None:
+        record, entry = self.failures()["not_ancestor"]
+        for field, value in (
+            ("kind", "source_object_missing"), ("kind", "merged_object_missing"), ("source_sha", self.repo.source),
+            ("merged_sha", self.repo.latest), ("predicates", {**entry["predicates"], "source_is_ancestor": True}),
+        ):
+            with self.subTest(field=field, value=value):
+                self.assert_one_error(self.verify([record], [{**entry, field: value}]), "does not match")
+
+    def test_stale_exceptions_are_refused(self) -> None:
+        repo = self.repo
+        record = repo.record("good", repo.source, repo.good)
+        entry = repo.exception(record, "source_not_ancestor_of_merge", present=True, missing=False, merge=True, ancestor=False)
+        self.assert_one_error(self.verify([record], [entry]), "stale ancestry exception: the record passes")
+        self.assert_one_error(self.verify([record], [{**entry, "record_id": "E00.gone"}]), "no current record")
+
+    def test_one_changed_byte_or_a_malformed_entry_is_refused(self) -> None:
+        record, entry = self.failures()["not_ancestor"]
+        pin = self.repo.write([record], [entry])
+        path = self.repo.root / css.ANCESTRY_EXCEPTIONS_PATH
+        path.write_bytes(path.read_bytes() + b" ")
+        with self.assertRaisesRegex(css.CheckerError, "pinned SHA-256"):
+            css.verify_git_ancestry(self.repo.root, "HEAD", "reports/support-scope.json", pin)
+        path.unlink()
+        with self.assertRaises(css.CheckerError):
+            css.verify_git_ancestry(self.repo.root, "HEAD", "reports/support-scope.json", pin)
+        for broken in (
+            [entry, entry], {"entries": [entry]}, [{**entry, "note": "x"}], [{**entry, "kind": "other"}],
+            [{**entry, "checked_at_sha": "HEAD"}], [{**entry, "predicates": {**entry["predicates"], "source_is_ancestor": 0}}],
+        ):
+            with self.subTest(broken=broken):
+                pin = self.repo.write([record], broken)
+                with self.assertRaises(css.CheckerError):
+                    css.verify_git_ancestry(self.repo.root, "HEAD", "reports/support-scope.json", pin)
+
+    def test_replace_refs_do_not_change_the_answer(self) -> None:
+        record, _ = self.failures()["not_ancestor"]
+        forged = self.repo.commit("forged", self.repo.stray, self.repo.source)
+        self.repo.git("replace", self.repo.good, forged)
+        self.assert_one_error(self.verify([record]), '"source_is_ancestor": false')
+
+    def test_a_graft_file_does_not_change_the_answer(self) -> None:
+        record, _ = self.failures()["not_ancestor"]
+        _write(self.repo.root / ".git/info/grafts", f"{self.repo.good} {self.repo.stray} {self.repo.source}\n")
+        self.assert_one_error(self.verify([record]), '"source_is_ancestor": false')
+
+    def test_a_forged_commit_graph_does_not_change_the_answer(self) -> None:
+        """A commit-graph that names `nested` as the first parent of the tip would put a side merge on the chain."""
+        repo = self.repo
+        repo.git("commit-graph", "write", "--reachable")
+        path = repo.root / ".git/objects/info/commit-graph"
+        raw = bytearray(path.read_bytes())
+        chunks = {bytes(raw[at:at + 4]): int.from_bytes(raw[at + 4:at + 12], "big") for at in range(8, 8 + 12 * raw[6], 12)}
+        count = int.from_bytes(raw[chunks[b"OIDF"] + 255 * 4:chunks[b"OIDF"] + 256 * 4], "big")
+        oids = [raw[chunks[b"OIDL"] + 20 * i:chunks[b"OIDL"] + 20 * (i + 1)].hex() for i in range(count)]
+        first_parent = chunks[b"CDAT"] + 36 * oids.index(repo.latest) + 20
+        raw[first_parent:first_parent + 4] = oids.index(repo.nested).to_bytes(4, "big")
+        raw[-20:] = hashlib.sha1(raw[:-20]).digest()
+        path.chmod(0o600)
+        path.write_bytes(raw)
+        self.assertIn(repo.nested, repo.git("-c", "core.commitGraph=true", "rev-list", "--first-parent", "HEAD"), "the forgery must be effective")
+        self.assert_one_error(self.verify([repo.record("side_merge", repo.source, repo.nested)]), '"is_first_parent_merge": false')
+
+    def test_inherited_git_variables_do_not_change_the_answer(self) -> None:
+        other = self.temp / "other"
+        other.mkdir()
+        _AncestryRepo(other).git("commit-graph", "write", "--reachable")
+        record = self.repo.record("good", self.repo.source, self.repo.good)
+        own = self.repo.commit("only here", self.repo.latest)
+        self.repo.git("update-ref", "refs/heads/main", own)
+        with mock.patch.dict(os.environ, {"GIT_DIR": str(other / ".git"), "GIT_OBJECT_DIRECTORY": str(other / ".git/objects")}):
+            result = self.verify([record])
+        self.assertEqual((result["errors"], result["commit"]), ([], own))
+
+    def test_a_record_without_a_merged_sha_key_is_refused(self) -> None:
+        record = self.repo.record("keyless", self.repo.source, None)
+        del record["merged_sha"]
+        with self.assertRaisesRegex(css.CheckerError, "merged_sha is absent"):
+            self.verify([record])
+
+    def test_the_exit_code_reports_every_kind_of_failing_record(self) -> None:
+        repo = self.repo
+        good = repo.record("good", repo.source, repo.good)
+        failing, truthful = self.failures()["not_ancestor"]
+        stale = repo.exception(good, "source_not_ancestor_of_merge", present=True, missing=False, merge=True, ancestor=False)
+        for name, records, exceptions, expected, text in (
+            ("passing", [good], [], 0, None),
+            ("excused", [failing], [truthful], 0, None),
+            ("no_exception", [failing], [], 1, "no exception is registered"),
+            ("stale_exception", [good], [stale], 1, "stale ancestry exception"),
+            ("wrong_kind", [failing], [{**truthful, "kind": "source_object_missing"}], 1, "does not match"),
+        ):
+            with self.subTest(name=name), mock.patch.object(css, "ANCESTRY_EXCEPTIONS_SHA256", repo.write(records, exceptions)):
+                code, report = _run_cli(["--repo-root", str(repo.root), "--verify-git-ancestry", "HEAD"])
+                self.assertEqual(code, expected, report)
+                if text is None:
+                    self.assertEqual(report["errors"], [])
+                else:
+                    self.assertIn(text, report["errors"][0])
+
+    def test_a_shallow_clone_is_refused(self) -> None:
+        self.repo.write([self.repo.record("good", self.repo.source, self.repo.good)], [])
+        clone = self.temp / "shallow"
+        self.repo.git("clone", "-q", "--depth", "1", "--no-checkout", self.repo.root.as_uri(), str(clone))
+        code, report = _run_cli(["--repo-root", str(clone), "--verify-git-ancestry", "HEAD"])
+        self.assertEqual(code, 1)
+        self.assertTrue(report["errors"][0].startswith("shallow_clone_not_supported"), report)
+
+    def test_an_unknown_commit_is_refused_and_other_modes_cannot_be_combined(self) -> None:
+        self.repo.write([], [])
+        code, report = _run_cli(["--repo-root", str(self.repo.root), "--verify-git-ancestry", "no-such-commit"])
+        self.assertEqual(code, 1, report)
+        for extra in (["--structure-only"], ["--workspace-packages-only"], ["--evidence-root", "."]):
+            with self.subTest(extra=extra), contextlib.redirect_stderr(io.StringIO()), self.assertRaises(SystemExit):
+                css.main(["--repo-root", str(self.repo.root), "--verify-git-ancestry", "HEAD", *extra])
+
+
+class RepositoryAncestryTests(unittest.TestCase):
+    """The real index on the real history: judged on a full clone, refused on a shallow one (the Non-Rust delivery job)."""
+
+    def test_head_passes_with_exactly_the_five_exceptions_and_the_r24_set_is_intact(self) -> None:
+        shallow = subprocess.run(["git", "-C", str(REAL_ROOT), "rev-parse", "--is-shallow-repository"], capture_output=True, text=True, check=True)
+        if shallow.stdout.strip() == "true":
+            with self.assertRaisesRegex(css.CheckerError, "^shallow_clone_not_supported"):
+                css.verify_git_ancestry(REAL_ROOT, "HEAD", "reports/support-scope.json")
+            return
+        code, result = _run_cli(["--repo-root", str(REAL_ROOT), "--verify-git-ancestry", "HEAD"])
+        self.assertEqual((code, result["errors"]), (0, []))
+        self.assertEqual((result["r24_records"], result["r24_with_supersedes"]), (24, 17))
+        self.assertEqual(result["records_with_merged_sha"] - result["records_passing"], 5)
+        entries = json.loads((REAL_ROOT / css.ANCESTRY_EXCEPTIONS_PATH).read_text(encoding="utf-8"))
+        self.assertEqual(result["exceptions_applied"], sorted(entry["record_id"] for entry in entries))
+        self.assertEqual(sorted(entry["kind"] for entry in entries), ["source_not_ancestor_of_merge"] * 2 + ["source_object_missing"] * 3)
+
 
 if __name__ == "__main__":
     unittest.main()

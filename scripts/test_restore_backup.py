@@ -1762,5 +1762,127 @@ VALUES('scope','call','legacy-a','optimization',{seq},'{self.PLAN_DIGEST}',NULL,
         )
         con.close()
 
+class TrustedRevocationSourceTests(unittest.TestCase):
+    """A0A-15: a control plane upgraded past this script stays a revocation source only.
+
+    Versions 9 and 10 are software stand-ins for the eighth and ninth migration;
+    the real files do not exist yet."""
+
+    CHECKSUMS = "database migration checksums differ from current code"
+    FACT_CHANGED = "consumed query/alpha/dispatch/accounting facts changed; make a fresh backup"
+    LATER = (9, 10)
+
+    def upgraded(self, scenario, name="upgraded"):
+        anchor = scenario.anchor(name)
+        con = connect(anchor)
+        for version in self.LATER:
+            con.executescript(f"CREATE TABLE later_{version}(id TEXT PRIMARY KEY) STRICT;")
+            con.execute(
+                "INSERT INTO _sqlx_migrations ( version, description, success, checksum, execution_time ) "
+                "VALUES ( ?, 'later', TRUE, ?, 1 )",
+                (version, hashlib.sha384(str(version).encode()).digest()),
+            )
+        con.close()
+        return anchor
+
+    def change(self, path, sql, parameters=()):
+        con = connect(path)
+        con.execute(sql, parameters)
+        con.close()
+
+    def test_an_upgraded_source_is_accepted_and_its_revocation_is_replayed(self):
+        scenario = Scenario(self, CURRENT)
+        backup = scenario.backup()
+        anchor = self.upgraded(scenario)
+        base_seq, base_digest = WATERMARKS["legacy-a"]
+        latest_digest = sha256_text("legacy-a-4")
+        body = json.dumps(tombstone("run-1", base_seq + 1, latest_digest, "revoked after the upgrade", 9))
+        self.change(anchor, "INSERT INTO objects(namespace,kind,id,owner,body) VALUES('legacy-a','tombstone','run-1','admin',?)", (body,))
+        self.change(anchor, "UPDATE revoke_watermark SET seq=?,digest=? WHERE namespace='legacy-a'", (base_seq + 1, latest_digest))
+        event = {
+            "seq": base_seq + 1, "previous_digest": base_digest, "digest": latest_digest,
+            "source_kind": "run", "source_id": "run-1", "tombstone_digest": sha256_text(body),
+            "reason": "revoked after the upgrade", "created_at": 9,
+        }
+        before = database_image(anchor)
+        dest, result = scenario.restore(backup, anchor, delta=scenario.delta(backup, [event], (base_seq + 1, latest_digest)))
+        RestoreTests.assert_restored(self, dest, result, 1, "none")
+        self.assertEqual(database_image(anchor), before)
+        con = sqlite3.connect(dest / "rsia.sqlite3")
+        self.assertEqual(con.execute("SELECT version FROM _sqlx_migrations ORDER BY version").fetchall(), [(v,) for v in CURRENT])
+        self.assertIsNone(con.execute("SELECT 1 FROM sqlite_master WHERE name LIKE 'later%'").fetchone())
+        self.assertEqual(con.execute("SELECT source_id,state FROM revoke_cleanup_jobs WHERE source_id='run-1'").fetchall(), [("run-1", "pending")])
+        con.close()
+
+    def test_the_same_database_is_refused_as_a_restore_target(self):
+        scenario = Scenario(self, CURRENT)
+        anchor = self.upgraded(scenario)
+        con = restore.readonly(anchor)
+        self.addCleanup(con.close)
+        with self.assertRaisesRegex(restore.IsolationError, f"^{self.CHECKSUMS}$"):
+            restore.verify_db_schema(con, restore.current_migrations())
+        # A backup of it is isolated by the manifest's prefix rule, which runs first.
+        current = scenario.backup("current")
+        shutil.copyfile(anchor, scenario.history)
+        backup = scenario.backup("from-upgraded")
+        dest, result = scenario.restore(backup, anchor, delta=scenario.delta(current))
+        RestoreTests.assert_isolated(self, scenario, dest, result, NOT_A_PREFIX)
+
+    def test_a_changed_checksum_among_the_seven_is_refused(self):
+        self.assertEqual(len(CURRENT), 7)
+        scenario = Scenario(self, CURRENT)
+        backup = scenario.backup()
+        for version in CURRENT:
+            with self.subTest(version=version):
+                anchor = self.upgraded(scenario, f"anchor-{version}")
+                self.change(anchor, "UPDATE _sqlx_migrations SET checksum=zeroblob(48) WHERE version=?", (version,))
+                dest, result = scenario.restore(backup, anchor, f"restored-{version}")
+                RestoreTests.assert_isolated(self, scenario, dest, result, self.CHECKSUMS)
+
+    def test_a_missing_or_unsuccessful_migration_is_refused(self):
+        scenario = Scenario(self, CURRENT)
+        backup = scenario.backup()
+        for name, sql in (
+            ("missing", "DELETE FROM _sqlx_migrations WHERE version=8"),
+            ("unsuccessful-later", "UPDATE _sqlx_migrations SET success=0 WHERE version=10"),
+        ):
+            with self.subTest(name=name):
+                anchor = self.upgraded(scenario, name)
+                self.change(anchor, sql)
+                dest, result = scenario.restore(backup, anchor, f"restored-{name}")
+                RestoreTests.assert_isolated(self, scenario, dest, result, self.CHECKSUMS)
+
+    def test_an_extra_migration_at_or_below_the_newest_expected_one_is_refused(self):
+        scenario = Scenario(self, CURRENT)
+        backup = scenario.backup()
+        gaps = sorted(set(range(1, max(CURRENT))) - set(CURRENT))
+        self.assertEqual(gaps, [3])
+        for index, version in enumerate([0, -1, *gaps, 8.5, "later"]):
+            with self.subTest(version=version):
+                anchor = self.upgraded(scenario, f"extra-{index}")
+                self.change(anchor, "UPDATE _sqlx_migrations SET version=? WHERE version=10", (version,))
+                dest, result = scenario.restore(backup, anchor, f"restored-{index}")
+                RestoreTests.assert_isolated(self, scenario, dest, result, self.CHECKSUMS)
+
+    def test_one_more_management_job_or_spend_is_refused(self):
+        scenario = Scenario(self, CURRENT)
+        backup = scenario.backup()
+        job = {"id": "management-job-later", "schema_version": "rsia.management_job.v2", "state": "completed"}
+        for name, sql, parameters in (
+            ("job", "INSERT INTO objects(namespace,kind,id,owner,body) VALUES('legacy-a','job',?,'admin',?)",
+             (job["id"], json.dumps(job))),
+            ("spend", "INSERT INTO root_budget_calls(billing_scope,call_id,dispatch_group_id,namespace,stage,"
+             "actual_input_digest,reserved_micros,state,lease_token,lease_epoch,lease_until,created_at) "
+             "VALUES('scope','later','group','legacy-a','optimization','input',1,'reserved','later',1,300,124)", ()),
+        ):
+            with self.subTest(name=name):
+                anchor = self.upgraded(scenario, name)
+                dest, result = scenario.restore(backup, anchor, f"same-{name}")
+                RestoreTests.assert_restored(self, dest, result, 0, "none")
+                self.change(anchor, sql, parameters)
+                dest, result = scenario.restore(backup, anchor, f"changed-{name}")
+                RestoreTests.assert_isolated(self, scenario, dest, result, self.FACT_CHANGED)
+
+
 if __name__ == "__main__":
     unittest.main()

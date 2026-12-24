@@ -1,0 +1,67 @@
+[
+  {
+    "record_id": "E03.ag079_local_scoped_acceptance",
+    "kind": "source_object_missing",
+    "source_sha": "d0958acfdd234007056aec09277cca676b87dd52",
+    "merged_sha": "9f0c40215a2d7a67ba66e5427cee71ca5228bde1",
+    "checked_at_sha": "ba29e984b574f962fcc9191ae3ab8f6f774ba3db",
+    "predicates": {
+      "source_object_present": false,
+      "merged_object_missing": false,
+      "is_first_parent_merge": false,
+      "source_is_ancestor": false
+    }
+  },
+  {
+    "record_id": "E04.ag082_local_scoped_acceptance",
+    "kind": "source_object_missing",
+    "source_sha": "cd19f84b85712447820b893a8c72bf7d011cd0e7",
+    "merged_sha": "5295769892af37988d6bc739bdfb49a834a3f7aa",
+    "checked_at_sha": "ba29e984b574f962fcc9191ae3ab8f6f774ba3db",
+    "predicates": {
+      "source_object_present": false,
+      "merged_object_missing": false,
+      "is_first_parent_merge": false,
+      "source_is_ancestor": false
+    }
+  },
+  {
+    "record_id": "E04.ag206_reconcile_without_output_v45",
+    "kind": "source_not_ancestor_of_merge",
+    "source_sha": "0381d92a7e51534a6c9523a2b9046120a57cee74",
+    "merged_sha": "0e8a53832654480850a8066669f1b4dfc36ed5d8",
+    "checked_at_sha": "ba29e984b574f962fcc9191ae3ab8f6f774ba3db",
+    "predicates": {
+      "source_object_present": true,
+      "merged_object_missing": false,
+      "is_first_parent_merge": true,
+      "source_is_ancestor": false
+    }
+  },
+  {
+    "record_id": "E13.ag081_local_scoped_acceptance",
+    "kind": "source_object_missing",
+    "source_sha": "c2f89f42ebb06703ee70af96fd5cf7e56082c722",
+    "merged_sha": "90d3dcbef822b17abaffffbcc866b863336c4024",
+    "checked_at_sha": "ba29e984b574f962fcc9191ae3ab8f6f774ba3db",
+    "predicates": {
+      "source_object_present": false,
+      "merged_object_missing": false,
+      "is_first_parent_merge": true,
+      "source_is_ancestor": false
+    }
+  },
+  {
+    "record_id": "E16.5.ag205_trace_export_capacity_single_authority_v45",
+    "kind": "source_not_ancestor_of_merge",
+    "source_sha": "0381d92a7e51534a6c9523a2b9046120a57cee74",
+    "merged_sha": "081bd4e6bca3548bd72e8dbc6f06f6ba27b24dfe",
+    "checked_at_sha": "ba29e984b574f962fcc9191ae3ab8f6f774ba3db",
+    "predicates": {
+      "source_object_present": true,
+      "merged_object_missing": false,
+      "is_first_parent_merge": true,
+      "source_is_ancestor": false
+    }
+  }
+]
