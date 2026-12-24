@@ -13,7 +13,7 @@
     {
       "id": "N4-routes",
       "path": "routes.json",
-      "sha256": "d14b4c74f4969993ef0f03d76cc3c0c58df21275e19c6b0b9c1ae319c7ee5c96",
+      "sha256": "b42de3e733a99cb44fc51e792bfef878c674f798752a72950da8f59278298749",
       "anchors": [
         "plan2:MT-19",
         "plan2:AM-34",
@@ -71,7 +71,7 @@
     {
       "id": "N4-schema-host-trace.request-constraints",
       "path": "schemas/host-trace.request-constraints.schema.json",
-      "sha256": "4729aae390801ad49c28ad162945fd6ceaffaee59f36dcacad7f5233d6c576b7",
+      "sha256": "4d1f93422d63ec7c2603dfa8d0e2353aa3d42ea0c4a0855966005d014ae8763e",
       "anchors": [
         "plan2:AM-57",
         "plan2:D-121"
@@ -221,7 +221,7 @@
     {
       "id": "N4-schema-prepare-v2.request",
       "path": "schemas/prepare-v2.request.schema.json",
-      "sha256": "e6a3687af2e98115d17d8badb529b97296cbed77572000937acd6b56835b66e7",
+      "sha256": "a4bb5e31ce7b742fba8f6295a7bbf5b0c45451df67382fa5b55c183976a30e7e",
       "anchors": [
         "plan2:AM-12",
         "plan2:AM-17",
@@ -242,7 +242,7 @@
     {
       "id": "N4-schema-prepare-v2.response",
       "path": "schemas/prepare-v2.response.schema.json",
-      "sha256": "fb48542923989141ad1fc2dfae3ddd444489c83e39e96a6a6d6c62d8899bd5c3",
+      "sha256": "a951995de5871e600bd36d31aafd72bf616b50b608d9b3bb8a297a68c0d5350a",
       "anchors": [
         "plan2:AM-12",
         "plan2:AM-54",
@@ -519,6 +519,19 @@
       "handled_as": "请求对象封闭，未知键拒收",
       "resolution": "ruled",
       "ruling": "E01"
+    },
+    {
+      "id": "N4-Q14",
+      "anchors": [
+        "plan2:AM-57"
+      ],
+      "question": "Host 可否提交诊断",
+      "readings": [
+        "不可以，拒收",
+        "可以"
+      ],
+      "handled_as": "路由表按拒收写；待复看，结论不同则改回",
+      "resolution": "escalated"
     }
   ],
   "pending_anchors": [

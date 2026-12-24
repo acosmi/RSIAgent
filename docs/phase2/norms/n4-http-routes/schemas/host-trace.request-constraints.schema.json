@@ -21,9 +21,18 @@
           "minLength": 1,
           "maxLength": 16384,
           "x-maxBytes": 16384,
-          "pattern": "\\S",
+          "pattern": "[^\\t-\\r \\u0085\\u00a0\\u1680\\u2000-\\u200a\\u2028\\u2029\\u202f\\u205f\\u3000]",
           "not": {
             "pattern": "\\u0000"
+          },
+          "x-note": "非空白按 Unicode White_Space 判，同源码 trim()",
+          "x-cases": {
+            "accept": [
+              "\ufeff"
+            ],
+            "reject": [
+              "\u0085"
+            ]
           }
         }
       }

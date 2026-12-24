@@ -31,7 +31,7 @@
       "maxLength": 4096,
       "x-maxBytes": 4096,
       "minLength": 1,
-      "pattern": "\\S",
+      "pattern": "[^\\t-\\r \\u0085\\u00a0\\u1680\\u2000-\\u200a\\u2028\\u2029\\u202f\\u205f\\u3000]",
       "x-anchors": [
         "crates/evo-core/src/lib.rs:104@df5fc78",
         "crates/evo-core/src/lib.rs:157@df5fc78"

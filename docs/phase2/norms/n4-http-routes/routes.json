@@ -275,7 +275,29 @@
         "status": 400,
         "code": "invalid_input",
         "zero_write": true
-      }
+      },
+      "check_order": [
+        {
+          "step": "authenticate"
+        },
+        {
+          "step": "parse",
+          "code": "invalid_trace_payload"
+        },
+        {
+          "step": "role",
+          "status": 403,
+          "code": "forbidden"
+        },
+        {
+          "step": "request_constraints",
+          "status": 400,
+          "code": "invalid_input"
+        },
+        {
+          "step": "stored_trace_authority"
+        }
+      ]
     },
     {
       "method": "POST",
