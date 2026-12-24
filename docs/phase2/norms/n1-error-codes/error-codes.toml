@@ -5,7 +5,7 @@
 code = "invalid_input"
 http_status = 400
 condition = "请求能解析，但语义校验不通过"
-interfaces = ["all-body-routes", "POST /v1/tools/prepare", "POST /v1/host/memory/ingest_trace", "POST /v1/manage/{operation}", "POST /v1/manage/view.*", "memory.policy.enable", "memory.records.correct", "development.edit_template.register", "development.improver_patch.register", "optimization.source_selection.grant", "service.register", "source.revoke", "POST /api/commands/render"]
+interfaces = ["all-body-routes", "POST /v1/tools/prepare", "POST /v1/host/trace", "POST /v1/host/memory/ingest_trace", "POST /v1/manage/{operation}", "POST /v1/manage/view.*", "memory.policy.enable", "memory.records.correct", "development.edit_template.register", "development.improver_patch.register", "optimization.source_selection.grant", "service.register", "source.revoke", "POST /api/commands/render"]
 
 [[codes]]
 code = "invalid_prepare_payload"
@@ -148,7 +148,7 @@ interfaces = ["service.routing.bind"]
 [[codes]]
 code = "invalid_routing_policy"
 http_status = 400
-condition = "路由策略含未知键或结构不合法"
+condition = "键或类型错、命名空间不符、sampling_profile/mode越界、超长"
 interfaces = ["service.routing.bind"]
 
 [[codes]]
@@ -233,14 +233,15 @@ interfaces = ["hub-bff"]
 code = "not_found"
 http_status = 404
 condition = "对象不存在或对调用者不可见"
-interfaces = ["POST /v1/tools/prepare", "POST /v1/host/snapshot", "POST /v1/host/application", "POST /v1/host/memory/ingest_trace", "POST /v1/host/memory/snapshot", "POST /v1/host/memory/snapshot/renew", "POST /v1/host/memory/promote_scope", "GET /v1/host/memory/promotion", "POST /v1/manage/{operation}", "POST /v1/manage/view.*"]
+interfaces = ["POST /v1/tools/prepare", "POST /v1/tools/feedback", "POST /v1/tools/propose", "POST /v1/tools/inspect", "POST /v1/host/snapshot", "POST /v1/host/application", "POST /v1/host/memory/ingest_trace", "POST /v1/host/memory/snapshot", "POST /v1/host/memory/snapshot/renew", "POST /v1/host/memory/promote_scope", "GET /v1/host/memory/promotion", "POST /v1/manage/{operation}", "POST /v1/manage/view.*"]
 
 [[codes]]
 code = "conflict"
 http_status = 409
 condition = "现行笼统冲突；所列含同键异载荷接口"
-interfaces = ["POST /v1/tools/prepare", "POST /v1/tools/feedback", "POST /v1/tools/propose", "POST /v1/host/trace", "POST /v1/host/application", "POST /v1/manage/{operation}"]
+interfaces = ["POST /v1/tools/prepare", "POST /v1/tools/feedback", "POST /v1/tools/propose", "POST /v1/host/trace", "POST /v1/host/snapshot", "POST /v1/host/application", "POST /v1/manage/{operation}"]
 case_group = "same_key_different_payload"
+note = "host/snapshot 处是快照校验不过，非同键异载荷"
 
 [[codes]]
 code = "idempotency_payload_mismatch"
@@ -391,6 +392,7 @@ code = "service_run_archive_capacity_exceeded"
 http_status = 409
 condition = "归档服务 run 数量到达上限"
 interfaces = ["memory.cleanup.run"]
+note = "提交时 409；执行中到顶则作业 blocked 带同名码"
 
 [[codes]]
 code = "policy_report_mismatch"
@@ -456,7 +458,7 @@ interfaces = ["service.routing.bind"]
 code = "routing_capacity_exceeded"
 http_status = 409
 condition = "路由表或模型服务数量到达上限"
-interfaces = ["service.routing.bind"]
+interfaces = ["service.routing.bind", "service.register"]
 note = "登记服务的作业到限时，error_code 同名"
 
 [[codes]]
