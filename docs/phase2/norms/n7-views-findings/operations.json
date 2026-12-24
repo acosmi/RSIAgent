@@ -91,7 +91,7 @@
         {
           "code": "invalid_cursor",
           "http_status": 400,
-          "when": "带 cursor"
+          "when": "带 cursor 且不超过 512 字节"
         },
         {
           "code": "not_found",
@@ -124,7 +124,7 @@
         {
           "code": "invalid_cursor",
           "http_status": 400,
-          "when": "带 cursor"
+          "when": "带 cursor 且不超过 512 字节"
         },
         {
           "code": "not_found",
@@ -436,7 +436,8 @@
         "record_id": "fack-<finding_key>",
         "replay_returns": "first_result",
         "replayed": true,
-        "recompute_on_replay": false
+        "recompute_on_replay": false,
+        "replay_writes": 0
       },
       "check_order": [
         {
@@ -459,11 +460,16 @@
         {
           "step": "capacity",
           "max_records": 10000,
+          "when": "records >= max_records",
           "first": "delete_records_not_in_candidates",
+          "reject_when": "records >= max_records（删除后重数）",
           "same_transaction": true,
           "code": "finding_ack_capacity_exceeded"
         }
-      ]
+      ],
+      "after_success": {
+        "clear": "notices_cache"
+      }
     },
     {
       "operation": "POST /api/commands/render",

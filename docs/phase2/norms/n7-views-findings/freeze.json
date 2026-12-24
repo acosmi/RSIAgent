@@ -37,7 +37,7 @@
     {
       "id": "N7-operations",
       "path": "operations.json",
-      "sha256": "cd03a85e3a6b7317afc95b6e89d2d7568e9a1998c35bde1cc59a8a74d052bb95",
+      "sha256": "7f5f45910364c9e271b3bfdbd0aa98bacaf8ec1bb8b81292086ea76ee8b94e07",
       "anchors": [
         "plan2:AM-54",
         "plan2:RV-18",
@@ -248,7 +248,7 @@
     {
       "id": "N7-s-view.candidate.diff.request",
       "path": "schemas/view.candidate.diff.request.schema.json",
-      "sha256": "29eda78e4f36f01872a5f9ef3b154f04175096c682087b47fb7f5de05c768e7f",
+      "sha256": "34133abd12be0312b58b11aaf93321223e7910c3d104c89b874264d32000ca10",
       "anchors": [
         "plan2:AM-27",
         "plan2:D-69",
@@ -517,7 +517,7 @@
     {
       "id": "N7-s-view.releases.chain.request",
       "path": "schemas/view.releases.chain.request.schema.json",
-      "sha256": "8ee455227f36a2bc511e9d74dc02d6b32914fd6097f042f5a9bdeea59cc9475c",
+      "sha256": "f7828f8f64571e0c9f677af583d150f3ac974443b6eb107770fdf522e889f986",
       "anchors": [
         "plan2:AM-27",
         "plan2:D-69",

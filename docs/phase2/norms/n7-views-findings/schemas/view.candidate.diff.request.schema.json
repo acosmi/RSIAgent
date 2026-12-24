@@ -22,7 +22,7 @@
     },
     "cursor": {
       "type": "string",
-      "x-note": "带值即返 invalid_cursor"
+      "x-note": "带值即返 invalid_cursor；超过 512 字节先返 view_bound_exceeded"
     }
   },
   "x-maxBytes": 16384,
