@@ -1,0 +1,22 @@
+$ [baseline] RUST_MIN_STACK=16777216 <test binary> --nocapture --test-threads=1 
+running 1 test
+test zero_skill_parent_reaches_a_stored_candidate ... empty-root parent object digest=e053610b602aa164261e1b747e0c2cb90ebd2b2b636701c99f687e97a903cd11
+p08-trace: optimization.step failed: Conflict("development artifact envelope mismatch or redacted")
+job state=failed error_code=Some("conflict") model_calls=0
+
+thread 'zero_skill_parent_reaches_a_stored_candidate' (32101) panicked at crates/evo-engine/tests/zero_skill_parent_p08_repro.rs:415:5:
+assertion `left == right` failed
+  left: ("failed", Some("conflict"))
+ right: ("succeeded", None)
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+FAILED
+
+failures:
+
+failures:
+    zero_skill_parent_reaches_a_stored_candidate
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.60s
+
+exit=101
+

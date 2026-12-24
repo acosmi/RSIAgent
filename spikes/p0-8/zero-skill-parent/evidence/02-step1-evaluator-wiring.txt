@@ -1,0 +1,27 @@
+$ [step1-evaluator-wiring] RUST_MIN_STACK=16777216 <test binary> --nocapture --test-threads=1 zero_skill_parent_reaches
+running 1 test
+test zero_skill_parent_reaches_a_stored_candidate ... empty-root parent object digest=e053610b602aa164261e1b747e0c2cb90ebd2b2b636701c99f687e97a903cd11
+p08-trace: load bundle record e053610b602aa164261e1b747e0c2cb90ebd2b2b636701c99f687e97a903cd11: NotFound
+p08-trace: development runner: Conflict("development_projection_mismatch")
+job state=blocked error_code=Some("blocked_partial_commit") model_calls=2
+ledger stage=Reflection state=Finalized cost=Some(10)
+ledger stage=Reflection state=Finalized cost=Some(10)
+raw job state="blocked" step="optimization_partial_commit" error_code="blocked_partial_commit" pending_terminal_state=null
+job call producer=Model actor=rsia-engine-worker
+job call producer=Model actor=rsia-engine-worker
+ledger rows=2 job-recorded calls=2 journal_actor=rsia-engine-worker
+
+thread 'zero_skill_parent_reaches_a_stored_candidate' (32714) panicked at crates/evo-engine/tests/zero_skill_parent_p08.rs:689:5:
+assertion failed: outputs.contains(&("parent".into(), "null".into()))
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+FAILED
+
+failures:
+
+failures:
+    zero_skill_parent_reaches_a_stored_candidate
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 13 filtered out; finished in 13.33s
+
+exit=101
+
