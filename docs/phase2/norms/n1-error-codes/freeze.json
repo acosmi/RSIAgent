@@ -11,13 +11,17 @@
     {
       "id": "n1-error-codes-table",
       "path": "error-codes.toml",
-      "sha256": "524a3a7ef74a6afde21d7040149fe6a6a455d2cf67553714e97a4d8abe2de2cf",
+      "sha256": "e6e90520230e44cd95aa072d7861aa5aca8c5711257bf66569b33fa3efc27871",
       "anchors": [
         "plan2:D-107",
         "plan2:D-114",
         "plan2:RV-59",
         "plan2:RV-62",
-        "plan2:RV-64"
+        "plan2:RV-64",
+        "plan2:MT-03",
+        "plan2:MT-14",
+        "plan2:AM-57",
+        "plan2:D-121"
       ],
       "target_path": "governance/error-codes.toml",
       "status": "candidate",
@@ -28,7 +32,12 @@
       "rulings": [
         "E02",
         "E03",
-        "E05"
+        "E05",
+        "E23",
+        "E24",
+        "E25",
+        "E27",
+        "E35"
       ]
     },
     {
@@ -116,11 +125,6 @@
       "id": "stale_decision_round",
       "reason": "定义属于退回重写的递归改进条文",
       "blocked_by": "plan2:D-112"
-    },
-    {
-      "id": "fragment_budget_exhausted",
-      "reason": "所在接口未写明（n1-q11）",
-      "blocked_by": "ruling pending"
     }
   ],
   "open_questions": [
@@ -258,8 +262,9 @@
         "同步 409 service_id_retired",
         "作业以 service_already_registered 结束"
       ],
-      "handled_as": "只收 service_already_registered，含已退役的",
-      "resolution": "determined"
+      "handled_as": "只收 service_already_registered，含已退役的；service_id_retired 不入表",
+      "resolution": "ruled",
+      "ruling": "E27"
     },
     {
       "id": "n1-q10",
@@ -284,7 +289,7 @@
         "由规范补接口",
         "保持未定"
       ],
-      "handled_as": "write_deadline_exceeded 入表；development_projection_mismatch 不入表；fragment_budget_exhausted 待定",
+      "handled_as": "write_deadline_exceeded 入表；另两个不入表",
       "resolution": "ruled",
       "ruling": "E03"
     },
@@ -303,5 +308,9 @@
     }
   ],
   "scope_note": "冻结范围口径见 plan2:D-103；逐条看 scope",
-  "ruling_note": "ruled 表示条文未写明，按授权裁决定稿，尚未并入规范"
+  "ruling_note": "ruled 表示条文未写明，按授权裁决定稿，尚未并入规范",
+  "pending_anchors": [
+    "plan2:AM-57",
+    "plan2:D-121"
+  ]
 }
