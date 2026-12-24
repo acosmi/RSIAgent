@@ -1,0 +1,24 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "service-routing-bind.response.schema.json",
+  "title": "service.routing.bind 响应",
+  "type": "object",
+  "required": [
+    "binding_seq",
+    "policy_digest",
+    "replayed"
+  ],
+  "properties": {
+    "binding_seq": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "policy_digest": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "replayed": {
+      "type": "boolean"
+    }
+  }
+}

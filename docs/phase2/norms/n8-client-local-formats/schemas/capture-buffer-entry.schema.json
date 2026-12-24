@@ -1,0 +1,11 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "capture-buffer-entry",
+  "x-anchors": [
+    "plan2:AM-24",
+    "plan2:RV-80"
+  ],
+  "x-see": "n4-http-routes/schemas/ingest-trace.request.schema.json#/properties/trace_events/items",
+  "x-container": "<session_id>.events.jsonl",
+  "x-note": "缓冲行形状未定：n8-Q08"
+}

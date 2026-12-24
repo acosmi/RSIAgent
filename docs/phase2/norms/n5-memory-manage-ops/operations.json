@@ -1,0 +1,490 @@
+{
+  "x-anchors": [
+    "plan2:AM-16",
+    "plan2:D-107"
+  ],
+  "common_route_errors": {
+    "x-see": "n4-http-routes/routes.json"
+  },
+  "operations": [
+    {
+      "name": "memory.bank.create",
+      "plane": "Dispatch",
+      "role": "Admin",
+      "execution": "SyncCommand",
+      "anchors": [
+        "plan2:AM-16"
+      ],
+      "request_schema": "schemas/memory-bank-create.request.schema.json",
+      "error_codes": [
+        {
+          "code": "data_use_instance_mismatch",
+          "http_status": 409,
+          "landing": "http"
+        },
+        {
+          "code": "bank_exists",
+          "http_status": 409,
+          "landing": "http"
+        },
+        {
+          "code": "memory_capacity_exceeded",
+          "http_status": 409,
+          "landing": "http"
+        },
+        {
+          "code": "write_deadline_exceeded",
+          "http_status": 503,
+          "landing": "http"
+        }
+      ],
+      "scope": "dependency",
+      "status": "candidate",
+      "needed_by": [
+        "plan2:AM-56",
+        "plan2:D-99"
+      ]
+    },
+    {
+      "name": "memory.bank.configure",
+      "plane": "Dispatch",
+      "role": "Admin",
+      "execution": "SyncCommand",
+      "anchors": [
+        "plan2:AM-16"
+      ],
+      "request_schema": "schemas/memory-bank-configure.request.schema.json",
+      "error_codes": [
+        {
+          "code": "not_found",
+          "http_status": 404,
+          "landing": "http"
+        },
+        {
+          "code": "bank_archived",
+          "http_status": 409,
+          "landing": "http"
+        },
+        {
+          "code": "write_deadline_exceeded",
+          "http_status": 503,
+          "landing": "http"
+        }
+      ],
+      "scope": "dependency",
+      "status": "candidate",
+      "needed_by": [
+        "plan2:AM-56",
+        "plan2:D-99"
+      ]
+    },
+    {
+      "name": "memory.bank.archive",
+      "plane": "Dispatch",
+      "role": "Admin",
+      "execution": "SyncCommand",
+      "anchors": [
+        "plan2:AM-16"
+      ],
+      "request_schema": "schemas/memory-bank-archive.request.schema.json",
+      "error_codes": [
+        {
+          "code": "not_found",
+          "http_status": 404,
+          "landing": "http"
+        },
+        {
+          "code": "write_deadline_exceeded",
+          "http_status": 503,
+          "landing": "http"
+        }
+      ],
+      "irreversible": true,
+      "writes_allowed_after_archive": [
+        "recall_receipts",
+        "recall_receipt_items",
+        "maintenance_cleanup_events"
+      ],
+      "scope": "extra",
+      "status": "pending",
+      "blocked_by": "plan2:D-103"
+    },
+    {
+      "name": "memory.records.archive",
+      "plane": "Dispatch",
+      "role": "Admin",
+      "execution": "AsyncJob",
+      "anchors": [
+        "plan2:AM-16",
+        "plan2:D-84"
+      ],
+      "request_schema": "schemas/memory-records-archive.request.schema.json",
+      "error_codes": [],
+      "item_results": [
+        "not_active"
+      ],
+      "scope": "extra",
+      "status": "pending",
+      "blocked_by": "plan2:D-103"
+    },
+    {
+      "name": "memory.cleanup.run",
+      "plane": "Dispatch",
+      "role": "Admin",
+      "execution": "AsyncJob",
+      "anchors": [
+        "plan2:AM-16",
+        "plan2:AM-50",
+        "plan2:D-84"
+      ],
+      "request_schema": "schemas/memory-cleanup-run.request.schema.json",
+      "error_codes": [
+        {
+          "code": "service_run_archive_capacity_exceeded",
+          "http_status": 409,
+          "landing": "http",
+          "phase": "submit",
+          "job_created": false
+        }
+      ],
+      "limits": {
+        "record_archive_page_max": 500,
+        "service_run_archive_page_max": 500,
+        "service_run_archives_per_instance_max": 200000
+      },
+      "vectors": [
+        "vectors/record-archive.json"
+      ],
+      "scope": "mixed",
+      "status": "candidate",
+      "indexed_parts": [
+        "session_archive_after_days",
+        "idle_archive_after_days"
+      ]
+    },
+    {
+      "name": "memory.policy.enable",
+      "plane": "Dispatch",
+      "role": "Admin",
+      "execution": "SyncCommand",
+      "anchors": [
+        "plan2:AM-51",
+        "plan2:D-93"
+      ],
+      "request_schema": "schemas/memory-policy-enable.request.schema.json",
+      "error_codes": [
+        {
+          "code": "invalid_input",
+          "http_status": 400,
+          "landing": "http"
+        },
+        {
+          "code": "policy_report_mismatch",
+          "http_status": 409,
+          "landing": "http"
+        },
+        {
+          "code": "policy_not_shipped_default",
+          "http_status": 409,
+          "landing": "http"
+        },
+        {
+          "code": "unverified_host_class",
+          "http_status": 409,
+          "landing": "http"
+        },
+        {
+          "code": "memory_capacity_exceeded",
+          "http_status": 409,
+          "landing": "http"
+        },
+        {
+          "code": "write_deadline_exceeded",
+          "http_status": 503,
+          "landing": "http"
+        }
+      ],
+      "record_schema": "schemas/memory-policy-enablement.v1.schema.json",
+      "approval_entry_schema": "schemas/memory-policy-approval-entry.schema.json",
+      "vectors": [
+        "vectors/policy-enablement.json"
+      ],
+      "unverified_form_effects": {
+        "benefit_evidence": "none",
+        "report_sha256": null,
+        "prepare_limitation": "memory_benefit_unverified",
+        "release_chain_mark": "unverified_benefit",
+        "finding_kind": "policy_unverified_benefit"
+      },
+      "scope": "indexed",
+      "status": "candidate"
+    },
+    {
+      "name": "memory.policy.disable",
+      "plane": "Dispatch",
+      "role": "Admin",
+      "execution": "SyncCommand",
+      "anchors": [
+        "plan2:AM-51"
+      ],
+      "request_schema": "schemas/memory-policy-disable.request.schema.json",
+      "error_codes": [
+        {
+          "code": "policy_not_enabled",
+          "http_status": 409,
+          "landing": "http"
+        },
+        {
+          "code": "write_deadline_exceeded",
+          "http_status": 503,
+          "landing": "http"
+        }
+      ],
+      "effect_next_prepare": {
+        "memory_context": null,
+        "policy_digest": "none"
+      },
+      "scope": "dependency",
+      "status": "candidate",
+      "needed_by": [
+        "plan2:AM-51",
+        "plan2:D-85"
+      ]
+    },
+    {
+      "name": "memory.records.correct",
+      "plane": "Dispatch",
+      "role": "Admin",
+      "execution": "SyncCommand",
+      "anchors": [
+        "plan2:RV-71"
+      ],
+      "request_schema": "schemas/memory-records-correct.request.schema.json",
+      "error_codes": [
+        {
+          "code": "invalid_input",
+          "http_status": 400,
+          "landing": "http"
+        },
+        {
+          "code": "source_not_active",
+          "http_status": 409,
+          "landing": "http"
+        },
+        {
+          "code": "memory_capacity_exceeded",
+          "http_status": 409,
+          "landing": "http"
+        },
+        {
+          "code": "memory_closure_limit",
+          "http_status": 409,
+          "landing": "http"
+        },
+        {
+          "code": "write_deadline_exceeded",
+          "http_status": 503,
+          "landing": "http"
+        }
+      ],
+      "paid_policy": "Never",
+      "family": 7,
+      "scope": "extra",
+      "status": "pending",
+      "blocked_by": "plan2:D-103"
+    },
+    {
+      "name": "memory.taint.trace",
+      "plane": "Dispatch",
+      "role": "Admin",
+      "execution": "AsyncJob",
+      "anchors": [
+        "plan2:RV-71"
+      ],
+      "request_schema": "schemas/memory-taint-trace.request.schema.json",
+      "error_codes": [],
+      "result_item_fields": [
+        "kind",
+        "id",
+        "digest",
+        "state",
+        "role"
+      ],
+      "result_max_items": 10000,
+      "result_item_schema": "schemas/memory-taint-trace.report-item.schema.json",
+      "result_extra_fields": [
+        "truncated",
+        "next_cursor"
+      ],
+      "paid_policy": "Never",
+      "family": 8,
+      "scope": "extra",
+      "status": "pending",
+      "blocked_by": "plan2:D-103"
+    },
+    {
+      "name": "development.edit_template.register",
+      "plane": "Dispatch",
+      "role": "Admin",
+      "execution": "SyncCommand",
+      "anchors": [
+        "plan2:D-107"
+      ],
+      "request_schema": "schemas/development-edit-template-register.request.schema.json",
+      "response_schema": "schemas/development-edit-template-register.response.schema.json",
+      "error_codes": [
+        {
+          "code": "invalid_input",
+          "http_status": 400,
+          "landing": "http"
+        },
+        {
+          "code": "already_exists",
+          "http_status": 409,
+          "landing": "http"
+        },
+        {
+          "code": "conflict",
+          "http_status": 409,
+          "landing": "http"
+        }
+      ],
+      "ref_prefix": "edtpl-",
+      "vectors": [
+        "vectors/cold-start-refs.json"
+      ],
+      "scope": "indexed",
+      "status": "pending",
+      "blocked_by": "plan2:RV-26"
+    },
+    {
+      "name": "development.improver_patch.register",
+      "plane": "Dispatch",
+      "role": "Admin",
+      "execution": "SyncCommand",
+      "anchors": [
+        "plan2:D-107"
+      ],
+      "request_schema": "schemas/development-improver-patch-register.request.schema.json",
+      "response_schema": "schemas/development-improver-patch-register.response.schema.json",
+      "error_codes": [
+        {
+          "code": "invalid_input",
+          "http_status": 400,
+          "landing": "http"
+        },
+        {
+          "code": "already_exists",
+          "http_status": 409,
+          "landing": "http"
+        },
+        {
+          "code": "conflict",
+          "http_status": 409,
+          "landing": "http"
+        }
+      ],
+      "ref_prefix": "imppatch-",
+      "vectors": [
+        "vectors/cold-start-refs.json"
+      ],
+      "scope": "indexed",
+      "status": "pending",
+      "blocked_by": "plan2:RV-26"
+    },
+    {
+      "name": "optimization.source_selection.grant",
+      "plane": "Dispatch",
+      "role": "Admin",
+      "execution": "SyncCommand",
+      "anchors": [
+        "plan2:D-107",
+        "plan2:RV-37",
+        "plan2:RV-114"
+      ],
+      "request_schema": "schemas/optimization-source-selection-grant.request.schema.json",
+      "response_schema": "schemas/optimization-source-selection-grant.response.schema.json",
+      "error_codes": [
+        {
+          "code": "invalid_input",
+          "http_status": 400,
+          "landing": "http"
+        },
+        {
+          "code": "already_exists",
+          "http_status": 409,
+          "landing": "http"
+        },
+        {
+          "code": "conflict",
+          "http_status": 409,
+          "landing": "http"
+        },
+        {
+          "code": "source_revoked",
+          "http_status": 409,
+          "landing": "http"
+        },
+        {
+          "code": "not_found",
+          "http_status": 404,
+          "landing": "http"
+        }
+      ],
+      "ref_prefix": "optgrant-",
+      "vectors": [
+        "vectors/cold-start-refs.json"
+      ],
+      "checks": [
+        {
+          "check": "outbound_grant: purpose=development, allow_model_excerpts=true",
+          "x-source": "crates/evo-engine/src/optimization.rs:3680-3686@df5fc78"
+        },
+        "selection_validate",
+        "stored_sources_not_revoked",
+        "missing_watermark_row_reads_as_0"
+      ],
+      "scope": "indexed",
+      "status": "pending",
+      "blocked_by": "plan2:RV-26"
+    }
+  ],
+  "listed_only": [
+    {
+      "name": "dev.channel.enable",
+      "status": "pending",
+      "reason": "returned_for_rewrite",
+      "scope": "indexed"
+    },
+    {
+      "name": "dev.channel.disable",
+      "status": "pending",
+      "reason": "returned_for_rewrite",
+      "scope": "indexed"
+    },
+    {
+      "name": "findings.ack",
+      "status": "pending",
+      "reason": "outside_n5",
+      "scope": "indexed"
+    },
+    {
+      "name": "restore.scrub",
+      "status": "pending",
+      "reason": "outside_n5",
+      "scope": "extra"
+    },
+    {
+      "name": "health.read",
+      "status": "pending",
+      "reason": "outside_n5",
+      "scope": "extra"
+    },
+    {
+      "name": "formal.authority.status",
+      "status": "pending",
+      "reason": "outside_n5",
+      "scope": "extra"
+    }
+  ]
+}

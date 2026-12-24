@@ -1,0 +1,104 @@
+{
+  "x-anchors": [
+    "plan2:AM-48",
+    "plan2:D-56"
+  ],
+  "x-note": "条目连接与 rank 基数见 N5-Q12",
+  "dedup": [
+    {
+      "name": "front_layer_wins",
+      "scope_chain": [
+        "sess:s1",
+        "proj:p",
+        "global"
+      ],
+      "visible_active_records": [
+        {
+          "record_id": "rec_a",
+          "scope_id": "proj:p",
+          "signal_sha256": "e8bc163c82eee18733288c7d4ac636db3a6deb013ef2d37b68322be20edc45cc",
+          "score_micros": 900,
+          "commit_seq": 5
+        },
+        {
+          "record_id": "rec_b",
+          "scope_id": "sess:s1",
+          "signal_sha256": "e8bc163c82eee18733288c7d4ac636db3a6deb013ef2d37b68322be20edc45cc",
+          "score_micros": 100,
+          "commit_seq": 3
+        },
+        {
+          "record_id": "rec_c",
+          "scope_id": "global",
+          "signal_sha256": "ad328846aa18b32a335816374511cac1063c704b8c57999e51da9f908290a7a4",
+          "score_micros": 500,
+          "commit_seq": 1
+        }
+      ],
+      "ordered_record_ids": [
+        "rec_c",
+        "rec_b"
+      ]
+    },
+    {
+      "name": "tie_break",
+      "scope_chain": [
+        "sess:s1",
+        "proj:p",
+        "global"
+      ],
+      "visible_active_records": [
+        {
+          "record_id": "rec_b",
+          "scope_id": "proj:p",
+          "signal_sha256": "e8bc163c82eee18733288c7d4ac636db3a6deb013ef2d37b68322be20edc45cc",
+          "score_micros": 700,
+          "commit_seq": 4
+        },
+        {
+          "record_id": "rec_a",
+          "scope_id": "proj:p",
+          "signal_sha256": "ad328846aa18b32a335816374511cac1063c704b8c57999e51da9f908290a7a4",
+          "score_micros": 700,
+          "commit_seq": 4
+        },
+        {
+          "record_id": "rec_c",
+          "scope_id": "global",
+          "signal_sha256": "41242b9fae56fad4e6e77dfe33cb18d1c3fc583f988cf25ef9f2d9be0d440bbb",
+          "score_micros": 700,
+          "commit_seq": 9
+        }
+      ],
+      "ordered_record_ids": [
+        "rec_c",
+        "rec_a",
+        "rec_b"
+      ]
+    }
+  ],
+  "delivery_forms": [
+    {
+      "name": "ascii",
+      "rank": 1,
+      "narrative_summary": "command: cargo test -> exit 0",
+      "own_details": "test result: ok. 3 passed",
+      "inherited_details_block": "previous: x",
+      "full": "[1] command: cargo test -> exit 0\ntest result: ok. 3 passed",
+      "full_bytes": 59,
+      "summary": "[1] command: cargo test -> exit 0",
+      "summary_bytes": 33
+    },
+    {
+      "name": "non_ascii",
+      "rank": 2,
+      "narrative_summary": "note: 示例条目",
+      "own_details": "甲行\n乙行",
+      "inherited_details_block": "previous: x",
+      "full": "[2] note: 示例条目\n甲行\n乙行",
+      "full_bytes": 36,
+      "summary": "[2] note: 示例条目",
+      "summary_bytes": 22
+    }
+  ]
+}

@@ -1,0 +1,50 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "memory-records-correct.request",
+  "x-anchors": [
+    "plan2:RV-71",
+    "plan2:AM-16"
+  ],
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "request_key",
+    "bank_id",
+    "record_id",
+    "narrative_summary",
+    "reason"
+  ],
+  "properties": {
+    "request_key": {
+      "type": "string",
+      "x-note": "长度与字符集见 N5-Q02"
+    },
+    "bank_id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128,
+      "x-see": "n4-http-routes/schemas/common.schema.json"
+    },
+    "record_id": {
+      "type": "string",
+      "x-note": "请求侧长度与格式未约束"
+    },
+    "narrative_summary": {
+      "type": "string",
+      "x-note": "超长处置见 N5-Q03"
+    },
+    "own_details": {
+      "type": "string",
+      "x-note": "超长处置见 N5-Q03"
+    },
+    "reason": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 512,
+      "x-maxBytes": 512
+    }
+  },
+  "x-semantic-checks": [
+    "vectors/echo-stripping.json#correction_body"
+  ]
+}

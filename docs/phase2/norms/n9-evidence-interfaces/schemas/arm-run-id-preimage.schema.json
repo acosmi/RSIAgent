@@ -1,0 +1,49 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "arm_run_id 原像",
+  "x-anchors": [
+    "plan2:RV-101",
+    "plan2:D-116"
+  ],
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "registration_id",
+    "cluster_id",
+    "arm",
+    "candidate_id",
+    "run_index",
+    "attempt_no"
+  ],
+  "properties": {
+    "schema": {
+      "const": "rsia.arm_run.v1"
+    },
+    "registration_id": {
+      "type": "string"
+    },
+    "cluster_id": {
+      "type": "string"
+    },
+    "arm": {
+      "type": "string",
+      "x-note": "取登记的臂字面值"
+    },
+    "candidate_id": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "run_index": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "attempt_no": {
+      "type": "integer",
+      "minimum": 0
+    }
+  },
+  "x-derive": "hex(SHA-256(JCS(obj)))[0:32]"
+}

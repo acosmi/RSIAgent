@@ -1,0 +1,16 @@
+diff --git a/crates/evo-engine/src/service.rs b/crates/evo-engine/src/service.rs
+index 1bc2b7c..ef563a5 100644
+--- a/crates/evo-engine/src/service.rs
++++ b/crates/evo-engine/src/service.rs
+@@ -692,6 +692,11 @@ impl HostService {
+         authority: &StoredTraceAuthority,
+     ) -> Result<()> {
+         self.authorize_host_caller(caller)?;
++        let excerpt = &authority.trace.excerpt;
++        let bad_excerpt = excerpt.trim().is_empty() || excerpt.len() > 16 * 1024;
++        if authority.trace.diagnosis.is_some() || bad_excerpt {
++            return Err(Error::Invalid("trace submission refused".into()));
++        }
+         store_trace_authority(&self.store, &self.trusted_host, authority).await
+     }
+ 

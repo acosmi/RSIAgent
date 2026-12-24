@@ -1,0 +1,19 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "登记结局枚举（运行器报告）",
+  "x-anchors": [
+    "plan2:D-105",
+    "plan2:D-116",
+    "plan2:RV-100",
+    "plan2:RV-107"
+  ],
+  "enum": [
+    "pass",
+    "fail",
+    "invalid",
+    "invalid_budget_stopped",
+    "exploratory",
+    "pilot_only"
+  ],
+  "x-owner": "eval/runner 报告，注册校验器不含"
+}

@@ -1,0 +1,49 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "memory-taint-trace.request",
+  "x-anchors": [
+    "plan2:RV-71"
+  ],
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "request_key",
+    "bank_id",
+    "source"
+  ],
+  "properties": {
+    "request_key": {
+      "type": "string",
+      "x-note": "长度与字符集见 N5-Q02"
+    },
+    "bank_id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128,
+      "x-see": "n4-http-routes/schemas/common.schema.json"
+    },
+    "source": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "id"
+      ],
+      "properties": {
+        "kind": {
+          "enum": [
+            "record",
+            "run",
+            "ingest"
+          ]
+        },
+        "id": {
+          "type": "string"
+        }
+      }
+    },
+    "cursor": {
+      "type": "string"
+    }
+  }
+}

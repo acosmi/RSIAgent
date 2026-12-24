@@ -1,0 +1,194 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "rsia.identities.v1",
+  "x-anchors": [
+    "plan2:AM-22",
+    "plan2:D-51",
+    "plan2:D-115",
+    "plan2:RV-74"
+  ],
+  "x-see": "crates/evo-core/src/lib.rs:104-121@df5fc78",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "namespace",
+    "identities"
+  ],
+  "x-maxBytes": 65536,
+  "x-note": "重复键与跨条目规则见向量",
+  "properties": {
+    "schema": {
+      "const": "rsia.identities.v1"
+    },
+    "namespace": {
+      "type": "string"
+    },
+    "identities": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/entry"
+      },
+      "allOf": [
+        {
+          "contains": {
+            "properties": {
+              "role": {
+                "const": "agent"
+              }
+            },
+            "required": [
+              "role"
+            ]
+          },
+          "minContains": 1,
+          "maxContains": 8
+        },
+        {
+          "contains": {
+            "properties": {
+              "role": {
+                "const": "host"
+              }
+            },
+            "required": [
+              "role"
+            ]
+          },
+          "minContains": 0,
+          "maxContains": 8
+        },
+        {
+          "contains": {
+            "properties": {
+              "role": {
+                "const": "observer"
+              }
+            },
+            "required": [
+              "role"
+            ]
+          },
+          "minContains": 0,
+          "maxContains": 1
+        }
+      ]
+    }
+  },
+  "$defs": {
+    "entry": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "role",
+        "actor",
+        "token_file"
+      ],
+      "properties": {
+        "role": {
+          "enum": [
+            "agent",
+            "host",
+            "observer"
+          ]
+        },
+        "actor": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "x-maxBytes": 128,
+          "pattern": "^[A-Za-z0-9._:-]+$",
+          "not": {
+            "enum": [
+              "service-admin",
+              "reference-host-gateway"
+            ]
+          }
+        },
+        "token_file": {
+          "type": "string"
+        },
+        "host_class": {
+          "type": "string",
+          "pattern": "^[a-z0-9-]{1,32}$"
+        },
+        "ingress": {
+          "enum": [
+            "http",
+            "mcp_bridge"
+          ]
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "role": {
+                "const": "agent"
+              }
+            },
+            "required": [
+              "role"
+            ]
+          },
+          "then": {
+            "required": [
+              "host_class",
+              "ingress"
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "role": {
+                "const": "host"
+              }
+            },
+            "required": [
+              "role"
+            ]
+          },
+          "then": {
+            "required": [
+              "host_class"
+            ],
+            "not": {
+              "required": [
+                "ingress"
+              ]
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "role": {
+                "const": "observer"
+              }
+            },
+            "required": [
+              "role"
+            ]
+          },
+          "then": {
+            "not": {
+              "anyOf": [
+                {
+                  "required": [
+                    "host_class"
+                  ]
+                },
+                {
+                  "required": [
+                    "ingress"
+                  ]
+                }
+              ]
+            }
+          }
+        }
+      ]
+    }
+  }
+}

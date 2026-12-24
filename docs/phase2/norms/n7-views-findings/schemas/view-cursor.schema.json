@@ -1,0 +1,48 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "view-cursor 解码后载荷",
+  "x-anchors": [
+    "plan2:D-69",
+    "plan2:D-75",
+    "plan2:H1-04"
+  ],
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "v",
+    "view",
+    "filter_sha256",
+    "last_key"
+  ],
+  "properties": {
+    "v": {
+      "const": "rsia.view_cursor.v1"
+    },
+    "view": {
+      "enum": [
+        "view.candidates.list",
+        "view.candidates.pending",
+        "view.reports.list",
+        "view.skills.list",
+        "view.skills.search",
+        "view.jobs.list",
+        "view.budget.summary",
+        "view.memory.banks",
+        "view.memory.records",
+        "view.memory.recall",
+        "view.findings.list"
+      ]
+    },
+    "filter_sha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "last_key": {
+      "type": "array",
+      "x-note": "元素编码见 OQ-10"
+    }
+  },
+  "x-encoding": "base64url(JCS)",
+  "x-maxEncodedBytes": 512,
+  "x-note": "多出键的错误码见 OQ-10"
+}

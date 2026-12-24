@@ -1,0 +1,209 @@
+{
+  "x-anchors": [
+    "plan2:D-107"
+  ],
+  "algorithm": "sha256(compact JSON in struct field order)",
+  "x-source": "crates/evo-core/src/lib.rs:125-127@df5fc78",
+  "x-note": "input 是解析后的类型值；只冻结摘要算法",
+  "groups": [
+    {
+      "id": "edit_template",
+      "request_field": "template",
+      "ref_prefix": "edtpl-",
+      "cases": [
+        {
+          "name": "zero_edits",
+          "input": {
+            "schema_version": "rsia.skill_edit.v1",
+            "compiler_version": "rsia.skill_edit.compiler.v1",
+            "namespace": "ns_vec",
+            "profile_id": "prof",
+            "skill_id": "skill",
+            "skill_version": "1",
+            "input_digest": "c96c6d5be8d08a12e7b5cdc1b207fa6b2430974c86803d8891675e76fd992c20",
+            "approved_parent_digest": "e47125968b3b71049fbc4802d1e40a71ea1359decfabacf70b34588037d4ff0c",
+            "safe_baseline_digest": "8ba8496a2525ae171ffd104d632dede6ef418d9b95962a9d88e2fcdbc8d48d24",
+            "evidence": {
+              "support": [],
+              "counterexamples": [],
+              "dependencies": []
+            },
+            "edits": []
+          },
+          "bytes_utf8": "{\"schema_version\":\"rsia.skill_edit.v1\",\"compiler_version\":\"rsia.skill_edit.compiler.v1\",\"namespace\":\"ns_vec\",\"profile_id\":\"prof\",\"skill_id\":\"skill\",\"skill_version\":\"1\",\"input_digest\":\"c96c6d5be8d08a12e7b5cdc1b207fa6b2430974c86803d8891675e76fd992c20\",\"approved_parent_digest\":\"e47125968b3b71049fbc4802d1e40a71ea1359decfabacf70b34588037d4ff0c\",\"safe_baseline_digest\":\"8ba8496a2525ae171ffd104d632dede6ef418d9b95962a9d88e2fcdbc8d48d24\",\"evidence\":{\"support\":[],\"counterexamples\":[],\"dependencies\":[]},\"edits\":[]}",
+          "sha256": "d38c3551cebb0a9659b022e6b1056fba30e305888c26a9d5fa7ab4a78fbed5a2",
+          "ref": "edtpl-d38c3551cebb0a9659b022e6b1056fba30e305888c26a9d5fa7ab4a78fbed5a2"
+        },
+        {
+          "name": "two_edits",
+          "input": {
+            "schema_version": "rsia.skill_edit.v1",
+            "compiler_version": "rsia.skill_edit.compiler.v1",
+            "namespace": "ns_vec",
+            "profile_id": "prof",
+            "skill_id": "skill",
+            "skill_version": "1",
+            "input_digest": "c96c6d5be8d08a12e7b5cdc1b207fa6b2430974c86803d8891675e76fd992c20",
+            "approved_parent_digest": "e47125968b3b71049fbc4802d1e40a71ea1359decfabacf70b34588037d4ff0c",
+            "safe_baseline_digest": "8ba8496a2525ae171ffd104d632dede6ef418d9b95962a9d88e2fcdbc8d48d24",
+            "evidence": {
+              "support": [
+                {
+                  "id": "run_vec_1",
+                  "digest": "67e1a04b9c1b4e37ab75b1ebc94d7b97bad96b4307ccb427bd83922b82d24b52"
+                }
+              ],
+              "counterexamples": [],
+              "dependencies": []
+            },
+            "edits": [
+              {
+                "field": "content",
+                "start": 0,
+                "end": 0,
+                "expected_text_digest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                "exact_anchor": null,
+                "operation": {
+                  "op": "insert",
+                  "text": "步骤一\n"
+                }
+              },
+              {
+                "field": "applicability",
+                "start": 1,
+                "end": 2,
+                "expected_text_digest": "3e23e8160039594a33894f6564e1b1348bbd7a0088d42c4acb73eeaed59c009d",
+                "exact_anchor": {
+                  "text": "b"
+                },
+                "operation": {
+                  "op": "delete"
+                }
+              }
+            ]
+          },
+          "bytes_utf8": "{\"schema_version\":\"rsia.skill_edit.v1\",\"compiler_version\":\"rsia.skill_edit.compiler.v1\",\"namespace\":\"ns_vec\",\"profile_id\":\"prof\",\"skill_id\":\"skill\",\"skill_version\":\"1\",\"input_digest\":\"c96c6d5be8d08a12e7b5cdc1b207fa6b2430974c86803d8891675e76fd992c20\",\"approved_parent_digest\":\"e47125968b3b71049fbc4802d1e40a71ea1359decfabacf70b34588037d4ff0c\",\"safe_baseline_digest\":\"8ba8496a2525ae171ffd104d632dede6ef418d9b95962a9d88e2fcdbc8d48d24\",\"evidence\":{\"support\":[{\"id\":\"run_vec_1\",\"digest\":\"67e1a04b9c1b4e37ab75b1ebc94d7b97bad96b4307ccb427bd83922b82d24b52\"}],\"counterexamples\":[],\"dependencies\":[]},\"edits\":[{\"field\":\"content\",\"start\":0,\"end\":0,\"expected_text_digest\":\"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\",\"exact_anchor\":null,\"operation\":{\"op\":\"insert\",\"text\":\"步骤一\\n\"}},{\"field\":\"applicability\",\"start\":1,\"end\":2,\"expected_text_digest\":\"3e23e8160039594a33894f6564e1b1348bbd7a0088d42c4acb73eeaed59c009d\",\"exact_anchor\":{\"text\":\"b\"},\"operation\":{\"op\":\"delete\"}}]}",
+          "sha256": "fb9cc4ae3d6fb97b6586f9943860793e0021aff3ec0afe23e8180fa20982dd87",
+          "ref": "edtpl-fb9cc4ae3d6fb97b6586f9943860793e0021aff3ec0afe23e8180fa20982dd87"
+        }
+      ]
+    },
+    {
+      "id": "improver_patch",
+      "request_field": "patch",
+      "ref_prefix": "imppatch-",
+      "cases": [
+        {
+          "name": "all_inherit",
+          "input": {
+            "instruction": {
+              "op": "inherit"
+            },
+            "max_candidates": {
+              "op": "inherit"
+            },
+            "max_rounds": {
+              "op": "inherit"
+            }
+          },
+          "bytes_utf8": "{\"instruction\":{\"op\":\"inherit\"},\"max_candidates\":{\"op\":\"inherit\"},\"max_rounds\":{\"op\":\"inherit\"}}",
+          "sha256": "32b1c9a4d86b2de6ffcd87398083a88b63af688c9d234e2d04f6615bd6eb03c2",
+          "ref": "imppatch-32b1c9a4d86b2de6ffcd87398083a88b63af688c9d234e2d04f6615bd6eb03c2"
+        },
+        {
+          "name": "set_and_reset",
+          "input": {
+            "instruction": {
+              "op": "set",
+              "value": "优先复现\t再修"
+            },
+            "max_candidates": {
+              "op": "set",
+              "value": 3
+            },
+            "max_rounds": {
+              "op": "reset_to_baseline"
+            }
+          },
+          "bytes_utf8": "{\"instruction\":{\"op\":\"set\",\"value\":\"优先复现\\t再修\"},\"max_candidates\":{\"op\":\"set\",\"value\":3},\"max_rounds\":{\"op\":\"reset_to_baseline\"}}",
+          "sha256": "727dc74cef11224ab1687479a5310c379b947286acfb3c1ee27c4f0984fa9bb3",
+          "ref": "imppatch-727dc74cef11224ab1687479a5310c379b947286acfb3c1ee27c4f0984fa9bb3"
+        },
+        {
+          "name": "empty_object_same_ref",
+          "raw_utf8": "{}",
+          "input": {
+            "instruction": {
+              "op": "inherit"
+            },
+            "max_candidates": {
+              "op": "inherit"
+            },
+            "max_rounds": {
+              "op": "inherit"
+            }
+          },
+          "bytes_utf8": "{\"instruction\":{\"op\":\"inherit\"},\"max_candidates\":{\"op\":\"inherit\"},\"max_rounds\":{\"op\":\"inherit\"}}",
+          "sha256": "32b1c9a4d86b2de6ffcd87398083a88b63af688c9d234e2d04f6615bd6eb03c2",
+          "ref": "imppatch-32b1c9a4d86b2de6ffcd87398083a88b63af688c9d234e2d04f6615bd6eb03c2"
+        },
+        {
+          "name": "extra_key_in_op_object",
+          "raw_utf8": "{\"instruction\":{\"op\":\"inherit\",\"junk\":1}}",
+          "input": {
+            "instruction": {
+              "op": "inherit"
+            },
+            "max_candidates": {
+              "op": "inherit"
+            },
+            "max_rounds": {
+              "op": "inherit"
+            }
+          },
+          "bytes_utf8": "{\"instruction\":{\"op\":\"inherit\"},\"max_candidates\":{\"op\":\"inherit\"},\"max_rounds\":{\"op\":\"inherit\"}}",
+          "sha256": "32b1c9a4d86b2de6ffcd87398083a88b63af688c9d234e2d04f6615bd6eb03c2",
+          "ref": "imppatch-32b1c9a4d86b2de6ffcd87398083a88b63af688c9d234e2d04f6615bd6eb03c2"
+        }
+      ]
+    },
+    {
+      "id": "source_selection",
+      "request_field": "selection",
+      "ref_prefix": "optgrant-",
+      "cases": [
+        {
+          "name": "runs_only",
+          "input": {
+            "roots": [],
+            "run_ids": [
+              "run_vec_1",
+              "run_vec_2"
+            ],
+            "purpose": "development",
+            "allow_model_excerpts": true
+          },
+          "bytes_utf8": "{\"roots\":[],\"run_ids\":[\"run_vec_1\",\"run_vec_2\"],\"purpose\":\"development\",\"allow_model_excerpts\":true}",
+          "sha256": "e4cc5bac16951530d1ad4f858a90965d7e4c83089946888dbf67cc1da0723d79",
+          "ref": "optgrant-e4cc5bac16951530d1ad4f858a90965d7e4c83089946888dbf67cc1da0723d79"
+        },
+        {
+          "name": "with_root",
+          "input": {
+            "roots": [
+              "/work/repo"
+            ],
+            "run_ids": [
+              "run_vec_1"
+            ],
+            "purpose": "development",
+            "allow_model_excerpts": true
+          },
+          "bytes_utf8": "{\"roots\":[\"/work/repo\"],\"run_ids\":[\"run_vec_1\"],\"purpose\":\"development\",\"allow_model_excerpts\":true}",
+          "sha256": "fb8c548dcfa8f8fcdeb1e8541097ee8ff43f458fe8284c5db124a987e729a416",
+          "ref": "optgrant-fb8c548dcfa8f8fcdeb1e8541097ee8ff43f458fe8284c5db124a987e729a416"
+        }
+      ]
+    }
+  ]
+}

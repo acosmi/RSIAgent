@@ -1,0 +1,159 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "view.reports.list.response",
+  "x-anchors": [
+    "plan2:AM-27",
+    "plan2:D-69",
+    "plan2:D-75",
+    "plan2:H1-04",
+    "plan2:H1-03",
+    "plan2:RV-137"
+  ],
+  "type": "object",
+  "required": [
+    "items",
+    "next_cursor",
+    "as_of_ms"
+  ],
+  "properties": {
+    "items": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "x-maxBytes": 456704,
+        "anyOf": [
+          {
+            "type": "object",
+            "required": [
+              "report_id",
+              "report_digest",
+              "record_kind",
+              "report_kind",
+              "verdict",
+              "created_at_ms",
+              "applicable_config",
+              "model_unverified"
+            ],
+            "properties": {
+              "report_id": {
+                "type": "string"
+              },
+              "report_digest": {
+                "type": "string",
+                "pattern": "^[0-9a-f]{64}$"
+              },
+              "record_kind": {
+                "type": "string"
+              },
+              "report_kind": {
+                "enum": [
+                  "formal",
+                  "descriptive"
+                ]
+              },
+              "verdict": {
+                "type": "string"
+              },
+              "created_at_ms": {
+                "type": "integer"
+              },
+              "applicable_config": {
+                "oneOf": [
+                  {
+                    "type": "null"
+                  },
+                  {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [
+                      "host_class",
+                      "host_model",
+                      "exec_profile_digest",
+                      "routing_policy_digest",
+                      "environment_signature_digest"
+                    ],
+                    "properties": {
+                      "host_class": {},
+                      "host_model": {},
+                      "exec_profile_digest": {},
+                      "routing_policy_digest": {},
+                      "environment_signature_digest": {
+                        "type": "string",
+                        "pattern": "^[0-9a-f]{64}$"
+                      }
+                    }
+                  }
+                ]
+              },
+              "model_unverified": {
+                "type": "boolean"
+              },
+              "grader_isolation": {
+                "enum": [
+                  "distinct_uid",
+                  null
+                ]
+              },
+              "environment_unrecorded": {
+                "type": "boolean"
+              },
+              "item_truncated": {
+                "type": "boolean"
+              }
+            },
+            "if": {
+              "required": [
+                "applicable_config"
+              ],
+              "properties": {
+                "applicable_config": {
+                  "type": "null"
+                }
+              }
+            },
+            "then": {
+              "required": [
+                "environment_unrecorded"
+              ],
+              "properties": {
+                "environment_unrecorded": {
+                  "const": true
+                }
+              }
+            }
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "id",
+              "state"
+            ],
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "state": {
+                "const": "revoked"
+              }
+            }
+          }
+        ],
+        "x-note": "已撤判定依据见 OQ-26"
+      },
+      "maxItems": 100
+    },
+    "next_cursor": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "maxLength": 512,
+      "x-maxBytes": 512
+    },
+    "as_of_ms": {
+      "type": "integer"
+    }
+  },
+  "x-maxBytes": 458752
+}

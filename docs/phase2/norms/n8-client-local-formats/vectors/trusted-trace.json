@@ -1,0 +1,553 @@
+{
+  "anchors": [
+    "plan2:D-97",
+    "plan2:D-115",
+    "plan2:RV-57",
+    "plan2:RV-58",
+    "plan2:RV-75",
+    "plan2:AM-57",
+    "plan2:D-120",
+    "plan2:D-121"
+  ],
+  "input_note": "输入为示例值，仅算法为规范性；normative_input 除外",
+  "events_note": "outcome_cases 的事件为简写，省略的键视同 null，event_index 取数组下标",
+  "control_char_note": "事件行控制字符按 JSON 转义，不另清除",
+  "submit_only_outcome": "success",
+  "outcome_cases": [
+    {
+      "name": "last_exec_ok",
+      "events": [
+        {
+          "kind": "tool_result",
+          "tool_class": "exec",
+          "outcome": "error"
+        },
+        {
+          "kind": "tool_result",
+          "tool_class": "exec",
+          "outcome": "ok"
+        }
+      ],
+      "outcome": "success",
+      "submitted": true
+    },
+    {
+      "name": "last_exec_error",
+      "events": [
+        {
+          "kind": "tool_result",
+          "tool_class": "exec",
+          "outcome": "ok"
+        },
+        {
+          "kind": "tool_result",
+          "tool_class": "exec",
+          "outcome": "error"
+        }
+      ],
+      "outcome": "task_failure",
+      "submitted": false
+    },
+    {
+      "name": "later_non_exec_ignored",
+      "events": [
+        {
+          "kind": "tool_result",
+          "tool_class": "exec",
+          "outcome": "ok"
+        },
+        {
+          "kind": "tool_result",
+          "tool_class": "edit",
+          "outcome": "error"
+        }
+      ],
+      "outcome": "success",
+      "submitted": true
+    },
+    {
+      "name": "no_exec",
+      "events": [
+        {
+          "kind": "tool_result",
+          "tool_class": "read",
+          "outcome": "ok"
+        }
+      ],
+      "outcome": "incomplete",
+      "submitted": false
+    },
+    {
+      "name": "exec_call_only",
+      "events": [
+        {
+          "kind": "tool_call",
+          "tool_class": "exec",
+          "outcome": null
+        }
+      ],
+      "outcome": "incomplete",
+      "submitted": false
+    }
+  ],
+  "header_vector": {
+    "normative_input": true,
+    "input": {
+      "batch": 1,
+      "project_scope": "proj:3d6616fc5184f154f01ace6a707c2465",
+      "run_id": "run_vec_1",
+      "schema": "rsia.capture_source_header.v1",
+      "session_id": "80e1389982d550e59904e270c13f226e",
+      "tool": "claude-code"
+    },
+    "line_utf8": "{\"batch\":1,\"project_scope\":\"proj:3d6616fc5184f154f01ace6a707c2465\",\"run_id\":\"run_vec_1\",\"schema\":\"rsia.capture_source_header.v1\",\"session_id\":\"80e1389982d550e59904e270c13f226e\",\"tool\":\"claude-code\"}\n",
+    "bytes": 199,
+    "sha256": "43f2aea46f2c128dbeb5a7717f4a78786568f86746bf7e0dbf0d2a17f347a84b"
+  },
+  "assembly": {
+    "note": "事件行为占位，序列化规则未定",
+    "session_id": "80e1389982d550e59904e270c13f226e",
+    "batch": 1,
+    "parent_family": "rsia-capture-sessions",
+    "outcome": "success",
+    "header": {
+      "batch": 1,
+      "project_scope": "proj:3d6616fc5184f154f01ace6a707c2465",
+      "run_id": "run_vec_1",
+      "schema": "rsia.capture_source_header.v1",
+      "session_id": "80e1389982d550e59904e270c13f226e",
+      "tool": "claude-code"
+    },
+    "event_lines_utf8": "{\"fake\":\"line-1\"}\n{\"fake\":\"line-2\"}\n",
+    "body_utf8": "{\"batch\":1,\"project_scope\":\"proj:3d6616fc5184f154f01ace6a707c2465\",\"run_id\":\"run_vec_1\",\"schema\":\"rsia.capture_source_header.v1\",\"session_id\":\"80e1389982d550e59904e270c13f226e\",\"tool\":\"claude-code\"}\n{\"fake\":\"line-1\"}\n{\"fake\":\"line-2\"}\n",
+    "expected": {
+      "schema_version": "rsia.optimization.source.v1",
+      "record": {
+        "id": "strace-52a03cb442144a7802dbc58ba255da79",
+        "body": [
+          123,
+          34,
+          98,
+          97,
+          116,
+          99,
+          104,
+          34,
+          58,
+          49,
+          44,
+          34,
+          112,
+          114,
+          111,
+          106,
+          101,
+          99,
+          116,
+          95,
+          115,
+          99,
+          111,
+          112,
+          101,
+          34,
+          58,
+          34,
+          112,
+          114,
+          111,
+          106,
+          58,
+          51,
+          100,
+          54,
+          54,
+          49,
+          54,
+          102,
+          99,
+          53,
+          49,
+          56,
+          52,
+          102,
+          49,
+          53,
+          52,
+          102,
+          48,
+          49,
+          97,
+          99,
+          101,
+          54,
+          97,
+          55,
+          48,
+          55,
+          99,
+          50,
+          52,
+          54,
+          53,
+          34,
+          44,
+          34,
+          114,
+          117,
+          110,
+          95,
+          105,
+          100,
+          34,
+          58,
+          34,
+          114,
+          117,
+          110,
+          95,
+          118,
+          101,
+          99,
+          95,
+          49,
+          34,
+          44,
+          34,
+          115,
+          99,
+          104,
+          101,
+          109,
+          97,
+          34,
+          58,
+          34,
+          114,
+          115,
+          105,
+          97,
+          46,
+          99,
+          97,
+          112,
+          116,
+          117,
+          114,
+          101,
+          95,
+          115,
+          111,
+          117,
+          114,
+          99,
+          101,
+          95,
+          104,
+          101,
+          97,
+          100,
+          101,
+          114,
+          46,
+          118,
+          49,
+          34,
+          44,
+          34,
+          115,
+          101,
+          115,
+          115,
+          105,
+          111,
+          110,
+          95,
+          105,
+          100,
+          34,
+          58,
+          34,
+          56,
+          48,
+          101,
+          49,
+          51,
+          56,
+          57,
+          57,
+          56,
+          50,
+          100,
+          53,
+          53,
+          48,
+          101,
+          53,
+          57,
+          57,
+          48,
+          52,
+          101,
+          50,
+          55,
+          48,
+          99,
+          49,
+          51,
+          102,
+          50,
+          50,
+          54,
+          101,
+          34,
+          44,
+          34,
+          116,
+          111,
+          111,
+          108,
+          34,
+          58,
+          34,
+          99,
+          108,
+          97,
+          117,
+          100,
+          101,
+          45,
+          99,
+          111,
+          100,
+          101,
+          34,
+          125,
+          10,
+          123,
+          34,
+          102,
+          97,
+          107,
+          101,
+          34,
+          58,
+          34,
+          108,
+          105,
+          110,
+          101,
+          45,
+          49,
+          34,
+          125,
+          10,
+          123,
+          34,
+          102,
+          97,
+          107,
+          101,
+          34,
+          58,
+          34,
+          108,
+          105,
+          110,
+          101,
+          45,
+          50,
+          34,
+          125,
+          10
+        ],
+        "parent_family": "rsia-capture-sessions",
+        "task_origin": "trusted_run",
+        "execution_attestation": "trusted_host",
+        "purpose": "development"
+      },
+      "trace": {
+        "run_id": "strace-52a03cb442144a7802dbc58ba255da79",
+        "parent_family": "rsia-capture-sessions",
+        "source_digest": "d68cd7d5f7d8df273bb6600f27cea495ccf65df99982d1f003f199b717e41ae6",
+        "purpose": "development",
+        "outcome": "success",
+        "excerpt": "{\"fake\":\"line-1\"}\n{\"fake\":\"line-2\"}\n",
+        "seed": 0
+      },
+      "excerpt_start": 199,
+      "excerpt_end": 235
+    }
+  },
+  "processing_order": [
+    "redact",
+    "keep_tail_whole_lines",
+    "drop_head_whole_lines_if_request_over",
+    "skip_if_no_event_line"
+  ],
+  "truncation_note": "首行恒为 header_vector；事件占位行为 char 重复 bytes-1 次加换行",
+  "truncation_cases": [
+    {
+      "name": "under_limit",
+      "lines": [
+        {
+          "char": "a",
+          "bytes": 100
+        },
+        {
+          "char": "b",
+          "bytes": 200
+        }
+      ],
+      "dropped_event_lines": 0,
+      "submitted": true,
+      "body_bytes": 499,
+      "body_sha256": "5de7fc71c96b153f82c8dc87d541a269ac05788c1acb1bdb3ba5570e51d720d6",
+      "excerpt_start": 199,
+      "excerpt_end": 499
+    },
+    {
+      "name": "exact_limit",
+      "lines": [
+        {
+          "char": "a",
+          "bytes": 5801
+        },
+        {
+          "char": "b",
+          "bytes": 6000
+        }
+      ],
+      "dropped_event_lines": 0,
+      "submitted": true,
+      "body_bytes": 12000,
+      "body_sha256": "eaa4baa5ee392457cd3dbdfd6a1eca9ff78c4b679782b86acdc1520acdbd310a",
+      "excerpt_start": 199,
+      "excerpt_end": 12000
+    },
+    {
+      "name": "one_byte_over",
+      "lines": [
+        {
+          "char": "a",
+          "bytes": 5802
+        },
+        {
+          "char": "b",
+          "bytes": 6000
+        }
+      ],
+      "dropped_event_lines": 1,
+      "submitted": true,
+      "body_bytes": 6199,
+      "body_sha256": "77fef372dca814dd7f611a0d439c7b23e09f60490255ef0f95b26f21962b93a8",
+      "excerpt_start": 199,
+      "excerpt_end": 6199
+    },
+    {
+      "name": "several_dropped",
+      "lines": [
+        {
+          "char": "a",
+          "bytes": 5000
+        },
+        {
+          "char": "b",
+          "bytes": 5000
+        },
+        {
+          "char": "c",
+          "bytes": 5000
+        },
+        {
+          "char": "d",
+          "bytes": 5000
+        }
+      ],
+      "dropped_event_lines": 2,
+      "submitted": true,
+      "body_bytes": 10199,
+      "body_sha256": "704484113e3fc3ca4161345cc54e7302dda6dab9c34f056fe1da447e321734ae",
+      "excerpt_start": 199,
+      "excerpt_end": 10199
+    },
+    {
+      "name": "no_readd_of_short_head",
+      "lines": [
+        {
+          "char": "a",
+          "bytes": 10
+        },
+        {
+          "char": "b",
+          "bytes": 11800
+        },
+        {
+          "char": "c",
+          "bytes": 500
+        }
+      ],
+      "dropped_event_lines": 2,
+      "submitted": true,
+      "body_bytes": 699,
+      "body_sha256": "02b6cddd01a5bcd4b95f8e4c3670f5a2fb25d6726446a4ec92fb5766db15aaf7",
+      "excerpt_start": 199,
+      "excerpt_end": 699
+    },
+    {
+      "name": "head_line_over_limit",
+      "lines": [
+        {
+          "char": "a",
+          "bytes": 13000
+        },
+        {
+          "char": "b",
+          "bytes": 100
+        }
+      ],
+      "dropped_event_lines": 1,
+      "submitted": true,
+      "body_bytes": 299,
+      "body_sha256": "2712cb8ae63efc4b445496a0be56772584b624ebdb0ad133cf4e668fff1bec2f",
+      "excerpt_start": 199,
+      "excerpt_end": 299
+    },
+    {
+      "name": "tail_line_over_limit",
+      "lines": [
+        {
+          "char": "a",
+          "bytes": 100
+        },
+        {
+          "char": "b",
+          "bytes": 11802
+        }
+      ],
+      "dropped_event_lines": 2,
+      "submitted": false,
+      "body_bytes": null,
+      "body_sha256": null,
+      "excerpt_start": null,
+      "excerpt_end": null
+    },
+    {
+      "name": "no_events",
+      "lines": [],
+      "dropped_event_lines": 0,
+      "submitted": false,
+      "body_bytes": null,
+      "body_sha256": null,
+      "excerpt_start": null,
+      "excerpt_end": null
+    }
+  ],
+  "expected_note": "diagnosis 缺省或 null 均可；expected 不逐字节比较",
+  "limits": {
+    "body_max_bytes": 12000,
+    "request_max_bytes": 61440,
+    "route_max_bytes": 65536,
+    "per_host_identity_per_utc_day": 2
+  }
+}

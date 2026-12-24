@@ -1,0 +1,36 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "memory-policy-approval-entry",
+  "x-anchors": [
+    "plan2:AM-51",
+    "plan2:D-85"
+  ],
+  "type": "object",
+  "required": [
+    "policy_digest",
+    "policy",
+    "report_sha256",
+    "host_class",
+    "ingress"
+  ],
+  "properties": {
+    "policy_digest": {
+      "type": "string"
+    },
+    "policy": {
+      "type": "object",
+      "x-see": "n2-resolved-bundle/schemas/memory-policy.v1.schema.json"
+    },
+    "report_sha256": {
+      "type": "string"
+    },
+    "host_class": {
+      "type": "string"
+    },
+    "ingress": {
+      "type": "string"
+    }
+  },
+  "x-note": "未知键处置见 N5-Q01",
+  "x-file": "governance/memory-policy-approvals.toml"
+}

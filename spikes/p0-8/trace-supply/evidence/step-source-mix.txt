@@ -1,0 +1,18 @@
+$ cargo test --locked -p evo-engine --test management_cancellation_v43 -- p08_step --nocapture
+
+running 1 test
+2 undiagnosed task_failure: state=Succeeded step=optimization_completed error_code=None model_calls=0 stages=["step_prepared", "terminal_no_change", "step_completed"]
+2 incomplete: state=Succeeded step=optimization_completed error_code=None model_calls=0 stages=["step_prepared", "terminal_no_change", "step_completed"]
+1 success: state=Blocked step=optimization_completed error_code=Some("keep_incumbent_not_improved") model_calls=1 stages=["step_prepared", "request_prepared", "dispatch_prepared", "dispatch_observed", "response_observed", "edit_compiled", "development_request_prepared", "dispatch_prepared", "dispatch_observed", "development_observed", "terminal_rejected", "step_completed"]
+1 success + 2 undiagnosed: state=Blocked step=optimization_completed error_code=Some("keep_incumbent_not_improved") model_calls=1 stages=["step_prepared", "request_prepared", "dispatch_prepared", "dispatch_observed", "response_observed", "edit_compiled", "development_request_prepared", "dispatch_prepared", "dispatch_observed", "development_observed", "terminal_rejected", "step_completed"]
+8 success: state=Blocked step=optimization_completed error_code=Some("keep_incumbent_not_improved") model_calls=1 stages=["step_prepared", "request_prepared", "dispatch_prepared", "dispatch_observed", "response_observed", "edit_compiled", "development_request_prepared", "dispatch_prepared", "dispatch_observed", "development_observed", "terminal_rejected", "step_completed"]
+9 success: state=Blocked step=optimization_completed error_code=Some("step_error_invalid") model_calls=0 stages=["step_prepared", "step_completed"]
+9 diagnosed failure: state=Blocked step=optimization_completed error_code=Some("step_error_invalid") model_calls=0 stages=["step_prepared", "step_completed"]
+8 success + 56 undiagnosed (64 sources): state=Blocked step=optimization_completed error_code=Some("keep_incumbent_not_improved") model_calls=1 stages=["step_prepared", "request_prepared", "dispatch_prepared", "dispatch_observed", "response_observed", "edit_compiled", "development_request_prepared", "dispatch_prepared", "dispatch_observed", "development_observed", "terminal_rejected", "step_completed"]
+8 success + 8 diagnosed: state=Blocked step=optimization_completed error_code=Some("keep_incumbent_not_improved") model_calls=2 stages=["step_prepared", "request_prepared", "dispatch_prepared", "dispatch_observed", "response_observed", "request_prepared", "dispatch_prepared", "dispatch_observed", "response_observed", "edit_compiled", "development_request_prepared", "dispatch_prepared", "dispatch_observed", "development_observed", "terminal_rejected", "step_completed"]
+65 sources (8 success + 57 undiagnosed): state=Blocked step=optimization_completed error_code=Some("keep_incumbent_not_improved") model_calls=1 stages=["step_prepared", "request_prepared", "dispatch_prepared", "dispatch_observed", "response_observed", "edit_compiled", "development_request_prepared", "dispatch_prepared", "dispatch_observed", "development_observed", "terminal_rejected", "step_completed"]
+test p08_step_outcomes_by_source_mix ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 12 filtered out; finished in 14.47s
+
+exit code: 0

@@ -1,0 +1,112 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "渲染用正式 command 对象",
+  "x-anchors": [
+    "plan2:AM-05",
+    "plan2:D-75",
+    "plan2:RV-121",
+    "plan2:H1-11"
+  ],
+  "oneOf": [
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "operation",
+        "candidate_id",
+        "report_id",
+        "expected_bundle_digest",
+        "expected_edit_manifest_digest",
+        "expected_report_digest"
+      ],
+      "properties": {
+        "operation": {
+          "const": "approve"
+        },
+        "candidate_id": {
+          "type": "string"
+        },
+        "report_id": {
+          "type": "string"
+        },
+        "expected_bundle_digest": {
+          "type": "string"
+        },
+        "expected_edit_manifest_digest": {
+          "type": "string"
+        },
+        "expected_report_digest": {
+          "type": "string"
+        }
+      }
+    },
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "operation",
+        "release_id"
+      ],
+      "properties": {
+        "operation": {
+          "const": "canary"
+        },
+        "release_id": {
+          "type": "string"
+        }
+      }
+    },
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "operation",
+        "release_id",
+        "expected_pointer_epoch"
+      ],
+      "properties": {
+        "operation": {
+          "const": "activate"
+        },
+        "release_id": {
+          "type": "string"
+        },
+        "expected_pointer_epoch": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        }
+      }
+    },
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "operation",
+        "profile_id",
+        "target_release_id",
+        "expected_pointer_epoch",
+        "environment_digest"
+      ],
+      "properties": {
+        "operation": {
+          "const": "rollback"
+        },
+        "profile_id": {
+          "type": "string"
+        },
+        "target_release_id": {
+          "type": "string"
+        },
+        "expected_pointer_epoch": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "environment_digest": {
+          "type": "string"
+        }
+      }
+    }
+  ]
+}

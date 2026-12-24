@@ -1,0 +1,50 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "POST /api/commands/render 请求",
+  "x-anchors": [
+    "plan2:RV-121",
+    "plan2:RV-122",
+    "plan2:RV-128",
+    "plan2:H1-08"
+  ],
+  "$defs": {
+    "json": {
+      "if": {
+        "type": "integer"
+      },
+      "then": {
+        "minimum": -9007199254740991,
+        "maximum": 9007199254740991
+      },
+      "items": {
+        "$ref": "#/$defs/json"
+      },
+      "additionalProperties": {
+        "$ref": "#/$defs/json"
+      }
+    }
+  },
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "operation",
+    "payload"
+  ],
+  "properties": {
+    "operation": {
+      "x-note": "非字符串处置见 OQ-27",
+      "not": {
+        "type": "null"
+      }
+    },
+    "payload": {
+      "type": "object",
+      "additionalProperties": {
+        "$ref": "#/$defs/json"
+      }
+    }
+  },
+  "x-maxBytes": 73728,
+  "x-error": "invalid_input",
+  "x-note": "浮点写法整值的判定见 OQ-12"
+}

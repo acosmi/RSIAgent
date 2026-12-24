@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Offline unit tests for scripts/verify_v101_release.py.
 
-Exercises real Git signed annotated tag verification (`git tag -v` via ephemeral
-Ed25519 SSH signing keys) and full `--phase tag` / `--phase complete` positive and
+Exercises real annotated Git tags, the owner-approval check against a fake GitHub
+comment list, and full `--phase tag` / `--phase complete` positive and
 negative scenarios with zero network calls.
 """
 from __future__ import annotations
@@ -27,7 +27,7 @@ if str(SCRIPTS_DIR) not in sys.path:
 
 import check_support_scope as css
 import verify_v101_release as v101
-from test_signer_registry import signer_entry, write_registry
+from test_owner_approval import FakeGitHub, comment, overwrite_tag_object
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 TAG_NAME = v101.DEFAULT_TAG
@@ -50,15 +50,17 @@ def _git(repo: Path, *args: str, check: bool = True) -> subprocess.CompletedProc
     )
 
 
-def _generate_ssh_key(path: Path) -> str:
-    subprocess.run(
-        ["ssh-keygen", "-t", "ed25519", "-N", "", "-f", str(path)],
-        stdin=subprocess.DEVNULL,
-        capture_output=True,
-        text=True,
-        check=True,
-    )
-    return path.with_suffix(".pub").read_text(encoding="utf-8").strip()
+def _approval_of(repo: Path, tag: str = TAG_NAME, number: int = 1) -> dict:
+    """The comment by which the owner approves the tag as it stands now."""
+    oid = _git(repo, "rev-parse", f"refs/tags/{tag}").stdout.strip()
+    commit = _git(repo, "rev-parse", f"{oid}^{{commit}}").stdout.strip()
+    return comment(f"RSIA approve tag {tag} commit {commit} object {oid}", number)
+
+
+def _retag(repo: Path, github: FakeGitHub, annotation: str, target: str) -> None:
+    """Replace the release tag and have the owner approve the new object."""
+    _git(repo, "tag", "-f", "-a", TAG_NAME, "-m", annotation, target)
+    github.comments = [_approval_of(repo)]
 
 
 def _write_json(path: Path, data: object) -> bytes:
@@ -69,35 +71,21 @@ def _write_json(path: Path, data: object) -> bytes:
 
 
 class VerifyV101ReleaseTests(unittest.TestCase):
-    """Comprehensive offline test suite for signed release & completion verification."""
+    """Comprehensive offline test suite for approved release & completion verification."""
 
     @classmethod
     def setUpClass(cls) -> None:
         cls._base_temp = tempfile.TemporaryDirectory(prefix="rsia-v101-test-base-")
         cls._base_dir = Path(cls._base_temp.name).resolve()
 
-        cls.ssh_keygen = shutil.which("ssh-keygen")
-        if cls.ssh_keygen is None:
-            raise unittest.SkipTest("ssh-keygen is required for offline SSH-signed git tag tests")
-
-        cls.trusted_key = cls._base_dir / "trusted_ed25519"
-        cls.untrusted_key = cls._base_dir / "untrusted_ed25519"
-        _generate_ssh_key(cls.trusted_key)
-        _generate_ssh_key(cls.untrusted_key)
-
-        # Build reusable template repository with commit S, signed tag on S, and valid completion commit S'.
+        # Build reusable template repository with commit S, annotated tag on S, and valid completion commit S'.
         cls.template_repo = cls._base_dir / "template-repo"
         cls.template_repo.mkdir()
         _git(cls.template_repo, "init", "-b", "main")
         _git(cls.template_repo, "config", "user.name", "Release Test")
-        _git(cls.template_repo, "config", "user.email", "release-signer@example.test")
+        _git(cls.template_repo, "config", "user.email", "release@example.test")
         _git(cls.template_repo, "config", "commit.gpgsign", "false")
         _git(cls.template_repo, "config", "tag.gpgsign", "false")
-        _git(cls.template_repo, "config", "gpg.format", "ssh")
-        _git(cls.template_repo, "config", "gpg.ssh.program", cls.ssh_keygen)
-        _git(cls.template_repo, "config", "user.signingkey", str(cls.trusted_key))
-        # The tag is signed at the current time, so the window opens in the past.
-        write_registry(cls.template_repo, signer_entry(cls.trusted_key, valid_from="2020-01-01T00:00:00Z"))
 
         # Copy workspace manifests, real support-scope.json, real evidence-missing.json, and stub test targets.
         shutil.copyfile(REPO_ROOT / "Cargo.toml", cls.template_repo / "Cargo.toml")
@@ -153,7 +141,7 @@ class VerifyV101ReleaseTests(unittest.TestCase):
             cls.asset_sizes[asset_name] = len(payload)
             cls.orig_to_log_asset[orig_id] = asset_name
 
-        # Create signed annotated tag on commit S.
+        # Create the annotated tag on commit S, and the owner comment that approves it.
         annotation_lines = [
             f"Release {TAG_NAME}",
             "",
@@ -162,7 +150,8 @@ class VerifyV101ReleaseTests(unittest.TestCase):
         for name in sorted(cls.asset_digests):
             annotation_lines.append(f"asset {name} sha256 {cls.asset_digests[name]}")
         cls.valid_annotation = "\n".join(annotation_lines) + "\n"
-        _git(cls.template_repo, "tag", "-s", TAG_NAME, "-m", cls.valid_annotation, cls.commit_s)
+        _git(cls.template_repo, "tag", "-a", TAG_NAME, "-m", cls.valid_annotation, cls.commit_s)
+        cls.approval = _approval_of(cls.template_repo)
 
         # Build valid S' commit with all 17 complete-schema rerun records & matching evidence-missing.json.
         manifest_sp = copy.deepcopy(manifest_s)
@@ -204,7 +193,7 @@ class VerifyV101ReleaseTests(unittest.TestCase):
                 "actual_result": f"CI rerun passed on commit {cls.commit_s} with exit code 0.",
                 "scope": orig_rec["scope"],
                 "risk": orig_rec["risk"],
-                "rollback": "Revert the completion ledger commit while preserving signed release assets.",
+                "rollback": "Revert the completion ledger commit while preserving approved release assets.",
                 "record_source": record_source,
                 "input_ref": input_ref,
                 "execution": {
@@ -297,6 +286,12 @@ class VerifyV101ReleaseTests(unittest.TestCase):
         if hasattr(cls, "_base_temp"):
             cls._base_temp.cleanup()
 
+    def setUp(self) -> None:
+        self.github = FakeGitHub([self.approval])
+        patcher = patch.object(v101.owner_approval, "_run_gh", self.github)
+        patcher.start()
+        self.addCleanup(patcher.stop)
+
     def _clone_fixture(self) -> tuple[Path, Path, Path, Path]:
         temp = tempfile.TemporaryDirectory(prefix="rsia-v101-case-")
         self.addCleanup(temp.cleanup)
@@ -363,6 +358,18 @@ class VerifyV101ReleaseTests(unittest.TestCase):
         self.assertTrue(payload["valid"])
         self.assertEqual(payload["phase"], "tag")
         self.assertEqual(payload["tag_commit"], self.commit_s)
+        url, at = self.approval["html_url"], self.approval["created_at"]
+        self.assertEqual(
+            payload["approval"],
+            {
+                "comment_id": 1,
+                "url": url,
+                "created_at": at,
+                "effective_at": at,
+                "effective_comment_id": 1,
+                "effective_url": url,
+            },
+        )
         self.assertEqual(payload["ci_run"]["verify_job_conclusion"], "success")
         self.assertEqual(payload["ci_run"]["quality_gate_conclusion"], "success")
         self.assertEqual(payload["assets"]["verified_count"], 18)
@@ -425,60 +432,53 @@ class VerifyV101ReleaseTests(unittest.TestCase):
         self.assertEqual(report.assets["source"], "gh")
         self.assertEqual(report.assets["verified_count"], 18)
 
-    def test_phase_tag_fails_on_unsigned_lightweight_untrusted_and_renamed_tags(self) -> None:
-        # 1. Unsigned annotated tag
+    def test_phase_tag_fails_on_unapproved_rebuilt_lightweight_and_renamed_tags(self) -> None:
         repo, assets, ci_json, _ = self._clone_fixture()
-        _git(repo, "tag", "-d", TAG_NAME)
-        _git(repo, "tag", "-a", TAG_NAME, "-m", self.valid_annotation, self.commit_s)
-        report = v101.verify_release(
-            phase="tag", repo_root=repo, tag=TAG_NAME, ci_run_json=ci_json, release_assets_dir=assets
-        )
-        self.assertFalse(report.valid)
-        self.assertTrue(any("git tag -v" in e for e in report.errors), report.errors)
 
-        # 2. Lightweight tag
+        def errors_of() -> list[str]:
+            report = v101.verify_release(
+                phase="tag", repo_root=repo, tag=TAG_NAME, ci_run_json=ci_json, release_assets_dir=assets
+            )
+            self.assertFalse(report.valid)
+            self.assertIsNone(report.approval)
+            return report.errors
+
+        # 1. No approval
+        self.github.comments = []
+        self.assertTrue(any("approval_missing" in e for e in errors_of()))
+
+        # 2. Tag object rebuilt after the approval
+        self.github.comments = [self.approval]
+        _git(repo, "tag", "-f", "-a", TAG_NAME, "-m", self.valid_annotation + "note\n", self.commit_s)
+        self.assertTrue(any("approval_digest_mismatch" in e for e in errors_of()))
+
+        # 3. Lightweight tag
         _git(repo, "tag", "-d", TAG_NAME)
         _git(repo, "tag", TAG_NAME, self.commit_s)
-        report = v101.verify_release(
-            phase="tag", repo_root=repo, tag=TAG_NAME, ci_run_json=ci_json, release_assets_dir=assets
-        )
-        self.assertFalse(report.valid)
-        self.assertTrue(any("not a signed annotated tag" in e for e in report.errors), report.errors)
+        self.assertTrue(any("not an annotated tag" in e for e in errors_of()))
 
-        # 3. Signed with untrusted key
-        _git(repo, "tag", "-d", TAG_NAME)
-        _git(repo, "config", "user.signingkey", str(self.untrusted_key))
-        _git(repo, "tag", "-s", TAG_NAME, "-m", self.valid_annotation, self.commit_s)
-        report = v101.verify_release(
-            phase="tag", repo_root=repo, tag=TAG_NAME, ci_run_json=ci_json, release_assets_dir=assets
-        )
-        self.assertFalse(report.valid)
-        self.assertTrue(any("git tag -v" in e for e in report.errors), report.errors)
+        # 4. Approved tag object copied to a spoofed ref name
+        _git(repo, "tag", "-a", "other-tag", "-m", self.valid_annotation, self.commit_s)
+        other_oid = _git(repo, "rev-parse", "refs/tags/other-tag").stdout.strip()
+        _git(repo, "update-ref", f"refs/tags/{TAG_NAME}", other_oid)
+        self.github.comments = [_approval_of(repo)]
+        self.assertTrue(any("names itself other-tag" in e for e in errors_of()))
 
-        # 4. Valid signed tag object copied to a spoofed ref name
-        repo2, assets2, ci_json2, _ = self._clone_fixture()
-        _git(repo2, "tag", "-s", "other-tag", "-m", self.valid_annotation, self.commit_s)
-        other_oid = _git(repo2, "rev-parse", "refs/tags/other-tag").stdout.strip()
-        _git(repo2, "update-ref", f"refs/tags/{TAG_NAME}", other_oid)
-        report = v101.verify_release(
-            phase="tag", repo_root=repo2, tag=TAG_NAME, ci_run_json=ci_json2, release_assets_dir=assets2
-        )
-        self.assertFalse(report.valid)
-        self.assertTrue(any("does not match ref name" in e for e in report.errors), report.errors)
-
-    def test_phase_tag_reads_the_signer_registry_from_the_tagged_commit(self) -> None:
+    def test_phase_tag_parses_the_bytes_that_were_checked(self) -> None:
         repo, assets, ci_json, _ = self._clone_fixture()
-        _git(repo, "checkout", "-q", self.commit_s)
-        _git(repo, "rm", "-q", "governance/signers.toml")
-        _git(repo, "commit", "-q", "-m", "Commit without a signer registry")
-        _git(repo, "tag", "-f", "-s", TAG_NAME, "-m", self.valid_annotation, "HEAD")
-        # A registry in the working tree is not the tagged commit's registry.
-        write_registry(repo, signer_entry(self.trusted_key, valid_from="2020-01-01T00:00:00Z"))
-        report = v101.verify_release(
-            phase="tag", repo_root=repo, tag=TAG_NAME, ci_run_json=ci_json, release_assets_dir=assets
-        )
-        self.assertFalse(report.valid)
-        self.assertTrue(any("signer_registry_missing" in e for e in report.errors), report.errors)
+        check = v101.owner_approval.verify_tag
+
+        def check_then_overwrite(repo_root: Path, tag: str):
+            approval = check(repo_root, tag)
+            altered = approval.tag_bytes.replace(b"ci_run", b"no_run")
+            overwrite_tag_object(repo, approval.object_id, altered)
+            return approval
+
+        with patch.object(v101.owner_approval, "verify_tag", check_then_overwrite):
+            report = v101.verify_release(
+                phase="tag", repo_root=repo, tag=TAG_NAME, ci_run_json=ci_json, release_assets_dir=assets
+            )
+        self.assertTrue(report.valid, report.errors)
 
     def test_default_github_repository_is_the_canonical_one(self) -> None:
         self.assertEqual(v101.DEFAULT_GITHUB_REPO, "openwrok/RSIAgent")
@@ -487,7 +487,7 @@ class VerifyV101ReleaseTests(unittest.TestCase):
         # 1. Annotation ci_run head_sha != S
         repo, assets, ci_json, _ = self._clone_fixture()
         bad_ann = self.valid_annotation.replace(self.commit_s, "0" * 40)
-        _git(repo, "tag", "-f", "-s", TAG_NAME, "-m", bad_ann, self.commit_s)
+        _retag(repo, self.github, bad_ann, self.commit_s)
         report = v101.verify_release(
             phase="tag", repo_root=repo, tag=TAG_NAME, ci_run_json=ci_json, release_assets_dir=assets
         )
@@ -538,7 +538,7 @@ class VerifyV101ReleaseTests(unittest.TestCase):
         for label, ann in bad_annotations.items():
             with self.subTest(case=label):
                 repo, assets, ci_json, _ = self._clone_fixture()
-                _git(repo, "tag", "-f", "-s", TAG_NAME, "-m", ann, self.commit_s)
+                _retag(repo, self.github, ann, self.commit_s)
                 rep = v101.verify_release(
                     phase="tag", repo_root=repo, tag=TAG_NAME, ci_run_json=ci_json, release_assets_dir=assets
                 )

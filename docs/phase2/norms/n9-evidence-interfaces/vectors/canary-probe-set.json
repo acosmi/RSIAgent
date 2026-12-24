@@ -1,0 +1,44 @@
+{
+  "anchors": [
+    "plan2:RV-98"
+  ],
+  "note": "只覆盖摘要与条数两项；内容为合成占位",
+  "cases": [
+    {
+      "name": "both_checks_hold",
+      "input": {
+        "file_content_hex": "73796e7468657469632d70726f62652d7365740a",
+        "registered_sha256": "0e891c41cc03bcc0bde09b90836d0c11946ddf3c569ee1e968791f405a0e9fa0",
+        "probe_count": 20
+      },
+      "expected_class": null
+    },
+    {
+      "name": "digest_mismatch",
+      "input": {
+        "file_content_hex": "73796e7468657469632d70726f62652d7365740a78",
+        "registered_sha256": "0e891c41cc03bcc0bde09b90836d0c11946ddf3c569ee1e968791f405a0e9fa0",
+        "probe_count": 20
+      },
+      "expected_class": "R-20"
+    },
+    {
+      "name": "one_probe_fewer",
+      "input": {
+        "file_content_hex": "73796e7468657469632d70726f62652d7365740a",
+        "registered_sha256": "0e891c41cc03bcc0bde09b90836d0c11946ddf3c569ee1e968791f405a0e9fa0",
+        "probe_count": 19
+      },
+      "expected_class": "R-20"
+    },
+    {
+      "name": "one_probe_more",
+      "input": {
+        "file_content_hex": "73796e7468657469632d70726f62652d7365740a",
+        "registered_sha256": "0e891c41cc03bcc0bde09b90836d0c11946ddf3c569ee1e968791f405a0e9fa0",
+        "probe_count": 21
+      },
+      "expected_class": "R-20"
+    }
+  ]
+}

@@ -1,0 +1,468 @@
+{
+  "task": "n3-host-adapter",
+  "source": {
+    "spec_sha256": [
+      "30adae9a948263c5f86773cd4a5b0e35ce96819486636477e7fba85294f65e6c",
+      "5685d41409912ce4bffbeefe109072b21808b88336653c847ca9c6eb1a831431"
+    ],
+    "code_baseline": "df5fc783d9df03d0ef5385b7b27ff0e0de2e5af6"
+  },
+  "items": [
+    {
+      "id": "n3-expected-results",
+      "path": "samples/expected-results.json",
+      "sha256": "fce248eada0c3cc91108a83d6fe7ffbb19653ebc0ef450e7fc67a785b2ea4690",
+      "anchors": [
+        "plan2:A2-28",
+        "plan2:RV-72"
+      ],
+      "target_path": "conformance-vectors/host-adapter/manifests/expected-results.json",
+      "status": "candidate",
+      "scope": "indexed"
+    },
+    {
+      "id": "n3-manifest-full",
+      "path": "samples/manifest-full.json",
+      "sha256": "39f5ba1dee3d4088bb8c8c807471edd94de569b0b1806b87099ef6eb7281abdf",
+      "anchors": [
+        "plan2:D-115",
+        "plan2:RV-72",
+        "plan2:A2-28"
+      ],
+      "target_path": "conformance-vectors/host-adapter/manifests/manifest-full.json",
+      "status": "pending",
+      "scope": "indexed"
+    },
+    {
+      "id": "n3-manifest-recall-only",
+      "path": "samples/manifest-recall-only.json",
+      "sha256": "3cd6bf756bd78c7d7fcdb2e92dc334681874657781217885e6689f02721a1b10",
+      "anchors": [
+        "plan2:D-115",
+        "plan2:RV-72",
+        "plan2:A2-28"
+      ],
+      "target_path": "conformance-vectors/host-adapter/manifests/manifest-recall-only.json",
+      "status": "pending",
+      "scope": "indexed"
+    },
+    {
+      "id": "n3-capture-status-line",
+      "path": "schemas/capture-status-line.schema.json",
+      "sha256": "1ab4732de81a70d05b7db7d6e102cfb3212047a0c2a2b2076935f6dacc7a2709",
+      "anchors": [
+        "plan2:RV-72",
+        "plan2:AM-55"
+      ],
+      "target_path": "conformance-vectors/host-adapter/schemas/capture-status-line.schema.json",
+      "status": "candidate",
+      "scope": "indexed"
+    },
+    {
+      "id": "n3-recall-status-line",
+      "path": "schemas/recall-status-line.schema.json",
+      "sha256": "2ab3908fc4f774cef72c28eaf7710735a21f06665aba0e9c3285a1e8dfd1bb0c",
+      "anchors": [
+        "plan2:RV-72",
+        "plan2:AM-55"
+      ],
+      "target_path": "conformance-vectors/host-adapter/schemas/recall-status-line.schema.json",
+      "status": "candidate",
+      "scope": "indexed"
+    },
+    {
+      "id": "n3-rsia.hook_event.v1",
+      "path": "schemas/rsia.hook_event.v1.schema.json",
+      "sha256": "1cc4139fd190cae5fa85175a348923ed60401a050f0f636d888cd7fa53441320",
+      "anchors": [
+        "plan2:AM-55",
+        "plan2:D-96",
+        "plan2:D-115",
+        "plan2:RV-72",
+        "plan2:RV-77",
+        "plan2:A2-28"
+      ],
+      "target_path": "conformance-vectors/host-adapter/schemas/rsia.hook_event.v1.schema.json",
+      "status": "candidate",
+      "scope": "indexed",
+      "rulings": [
+        "E34"
+      ]
+    },
+    {
+      "id": "n3-rsia.hook_input.v1",
+      "path": "schemas/rsia.hook_input.v1.schema.json",
+      "sha256": "1099a4ae4c16839e91ab7de98e79c6cb6a8fd0ca6fd27fd6b0b56d72f20b5e75",
+      "anchors": [
+        "plan2:AM-55",
+        "plan2:D-96",
+        "plan2:RV-72",
+        "plan2:A2-28"
+      ],
+      "target_path": "conformance-vectors/host-adapter/schemas/rsia.hook_input.v1.schema.json",
+      "status": "candidate",
+      "scope": "indexed",
+      "rulings": [
+        "E34"
+      ]
+    },
+    {
+      "id": "n3-rsia.host_adapter_manifest.v1",
+      "path": "schemas/rsia.host_adapter_manifest.v1.schema.json",
+      "sha256": "3558ca1273318423b7a7f25faf94fb5fadc90f4fb90a9aa9f889ed628a1688e7",
+      "anchors": [
+        "plan2:D-115",
+        "plan2:RV-72",
+        "plan2:A2-28"
+      ],
+      "target_path": "conformance-vectors/host-adapter/schemas/rsia.host_adapter_manifest.v1.schema.json",
+      "status": "candidate",
+      "scope": "indexed"
+    },
+    {
+      "id": "n3-01-bridge-handshake",
+      "path": "vectors/01-bridge-handshake.json",
+      "sha256": "abb8e7bc60d305edf2ff4fdcc9ebaed5267a3278d7b445cedeb982d512ce76f4",
+      "anchors": [
+        "plan2:AM-55",
+        "plan2:D-96",
+        "plan2:D-115",
+        "plan2:RV-72",
+        "plan2:A2-28"
+      ],
+      "target_path": "conformance-vectors/host-adapter/01-bridge-handshake.json",
+      "status": "candidate",
+      "scope": "indexed",
+      "rulings": [
+        "E08",
+        "E34"
+      ]
+    },
+    {
+      "id": "n3-02-memory-recall",
+      "path": "vectors/02-memory-recall.json",
+      "sha256": "3ccd966891a08311c235f5e75385f0e2b107551b1bcfd9c6c10a1d5e8fe53e98",
+      "anchors": [
+        "plan2:AM-55",
+        "plan2:D-96",
+        "plan2:D-115",
+        "plan2:RV-72",
+        "plan2:A2-28",
+        "plan2:ER-15"
+      ],
+      "target_path": "conformance-vectors/host-adapter/02-memory-recall.json",
+      "status": "candidate",
+      "scope": "indexed"
+    },
+    {
+      "id": "n3-03-trace-ingest",
+      "path": "vectors/03-trace-ingest.json",
+      "sha256": "96dae0ae4f611ed20408361cbd2c10421216a4706c708595125ecb3bc3c8332e",
+      "anchors": [
+        "plan2:AM-55",
+        "plan2:D-96",
+        "plan2:D-115",
+        "plan2:RV-72",
+        "plan2:A2-28",
+        "plan2:RV-77"
+      ],
+      "target_path": "conformance-vectors/host-adapter/03-trace-ingest.json",
+      "status": "candidate",
+      "scope": "indexed"
+    },
+    {
+      "id": "n3-04-serve-unreachable",
+      "path": "vectors/04-serve-unreachable.json",
+      "sha256": "718912726cf66530baae577291c4c741fc7dc18ff45995094a4deaa65e8647b7",
+      "anchors": [
+        "plan2:AM-55",
+        "plan2:D-96",
+        "plan2:D-115",
+        "plan2:RV-72",
+        "plan2:A2-28"
+      ],
+      "target_path": "conformance-vectors/host-adapter/04-serve-unreachable.json",
+      "status": "candidate",
+      "scope": "indexed"
+    },
+    {
+      "id": "n3-05-invalid-input",
+      "path": "vectors/05-invalid-input.json",
+      "sha256": "4d075700072391b00b346c523cb0e7f93e54159e6d0a7277f5c5479dbe6d8edc",
+      "anchors": [
+        "plan2:AM-55",
+        "plan2:D-96",
+        "plan2:D-115",
+        "plan2:RV-72",
+        "plan2:A2-28"
+      ],
+      "target_path": "conformance-vectors/host-adapter/05-invalid-input.json",
+      "status": "candidate",
+      "scope": "indexed",
+      "rulings": [
+        "E34"
+      ]
+    },
+    {
+      "id": "n3-06-never-exit-2",
+      "path": "vectors/06-never-exit-2.json",
+      "sha256": "cf80d6834ef99ec8c73b7a1e09e0569e3bc440e27b1f8be75ce07bcc0a6b9e59",
+      "anchors": [
+        "plan2:AM-55",
+        "plan2:D-96",
+        "plan2:D-115",
+        "plan2:RV-72",
+        "plan2:A2-28",
+        "plan2:D-106"
+      ],
+      "target_path": "conformance-vectors/host-adapter/06-never-exit-2.json",
+      "status": "candidate",
+      "scope": "indexed"
+    }
+  ],
+  "pending": [
+    {
+      "id": "n3-P01",
+      "reason": "运行器与反例适配器不在本任务",
+      "blocked_by": "P2-8（plan2:A2-28）"
+    },
+    {
+      "id": "n3-P02",
+      "reason": "两份样例清单的可执行适配器未制作",
+      "blocked_by": "P2-8"
+    }
+  ],
+  "open_questions": [
+    {
+      "id": "n3-Q01",
+      "anchors": [
+        "plan2:D-96",
+        "plan2:RV-77"
+      ],
+      "question": "写入事件枚举两处不一致",
+      "readings": [
+        "4 个值",
+        "5 个值，含 session_start"
+      ],
+      "handled_as": "按 RV-77 取 5 个值",
+      "resolution": "determined"
+    },
+    {
+      "id": "n3-Q02",
+      "anchors": [
+        "plan2:AM-55"
+      ],
+      "question": "写入输入的 session_id 长度界未给出",
+      "readings": [
+        "同取回输入 1～256 字节",
+        "不设界"
+      ],
+      "handled_as": "schema 不设界",
+      "resolution": "not_frozen"
+    },
+    {
+      "id": "n3-Q03",
+      "anchors": [
+        "plan2:AM-55",
+        "plan2:RV-77"
+      ],
+      "question": "非工具结果事件可否带 payload",
+      "readings": [
+        "禁止",
+        "允许，忽略",
+        "只允许 null"
+      ],
+      "handled_as": "只约束必带情形的形状，其他事件不设限",
+      "resolution": "not_frozen"
+    },
+    {
+      "id": "n3-Q04",
+      "anchors": [
+        "plan2:AM-55",
+        "plan2:A2-28"
+      ],
+      "question": "两种输入各键是否必带，可否省略",
+      "readings": [
+        "示例键全部必带",
+        "可空键可省"
+      ],
+      "handled_as": "示例以 null 写出可空键，按必带；payload 按条件",
+      "resolution": "ruled",
+      "ruling": "E34"
+    },
+    {
+      "id": "n3-Q05",
+      "anchors": [
+        "plan2:AM-55"
+      ],
+      "question": "user_prompt 的 prompt 可否为空串",
+      "readings": [
+        "不可",
+        "可"
+      ],
+      "handled_as": "schema 不约束",
+      "resolution": "not_frozen"
+    },
+    {
+      "id": "n3-Q06",
+      "anchors": [
+        "plan2:AM-55"
+      ],
+      "question": "payload 内 command、path 与 tool_class 的约束是否在输入层拒绝",
+      "readings": [
+        "输入层拒绝",
+        "仅服务端处理"
+      ],
+      "handled_as": "schema 不约束",
+      "resolution": "not_frozen"
+    },
+    {
+      "id": "n3-Q07",
+      "anchors": [
+        "plan2:AM-55"
+      ],
+      "question": "call_id 等字段的单项字节上限未给出",
+      "readings": [
+        "只受整体上限",
+        "另有单项上限"
+      ],
+      "handled_as": "只设整体上限",
+      "resolution": "determined"
+    },
+    {
+      "id": "n3-Q08",
+      "anchors": [
+        "plan2:RV-72"
+      ],
+      "question": "状态行 error_class 的取值集与何时为 null 未列举",
+      "readings": [
+        "开放字符串",
+        "封闭枚举"
+      ],
+      "handled_as": "字符串或 null",
+      "resolution": "not_frozen"
+    },
+    {
+      "id": "n3-Q09",
+      "anchors": [
+        "plan2:A2-28",
+        "plan2:RV-72"
+      ],
+      "question": "写入命令遇非法输入的退出码两处表述不同",
+      "readings": [
+        "退出码 1",
+        "退出码恒 0，仅参数非法为 1"
+      ],
+      "handled_as": "按 A2-28 取 1",
+      "resolution": "determined"
+    },
+    {
+      "id": "n3-Q10",
+      "anchors": [
+        "plan2:A2-28"
+      ],
+      "question": "向量 06 是否还须断言退出码 1 与空输出",
+      "readings": [
+        "只断言不为 2",
+        "另断言 1 与空输出"
+      ],
+      "handled_as": "退出码只许 0 或 1，不另断言空输出",
+      "resolution": "determined"
+    },
+    {
+      "id": "n3-Q11",
+      "anchors": [
+        "plan2:RV-72",
+        "plan2:A2-28"
+      ],
+      "question": "向量 03 取得 run_id 依赖同会话先有取回",
+      "readings": [
+        "沿用向量 02 的会话",
+        "向量内另加取回步骤"
+      ],
+      "handled_as": "沿用向量 02 的会话",
+      "resolution": "determined"
+    },
+    {
+      "id": "n3-Q12",
+      "anchors": [
+        "plan2:RV-72"
+      ],
+      "question": "已送达会话再次取回时的状态值未定义",
+      "readings": [
+        "empty",
+        "delivered"
+      ],
+      "handled_as": "向量 04 换新会话以避开",
+      "resolution": "not_frozen"
+    },
+    {
+      "id": "n3-Q13",
+      "anchors": [
+        "plan2:RV-72"
+      ],
+      "question": "generic 的 mcp 片段无机器可读格式，运行器如何取桥命令",
+      "readings": [
+        "规定固定格式",
+        "运行器自行拼装"
+      ],
+      "handled_as": "mcp 部分只出一行命令数组；输入结构说明归 hooks 部分",
+      "resolution": "ruled",
+      "ruling": "E08"
+    },
+    {
+      "id": "n3-Q14",
+      "anchors": [
+        "plan2:RV-72"
+      ],
+      "question": "向量 02 种子记忆的内容、作用域与写入身份未规定",
+      "readings": [
+        "由运行器决定",
+        "合同固定"
+      ],
+      "handled_as": "身份与晋升作用域写入向量 02 前置，内容由运行器定",
+      "resolution": "determined"
+    },
+    {
+      "id": "n3-Q15",
+      "anchors": [
+        "plan2:A2-28"
+      ],
+      "question": "样例清单须对应可执行适配器，合同未给其实现",
+      "readings": [
+        "随向量另交样例适配器",
+        "运行器内置"
+      ],
+      "handled_as": "argv 为占位名，两份清单列 pending",
+      "resolution": "not_frozen"
+    },
+    {
+      "id": "n3-Q16",
+      "anchors": [
+        "plan2:AM-55"
+      ],
+      "question": "cwd 的绝对路径判法是否只认 POSIX 形式",
+      "readings": [
+        "只认以 / 开头",
+        "含其他平台形式"
+      ],
+      "handled_as": "只认以 / 开头",
+      "resolution": "determined"
+    },
+    {
+      "id": "n3-Q17",
+      "anchors": [
+        "plan2:RV-72"
+      ],
+      "question": "状态行读方遇多余键是否判失败，未见规定",
+      "readings": [
+        "判失败",
+        "忽略多余键"
+      ],
+      "handled_as": "schema 只约束输出方",
+      "resolution": "not_frozen"
+    }
+  ],
+  "scope_note": "冻结范围口径见 plan2:D-103；逐条看 scope",
+  "ruling_note": "ruled 表示条文未写明，按授权裁决定稿，尚未并入规范"
+}

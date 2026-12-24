@@ -1,0 +1,251 @@
+{
+  "anchors": [
+    "plan2:D-116",
+    "plan2:D-79",
+    "plan2:RV-95"
+  ],
+  "note": "标识与金额全部为合成值；后续份累计来源见 OQ-23",
+  "filename": [
+    {
+      "name": "first",
+      "input": {
+        "base_path": "eval/gate0/g0-synthetic-a/budget-auth-gate0-g0-synthetic-a.json",
+        "path_has_registration_id": true,
+        "authorization_seq": 1,
+        "same_registration_renewal": false
+      },
+      "expected": "eval/gate0/g0-synthetic-a/budget-auth-gate0-g0-synthetic-a.json"
+    },
+    {
+      "name": "renewal_2",
+      "input": {
+        "base_path": "eval/gate0/g0-synthetic-a/budget-auth-gate0-g0-synthetic-a.json",
+        "path_has_registration_id": true,
+        "authorization_seq": 2,
+        "same_registration_renewal": true
+      },
+      "expected": "eval/gate0/g0-synthetic-a/budget-auth-gate0-g0-synthetic-a-s2.json"
+    },
+    {
+      "name": "renewal_3",
+      "input": {
+        "base_path": "eval/gate0/g0-synthetic-a/budget-auth-gate0-g0-synthetic-a.json",
+        "path_has_registration_id": true,
+        "authorization_seq": 3,
+        "same_registration_renewal": true
+      },
+      "expected": "eval/gate0/g0-synthetic-a/budget-auth-gate0-g0-synthetic-a-s3.json"
+    },
+    {
+      "name": "reregistration_no_suffix",
+      "input": {
+        "base_path": "eval/gate0/g0-synthetic-b/budget-auth-gate0-g0-synthetic-b.json",
+        "path_has_registration_id": true,
+        "authorization_seq": 2,
+        "same_registration_renewal": false
+      },
+      "expected": "eval/gate0/g0-synthetic-b/budget-auth-gate0-g0-synthetic-b.json"
+    },
+    {
+      "name": "fixed_first",
+      "input": {
+        "base_path": "eval/budget/budget-auth-a2-l1.json",
+        "path_has_registration_id": false,
+        "authorization_seq": 1,
+        "same_registration_renewal": false
+      },
+      "expected": "eval/budget/budget-auth-a2-l1.json"
+    },
+    {
+      "name": "fixed_renewal_2",
+      "input": {
+        "base_path": "eval/budget/budget-auth-a2-l1.json",
+        "path_has_registration_id": false,
+        "authorization_seq": 2,
+        "same_registration_renewal": true
+      },
+      "expected": "eval/budget/budget-auth-a2-l1-s2.json"
+    },
+    {
+      "name": "fixed_reregistration_2",
+      "input": {
+        "base_path": "eval/budget/budget-auth-a2-l1.json",
+        "path_has_registration_id": false,
+        "authorization_seq": 2,
+        "same_registration_renewal": false
+      },
+      "expected": "eval/budget/budget-auth-a2-l1-s2.json"
+    },
+    {
+      "name": "fixed_third",
+      "input": {
+        "base_path": "eval/budget/budget-auth-a2-l1.json",
+        "path_has_registration_id": false,
+        "authorization_seq": 3,
+        "same_registration_renewal": false
+      },
+      "expected": "eval/budget/budget-auth-a2-l1-s3.json"
+    },
+    {
+      "name": "fixed_no_registration_id_2",
+      "input": {
+        "base_path": "eval/budget/budget-auth-a1-gold.json",
+        "path_has_registration_id": false,
+        "authorization_seq": 2,
+        "same_registration_renewal": false
+      },
+      "expected": "eval/budget/budget-auth-a1-gold-s2.json"
+    }
+  ],
+  "series": [
+    {
+      "name": "first",
+      "input": {
+        "line_cap_usd_micros": 1000,
+        "prior_files_utf8": [],
+        "target_file_utf8": "{\"attempt\":1,\"authorization_seq\":1,\"budget_line\":\"B-01\",\"limit_usd_micros\":300,\"prior_open_reserve_usd_micros\":0,\"prior_settled_usd_micros\":0,\"supersedes_authorization_sha256\":null}"
+      },
+      "expected": {
+        "accepted": true,
+        "failed_check": null
+      }
+    },
+    {
+      "name": "second",
+      "input": {
+        "line_cap_usd_micros": 1000,
+        "prior_files_utf8": [
+          "{\"attempt\":1,\"authorization_seq\":1,\"budget_line\":\"B-01\",\"limit_usd_micros\":300,\"prior_open_reserve_usd_micros\":0,\"prior_settled_usd_micros\":0,\"supersedes_authorization_sha256\":null}"
+        ],
+        "target_file_utf8": "{\"attempt\":1,\"authorization_seq\":2,\"budget_line\":\"B-01\",\"limit_usd_micros\":400,\"prior_open_reserve_usd_micros\":20,\"prior_settled_usd_micros\":100,\"supersedes_authorization_sha256\":\"e0730ac3fd96710651d3f60bc433803177993539d66d2681c6f169b3a4819a9c\"}"
+      },
+      "expected": {
+        "accepted": true,
+        "failed_check": null
+      }
+    },
+    {
+      "name": "third_at_cap",
+      "input": {
+        "line_cap_usd_micros": 1000,
+        "prior_files_utf8": [
+          "{\"attempt\":1,\"authorization_seq\":1,\"budget_line\":\"B-01\",\"limit_usd_micros\":300,\"prior_open_reserve_usd_micros\":0,\"prior_settled_usd_micros\":0,\"supersedes_authorization_sha256\":null}",
+          "{\"attempt\":1,\"authorization_seq\":2,\"budget_line\":\"B-01\",\"limit_usd_micros\":400,\"prior_open_reserve_usd_micros\":20,\"prior_settled_usd_micros\":100,\"supersedes_authorization_sha256\":\"e0730ac3fd96710651d3f60bc433803177993539d66d2681c6f169b3a4819a9c\"}"
+        ],
+        "target_file_utf8": "{\"attempt\":1,\"authorization_seq\":3,\"budget_line\":\"B-01\",\"limit_usd_micros\":720,\"prior_open_reserve_usd_micros\":30,\"prior_settled_usd_micros\":250,\"supersedes_authorization_sha256\":\"c97cd2330f577707b7f1ded07d0dfbef3dde6c3b8c810ea4170d4c4fc020feb0\"}"
+      },
+      "expected": {
+        "accepted": true,
+        "failed_check": null
+      }
+    },
+    {
+      "name": "prior_files_missing",
+      "input": {
+        "line_cap_usd_micros": 1000,
+        "prior_files_utf8": [],
+        "target_file_utf8": "{\"attempt\":1,\"authorization_seq\":2,\"budget_line\":\"B-01\",\"limit_usd_micros\":400,\"prior_open_reserve_usd_micros\":20,\"prior_settled_usd_micros\":100,\"supersedes_authorization_sha256\":\"e0730ac3fd96710651d3f60bc433803177993539d66d2681c6f169b3a4819a9c\"}"
+      },
+      "expected": {
+        "accepted": false,
+        "failed_check": "prior_files_supplied"
+      }
+    },
+    {
+      "name": "seq_gap",
+      "input": {
+        "line_cap_usd_micros": 1000,
+        "prior_files_utf8": [
+          "{\"attempt\":1,\"authorization_seq\":1,\"budget_line\":\"B-01\",\"limit_usd_micros\":300,\"prior_open_reserve_usd_micros\":0,\"prior_settled_usd_micros\":0,\"supersedes_authorization_sha256\":null}"
+        ],
+        "target_file_utf8": "{\"attempt\":1,\"authorization_seq\":3,\"budget_line\":\"B-01\",\"limit_usd_micros\":400,\"prior_open_reserve_usd_micros\":20,\"prior_settled_usd_micros\":100,\"supersedes_authorization_sha256\":\"e0730ac3fd96710651d3f60bc433803177993539d66d2681c6f169b3a4819a9c\"}"
+      },
+      "expected": {
+        "accepted": false,
+        "failed_check": "seq_contiguous"
+      }
+    },
+    {
+      "name": "two_effective",
+      "input": {
+        "line_cap_usd_micros": 1000,
+        "prior_files_utf8": [
+          "{\"attempt\":1,\"authorization_seq\":1,\"budget_line\":\"B-01\",\"limit_usd_micros\":300,\"prior_open_reserve_usd_micros\":0,\"prior_settled_usd_micros\":0,\"supersedes_authorization_sha256\":null}",
+          "{\"attempt\":1,\"authorization_seq\":2,\"budget_line\":\"B-01\",\"limit_usd_micros\":400,\"prior_open_reserve_usd_micros\":20,\"prior_settled_usd_micros\":100,\"supersedes_authorization_sha256\":\"e0730ac3fd96710651d3f60bc433803177993539d66d2681c6f169b3a4819a9c\"}"
+        ],
+        "target_file_utf8": "{\"attempt\":1,\"authorization_seq\":2,\"budget_line\":\"B-01\",\"limit_usd_micros\":350,\"prior_open_reserve_usd_micros\":20,\"prior_settled_usd_micros\":100,\"supersedes_authorization_sha256\":\"e0730ac3fd96710651d3f60bc433803177993539d66d2681c6f169b3a4819a9c\"}"
+      },
+      "expected": {
+        "accepted": false,
+        "failed_check": "single_effective"
+      }
+    },
+    {
+      "name": "superseded_not_effective",
+      "input": {
+        "line_cap_usd_micros": 1000,
+        "prior_files_utf8": [
+          "{\"attempt\":1,\"authorization_seq\":1,\"budget_line\":\"B-01\",\"limit_usd_micros\":300,\"prior_open_reserve_usd_micros\":0,\"prior_settled_usd_micros\":0,\"supersedes_authorization_sha256\":null}",
+          "{\"attempt\":1,\"authorization_seq\":3,\"budget_line\":\"B-01\",\"limit_usd_micros\":500,\"prior_open_reserve_usd_micros\":30,\"prior_settled_usd_micros\":250,\"supersedes_authorization_sha256\":\"c97cd2330f577707b7f1ded07d0dfbef3dde6c3b8c810ea4170d4c4fc020feb0\"}"
+        ],
+        "target_file_utf8": "{\"attempt\":1,\"authorization_seq\":2,\"budget_line\":\"B-01\",\"limit_usd_micros\":400,\"prior_open_reserve_usd_micros\":20,\"prior_settled_usd_micros\":100,\"supersedes_authorization_sha256\":\"e0730ac3fd96710651d3f60bc433803177993539d66d2681c6f169b3a4819a9c\"}"
+      },
+      "expected": {
+        "accepted": false,
+        "failed_check": "single_effective"
+      }
+    },
+    {
+      "name": "wrong_previous_digest",
+      "input": {
+        "line_cap_usd_micros": 1000,
+        "prior_files_utf8": [
+          "{\"attempt\":1,\"authorization_seq\":1,\"budget_line\":\"B-01\",\"limit_usd_micros\":300,\"prior_open_reserve_usd_micros\":0,\"prior_settled_usd_micros\":0,\"supersedes_authorization_sha256\":null}"
+        ],
+        "target_file_utf8": "{\"attempt\":1,\"authorization_seq\":2,\"budget_line\":\"B-01\",\"limit_usd_micros\":400,\"prior_open_reserve_usd_micros\":20,\"prior_settled_usd_micros\":100,\"supersedes_authorization_sha256\":\"3b47f8edd7a4600404248ee8229fb1ae8da9687167668b6be72f4f61f5e14ca9\"}"
+      },
+      "expected": {
+        "accepted": false,
+        "failed_check": "supersedes_digest"
+      }
+    },
+    {
+      "name": "first_with_digest",
+      "input": {
+        "line_cap_usd_micros": 1000,
+        "prior_files_utf8": [],
+        "target_file_utf8": "{\"attempt\":1,\"authorization_seq\":1,\"budget_line\":\"B-01\",\"limit_usd_micros\":300,\"prior_open_reserve_usd_micros\":0,\"prior_settled_usd_micros\":0,\"supersedes_authorization_sha256\":\"e0730ac3fd96710651d3f60bc433803177993539d66d2681c6f169b3a4819a9c\"}"
+      },
+      "expected": {
+        "accepted": false,
+        "failed_check": "supersedes_digest"
+      }
+    },
+    {
+      "name": "first_with_prior_amount",
+      "input": {
+        "line_cap_usd_micros": 1000,
+        "prior_files_utf8": [],
+        "target_file_utf8": "{\"attempt\":1,\"authorization_seq\":1,\"budget_line\":\"B-01\",\"limit_usd_micros\":300,\"prior_open_reserve_usd_micros\":0,\"prior_settled_usd_micros\":1,\"supersedes_authorization_sha256\":null}"
+      },
+      "expected": {
+        "accepted": false,
+        "failed_check": "prior_totals"
+      }
+    },
+    {
+      "name": "cumulative_over_cap",
+      "input": {
+        "line_cap_usd_micros": 1000,
+        "prior_files_utf8": [
+          "{\"attempt\":1,\"authorization_seq\":1,\"budget_line\":\"B-01\",\"limit_usd_micros\":300,\"prior_open_reserve_usd_micros\":0,\"prior_settled_usd_micros\":0,\"supersedes_authorization_sha256\":null}"
+        ],
+        "target_file_utf8": "{\"attempt\":1,\"authorization_seq\":2,\"budget_line\":\"B-01\",\"limit_usd_micros\":400,\"prior_open_reserve_usd_micros\":1,\"prior_settled_usd_micros\":600,\"supersedes_authorization_sha256\":\"e0730ac3fd96710651d3f60bc433803177993539d66d2681c6f169b3a4819a9c\"}"
+      },
+      "expected": {
+        "accepted": false,
+        "failed_check": "cumulative_cap"
+      }
+    }
+  ]
+}

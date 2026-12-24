@@ -1,0 +1,45 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "finding_key 原像",
+  "x-anchors": [
+    "plan2:AM-54",
+    "plan2:D-95",
+    "plan2:H3-02"
+  ],
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "kind",
+    "subject_id",
+    "occurrence"
+  ],
+  "properties": {
+    "schema": {
+      "const": "rsia.finding_key.v1"
+    },
+    "kind": {
+      "enum": [
+        "host_cert_expiring",
+        "budget_low",
+        "budget_unreconciled",
+        "candidate_pending_stale",
+        "rollback_recorded",
+        "job_blocked",
+        "recall_silent",
+        "capture_silent",
+        "capacity_near_limit",
+        "revoke_cleanup_pending",
+        "backup_stale",
+        "dev_channel_active",
+        "policy_unverified_benefit"
+      ]
+    },
+    "subject_id": {
+      "type": "string"
+    },
+    "occurrence": {
+      "type": "string"
+    }
+  }
+}

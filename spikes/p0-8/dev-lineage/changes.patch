@@ -1,0 +1,3046 @@
+diff --git a/crates/evo-engine/src/compiler.rs b/crates/evo-engine/src/compiler.rs
+index 8b269e0..dca940d 100644
+--- a/crates/evo-engine/src/compiler.rs
++++ b/crates/evo-engine/src/compiler.rs
+@@ -332,10 +332,23 @@ pub struct AuthenticatedBundleView {
+     pub original_parent: crate::formal_authority::CurrentParentMaterial,
+ }
+ 
++pub const DEV_AUTHENTICATED_BUNDLE_SCHEMA: &str = "rsia.dev_authenticated_bundle.v1";
++#[derive(Debug, Clone, Serialize, Deserialize)]
++#[serde(deny_unknown_fields)]
++pub struct DevAuthenticatedBundleRecord {
++    pub id: String,
++    pub schema_version: String,
++    pub bundle: evo_core::contract::ResolvedBundleV3,
++    pub input: CompilerInputRequest,
++    pub binding: crate::formal_authority::CurrentFormalCompilerInputBinding,
++    pub original_baseline: crate::formal_authority::dev::DevCompilerProfile,
++    pub original_parent: crate::formal_authority::CurrentParentMaterial,
++}
+ #[derive(Debug, Clone)]
+ enum AuthenticatedBundleOriginal {
+     V2(CurrentAuthenticatedBundleRecord),
+     V3(AuthenticatedBundleRecordV3),
++    Dev(DevAuthenticatedBundleRecord),
+ }
+ #[derive(Debug, Clone)]
+ pub struct LoadedAuthenticatedBundleRecord {
+@@ -361,6 +374,7 @@ impl LoadedAuthenticatedBundleRecord {
+         let view = match &original {
+             AuthenticatedBundleOriginal::V2(v) => view!(v),
+             AuthenticatedBundleOriginal::V3(v) => view!(v),
++            AuthenticatedBundleOriginal::Dev(v) => view!(v),
+         };
+         Self { original, view }
+     }
+@@ -377,7 +391,15 @@ impl LoadedAuthenticatedBundleRecord {
+         }
+     }
+     pub fn validate_content_version(&self) -> Result<()> {
+-        let expected = if self.v3().is_some() {
++        let dev = matches!(self.original, AuthenticatedBundleOriginal::Dev(_));
++        if dev != self.original_parent.is_dev() {
++            return Err(Error::Conflict(
++                "authenticated original lane differs".into(),
++            ));
++        }
++        let expected = if dev {
++            DEV_AUTHENTICATED_BUNDLE_SCHEMA
++        } else if self.v3().is_some() {
+             AUTHENTICATED_BUNDLE_SCHEMA_V3
+         } else {
+             AUTHENTICATED_BUNDLE_SCHEMA_V2
+@@ -400,6 +422,11 @@ impl LoadedAuthenticatedBundleRecord {
+                 crate::formal_authority::CurrentParentMaterial::ApprovedRelease {
+                     bundle, ..
+                 } => evo_core::contract::ParentContentV3::CurrentBundle(bundle.clone()),
++                _ => {
++                    return Err(Error::Conflict(
++                        "authenticated original lane differs".into(),
++                    ));
++                }
+             };
+             let baseline =
+                 crate::formal_authority::project_complete_frozen_profile(&v.original_baseline)?;
+@@ -449,6 +476,7 @@ impl Serialize for LoadedAuthenticatedBundleRecord {
+         match &self.original {
+             AuthenticatedBundleOriginal::V2(v) => v.serialize(s),
+             AuthenticatedBundleOriginal::V3(v) => v.serialize(s),
++            AuthenticatedBundleOriginal::Dev(v) => v.serialize(s),
+         }
+     }
+ }
+@@ -465,6 +493,10 @@ impl<'de> Deserialize<'de> for LoadedAuthenticatedBundleRecord {
+             Some(AUTHENTICATED_BUNDLE_SCHEMA_V3) => {
+                 serde_json::from_value::<AuthenticatedBundleRecordV3>(value).map(Self::from)
+             }
++            Some(DEV_AUTHENTICATED_BUNDLE_SCHEMA) => {
++                serde_json::from_value::<DevAuthenticatedBundleRecord>(value)
++                    .map(|v| Self::from_original(AuthenticatedBundleOriginal::Dev(v)))
++            }
+             _ => {
+                 return Err(serde::de::Error::custom(
+                     "unsupported authenticated bundle schema",
+@@ -523,7 +555,19 @@ async fn prepare_or_persist_current_bundle(
+         crate::formal_authority::resolve_current_compiler_inputs(s, ctx, &output).await?;
+     output_inputs.replay(bundle)?;
+     let (original_baseline, original_parent) = output_inputs.original_material();
+-    let record = if let Some(complete) = original_baseline.complete() {
++    let record = if let Some(dev) = original_baseline.dev() {
++        LoadedAuthenticatedBundleRecord::from_original(AuthenticatedBundleOriginal::Dev(
++            DevAuthenticatedBundleRecord {
++                id: format!("formal-bundle-{}", bundle.digest),
++                schema_version: DEV_AUTHENTICATED_BUNDLE_SCHEMA.into(),
++                bundle: bundle.clone(),
++                input: output,
++                binding: output_inputs.binding().clone(),
++                original_baseline: dev.clone(),
++                original_parent,
++            },
++        ))
++    } else if let Some(complete) = original_baseline.complete() {
+         LoadedAuthenticatedBundleRecord::from(AuthenticatedBundleRecordV3 {
+             id: format!("formal-bundle-{}", bundle.digest),
+             schema_version: AUTHENTICATED_BUNDLE_SCHEMA_V3.into(),
+@@ -678,11 +722,13 @@ impl<'de> Deserialize<'de> for AuthenticatedRecordRead {
+             .get("schema_version")
+             .and_then(serde_json::Value::as_str)
+         {
+-            Some(AUTHENTICATED_BUNDLE_SCHEMA_V2 | AUTHENTICATED_BUNDLE_SCHEMA_V3) => {
+-                serde_json::from_value(value)
+-                    .map(Self::Current)
+-                    .map_err(serde::de::Error::custom)
+-            }
++            Some(
++                AUTHENTICATED_BUNDLE_SCHEMA_V2
++                | AUTHENTICATED_BUNDLE_SCHEMA_V3
++                | DEV_AUTHENTICATED_BUNDLE_SCHEMA,
++            ) => serde_json::from_value(value)
++                .map(Self::Current)
++                .map_err(serde::de::Error::custom),
+             Some("rsia.authenticated_bundle.v1") => serde_json::from_value(value)
+                 .map(Self::Legacy)
+                 .map_err(serde::de::Error::custom),
+diff --git a/crates/evo-engine/src/development_projection.rs b/crates/evo-engine/src/development_projection.rs
+index 583e3a3..7a13c2d 100644
+--- a/crates/evo-engine/src/development_projection.rs
++++ b/crates/evo-engine/src/development_projection.rs
+@@ -803,6 +803,32 @@ async fn require_request_fact(
+     Ok((actual.artifact_id, false))
+ }
+ 
++/// The parent side is stored history: replay its own originals under its own
++/// watermark. The existing reader compares the watermark it is given with the
++/// record's, so the request's current watermark cannot be passed to it.
++async fn read_parent_as_history(
++    s: &mut Session,
++    ctx: &Context,
++    digest: &str,
++    environment: &str,
++) -> Result<LoadedAuthenticatedBundleRecord> {
++    // Revocation is judged on the parent's candidate record first; the stored
++    // bundle credential names no run.
++    crate::formal_authority::dev::judge_parent(s, ctx, digest).await?;
++    let stored: LoadedAuthenticatedBundleRecord = s
++        .need(ctx, "artifact", &format!("formal-bundle-{digest}"))
++        .await?;
++    crate::compiler::read_current_parent_bundle_in_session(
++        s,
++        ctx,
++        digest,
++        environment,
++        stored.input.revoke_watermark,
++        &mut std::collections::BTreeSet::new(),
++    )
++    .await
++}
++
+ struct ConfigBundles {
+     parent: LoadedAuthenticatedBundleRecord,
+     candidate: LoadedAuthenticatedBundleRecord,
+@@ -823,6 +849,7 @@ fn is_zero_skill_baseline(
+     matches!(
+         parent.original_parent,
+         crate::formal_authority::CurrentParentMaterial::EmptyRoot { .. }
++            | crate::formal_authority::CurrentParentMaterial::DevRoot { .. }
+     ) && parent.bundle.profile_id == candidate.bundle.profile_id
+         && parent.bundle.parent_digest == candidate.bundle.parent_digest
+         && parent.bundle.baseline_digest == candidate.bundle.baseline_digest
+@@ -843,19 +870,32 @@ async fn load_bundles(
+     require_live_sources(s, ctx, &c.record.source_ids, request.revoke_watermark).await?;
+     let (request_fact_id, practice_closure) = require_request_fact(s, ctx, c, request).await?;
+     let mut records = Vec::with_capacity(2);
+-    for digest in [
+-        &request.parent_bundle_digest,
+-        &request.candidate_bundle_digest,
++    for (digest, is_parent) in [
++        (&request.parent_bundle_digest, true),
++        (&request.candidate_bundle_digest, false),
+     ] {
+-        let record = crate::compiler::verify_current_bundle_in_session(
+-            s,
+-            ctx,
+-            digest,
+-            &request.environment_digest,
+-            request.revoke_watermark,
+-        )
+-        .await
+-        .map_err(|error| match error {
++        let history = is_parent
++            && crate::formal_authority::dev::SPIKE_PARENT_HISTORY
++                .load(std::sync::atomic::Ordering::SeqCst);
++        let read = if history {
++            Box::pin(read_parent_as_history(
++                s,
++                ctx,
++                digest,
++                &request.environment_digest,
++            ))
++            .await
++        } else {
++            Box::pin(crate::compiler::verify_current_bundle_in_session(
++                s,
++                ctx,
++                digest,
++                &request.environment_digest,
++                request.revoke_watermark,
++            ))
++            .await
++        };
++        let record = read.map_err(|error| match error {
+             Error::NotFound | Error::Invalid(_) | Error::Conflict(_) => projection_mismatch(),
+             other => other,
+         })?;
+diff --git a/crates/evo-engine/src/formal_authority.rs b/crates/evo-engine/src/formal_authority.rs
+index b191bec..981c7a8 100644
+--- a/crates/evo-engine/src/formal_authority.rs
++++ b/crates/evo-engine/src/formal_authority.rs
+@@ -23,6 +23,35 @@ pub const PROFILE_SCHEMA_V2: &str = "rsia.frozen_compiler_profile.v2";
+ pub const PROVIDER_SCHEMA: &str = "rsia.registered_external_provider.v1";
+ pub const METER_SCHEMA: &str = "rsia.registered_resource_instrumentation.v1";
+ 
++pub mod dev;
++
++/// Reject a foreign schema name while deserializing, not at a later check.
++fn exact_schema<'de, D: serde::Deserializer<'de>>(
++    d: D,
++    expected: &str,
++) -> std::result::Result<String, D::Error> {
++    let value = String::deserialize(d)?;
++    if value != expected {
++        return Err(serde::de::Error::custom("unsupported schema_version"));
++    }
++    Ok(value)
++}
++fn formal_root_schema<'de, D: serde::Deserializer<'de>>(
++    d: D,
++) -> std::result::Result<String, D::Error> {
++    exact_schema(d, ROOT_SCHEMA)
++}
++fn formal_profile_selection_schema<'de, D: serde::Deserializer<'de>>(
++    d: D,
++) -> std::result::Result<String, D::Error> {
++    exact_schema(d, "rsia.formal_profile_selection.v1")
++}
++fn formal_parent_selection_schema<'de, D: serde::Deserializer<'de>>(
++    d: D,
++) -> std::result::Result<String, D::Error> {
++    exact_schema(d, "rsia.formal_parent_selection.v1")
++}
++
+ #[derive(Serialize, Deserialize)]
+ enum OperatorRefusalStatus {
+     #[serde(rename = "refused")]
+@@ -353,6 +382,12 @@ pub(crate) fn compiler_dependency_schema(kind: &str, schema: &str) -> bool {
+                 | PRINCIPAL_ACTION_SCHEMA
+                 | CONTROL_PRINCIPAL_ACTION_SCHEMA
+                 | "rsia.formal_principal_set_observation.v1"
++                | dev::DEV_PROFILE_SCHEMA
++                | dev::DEV_ROOT_SCHEMA
++                | dev::DEV_PROFILE_SELECTION_SCHEMA
++                | dev::DEV_PARENT_SELECTION_SCHEMA
++                | dev::DEV_ENABLEMENT_SCHEMA
++                | crate::compiler::DEV_AUTHENTICATED_BUNDLE_SCHEMA
+                 | "rsia.formal_profile_selection.v1"
+                 | "rsia.persisted_compiler_binding.v1"
+                 | "rsia.persisted_compiler_binding.v2"
+@@ -429,6 +464,12 @@ fn supported_node_schema(kind: &str, id: &str, body: &Value) -> Result<String> {
+                 | PRINCIPAL_ACTION_SCHEMA
+                 | CONTROL_PRINCIPAL_ACTION_SCHEMA
+                 | "rsia.formal_principal_set_observation.v1"
++                | dev::DEV_PROFILE_SCHEMA
++                | dev::DEV_ROOT_SCHEMA
++                | dev::DEV_PROFILE_SELECTION_SCHEMA
++                | dev::DEV_PARENT_SELECTION_SCHEMA
++                | dev::DEV_ENABLEMENT_SCHEMA
++                | crate::compiler::DEV_AUTHENTICATED_BUNDLE_SCHEMA
+                 | "rsia.formal_profile_selection.v1"
+                 | "rsia.persisted_compiler_binding.v1"
+                 | "rsia.persisted_compiler_binding.v2"
+@@ -518,6 +559,24 @@ fn supported_node_schema(kind: &str, id: &str, body: &Value) -> Result<String> {
+         "rsia.formal_principal_set_observation.v1" => {
+             let _: PrincipalSetObservation = decode(body.clone())?;
+         }
++        dev::DEV_PROFILE_SCHEMA => {
++            let _: dev::DevCompilerProfile = decode(body.clone())?;
++        }
++        dev::DEV_ROOT_SCHEMA => {
++            let _: dev::DevRootRecord = decode(body.clone())?;
++        }
++        dev::DEV_PROFILE_SELECTION_SCHEMA => {
++            let _: dev::DevProfileSelection = decode(body.clone())?;
++        }
++        dev::DEV_PARENT_SELECTION_SCHEMA => {
++            let _: dev::DevParentSelection = decode(body.clone())?;
++        }
++        dev::DEV_ENABLEMENT_SCHEMA => {
++            let _: dev::DevEnablement = decode(body.clone())?;
++        }
++        crate::compiler::DEV_AUTHENTICATED_BUNDLE_SCHEMA => {
++            let _: crate::compiler::LoadedAuthenticatedBundleRecord = decode(body.clone())?;
++        }
+         PROVIDER_SCHEMA => {
+             let _: RegisteredExternalProvider = decode(body.clone())?;
+         }
+@@ -763,6 +822,11 @@ pub async fn read_typed_closure(
+             | METER_SCHEMA
+             | "rsia.formal_profile_selection.v1"
+             | "rsia.formal_parent_selection.v1"
++            | dev::DEV_PROFILE_SCHEMA
++            | dev::DEV_ROOT_SCHEMA
++            | dev::DEV_PROFILE_SELECTION_SCHEMA
++            | dev::DEV_PARENT_SELECTION_SCHEMA
++            | dev::DEV_ENABLEMENT_SCHEMA
+             | "rsia.persistent_release.v1"
+             | "rsia.profile_pointer.v1"
+             | "rsia.host_surface_record.v1"
+@@ -2433,6 +2497,11 @@ impl<'de> Deserialize<'de> for FormalOperatorCommand {
+                 FrozenCompilerProfileOriginal::Complete(p) => Self::FreezeProfileComplete {
+                     profile: Box::new(p),
+                 },
++                FrozenCompilerProfileOriginal::Dev(_) => {
++                    return Err(serde::de::Error::custom(
++                        "unsupported FrozenCompilerProfile schema",
++                    ));
++                }
+             },
+             Wire::EmptyRoot { root } => Self::EmptyRoot { root },
+             Wire::Stage { request } => match *request {
+@@ -3245,6 +3314,7 @@ pub struct FrozenCompilerProfileView {
+ enum FrozenCompilerProfileOriginal {
+     Legacy(FrozenCompilerProfile),
+     Complete(FrozenCompilerProfileV2),
++    Dev(dev::DevCompilerProfile),
+ }
+ #[derive(Debug, Clone)]
+ pub struct LoadedFrozenCompilerProfile {
+@@ -3280,6 +3350,7 @@ impl LoadedFrozenCompilerProfile {
+         let view = match &original {
+             FrozenCompilerProfileOriginal::Legacy(v) => view!(v),
+             FrozenCompilerProfileOriginal::Complete(v) => view!(v),
++            FrozenCompilerProfileOriginal::Dev(v) => v.view(),
+         };
+         Self {
+             original: Box::new(original),
+@@ -3298,10 +3369,17 @@ impl LoadedFrozenCompilerProfile {
+             _ => None,
+         }
+     }
++    pub fn dev(&self) -> Option<&dev::DevCompilerProfile> {
++        match self.original.as_ref() {
++            FrozenCompilerProfileOriginal::Dev(v) => Some(v),
++            _ => None,
++        }
++    }
+     fn validate(&self, ctx: &Context) -> Result<()> {
+         match self.original.as_ref() {
+             FrozenCompilerProfileOriginal::Legacy(v) => v.validate(ctx),
+             FrozenCompilerProfileOriginal::Complete(v) => v.validate(ctx),
++            FrozenCompilerProfileOriginal::Dev(v) => v.validate(ctx),
+         }
+     }
+ }
+@@ -3315,6 +3393,11 @@ impl From<FrozenCompilerProfileV2> for LoadedFrozenCompilerProfile {
+         Self::from_original(FrozenCompilerProfileOriginal::Complete(v))
+     }
+ }
++impl From<dev::DevCompilerProfile> for LoadedFrozenCompilerProfile {
++    fn from(v: dev::DevCompilerProfile) -> Self {
++        Self::from_original(FrozenCompilerProfileOriginal::Dev(v))
++    }
++}
+ impl std::ops::Deref for LoadedFrozenCompilerProfile {
+     type Target = FrozenCompilerProfileView;
+     fn deref(&self) -> &Self::Target {
+@@ -3326,6 +3409,7 @@ impl Serialize for LoadedFrozenCompilerProfile {
+         match self.original.as_ref() {
+             FrozenCompilerProfileOriginal::Legacy(v) => v.serialize(ser),
+             FrozenCompilerProfileOriginal::Complete(v) => v.serialize(ser),
++            FrozenCompilerProfileOriginal::Dev(v) => v.serialize(ser),
+         }
+     }
+ }
+@@ -3347,7 +3431,11 @@ impl<'de> Deserialize<'de> for LoadedFrozenCompilerProfile {
+ }
+ impl LoadedFrozenCompilerProfile {
+     pub fn baseline_digest(&self) -> Result<String> {
+-        fingerprint(self)
++        match self.dev() {
++            // The core proof hashes the content type, not the dev original.
++            Some(v) => fingerprint(&v.content()),
++            None => fingerprint(self),
++        }
+     }
+ }
+ 
+@@ -3404,6 +3492,7 @@ impl FrozenCompilerProfileV2 {
+ #[serde(deny_unknown_fields)]
+ pub struct EmptyRootAuthorization {
+     pub id: String,
++    #[serde(deserialize_with = "formal_root_schema")]
+     pub schema_version: String,
+     pub namespace: String,
+     pub profile_registration_id: String,
+@@ -3472,6 +3561,7 @@ impl EmptyRootAuthorization {
+ #[serde(deny_unknown_fields)]
+ struct ProfileSelection {
+     id: String,
++    #[serde(deserialize_with = "formal_profile_selection_schema")]
+     schema_version: String,
+     profile_id: String,
+     registration_id: String,
+@@ -3487,6 +3577,7 @@ enum ParentAuthority {
+ #[serde(deny_unknown_fields)]
+ struct ParentSelection {
+     id: String,
++    #[serde(deserialize_with = "formal_parent_selection_schema")]
+     schema_version: String,
+     authority: ParentAuthority,
+ }
+@@ -7587,6 +7678,11 @@ enum CurrentParentBody {
+         release_id: String,
+         bundle: ResolvedBundleV3,
+     },
++    DevRoot(dev::DevRootRecord),
++    DevCandidate {
++        enablement_id: String,
++        bundle: ResolvedBundleV3,
++    },
+ }
+ #[derive(Debug, Clone)]
+ pub struct CurrentVerifiedCompilerInputs {
+@@ -7751,6 +7847,9 @@ impl CurrentProfileContent {
+                 ProfileContentProofV3::from_content(profile, parent, project_frozen_profile(v)?)
+                     .map(Self::Legacy)
+             }
++            FrozenCompilerProfileOriginal::Dev(v) => {
++                ProfileContentProofV3::from_content(profile, parent, v.content()).map(Self::Legacy)
++            }
+             FrozenCompilerProfileOriginal::Complete(v) => {
+                 evo_core::contract::CompleteProfileContentProofV3::from_content(
+                     profile,
+@@ -7797,7 +7896,9 @@ impl CurrentVerifiedCompilerInputs {
+     fn parent_values(&self) -> (&SkillSnapshot, &Strategy) {
+         match &self.parent {
+             CurrentParentBody::EmptyRoot(root) => (&root.skill, &root.strategy),
+-            CurrentParentBody::Bundle { bundle, .. } => (&bundle.skill, &bundle.improver),
++            CurrentParentBody::Bundle { bundle, .. }
++            | CurrentParentBody::DevCandidate { bundle, .. } => (&bundle.skill, &bundle.improver),
++            CurrentParentBody::DevRoot(root) => (&root.skill, &root.strategy),
+         }
+     }
+     fn content(&self) -> Result<CurrentProfileContent> {
+@@ -7816,6 +7917,12 @@ impl CurrentVerifiedCompilerInputs {
+                 }
+                 ParentContentV3::CurrentBundle(projected)
+             }
++            CurrentParentBody::DevCandidate { bundle, .. } => {
++                ParentContentV3::CurrentBundle(bundle.clone())
++            }
++            CurrentParentBody::DevRoot(root) => {
++                ParentContentV3::EmptyRoot(root.content(self.profile.baseline_digest()?))
++            }
+         };
+         CurrentProfileContent::from_original(
+             &self.profile,
+@@ -7921,6 +8028,51 @@ pub async fn resolve_current_compiler_inputs(
+     .await
+ }
+ 
++/// (d): the whole `compiler` from stored facts. The caller supplies only the
++/// profile id and which parent digest; the watermark is current server state.
++pub async fn derive_compiler_input(
++    s: &mut Session,
++    ctx: &Context,
++    profile_id: &str,
++    parent_digest: &str,
++) -> Result<CompilerInputRequest> {
++    let formal_id = format!("formal-profile-{profile_id}");
++    let profile: LoadedFrozenCompilerProfile =
++        if s.get::<Value>(ctx, "artifact", &formal_id).await?.is_some() {
++            let selection: ProfileSelection =
++                attested_read(s, ctx, "artifact", &formal_id, Role::Admin).await?;
++            attested_read(s, ctx, "artifact", &selection.registration_id, Role::Admin).await?
++        } else {
++            dev::load_profile(s, ctx, profile_id).await?.1
++        };
++    let watermark = match s.watermark(ctx).await? {
++        Some(w) => u64::try_from(w.0).map_err(|_| Error::Conflict("unknown watermark".into()))?,
++        None => 0,
++    };
++    let mut request = CompilerInputRequest {
++        profile: Profile {
++            id: profile_id.into(),
++            evolution_enabled: true,
++            parent_digest: parent_digest.into(),
++            baseline_digest: profile.baseline_digest()?,
++        },
++        search_parent: profile.baseline_skill.clone(),
++        baseline: profile.baseline_skill.clone(),
++        search_parent_strategy: profile.baseline_strategy.clone(),
++        expected_parent_strategy_digest: None,
++        baseline_strategy: profile.baseline_strategy.clone(),
++        capabilities: profile.capabilities.clone(),
++        environment_digest: profile.environment_digest.clone(),
++        purpose: profile.purpose,
++        revoke_watermark: watermark,
++    };
++    let verified = resolve_current_compiler_inputs(s, ctx, &request).await?;
++    let (skill, strategy) = verified.parent_values();
++    request.search_parent = skill.clone();
++    request.search_parent_strategy = strategy.clone();
++    Ok(request)
++}
++
+ pub(crate) async fn resolve_current_compiler_inputs_inner(
+     s: &mut Session,
+     ctx: &Context,
+@@ -7941,16 +8093,36 @@ pub(crate) async fn resolve_current_compiler_inputs_inner(
+         request.baseline.validate()?;
+         request.search_parent_strategy.validate()?;
+         request.baseline_strategy.validate()?;
+-        let selection: ProfileSelection = attested_read(
+-            s,
+-            ctx,
+-            "artifact",
+-            &format!("formal-profile-{}", request.profile.id),
+-            Role::Admin,
+-        )
+-        .await?;
+-        let profile: LoadedFrozenCompilerProfile =
+-            attested_read(s, ctx, "artifact", &selection.registration_id, Role::Admin).await?;
++        let formal_id = format!("formal-profile-{}", request.profile.id);
++        let dev_lane = s.get::<Value>(ctx, "artifact", &formal_id).await?.is_none()
++            && s.get::<Value>(
++                ctx,
++                "artifact",
++                &dev::profile_selection_id(&request.profile.id),
++            )
++            .await?
++            .is_some();
++        let (selection, profile) = if dev_lane {
++            let (dev, profile) = Box::pin(dev::load_profile(s, ctx, &request.profile.id)).await?;
++            let selection = ProfileSelection {
++                id: dev.id,
++                // Same checks as below; this value is never stored.
++                schema_version: "rsia.formal_profile_selection.v1".into(),
++                profile_id: dev.profile_id,
++                registration_id: dev.registration_id,
++                registration_digest: dev.registration_digest,
++            };
++            (selection, profile)
++        } else {
++            let selection: ProfileSelection =
++                attested_read(s, ctx, "artifact", &formal_id, Role::Admin).await?;
++            let profile: LoadedFrozenCompilerProfile =
++                attested_read(s, ctx, "artifact", &selection.registration_id, Role::Admin).await?;
++            if profile.dev().is_some() {
++                return Err(Error::Forbidden);
++            }
++            (selection, profile)
++        };
+         profile.validate(ctx)?;
+         require_complete_profile_adapter(s, ctx, &profile).await?;
+         let watermark = s.watermark(ctx).await?;
+@@ -7987,70 +8159,130 @@ pub(crate) async fn resolve_current_compiler_inputs_inner(
+             }
+             None => None,
+         };
+-        let authority = parent_selection(s, ctx, &request.profile.parent_digest).await?;
+-        let (parent_skill, parent_strategy, parent_root, parent_body) = match authority {
+-            ParentAuthority::EmptyRoot { id } => {
+-                let root: EmptyRootAuthorization =
+-                    attested_read(s, ctx, "artifact", &id, Role::Admin).await?;
+-                root.validate(ctx, &profile)?;
+-                if root.digest()? != request.profile.parent_digest {
+-                    return Err(Error::Conflict("empty root digest mismatch".into()));
+-                }
+-                (
+-                    root.skill.clone(),
+-                    root.strategy.clone(),
+-                    ("artifact".into(), id),
+-                    CurrentParentBody::EmptyRoot(root),
+-                )
+-            }
+-            ParentAuthority::ApprovedRelease { release_id } => {
+-                let release: crate::release_store::PersistentRelease =
+-                    attested_read(s, ctx, "release", &release_id, Role::Admin).await?;
+-                if !matches!(
+-                    release.state,
+-                    crate::release_store::PersistentReleaseState::Approved
+-                        | crate::release_store::PersistentReleaseState::Canary
+-                        | crate::release_store::PersistentReleaseState::Active
+-                        | crate::release_store::PersistentReleaseState::Superseded
+-                ) {
+-                    return Err(Error::Forbidden);
+-                }
+-                let wire: crate::release_store::ReadCandidate =
+-                    s.need(ctx, "artifact", &release.candidate_id).await?;
+-                let candidate = wire.current()?;
+-                verify_current_release_principal(s, ctx, &release, candidate).await?;
+-                verify_current_issued_authority(s, ctx, &release.report_id, candidate).await?;
+-                if release.profile_id != profile.profile_id
+-                    || release.environment_digest != profile.environment_digest
+-                    || release.bundle_digest != candidate.bundle.digest
+-                    || release.report_digest.is_empty()
+-                    || candidate.bundle.digest != request.profile.parent_digest
+-                {
+-                    return Err(Error::Conflict("approved P lineage mismatch".into()));
++        let (parent_skill, parent_strategy, parent_root, parent_body) = if dev_lane {
++            // Boxed: an inline dev branch overflows the default debug test stack.
++            Box::pin(async {
++                Ok::<_, Error>({
++                    match dev::parent_authority(s, ctx, &request.profile.parent_digest).await? {
++                        dev::DevParentAuthority::DevRoot { id } => {
++                            let root: dev::DevRootRecord =
++                                attested_read(s, ctx, "artifact", &id, Role::Admin).await?;
++                            root.validate(ctx, &profile)?;
++                            if fingerprint(&root.content(profile.baseline_digest()?))?
++                                != request.profile.parent_digest
++                            {
++                                return Err(Error::Conflict("dev root digest mismatch".into()));
++                            }
++                            (
++                                root.skill.clone(),
++                                root.strategy.clone(),
++                                ("artifact".into(), id),
++                                CurrentParentBody::DevRoot(root),
++                            )
++                        }
++                        dev::DevParentAuthority::DevCandidate { enablement_id } => {
++                            let enabled: dev::DevEnablement =
++                                attested_read(s, ctx, "artifact", &enablement_id, Role::Admin)
++                                    .await?;
++                            if enabled.bundle_digest != request.profile.parent_digest
++                                || enabled.profile_id != profile.profile_id
++                                || enabled.environment_digest != profile.environment_digest
++                            {
++                                return Err(Error::Conflict(
++                                    "dev candidate lineage mismatch".into(),
++                                ));
++                            }
++                            let original =
++                                Box::pin(crate::compiler::read_current_parent_bundle_in_session(
++                                    s,
++                                    ctx,
++                                    &enabled.bundle_digest,
++                                    &enabled.environment_digest,
++                                    enabled.revoke_watermark,
++                                    visiting,
++                                ))
++                                .await?;
++                            (
++                                original.bundle.skill.clone(),
++                                original.bundle.improver.clone(),
++                                ("artifact".into(), enablement_id.clone()),
++                                CurrentParentBody::DevCandidate {
++                                    enablement_id,
++                                    bundle: original.bundle.clone(),
++                                },
++                            )
++                        }
++                    }
++                })
++            })
++            .await?
++        } else {
++            let authority = parent_selection(s, ctx, &request.profile.parent_digest).await?;
++            match authority {
++                ParentAuthority::EmptyRoot { id } => {
++                    let root: EmptyRootAuthorization =
++                        attested_read(s, ctx, "artifact", &id, Role::Admin).await?;
++                    root.validate(ctx, &profile)?;
++                    if root.digest()? != request.profile.parent_digest {
++                        return Err(Error::Conflict("empty root digest mismatch".into()));
++                    }
++                    (
++                        root.skill.clone(),
++                        root.strategy.clone(),
++                        ("artifact".into(), id),
++                        CurrentParentBody::EmptyRoot(root),
++                    )
+                 }
+-                let original = Box::pin(crate::compiler::read_current_parent_bundle_in_session(
+-                    s,
+-                    ctx,
+-                    &candidate.bundle.digest,
+-                    &candidate.environment_digest,
+-                    candidate.revoke_watermark,
+-                    visiting,
+-                ))
+-                .await?;
+-                if serde_json::to_vec(&original.bundle).map_err(|_| Error::Internal)?
+-                    != serde_json::to_vec(&candidate.bundle).map_err(|_| Error::Internal)?
+-                {
+-                    return Err(Error::Conflict("approved P original bundle differs".into()));
++                ParentAuthority::ApprovedRelease { release_id } => {
++                    let release: crate::release_store::PersistentRelease =
++                        attested_read(s, ctx, "release", &release_id, Role::Admin).await?;
++                    if !matches!(
++                        release.state,
++                        crate::release_store::PersistentReleaseState::Approved
++                            | crate::release_store::PersistentReleaseState::Canary
++                            | crate::release_store::PersistentReleaseState::Active
++                            | crate::release_store::PersistentReleaseState::Superseded
++                    ) {
++                        return Err(Error::Forbidden);
++                    }
++                    let wire: crate::release_store::ReadCandidate =
++                        s.need(ctx, "artifact", &release.candidate_id).await?;
++                    let candidate = wire.current()?;
++                    verify_current_release_principal(s, ctx, &release, candidate).await?;
++                    verify_current_issued_authority(s, ctx, &release.report_id, candidate).await?;
++                    if release.profile_id != profile.profile_id
++                        || release.environment_digest != profile.environment_digest
++                        || release.bundle_digest != candidate.bundle.digest
++                        || release.report_digest.is_empty()
++                        || candidate.bundle.digest != request.profile.parent_digest
++                    {
++                        return Err(Error::Conflict("approved P lineage mismatch".into()));
++                    }
++                    let original =
++                        Box::pin(crate::compiler::read_current_parent_bundle_in_session(
++                            s,
++                            ctx,
++                            &candidate.bundle.digest,
++                            &candidate.environment_digest,
++                            candidate.revoke_watermark,
++                            visiting,
++                        ))
++                        .await?;
++                    if serde_json::to_vec(&original.bundle).map_err(|_| Error::Internal)?
++                        != serde_json::to_vec(&candidate.bundle).map_err(|_| Error::Internal)?
++                    {
++                        return Err(Error::Conflict("approved P original bundle differs".into()));
++                    }
++                    (
++                        candidate.bundle.skill.clone(),
++                        candidate.bundle.improver.clone(),
++                        ("release".into(), release.id.clone()),
++                        CurrentParentBody::Bundle {
++                            release_id: release.id.clone(),
++                            bundle: candidate.bundle.clone(),
++                        },
++                    )
+                 }
+-                (
+-                    candidate.bundle.skill.clone(),
+-                    candidate.bundle.improver.clone(),
+-                    ("release".into(), release.id.clone()),
+-                    CurrentParentBody::Bundle {
+-                        release_id: release.id.clone(),
+-                        bundle: candidate.bundle.clone(),
+-                    },
+-                )
+             }
+         };
+         require_builtin_parent_strategy(&parent_strategy)?;
+@@ -8067,10 +8299,17 @@ pub(crate) async fn resolve_current_compiler_inputs_inner(
+             parent_root,
+             ("artifact".into(), profile.id.clone()),
+             ("artifact".into(), selection.id),
+-            (
+-                "formal_parent".into(),
+-                request.profile.parent_digest.clone(),
+-            ),
++            if dev_lane {
++                (
++                    "artifact".into(),
++                    format!("dev-parent-{}", request.profile.parent_digest),
++                )
++            } else {
++                (
++                    "formal_parent".into(),
++                    request.profile.parent_digest.clone(),
++                )
++            },
+         ];
+         // Both original P and B dependencies are resolved before any Reset/Set.
+         for dep in parent_skill
+@@ -8317,33 +8556,44 @@ pub async fn resolve_current_bundle_in_session(
+     watermark: u64,
+     purpose: Purpose,
+ ) -> Result<CurrentVerifiedCompilerInputs> {
+-    let selection: ProfileSelection = attested_read(
+-        s,
+-        ctx,
+-        "artifact",
+-        &format!("formal-profile-{}", bundle.profile_id),
+-        Role::Admin,
+-    )
+-    .await?;
+-    let profile: LoadedFrozenCompilerProfile =
+-        attested_read(s, ctx, "artifact", &selection.registration_id, Role::Admin).await?;
+-    let authority = parent_selection(s, ctx, &bundle.parent_digest).await?;
+-    let parent_strategy = match authority {
+-        ParentAuthority::EmptyRoot { id } => {
+-            attested_read::<EmptyRootAuthorization>(s, ctx, "artifact", &id, Role::Admin)
+-                .await?
+-                .strategy
+-        }
+-        ParentAuthority::ApprovedRelease { release_id } => {
+-            let release: crate::release_store::PersistentRelease =
+-                attested_read(s, ctx, "release", &release_id, Role::Admin).await?;
+-            s.need::<crate::release_store::ReadCandidate>(ctx, "artifact", &release.candidate_id)
++    let dev_originals =
++        dev::stage_originals(s, ctx, &bundle.profile_id, &bundle.parent_digest).await?;
++    let (profile, parent_strategy) = if let Some(originals) = dev_originals {
++        originals
++    } else {
++        let selection: ProfileSelection = attested_read(
++            s,
++            ctx,
++            "artifact",
++            &format!("formal-profile-{}", bundle.profile_id),
++            Role::Admin,
++        )
++        .await?;
++        let profile: LoadedFrozenCompilerProfile =
++            attested_read(s, ctx, "artifact", &selection.registration_id, Role::Admin).await?;
++        let authority = parent_selection(s, ctx, &bundle.parent_digest).await?;
++        let parent_strategy = match authority {
++            ParentAuthority::EmptyRoot { id } => {
++                attested_read::<EmptyRootAuthorization>(s, ctx, "artifact", &id, Role::Admin)
++                    .await?
++                    .strategy
++            }
++            ParentAuthority::ApprovedRelease { release_id } => {
++                let release: crate::release_store::PersistentRelease =
++                    attested_read(s, ctx, "release", &release_id, Role::Admin).await?;
++                s.need::<crate::release_store::ReadCandidate>(
++                    ctx,
++                    "artifact",
++                    &release.candidate_id,
++                )
+                 .await?
+                 .current()?
+                 .bundle
+                 .improver
+                 .clone()
+-        }
++            }
++        };
++        (profile, parent_strategy)
+     };
+     let verified = resolve_current_compiler_inputs(
+         s,
+@@ -8457,6 +8707,9 @@ pub(crate) async fn preflight_current_candidate_principal(
+     binding: &CurrentFormalCompilerInputBinding,
+     candidate: &crate::release_store::CurrentReleaseCandidateRecord,
+ ) -> Result<()> {
++    if dev::is_dev_profile_object(s, ctx, &binding.profile_registration_id).await? {
++        return Ok(());
++    }
+     let profile: LoadedFrozenCompilerProfile = attested_read(
+         s,
+         ctx,
+@@ -8553,6 +8806,9 @@ pub(crate) async fn bind_current_candidate_principal_from_binding(
+     binding: &CurrentFormalCompilerInputBinding,
+     candidate: &crate::release_store::CurrentReleaseCandidateRecord,
+ ) -> Result<()> {
++    if dev::is_dev_profile_object(s, ctx, &binding.profile_registration_id).await? {
++        return Ok(());
++    }
+     let profile: LoadedFrozenCompilerProfile = attested_read(
+         s,
+         ctx,
+@@ -9179,10 +9435,25 @@ pub enum CurrentParentMaterial {
+         release_id: String,
+         bundle: ResolvedBundleV3,
+     },
++    DevRoot {
++        root: dev::DevRootRecord,
++    },
++    DevCandidate {
++        enablement_id: String,
++        bundle: ResolvedBundleV3,
++    },
++}
++impl CurrentParentMaterial {
++    pub(crate) fn is_dev(&self) -> bool {
++        matches!(self, Self::DevRoot { .. } | Self::DevCandidate { .. })
++    }
+ }
+ impl CurrentVerifiedCompilerInputs {
+     pub(crate) fn parent_is_empty_root(&self) -> bool {
+-        matches!(self.parent, CurrentParentBody::EmptyRoot(_))
++        matches!(
++            self.parent,
++            CurrentParentBody::EmptyRoot(_) | CurrentParentBody::DevRoot(_)
++        )
+     }
+     pub(crate) fn original_material(&self) -> (LoadedFrozenCompilerProfile, CurrentParentMaterial) {
+         let parent = match &self.parent {
+@@ -9195,6 +9466,16 @@ impl CurrentVerifiedCompilerInputs {
+                     bundle: bundle.clone(),
+                 }
+             }
++            CurrentParentBody::DevRoot(root) => {
++                CurrentParentMaterial::DevRoot { root: root.clone() }
++            }
++            CurrentParentBody::DevCandidate {
++                enablement_id,
++                bundle,
++            } => CurrentParentMaterial::DevCandidate {
++                enablement_id: enablement_id.clone(),
++                bundle: bundle.clone(),
++            },
+         };
+         (self.profile.clone(), parent)
+     }
+@@ -9205,14 +9486,27 @@ pub(crate) async fn replay_current_record_material(
+     record: &crate::compiler::LoadedAuthenticatedBundleRecord,
+     visiting: &mut BTreeSet<String>,
+ ) -> Result<()> {
+-    let baseline: LoadedFrozenCompilerProfile = attested_read(
+-        s,
+-        ctx,
+-        "artifact",
+-        &record.original_baseline.id,
+-        Role::Admin,
+-    )
+-    .await?;
++    let baseline: LoadedFrozenCompilerProfile = if record.original_baseline.dev().is_some() {
++        dev::require_no_formal_host(s, ctx).await?;
++        attested_read::<dev::DevCompilerProfile>(
++            s,
++            ctx,
++            "artifact",
++            &record.original_baseline.id,
++            Role::Admin,
++        )
++        .await?
++        .into()
++    } else {
++        attested_read(
++            s,
++            ctx,
++            "artifact",
++            &record.original_baseline.id,
++            Role::Admin,
++        )
++        .await?
++    };
+     baseline.validate(ctx)?;
+     if serde_json::to_vec(&baseline).map_err(|_| Error::Internal)?
+         != serde_json::to_vec(&record.original_baseline).map_err(|_| Error::Internal)?
+@@ -9287,6 +9581,52 @@ pub(crate) async fn replay_current_record_material(
+             }
+             ParentContentV3::CurrentBundle(stored.clone())
+         }
++        CurrentParentMaterial::DevRoot { root: stored } => {
++            let original: dev::DevRootRecord =
++                attested_read(s, ctx, "artifact", &stored.id, Role::Admin).await?;
++            original.validate(ctx, &baseline)?;
++            if fingerprint(&original)? != fingerprint(stored)? {
++                return Err(Error::Conflict("authenticated dev root differs".into()));
++            }
++            match dev::parent_authority(s, ctx, &record.bundle.parent_digest).await? {
++                dev::DevParentAuthority::DevRoot { id } if id == original.id => {}
++                _ => return Err(Error::Forbidden),
++            }
++            ParentContentV3::EmptyRoot(original.content(baseline.baseline_digest()?))
++        }
++        CurrentParentMaterial::DevCandidate {
++            enablement_id,
++            bundle: stored,
++        } => {
++            // Lineage authority only: "currently enabled" is checked at admission.
++            match dev::parent_authority(s, ctx, &record.bundle.parent_digest).await? {
++                dev::DevParentAuthority::DevCandidate { enablement_id: id }
++                    if id == *enablement_id => {}
++                _ => return Err(Error::Forbidden),
++            }
++            let enabled: dev::DevEnablement =
++                attested_read(s, ctx, "artifact", enablement_id, Role::Admin).await?;
++            if enabled.bundle_digest != stored.digest {
++                return Err(Error::Conflict("authenticated dev parent differs".into()));
++            }
++            let parent = Box::pin(crate::compiler::read_current_parent_bundle_in_session(
++                s,
++                ctx,
++                &stored.digest,
++                &enabled.environment_digest,
++                enabled.revoke_watermark,
++                visiting,
++            ))
++            .await?;
++            if serde_json::to_vec(&parent.bundle).map_err(|_| Error::Internal)?
++                != serde_json::to_vec(stored).map_err(|_| Error::Internal)?
++            {
++                return Err(Error::Conflict(
++                    "authenticated dev parent material differs".into(),
++                ));
++            }
++            ParentContentV3::CurrentBundle(stored.clone())
++        }
+     };
+     let parent_skill = match &parent {
+         ParentContentV3::EmptyRoot(root) => &root.skill,
+diff --git a/crates/evo-engine/src/formal_authority/dev.rs b/crates/evo-engine/src/formal_authority/dev.rs
+new file mode 100644
+index 0000000..883d539
+--- /dev/null
++++ b/crates/evo-engine/src/formal_authority/dev.rs
+@@ -0,0 +1,626 @@
++//! P0-8 spike: development-lane compiler configuration without any formal host
++//! registration. Own schema names and own types; the formal readers reject these
++//! bodies and these readers reject the formal ones while deserializing.
++//! Prototype only: no management operation, no CLI, no instance-kind check.
++use super::*;
++
++pub const DEV_PROFILE_SCHEMA: &str = "rsia.dev_compiler_profile.v1";
++pub const DEV_ROOT_SCHEMA: &str = "rsia.dev_empty_root.v1";
++pub const DEV_PROFILE_SELECTION_SCHEMA: &str = "rsia.dev_profile_selection.v1";
++pub const DEV_PARENT_SELECTION_SCHEMA: &str = "rsia.dev_parent_selection.v1";
++pub const DEV_ENABLEMENT_SCHEMA: &str = "rsia.dev_channel_enablement_probe.v1";
++pub const DEV_CHANNEL_SCHEMA: &str = "rsia.dev_channel_pointer_probe.v1";
++/// Fills the two registration ids the core content type requires. It names no object.
++const UNREGISTERED: &str = "dev-unregistered";
++
++/// Spike switches, so one build shows both sides of each observation.
++/// 0: candidate-record staging keeps the formal readers only. 1: resolution has a
++/// dev lane. 2: the principal checks are also skipped on the dev lane (full).
++pub static SPIKE_STAGE_LANE: std::sync::atomic::AtomicU8 = std::sync::atomic::AtomicU8::new(2);
++/// Edge from a child candidate record to its parent candidate record.
++pub static SPIKE_LINEAGE_EDGE: std::sync::atomic::AtomicBool =
++    std::sync::atomic::AtomicBool::new(true);
++/// Edge from an enablement (the parent authority a child compiles against) to
++/// the candidate record it enabled.
++pub static SPIKE_AUTHORITY_EDGE: std::sync::atomic::AtomicBool =
++    std::sync::atomic::AtomicBool::new(true);
++/// Read the evaluator's parent side as stored history (off: current replay).
++pub static SPIKE_PARENT_HISTORY: std::sync::atomic::AtomicBool =
++    std::sync::atomic::AtomicBool::new(true);
++fn stage_lane() -> u8 {
++    SPIKE_STAGE_LANE.load(std::sync::atomic::Ordering::SeqCst)
++}
++
++macro_rules! schema_field {
++    ($name:ident, $schema:ident) => {
++        fn $name<'de, D: serde::Deserializer<'de>>(d: D) -> std::result::Result<String, D::Error> {
++            super::exact_schema(d, $schema)
++        }
++    };
++}
++schema_field!(profile_schema, DEV_PROFILE_SCHEMA);
++schema_field!(root_schema, DEV_ROOT_SCHEMA);
++schema_field!(profile_selection_schema, DEV_PROFILE_SELECTION_SCHEMA);
++schema_field!(parent_selection_schema, DEV_PARENT_SELECTION_SCHEMA);
++schema_field!(enablement_schema, DEV_ENABLEMENT_SCHEMA);
++schema_field!(channel_schema, DEV_CHANNEL_SCHEMA);
++
++#[derive(Debug, Clone, Serialize, Deserialize)]
++#[serde(deny_unknown_fields)]
++pub struct DevCompilerProfile {
++    pub id: String,
++    #[serde(deserialize_with = "profile_schema")]
++    pub schema_version: String,
++    pub namespace: String,
++    pub profile_id: String,
++    pub version: u64,
++    pub system_snapshot: SystemSnapshot,
++    pub capabilities: HostCapabilities,
++    pub environment_digest: String,
++    pub baseline_skill: SkillSnapshot,
++    pub baseline_strategy: Strategy,
++    pub purpose: Purpose,
++    pub application_order: Vec<String>,
++    pub authorized_by: String,
++}
++impl DevCompilerProfile {
++    pub(super) fn validate(&self, ctx: &Context) -> Result<()> {
++        if self.schema_version != DEV_PROFILE_SCHEMA
++            || self.namespace != ctx.namespace()
++            || self.system_snapshot.profile_id != self.profile_id
++            || self.version == 0
++            || self.application_order != ["mandatory_context", "skill", "task"]
++        {
++            return Err(Error::Conflict(
++                "dev profile identity/order mismatch".into(),
++            ));
++        }
++        identifier(&self.id)?;
++        identifier(&self.profile_id)?;
++        digest(&self.environment_digest)?;
++        self.baseline_skill.validate()?;
++        self.baseline_strategy.validate()?;
++        require_builtin_default_strategy(&self.baseline_strategy)
++    }
++    pub(super) fn content(&self) -> FrozenCompilerProfileContentV1 {
++        FrozenCompilerProfileContentV1 {
++            id: self.id.clone(),
++            schema_version: PROFILE_SCHEMA.into(),
++            namespace: self.namespace.clone(),
++            profile_id: self.profile_id.clone(),
++            version: self.version,
++            host_registration_id: UNREGISTERED.into(),
++            provider_registration_id: UNREGISTERED.into(),
++            resource_instrumentation_id: None,
++            system_snapshot: self.system_snapshot.clone(),
++            capabilities: self.capabilities.clone(),
++            environment_digest: self.environment_digest.clone(),
++            baseline_skill: self.baseline_skill.clone(),
++            baseline_strategy: self.baseline_strategy.clone(),
++            dependencies: vec![],
++            purpose: self.purpose,
++            application_order: self.application_order.clone(),
++            authorized_by: self.authorized_by.clone(),
++        }
++    }
++    pub(super) fn view(&self) -> FrozenCompilerProfileView {
++        FrozenCompilerProfileView {
++            id: self.id.clone(),
++            schema_version: self.schema_version.clone(),
++            namespace: self.namespace.clone(),
++            profile_id: self.profile_id.clone(),
++            version: self.version,
++            host_registration_id: UNREGISTERED.into(),
++            provider_registration_id: UNREGISTERED.into(),
++            resource_instrumentation_id: None,
++            system_snapshot: self.system_snapshot.clone().into(),
++            capabilities: self.capabilities.clone(),
++            environment_digest: self.environment_digest.clone(),
++            baseline_skill: self.baseline_skill.clone(),
++            baseline_strategy: self.baseline_strategy.clone(),
++            dependencies: vec![],
++            purpose: self.purpose,
++            application_order: self.application_order.clone(),
++            authorized_by: self.authorized_by.clone(),
++        }
++    }
++}
++
++#[derive(Debug, Clone, Serialize, Deserialize)]
++#[serde(deny_unknown_fields)]
++pub struct DevRootRecord {
++    pub id: String,
++    #[serde(deserialize_with = "root_schema")]
++    pub schema_version: String,
++    pub namespace: String,
++    pub profile_registration_id: String,
++    pub profile_digest: String,
++    pub skill: SkillSnapshot,
++    pub strategy: Strategy,
++    pub authorized_by: String,
++}
++impl DevRootRecord {
++    pub(super) fn validate(
++        &self,
++        ctx: &Context,
++        profile: &LoadedFrozenCompilerProfile,
++    ) -> Result<()> {
++        if self.schema_version != DEV_ROOT_SCHEMA
++            || self.namespace != ctx.namespace()
++            || profile.dev().is_none()
++            || self.profile_registration_id != profile.id
++            || self.profile_digest != fingerprint(profile)?
++            || fingerprint(&self.skill)? != fingerprint(&SkillSnapshot::empty())?
++            || fingerprint(&self.strategy)? != fingerprint(&empty_root_strategy())?
++        {
++            return Err(Error::Forbidden);
++        }
++        Ok(())
++    }
++    pub(super) fn content(&self, baseline_digest: String) -> EmptyRootContentV1 {
++        EmptyRootContentV1 {
++            id: self.id.clone(),
++            schema_version: ROOT_SCHEMA.into(),
++            namespace: self.namespace.clone(),
++            profile_registration_id: self.profile_registration_id.clone(),
++            profile_digest: baseline_digest,
++            host_registration_id: UNREGISTERED.into(),
++            skill: self.skill.clone(),
++            strategy: self.strategy.clone(),
++            authorized_by: self.authorized_by.clone(),
++        }
++    }
++}
++
++#[derive(Debug, Clone, Serialize, Deserialize)]
++#[serde(deny_unknown_fields)]
++pub struct DevProfileSelection {
++    pub id: String,
++    #[serde(deserialize_with = "profile_selection_schema")]
++    pub schema_version: String,
++    pub profile_id: String,
++    pub registration_id: String,
++    pub registration_digest: String,
++    pub zero_parent_digest: String,
++}
++#[derive(Debug, Clone, Serialize, Deserialize)]
++#[serde(deny_unknown_fields)]
++pub enum DevParentAuthority {
++    DevRoot { id: String },
++    DevCandidate { enablement_id: String },
++}
++#[derive(Debug, Clone, Serialize, Deserialize)]
++#[serde(deny_unknown_fields)]
++pub struct DevParentSelection {
++    pub id: String,
++    #[serde(deserialize_with = "parent_selection_schema")]
++    pub schema_version: String,
++    pub authority: DevParentAuthority,
++}
++/// One immutable row per enabled candidate: the lineage authority for replay.
++#[derive(Debug, Clone, Serialize, Deserialize)]
++#[serde(deny_unknown_fields)]
++pub struct DevEnablement {
++    pub id: String,
++    #[serde(deserialize_with = "enablement_schema")]
++    pub schema_version: String,
++    pub namespace: String,
++    pub profile_id: String,
++    /// The `CurrentReleaseCandidateRecord` that was enabled.
++    pub candidate_id: String,
++    pub bundle_digest: String,
++    pub environment_digest: String,
++    pub revoke_watermark: u64,
++    pub source_ids: Vec<String>,
++    pub authorized_by: String,
++}
++/// The only mutable row: which candidate is enabled now.
++#[derive(Debug, Clone, Serialize, Deserialize)]
++#[serde(deny_unknown_fields)]
++pub struct DevChannel {
++    pub id: String,
++    #[serde(deserialize_with = "channel_schema")]
++    pub schema_version: String,
++    pub profile_id: String,
++    pub enabled_bundle_digest: Option<String>,
++}
++
++pub fn profile_selection_id(profile_id: &str) -> String {
++    format!("dev-profile-{profile_id}")
++}
++fn parent_selection_id(digest: &str) -> String {
++    format!("dev-parent-{digest}")
++}
++fn channel_id(profile_id: &str) -> String {
++    format!("dev-channel-{profile_id}")
++}
++
++/// Namespace-scoped only: the engine has no instance-wide registration query and
++/// no instance-kind value, so neither is checked here.
++pub(super) async fn require_no_formal_host(s: &mut Session, ctx: &Context) -> Result<()> {
++    for schema in [HOST_SCHEMA, HOST_SCHEMA_V2] {
++        if !s.artifacts_by_schema(ctx, schema).await?.is_empty() {
++            return Err(Error::Conflict(
++                "dev_channel_forbidden_formal_instance".into(),
++            ));
++        }
++    }
++    Ok(())
++}
++
++pub(super) async fn load_profile(
++    s: &mut Session,
++    ctx: &Context,
++    profile_id: &str,
++) -> Result<(DevProfileSelection, LoadedFrozenCompilerProfile)> {
++    let selection: DevProfileSelection = attested_read(
++        s,
++        ctx,
++        "artifact",
++        &profile_selection_id(profile_id),
++        Role::Admin,
++    )
++    .await?;
++    require_no_formal_host(s, ctx).await?;
++    let original: DevCompilerProfile =
++        attested_read(s, ctx, "artifact", &selection.registration_id, Role::Admin).await?;
++    Ok((selection, LoadedFrozenCompilerProfile::from(original)))
++}
++
++pub(super) async fn parent_authority(
++    s: &mut Session,
++    ctx: &Context,
++    digest: &str,
++) -> Result<DevParentAuthority> {
++    let selection: DevParentSelection = attested_read(
++        s,
++        ctx,
++        "artifact",
++        &parent_selection_id(digest),
++        Role::Admin,
++    )
++    .await?;
++    if selection.id != parent_selection_id(digest) {
++        return Err(Error::Forbidden);
++    }
++    Ok(selection.authority)
++}
++
++async fn put_attested<T: Serialize>(
++    s: &mut Session,
++    ctx: &Context,
++    id: &str,
++    body: &T,
++) -> Result<()> {
++    immutable(s, ctx, "artifact", id, body).await?;
++    attest_content(s, ctx, "artifact", id, body).await
++}
++
++/// Registers one dev profile and its empty root; returns the zero parent digest.
++pub async fn register(
++    ctx: &Context,
++    store: &Store,
++    profile: DevCompilerProfile,
++    root: DevRootRecord,
++) -> Result<String> {
++    ctx.require(&[Role::Admin])?;
++    profile.validate(ctx)?;
++    if profile.authorized_by != ctx.actor() || root.authorized_by != ctx.actor() {
++        return Err(Error::Forbidden);
++    }
++    let loaded = LoadedFrozenCompilerProfile::from(profile.clone());
++    root.validate(ctx, &loaded)?;
++    let mut s = store.session().await?;
++    require_no_formal_host(&mut s, ctx).await?;
++    put_attested(&mut s, ctx, &profile.id, &profile).await?;
++    put_attested(&mut s, ctx, &root.id, &root).await?;
++    s.put_edge(ctx, "artifact", &root.id, "artifact", &profile.id)
++        .await?;
++    let zero = fingerprint(&root.content(loaded.baseline_digest()?))?;
++    let parent = DevParentSelection {
++        id: parent_selection_id(&zero),
++        schema_version: DEV_PARENT_SELECTION_SCHEMA.into(),
++        authority: DevParentAuthority::DevRoot {
++            id: root.id.clone(),
++        },
++    };
++    put_attested(&mut s, ctx, &parent.id, &parent).await?;
++    s.put_edge(ctx, "artifact", &parent.id, "artifact", &root.id)
++        .await?;
++    let selection = DevProfileSelection {
++        id: profile_selection_id(&profile.profile_id),
++        schema_version: DEV_PROFILE_SELECTION_SCHEMA.into(),
++        profile_id: profile.profile_id.clone(),
++        registration_id: profile.id.clone(),
++        registration_digest: fingerprint(&loaded)?,
++        zero_parent_digest: zero.clone(),
++    };
++    put_attested(&mut s, ctx, &selection.id, &selection).await?;
++    s.commit().await?;
++    Ok(zero)
++}
++
++/// The sources of the step that selected `bundle_digest`; refuses a candidate
++/// that no stored `terminal_candidate` fact selected.
++pub async fn selected_sources(
++    s: &mut Session,
++    ctx: &Context,
++    bundle_digest: &str,
++) -> Result<Vec<String>> {
++    let mut facts = Vec::new();
++    for schema in [
++        "rsia.optimization.stage_fact.v1",
++        "rsia.optimization.stage_fact.v2",
++    ] {
++        facts.extend(s.artifacts_by_schema(ctx, schema).await?);
++    }
++    let episode = facts
++        .iter()
++        .find(|(_, fact)| {
++            fact["kind"] == "development_request_prepared"
++                && fact["payload"]["candidate_bundle_digest"] == bundle_digest
++        })
++        .map(|(_, fact)| fact["episode_id"].clone())
++        .ok_or(Error::NotFound)?;
++    let of_episode = || facts.iter().filter(|(_, f)| f["episode_id"] == episode);
++    if !of_episode().any(|(_, f)| f["kind"] == "terminal_candidate") {
++        return Err(Error::Conflict("dev_candidate_was_not_selected".into()));
++    }
++    let ids: BTreeSet<String> = of_episode()
++        .flat_map(|(_, f)| f["dependencies"].as_array().into_iter().flatten())
++        .filter(|d| d["kind"] == "run")
++        .filter_map(|d| d["id"].as_str().map(str::to_owned))
++        .collect();
++    Ok(ids.into_iter().collect())
++}
++
++/// Stand-in for the missing enable command. It enables a candidate record.
++pub async fn enable(
++    ctx: &Context,
++    store: &Store,
++    profile_id: &str,
++    candidate_id: &str,
++) -> Result<DevEnablement> {
++    ctx.require(&[Role::Admin])?;
++    let mut s = store.session().await?;
++    load_profile(&mut s, ctx, profile_id).await?;
++    let candidate = s
++        .need::<crate::release_store::ReadCandidate>(ctx, "artifact", candidate_id)
++        .await?
++        .current()?
++        .clone();
++    let bundle_digest = candidate.bundle_digest.as_str();
++    selected_sources(&mut s, ctx, bundle_digest).await?;
++    judge_candidate(&mut s, ctx, candidate_id).await?;
++    let bundle_id = format!("formal-bundle-{bundle_digest}");
++    let record: crate::compiler::LoadedAuthenticatedBundleRecord =
++        s.need(ctx, "artifact", &bundle_id).await?;
++    if candidate.profile_id != profile_id
++        || record.bundle.profile_id != profile_id
++        || record.original_baseline.dev().is_none()
++    {
++        return Err(Error::Forbidden);
++    }
++    let enablement = DevEnablement {
++        id: format!("dev-enable-{}", fingerprint(&(profile_id, candidate_id))?),
++        schema_version: DEV_ENABLEMENT_SCHEMA.into(),
++        namespace: ctx.namespace().into(),
++        profile_id: profile_id.into(),
++        candidate_id: candidate_id.into(),
++        bundle_digest: bundle_digest.into(),
++        environment_digest: record.input.environment_digest.clone(),
++        revoke_watermark: record.input.revoke_watermark,
++        source_ids: candidate.sources.iter().map(|s| s.id.clone()).collect(),
++        authorized_by: ctx.actor().into(),
++    };
++    put_attested(&mut s, ctx, &enablement.id, &enablement).await?;
++    s.put_edge(ctx, "artifact", &enablement.id, "artifact", &bundle_id)
++        .await?;
++    if SPIKE_AUTHORITY_EDGE.load(std::sync::atomic::Ordering::SeqCst) {
++        s.put_edge(ctx, "artifact", &enablement.id, "artifact", candidate_id)
++            .await?;
++    }
++    let parent = DevParentSelection {
++        id: parent_selection_id(bundle_digest),
++        schema_version: DEV_PARENT_SELECTION_SCHEMA.into(),
++        authority: DevParentAuthority::DevCandidate {
++            enablement_id: enablement.id.clone(),
++        },
++    };
++    put_attested(&mut s, ctx, &parent.id, &parent).await?;
++    s.put_edge(ctx, "artifact", &parent.id, "artifact", &enablement.id)
++        .await?;
++    set_channel(&mut s, ctx, profile_id, Some(bundle_digest.into())).await?;
++    s.commit().await?;
++    Ok(enablement)
++}
++
++async fn set_channel(
++    s: &mut Session,
++    ctx: &Context,
++    profile_id: &str,
++    enabled: Option<String>,
++) -> Result<()> {
++    let channel = DevChannel {
++        id: channel_id(profile_id),
++        schema_version: DEV_CHANNEL_SCHEMA.into(),
++        profile_id: profile_id.into(),
++        enabled_bundle_digest: enabled,
++    };
++    s.put(ctx, "artifact", &channel.id, ctx.actor(), &channel)
++        .await?;
++    attest_content(s, ctx, "artifact", &channel.id, &channel).await
++}
++
++pub async fn disable(ctx: &Context, store: &Store, profile_id: &str) -> Result<()> {
++    ctx.require(&[Role::Admin])?;
++    let mut s = store.session().await?;
++    set_channel(&mut s, ctx, profile_id, None).await?;
++    s.commit().await
++}
++
++pub async fn enabled_digest(
++    s: &mut Session,
++    ctx: &Context,
++    profile_id: &str,
++) -> Result<Option<String>> {
++    if s.get::<Value>(ctx, "artifact", &channel_id(profile_id))
++        .await?
++        .is_none()
++    {
++        return Ok(None);
++    }
++    let channel: DevChannel =
++        attested_read(s, ctx, "artifact", &channel_id(profile_id), Role::Admin).await?;
++    Ok(channel.enabled_bundle_digest)
++}
++
++/// The unified revocation judgement, started at one candidate record.
++pub async fn judge_candidate(s: &mut Session, ctx: &Context, candidate_id: &str) -> Result<()> {
++    crate::revocation_gate::ensure_dependencies_live(
++        ctx,
++        s,
++        &[("artifact".into(), candidate_id.into())],
++        "dev candidate record",
++    )
++    .await
++}
++
++async fn enablement_of(
++    s: &mut Session,
++    ctx: &Context,
++    parent_digest: &str,
++) -> Result<Option<DevEnablement>> {
++    if s.get::<Value>(ctx, "artifact", &parent_selection_id(parent_digest))
++        .await?
++        .is_none()
++    {
++        return Ok(None);
++    }
++    match parent_authority(s, ctx, parent_digest).await? {
++        DevParentAuthority::DevRoot { .. } => Ok(None),
++        DevParentAuthority::DevCandidate { enablement_id } => Ok(Some(
++            attested_read(s, ctx, "artifact", &enablement_id, Role::Admin).await?,
++        )),
++    }
++}
++
++/// The bundle digest the enabled parent record holds, for the evaluator's parent.
++pub(crate) async fn parent_record_digest(
++    s: &mut Session,
++    ctx: &Context,
++    parent_digest: &str,
++) -> Result<Option<String>> {
++    Ok(enablement_of(s, ctx, parent_digest)
++        .await?
++        .map(|enablement| enablement.bundle_digest))
++}
++
++/// Before a stored parent is read: its candidate record must still be live.
++pub(crate) async fn judge_parent(
++    s: &mut Session,
++    ctx: &Context,
++    parent_digest: &str,
++) -> Result<()> {
++    if let Some(enablement) = enablement_of(s, ctx, parent_digest).await? {
++        judge_candidate(s, ctx, &enablement.candidate_id).await?;
++    }
++    Ok(())
++}
++
++/// Whether staging treats this profile by the dev lane.
++pub(super) async fn is_dev_profile_object(
++    s: &mut Session,
++    ctx: &Context,
++    id: &str,
++) -> Result<bool> {
++    Ok(stage_lane() >= 2
++        && s.get::<Value>(ctx, "artifact", id)
++            .await?
++            .is_some_and(|v| v["schema_version"] == DEV_PROFILE_SCHEMA))
++}
++
++/// The profile and parent strategy a dev candidate is staged against.
++pub(super) async fn stage_originals(
++    s: &mut Session,
++    ctx: &Context,
++    profile_id: &str,
++    parent_digest: &str,
++) -> Result<Option<(LoadedFrozenCompilerProfile, Strategy)>> {
++    if stage_lane() < 1
++        || s.get::<Value>(ctx, "artifact", &profile_selection_id(profile_id))
++            .await?
++            .is_none()
++    {
++        return Ok(None);
++    }
++    let (_, profile) = load_profile(s, ctx, profile_id).await?;
++    let strategy = match parent_authority(s, ctx, parent_digest).await? {
++        DevParentAuthority::DevRoot { id } => {
++            attested_read::<DevRootRecord>(s, ctx, "artifact", &id, Role::Admin)
++                .await?
++                .strategy
++        }
++        DevParentAuthority::DevCandidate { .. } => {
++            let enablement = enablement_of(s, ctx, parent_digest)
++                .await?
++                .ok_or(Error::NotFound)?;
++            s.need::<crate::release_store::ReadCandidate>(ctx, "artifact", &enablement.candidate_id)
++                .await?
++                .current()?
++                .bundle
++                .improver
++                .clone()
++        }
++    };
++    Ok(Some((profile, strategy)))
++}
++
++/// Carries a revocation of the parent's sources into the child's candidate record.
++pub(crate) async fn link_lineage(
++    s: &mut Session,
++    ctx: &Context,
++    candidate_id: &str,
++    parent_digest: &str,
++) -> Result<()> {
++    if !SPIKE_LINEAGE_EDGE.load(std::sync::atomic::Ordering::SeqCst) {
++        return Ok(());
++    }
++    if let Some(enablement) = enablement_of(s, ctx, parent_digest).await? {
++        s.put_edge(
++            ctx,
++            "artifact",
++            candidate_id,
++            "artifact",
++            &enablement.candidate_id,
++        )
++        .await?;
++    }
++    Ok(())
++}
++
++/// Admission of a *new* step. Replay of stored lineage must not call this: an
++/// ancestor stops being "currently enabled" as soon as its child is enabled.
++pub async fn require_admissible_parent(
++    s: &mut Session,
++    ctx: &Context,
++    profile_id: &str,
++    parent_digest: &str,
++) -> Result<()> {
++    if s.get::<Value>(ctx, "artifact", &parent_selection_id(parent_digest))
++        .await?
++        .is_none()
++    {
++        return Ok(());
++    }
++    if let DevParentAuthority::DevCandidate { .. } = parent_authority(s, ctx, parent_digest).await?
++    {
++        if enabled_digest(s, ctx, profile_id).await?.as_deref() != Some(parent_digest) {
++            return Err(Error::Conflict(
++                "dev_candidate_not_currently_enabled".into(),
++            ));
++        }
++        judge_parent(s, ctx, parent_digest).await?;
++    }
++    Ok(())
++}
+diff --git a/crates/evo-engine/src/optimization.rs b/crates/evo-engine/src/optimization.rs
+index 678d04b..0cd519f 100644
+--- a/crates/evo-engine/src/optimization.rs
++++ b/crates/evo-engine/src/optimization.rs
+@@ -2642,6 +2642,13 @@ impl ManagementOptimizationRuntime {
+         let mut session = store.session().await?;
+         let current =
+             resolve_compiler_inputs_boxed(&mut session, caller, &request.compiler).await?;
++        crate::formal_authority::dev::require_admissible_parent(
++            &mut session,
++            caller,
++            &request.compiler.profile.id,
++            &request.compiler.profile.parent_digest,
++        )
++        .await?;
+         let selection: evo_core::evidence::SourceSelection = session
+             .need(caller, "artifact", &request.source_selection_ref)
+             .await?;
+@@ -2728,7 +2735,13 @@ impl ManagementOptimizationRuntime {
+             .await?
+             .digest
+         } else {
+-            request.compiler.profile.parent_digest.clone()
++            crate::formal_authority::dev::parent_record_digest(
++                &mut session,
++                caller,
++                &request.compiler.profile.parent_digest,
++            )
++            .await?
++            .unwrap_or_else(|| request.compiler.profile.parent_digest.clone())
+         };
+         let identity = fingerprint(&(caller.namespace(), caller.actor(), job_id))?;
+         let model_context = ModelRequestContext {
+diff --git a/crates/evo-engine/src/release_store.rs b/crates/evo-engine/src/release_store.rs
+index 92196d3..7c47559 100644
+--- a/crates/evo-engine/src/release_store.rs
++++ b/crates/evo-engine/src/release_store.rs
+@@ -3223,6 +3223,13 @@ impl ReleaseStore {
+         session
+             .put_edge(ctx, "artifact", &candidate.id, "artifact", &binding_id)
+             .await?;
++        crate::formal_authority::dev::link_lineage(
++            session,
++            ctx,
++            &candidate.id,
++            &candidate.parent_digest,
++        )
++        .await?;
+         crate::formal_authority::bind_current_candidate_principal_from_binding(
+             session,
+             ctx,
+diff --git a/crates/evo-engine/tests/dev_lineage_p08.rs b/crates/evo-engine/tests/dev_lineage_p08.rs
+new file mode 100644
+index 0000000..ecd69a3
+--- /dev/null
++++ b/crates/evo-engine/tests/dev_lineage_p08.rs
+@@ -0,0 +1,1357 @@
++//! P0-8 spike: dev lane without a formal host, a dev candidate as the next parent,
++//! server-derived `compiler` and per-round edit templates. Loopback transport only.
++#[path = "support/trusted_compiler_inputs.rs"]
++mod trusted_compiler_inputs;
++use async_trait::async_trait;
++use evo_core::contract::{HostCapabilities, ImproverPatch, SkillSnapshot, SystemSnapshot};
++use evo_core::evidence::{ExecutionAttestation, Purpose, SourceSelection, TaskOrigin};
++use evo_core::optimization::{EditSuggestion, ModelRequest, ModelStage};
++use evo_core::optimization::{
++    OptimizationTrace, SkillFailureDiagnosis, SkillFailureKind, TraceOutcome,
++};
++use evo_core::skill_edit::{
++    EvidenceClosure, EvidenceRef, SKILL_EDIT_COMPILER_VERSION, SKILL_EDIT_SCHEMA, SkillEditBatch,
++    SkillTextEdit, SkillTextField, TextEditOperation, TrustedEditContext, compile_skill_edit_batch,
++    skill_snapshot_digest,
++};
++use evo_core::{Context, Error, Result, Role, Strategy, fingerprint, hash};
++use evo_engine::broker::{
++    BrokerConfig, ModelTransport, PersistentModelBroker, TransportCompletion,
++};
++use evo_engine::compiler::{compile_current_in_session, verify_current_bundle_in_session};
++use evo_engine::development::projection::{
++    ConfigProjectionControlV1, ConfigProjectionDevelopmentRunner, ConfigProjectionTaskV1,
++    register_config_projection_control,
++};
++use evo_engine::dispatch::{ManagementDispatcher, OptimizationStepManagementRequest};
++use evo_engine::evidence::{
++    StoredRunRecord, StoredTraceAuthority, load_stored_source, store_source_selection,
++    store_trace_authority,
++};
++use evo_engine::formal_authority::dev::{
++    self, DEV_PROFILE_SCHEMA, DEV_ROOT_SCHEMA, DevCompilerProfile, DevRootRecord,
++    SPIKE_AUTHORITY_EDGE, SPIKE_LINEAGE_EDGE, SPIKE_PARENT_HISTORY, SPIKE_STAGE_LANE,
++};
++use evo_engine::formal_authority::{
++    CompilerInputRequest, EmptyRootAuthorization, LoadedFrozenCompilerProfile, ROOT_SCHEMA,
++    derive_compiler_input, empty_root_strategy,
++};
++use evo_engine::lifecycle::LifecycleCoordinator;
++use evo_engine::model::ModelExecutionProvenance;
++use evo_engine::optimization::{ManagementOptimizationRuntime, ManagementOptimizationSettings};
++use evo_engine::release_store::{
++    CurrentReleaseCandidateRecord, CurrentStageBundleRequest, ReleaseStore, TypedSourceRef,
++};
++use evo_storage::budget::RootBudgetAuthorization;
++use evo_storage::{Store, sqlx};
++use serde_json::{Value, json};
++use std::collections::BTreeSet;
++use std::sync::atomic::{AtomicUsize, Ordering};
++use std::sync::{Arc, Mutex};
++use std::time::Duration;
++
++const NS: &str = "p08";
++const ADMIN: &str = "admin";
++const PROPOSER: &str = "rsia-engine-worker";
++const EXECUTOR: &str = "rsia-dev-executor";
++const GRADER: &str = "rsia-dev-grader";
++const SCOPE: &str = "p08-scope";
++const ROOT: &str = "p08-root";
++const PROFILE: &str = "p08-dev-profile";
++const GEN1: &str = "note: draft\nconfig_precedence.v1: lowest_layer_first";
++
++#[derive(Clone)]
++struct Loopback {
++    calls: Arc<AtomicUsize>,
++    /// The one edit proposed by the next ReflectFailure call.
++    edit: Arc<Mutex<SkillTextEdit>>,
++}
++
++#[async_trait]
++impl ModelTransport for Loopback {
++    fn provenance(&self) -> Option<ModelExecutionProvenance> {
++        Some(ModelExecutionProvenance::Fixture)
++    }
++    async fn execute(&self, request: &ModelRequest, _d: &str) -> Result<TransportCompletion> {
++        self.calls.fetch_add(1, Ordering::SeqCst);
++        let output = if request.stage == ModelStage::ReflectFailure {
++            let source = request
++                .source_closure
++                .first()
++                .ok_or(Error::NotFound)?
++                .clone();
++            serde_json::to_string(&vec![EditSuggestion {
++                id: "one-edit".into(),
++                hypothesis: "change the layer order".into(),
++                batch_ids: vec!["reflection-failure".into()],
++                support: vec![source.clone()],
++                counterexamples: vec![],
++                dependencies: vec![source],
++                edit: self.edit.lock().unwrap().clone(),
++            }])
++            .map_err(|_| Error::Internal)?
++        } else {
++            "[]".into()
++        };
++        Ok(TransportCompletion {
++            response_id: format!("loopback-response-{}", request.request_id),
++            provider_request_id: format!("loopback-provider-{}", request.request_id),
++            usage_record_id: format!("loopback-usage-{}", request.request_id),
++            actual_model_digest: request.model_digest.clone(),
++            output,
++            actual_cost_micros: 10,
++            currency: "USD".into(),
++            pricing_version: "price-v1".into(),
++        })
++    }
++}
++
++/// Offsets and preimage digest computed from the parent text by this script:
++/// the fixture is not a model and takes no part in that arithmetic.
++fn edit_of(parent: &str, old: &str, new: Option<&str>) -> SkillTextEdit {
++    let start = parent.find(old).unwrap();
++    let end = start + old.len();
++    let operation = match new {
++        Some(text) if old.is_empty() => TextEditOperation::Insert { text: text.into() },
++        Some(text) => TextEditOperation::Replace { text: text.into() },
++        None => TextEditOperation::Delete,
++    };
++    SkillTextEdit {
++        field: SkillTextField::Content,
++        start,
++        end,
++        expected_text_digest: hash(&parent.as_bytes()[start..end]),
++        exact_anchor: None,
++        operation,
++    }
++}
++
++struct Fx {
++    dir: tempfile::TempDir,
++    store: Store,
++    admin: Context,
++    host: Context,
++    gate: Loopback,
++    zero: String,
++}
++
++fn caps() -> HostCapabilities {
++    HostCapabilities {
++        available: BTreeSet::new(),
++        granted: BTreeSet::new(),
++    }
++}
++
++fn dev_records() -> (DevCompilerProfile, DevRootRecord) {
++    let profile = DevCompilerProfile {
++        id: "p08-dev-registration".into(),
++        schema_version: DEV_PROFILE_SCHEMA.into(),
++        namespace: NS.into(),
++        profile_id: PROFILE.into(),
++        version: 1,
++        system_snapshot: SystemSnapshot {
++            schema_version: "rsia.system_snapshot.v1".into(),
++            profile_id: PROFILE.into(),
++            host_id: "p08-dev-host".into(),
++            host_version: "v1".into(),
++            model_id: "fixture-model".into(),
++            tools: vec![],
++            mandatory_context_digest: hash(b"mandatory"),
++        },
++        capabilities: caps(),
++        environment_digest: hash(b"environment"),
++        baseline_skill: SkillSnapshot::empty(),
++        baseline_strategy: Strategy::default(),
++        purpose: Purpose::Development,
++        application_order: vec!["mandatory_context".into(), "skill".into(), "task".into()],
++        authorized_by: ADMIN.into(),
++    };
++    let root = DevRootRecord {
++        id: "p08-dev-root".into(),
++        schema_version: DEV_ROOT_SCHEMA.into(),
++        namespace: NS.into(),
++        profile_registration_id: profile.id.clone(),
++        profile_digest: fingerprint(&profile).unwrap(),
++        skill: SkillSnapshot::empty(),
++        strategy: empty_root_strategy(),
++        authorized_by: ADMIN.into(),
++    };
++    (profile, root)
++}
++
++/// Presets shared by every case: budget root, improver patch, watermark row.
++async fn presets(store: &Store, admin: &Context) {
++    let mut s = store.session().await.unwrap();
++    // Preset: the revoke watermark row (seq 1); missing-row behaviour is another probe.
++    s.bump_watermark(admin, &hash(b"initial-watermark"))
++        .await
++        .unwrap();
++    s.put(
++        admin,
++        "artifact",
++        "p08-improver-patch",
++        admin.actor(),
++        &ImproverPatch::default(),
++    )
++    .await
++    .unwrap();
++    s.commit().await.unwrap();
++    store
++        .authorize_root_budget(
++            admin,
++            &RootBudgetAuthorization {
++                root_budget_id: ROOT.into(),
++                billing_scope: SCOPE.into(),
++                allowed_namespaces: vec![NS.into()],
++                currency: "USD".into(),
++                pricing_version: "price-v1".into(),
++                payment_subject: "fixture-only".into(),
++                authorization_receipt_digest: hash(b"software-authorization"),
++                per_call_cap_micros: 20,
++                total_limit_micros: 1000,
++                created_at: 1,
++            },
++        )
++        .await
++        .unwrap();
++}
++
++async fn blank() -> (tempfile::TempDir, Store, Context, Context) {
++    let dir = tempfile::tempdir().unwrap();
++    let store = Store::open(&dir.path().join("p08.sqlite3")).await.unwrap();
++    let admin = Context::new(NS, ADMIN, Role::Admin).unwrap();
++    let host = Context::new(NS, "host", Role::Host).unwrap();
++    (dir, store, admin, host)
++}
++
++/// A dev instance: no formal host, provider, profile or root is ever written.
++async fn dev_fixture() -> Fx {
++    let (dir, store, admin, host) = blank().await;
++    presets(&store, &admin).await;
++    let (profile, root) = dev_records();
++    let zero = dev::register(&admin, &store, profile, root).await.unwrap();
++    let gate = Loopback {
++        calls: Arc::new(AtomicUsize::new(0)),
++        edit: Arc::new(Mutex::new(edit_of("", "", Some(GEN1)))),
++    };
++    Fx {
++        dir,
++        store,
++        admin,
++        host,
++        gate,
++        zero,
++    }
++}
++
++async fn derive(fx: &Fx, parent: &str) -> Result<CompilerInputRequest> {
++    let mut s = fx.store.session().await?;
++    let request = derive_compiler_input(&mut s, &fx.admin, PROFILE, parent).await?;
++    s.commit().await?;
++    Ok(request)
++}
++
++/// Two traces of one round, both observed on `parent`.
++async fn sources(fx: &Fx, round: &str, parent: &str) -> (SourceSelection, Vec<String>) {
++    let ids = [
++        format!("run-failure-{round}"),
++        format!("run-success-{round}"),
++    ];
++    for (id, family, outcome) in [
++        (&ids[0], "family-a", TraceOutcome::TaskFailure),
++        (&ids[1], "family-b", TraceOutcome::Success),
++    ] {
++        let trace = OptimizationTrace {
++            run_id: id.clone(),
++            parent_family: family.into(),
++            source_digest: hash(id.as_bytes()),
++            purpose: Purpose::Development,
++            outcome,
++            diagnosis: (outcome == TraceOutcome::TaskFailure).then(|| SkillFailureDiagnosis {
++                kind: SkillFailureKind::SkillDefect,
++                skill_id: "skill-a".into(),
++                bundle_digest: parent.into(),
++                request_digest: hash(b"task-request"),
++                rule_id: Some("rule-a".into()),
++                support: vec![EvidenceRef {
++                    id: id.clone(),
++                    digest: hash(id.as_bytes()),
++                }],
++                counterexamples: vec![],
++                reason: "fixture defect".into(),
++            }),
++            excerpt: id.clone(),
++            seed: 1,
++        };
++        store_trace_authority(
++            &fx.store,
++            &fx.host,
++            &StoredTraceAuthority {
++                schema_version: "rsia.optimization.source.v1".into(),
++                record: StoredRunRecord {
++                    id: id.clone(),
++                    body: id.as_bytes().to_vec(),
++                    parent_family: family.into(),
++                    task_origin: TaskOrigin::TrustedRun,
++                    execution_attestation: ExecutionAttestation::TrustedHost,
++                    purpose: Purpose::Development,
++                },
++                trace,
++                excerpt_start: 0,
++                excerpt_end: id.len(),
++            },
++        )
++        .await
++        .unwrap();
++    }
++    let selection = SourceSelection {
++        roots: vec![],
++        run_ids: ids.to_vec(),
++        purpose: Purpose::Development,
++        allow_model_excerpts: true,
++    };
++    store_source_selection(&fx.store, &fx.host, &selection)
++        .await
++        .unwrap();
++    (selection, ids.to_vec())
++}
++
++async fn control(fx: &Fx, id: &str, mut source_ids: Vec<String>) {
++    source_ids.sort();
++    // Placement M: both layer orders are right. Placement E: only highest-first is.
++    let tasks = [("family-m", "M"), ("family-e", "E")]
++        .map(|(family, placement)| {
++            ConfigProjectionTaskV1::registered(
++                family,
++                json!({"template":"F","layer_count":2,"key_type":"B","placement":placement,"seed":1}),
++            )
++            .unwrap()
++        })
++        .to_vec();
++    let control = ConfigProjectionControlV1::registered(
++        id,
++        NS,
++        SCOPE,
++        ROOT,
++        EXECUTOR,
++        GRADER,
++        PROPOSER,
++        format!("manifest-{id}"),
++        tasks,
++        hash(b"environment"),
++        hash(b"rules"),
++        hash(b"tools"),
++        source_ids,
++        1,
++    )
++    .unwrap();
++    register_config_projection_control(&fx.admin, &fx.store, control)
++        .await
++        .unwrap();
++}
++
++/// (e): the template of one round, built from that round's compiler input.
++async fn template(fx: &Fx, id: &str, compiler: &CompilerInputRequest) -> SkillEditBatch {
++    let template = SkillEditBatch {
++        schema_version: SKILL_EDIT_SCHEMA.into(),
++        compiler_version: SKILL_EDIT_COMPILER_VERSION.into(),
++        namespace: NS.into(),
++        profile_id: compiler.profile.id.clone(),
++        skill_id: "skill-a".into(),
++        skill_version: "v1".into(),
++        input_digest: skill_snapshot_digest(&compiler.search_parent).unwrap(),
++        approved_parent_digest: compiler.profile.parent_digest.clone(),
++        safe_baseline_digest: compiler.profile.baseline_digest.clone(),
++        evidence: EvidenceClosure {
++            support: vec![],
++            counterexamples: vec![],
++            dependencies: vec![],
++        },
++        edits: vec![],
++    };
++    let mut s = fx.store.session().await.unwrap();
++    s.put(&fx.admin, "artifact", id, fx.admin.actor(), &template)
++        .await
++        .unwrap();
++    s.commit().await.unwrap();
++    template
++}
++
++struct Step {
++    key: String,
++    compiler: CompilerInputRequest,
++    selection: String,
++    template: String,
++    control: String,
++}
++
++fn dispatcher(fx: &Fx, control_id: &str) -> ManagementDispatcher {
++    let broker = Arc::new(
++        PersistentModelBroker::new(
++            fx.store.clone(),
++            fx.gate.clone(),
++            BrokerConfig {
++                billing_scope: SCOPE.into(),
++                actor: PROPOSER.into(),
++                currency: "USD".into(),
++                pricing_version: "price-v1".into(),
++                max_cost_micros: 20,
++                lease_seconds: 180,
++            },
++        )
++        .unwrap(),
++    );
++    let runner = Arc::new(
++        ConfigProjectionDevelopmentRunner::new(
++            fx.store.clone(),
++            Context::new(NS, EXECUTOR, Role::Worker).unwrap(),
++            Context::new(NS, GRADER, Role::Evaluator).unwrap(),
++            control_id,
++            180,
++        )
++        .unwrap(),
++    );
++    // The runtime is bound to one control id at construction.
++    let runtime = ManagementOptimizationRuntime::with_config_projection(
++        broker,
++        runner,
++        Context::new(NS, PROPOSER, Role::Worker).unwrap(),
++        settings(),
++    )
++    .unwrap();
++    ManagementDispatcher::with_optimization_runtime(
++        fx.store.clone(),
++        vec![fx.admin.clone()],
++        Some(runtime),
++    )
++    .unwrap()
++}
++
++struct Outcome {
++    state: String,
++    error: Option<String>,
++    episode: String,
++    model_calls: usize,
++}
++
++async fn submit(fx: &Fx, step: &Step) -> Outcome {
++    let request = serde_json::to_value(OptimizationStepManagementRequest {
++        schema_version: "rsia.management.optimization_step.v1".into(),
++        request_key: step.key.clone(),
++        compiler: step.compiler.clone(),
++        source_selection_ref: step.selection.clone(),
++        edit_template_ref: step.template.clone(),
++        improver_patch_ref: "p08-improver-patch".into(),
++        development_control_id: step.control.clone(),
++    })
++    .unwrap();
++    let dispatcher = dispatcher(fx, &step.control);
++    let before = fx.gate.calls.load(Ordering::SeqCst);
++    let id = match dispatcher
++        .submit(&fx.admin, "optimization.step", request)
++        .await
++    {
++        Ok(job) => job.identity().id.to_owned(),
++        Err(error) => {
++            println!("{}: refused at submit: {error:?}", step.key);
++            return Outcome {
++                state: "refused_at_submit".into(),
++                error: Some(format!("{error:?}")),
++                episode: String::new(),
++                model_calls: 0,
++            };
++        }
++    };
++    let (state, error) = wait(&dispatcher, &fx.admin, &id).await;
++    let model_calls = fx.gate.calls.load(Ordering::SeqCst) - before;
++    println!(
++        "{}: job state={state} error_code={error:?} model_calls={model_calls}",
++        step.key
++    );
++    Outcome {
++        state,
++        error,
++        episode: format!(
++            "management-episode-{}",
++            fingerprint(&(NS, ADMIN, id.as_str())).unwrap()
++        ),
++        model_calls,
++    }
++}
++
++async fn fact(fx: &Fx, episode: &str, kind: &str) -> Option<Value> {
++    let pool = sqlx::SqlitePool::connect(&format!(
++        "sqlite://{}",
++        fx.dir.path().join("p08.sqlite3").display()
++    ))
++    .await
++    .unwrap();
++    let body: Option<String> = sqlx::query_scalar(
++        "SELECT body FROM objects WHERE kind='artifact' AND json_extract(body,'$.episode_id')=? \
++         AND json_extract(body,'$.kind')=?",
++    )
++    .bind(episode)
++    .bind(kind)
++    .fetch_optional(&pool)
++    .await
++    .unwrap();
++    pool.close().await;
++    body.map(|body| serde_json::from_str(&body).unwrap())
++}
++
++/// Parent and candidate digests and scores of one evaluated round.
++async fn evaluated(fx: &Fx, outcome: &Outcome) -> (String, String, Vec<(i64, i64)>) {
++    let request = fact(fx, &outcome.episode, "development_request_prepared")
++        .await
++        .unwrap();
++    let report = fact(fx, &outcome.episode, "development_observed")
++        .await
++        .unwrap();
++    let parent = request["payload"]["parent_bundle_digest"]
++        .as_str()
++        .unwrap()
++        .to_owned();
++    let candidate = request["payload"]["candidate_bundle_digest"]
++        .as_str()
++        .unwrap()
++        .to_owned();
++    let mut scores = Vec::new();
++    for result in report["payload"]["results"].as_array().unwrap() {
++        println!(
++            "  task={} parent_score_micros={} candidate_score_micros={}",
++            result["task_id"], result["parent_score_micros"], result["candidate_score_micros"]
++        );
++        scores.push((
++            result["parent_score_micros"].as_i64().unwrap(),
++            result["candidate_score_micros"].as_i64().unwrap(),
++        ));
++    }
++    scores.sort();
++    println!("  parent bundle={parent}\n  candidate bundle={candidate}");
++    (parent, candidate, scores)
++}
++
++async fn bundle_skill(fx: &Fx, digest: &str) -> Value {
++    let mut s = fx.store.session().await.unwrap();
++    let record = s
++        .get::<Value>(&fx.admin, "artifact", &format!("formal-bundle-{digest}"))
++        .await
++        .unwrap()
++        .unwrap();
++    println!(
++        "  record {}.. schema={} parent authority={} content={}",
++        &digest[..8],
++        record["schema_version"],
++        record["original_parent"]["authority"],
++        record["bundle"]["skill"]["content"]
++    );
++    record
++}
++
++/// One whole round on `parent`: traces, control, template, step.
++async fn round(fx: &Fx, name: &str, parent: &str, all: &mut Vec<String>) -> (Outcome, Step) {
++    let compiler = derive(fx, parent).await.unwrap();
++    let (selection, ids) = sources(fx, name, parent).await;
++    all.extend(ids);
++    // One control per round: it has to list the sources of the whole lineage.
++    let control_id = format!("control-{name}");
++    control(fx, &control_id, all.clone()).await;
++    template(fx, &format!("template-{name}"), &compiler).await;
++    let step = Step {
++        key: format!("step-{name}"),
++        compiler,
++        selection: format!("optgrant-{}", fingerprint(&selection).unwrap()),
++        template: format!("template-{name}"),
++        control: control_id,
++    };
++    (submit(fx, &step).await, step)
++}
++
++fn candidate_id(digest: &str) -> String {
++    format!("dev-candidate-{}", &digest[..16])
++}
++
++/// Stand-in for the missing TerminalCandidate write: stage the selected bundle as
++/// a candidate record, in its own transaction.
++async fn stage(fx: &Fx, digest: &str) -> Result<CurrentReleaseCandidateRecord> {
++    let mut s = fx.store.session().await?;
++    let mut sources = Vec::new();
++    for id in dev::selected_sources(&mut s, &fx.admin, digest).await? {
++        let authority = load_stored_source(&mut s, &fx.admin, &id).await?;
++        sources.push(TypedSourceRef {
++            kind: "run".into(),
++            id,
++            content_digest: authority.trace.source_digest.clone(),
++        });
++    }
++    let watermark = u64::try_from(s.watermark(&fx.admin).await?.unwrap().0).unwrap();
++    let record: Value = s
++        .need(&fx.admin, "artifact", &format!("formal-bundle-{digest}"))
++        .await?;
++    drop(s);
++    let worker = Context::new(NS, "stager", Role::Worker).unwrap();
++    ReleaseStore::stage_current_bundle(
++        &worker,
++        &fx.store,
++        CurrentStageBundleRequest {
++            candidate_id: candidate_id(digest),
++            bundle: serde_json::from_value(record["bundle"].clone()).unwrap(),
++            environment_digest: hash(b"environment"),
++            sources,
++            proposer_actor: "stager".into(),
++            revoke_watermark: watermark,
++        },
++    )
++    .await
++}
++
++async fn enable(fx: &Fx, digest: &str) {
++    let record = stage(fx, digest).await.unwrap();
++    let row = dev::enable(&fx.admin, &fx.store, PROFILE, &record.id)
++        .await
++        .unwrap();
++    println!(
++        "enabled candidate {}.. source_ids={:?}",
++        &digest[..8],
++        row.source_ids
++    );
++}
++
++async fn judge(fx: &Fx, digest: &str) -> String {
++    let mut s = fx.store.session().await.unwrap();
++    match dev::judge_candidate(&mut s, &fx.admin, &candidate_id(digest)).await {
++        Ok(()) => "live".into(),
++        Err(error) => format!("{error:?}"),
++    }
++}
++
++/// Round one from the zero skill parent, enabled.
++async fn first_round(fx: &Fx, all: &mut Vec<String>) -> String {
++    let (outcome, _) = round(fx, "r1", &fx.zero.clone(), all).await;
++    assert_eq!(
++        (outcome.state.as_str(), outcome.error.clone()),
++        ("succeeded", None)
++    );
++    let (_, candidate, _) = evaluated(fx, &outcome).await;
++    enable(fx, &candidate).await;
++    candidate
++}
++
++/// (d) on the T1 formal fixture: derived equals the hand-built request.
++#[tokio::test]
++async fn derived_compiler_equals_the_handmade_one() {
++    let (_dir, store, admin, _) = blank().await;
++    let originals = trusted_compiler_inputs::inputs(
++        NS,
++        "p08-profile",
++        SkillSnapshot::empty(),
++        Strategy::default(),
++        caps(),
++        &hash(b"environment"),
++    );
++    trusted_compiler_inputs::install(&store, &originals)
++        .await
++        .unwrap();
++    presets(&store, &admin).await;
++    let handmade = CompilerInputRequest {
++        profile: originals.profile.clone(),
++        search_parent: originals.root.skill.clone(),
++        baseline: originals.frozen.baseline_skill.clone(),
++        search_parent_strategy: originals.root.strategy.clone(),
++        expected_parent_strategy_digest: None,
++        baseline_strategy: originals.frozen.baseline_strategy.clone(),
++        capabilities: caps(),
++        environment_digest: hash(b"environment"),
++        purpose: Purpose::Development,
++        revoke_watermark: 1,
++    };
++    let mut s = store.session().await.unwrap();
++    let derived = derive_compiler_input(
++        &mut s,
++        &admin,
++        "p08-profile",
++        &originals.profile.parent_digest,
++    )
++    .await
++    .unwrap();
++    s.commit().await.unwrap();
++    let a = serde_json::to_value(&derived).unwrap();
++    let b = serde_json::to_value(&handmade).unwrap();
++    assert_eq!(a.as_object().unwrap().len(), 10);
++    for (field, value) in a.as_object().unwrap() {
++        println!("field {field}: equal={}", value == &b[field]);
++        assert_eq!(value, &b[field]);
++    }
++    println!(
++        "vector formal: profile_id=p08-profile parent_digest={} watermark=1 compiler_digest={}",
++        originals.profile.parent_digest,
++        fingerprint(&derived).unwrap()
++    );
++}
++
++/// (d) fixed vectors on the dev lane, and what moves them.
++#[tokio::test]
++async fn dev_derivation_vectors() {
++    let fx = dev_fixture().await;
++    let first = derive(&fx, &fx.zero).await.unwrap();
++    println!(
++        "vector dev-zero: profile_id={PROFILE} parent_digest={} baseline_digest={} watermark={} compiler_digest={}",
++        fx.zero,
++        first.profile.baseline_digest,
++        first.revoke_watermark,
++        fingerprint(&first).unwrap()
++    );
++    assert_eq!(
++        fingerprint(&derive(&fx, &fx.zero).await.unwrap()).unwrap(),
++        fingerprint(&first).unwrap()
++    );
++    let mut all = Vec::new();
++    let candidate = first_round(&fx, &mut all).await;
++    let second = derive(&fx, &candidate).await.unwrap();
++    println!(
++        "vector dev-candidate: parent_digest={candidate} watermark={} search_parent={:?} compiler_digest={}",
++        second.revoke_watermark,
++        second.search_parent.content,
++        fingerprint(&second).unwrap()
++    );
++    let mut s = fx.store.session().await.unwrap();
++    s.bump_watermark(&fx.admin, &hash(b"next")).await.unwrap();
++    s.commit().await.unwrap();
++    let moved = derive(&fx, &candidate).await.unwrap();
++    println!(
++        "after watermark bump: watermark={} compiler_digest={}",
++        moved.revoke_watermark,
++        fingerprint(&moved).unwrap()
++    );
++    assert_ne!(fingerprint(&moved).unwrap(), fingerprint(&second).unwrap());
++}
++
++fn refused<T: serde::de::DeserializeOwned>(label: &str, body: &Value) {
++    let error = serde_json::from_value::<T>(body.clone())
++        .err()
++        .expect(label);
++    println!("deserialize {label}: {error}");
++}
++
++/// (b): both directions, at deserialization and through the store.
++#[tokio::test]
++async fn dev_and_formal_refuse_each_other() {
++    let fx = dev_fixture().await;
++    let resolved = derive(&fx, &fx.zero).await.unwrap();
++    println!(
++        "dev profile resolves with no formal host: parent={}",
++        resolved.profile.parent_digest
++    );
++    let (dev_profile, dev_root) = dev_records();
++    let formal = trusted_compiler_inputs::inputs(
++        NS,
++        "p08-formal",
++        SkillSnapshot::empty(),
++        Strategy::default(),
++        caps(),
++        &hash(b"environment"),
++    );
++    let v = |x: &dyn erased::Json| x.value();
++    refused::<LoadedFrozenCompilerProfile>(
++        "formal profile reader <- dev profile",
++        &v(&dev_profile),
++    );
++    refused::<EmptyRootAuthorization>("formal root reader <- dev root", &v(&dev_root));
++    // Same field shape, only the schema name is foreign.
++    let mut body = v(&formal.root);
++    body["schema_version"] = DEV_ROOT_SCHEMA.into();
++    refused::<EmptyRootAuthorization>("formal root reader <- formal shape, dev schema", &body);
++    let mut body = v(&formal.frozen);
++    body["schema_version"] = DEV_PROFILE_SCHEMA.into();
++    refused::<LoadedFrozenCompilerProfile>(
++        "formal profile reader <- formal shape, dev schema",
++        &body,
++    );
++    refused::<DevCompilerProfile>("dev profile reader <- formal profile", &v(&formal.frozen));
++    refused::<DevRootRecord>("dev root reader <- formal root", &v(&formal.root));
++    let mut body = v(&dev_root);
++    body["schema_version"] = ROOT_SCHEMA.into();
++    refused::<DevRootRecord>("dev root reader <- dev shape, formal schema", &body);
++    let mut body = v(&dev_profile);
++    body["schema_version"] = "rsia.frozen_compiler_profile.v1".into();
++    refused::<DevCompilerProfile>("dev profile reader <- dev shape, formal schema", &body);
++
++    // Through the store: a dev selection body under the formal id, and the reverse.
++    let mut s = fx.store.session().await.unwrap();
++    let mut dev_selection = s
++        .get::<Value>(&fx.admin, "artifact", &dev::profile_selection_id(PROFILE))
++        .await
++        .unwrap()
++        .unwrap();
++    // The store requires body id = object id.
++    dev_selection["id"] = format!("formal-profile-{PROFILE}").into();
++    s.put(
++        &fx.admin,
++        "artifact",
++        &format!("formal-profile-{PROFILE}"),
++        ADMIN,
++        &dev_selection,
++    )
++    .await
++    .unwrap();
++    s.commit().await.unwrap();
++    let error = derive(&fx, &fx.zero).await.unwrap_err();
++    println!("dev selection stored under the formal id: {error:?}");
++    let fx = dev_fixture().await;
++    let formal_selection = json!({"id": dev::profile_selection_id(PROFILE),
++        "schema_version": "rsia.formal_profile_selection.v1", "profile_id": PROFILE,
++        "registration_id": "p08-dev-registration", "registration_digest": hash(b"x")});
++    let mut s = fx.store.session().await.unwrap();
++    s.put(
++        &fx.admin,
++        "artifact",
++        &dev::profile_selection_id(PROFILE),
++        ADMIN,
++        &formal_selection,
++    )
++    .await
++    .unwrap();
++    s.commit().await.unwrap();
++    let error = derive(&fx, &fx.zero).await.unwrap_err();
++    println!("formal selection stored under the dev id: {error:?}");
++
++    // A formal host registration switches the dev lane off.
++    let fx = dev_fixture().await;
++    trusted_compiler_inputs::install(&fx.store, &formal)
++        .await
++        .unwrap();
++    let error = derive(&fx, &fx.zero).await.unwrap_err();
++    println!("dev derive after a formal host registration: {error:?}");
++    let (p, r) = dev_records();
++    let error = dev::register(&fx.admin, &fx.store, p, r).await.unwrap_err();
++    println!("dev register on a formal instance: {error:?}");
++}
++
++/// (i), (c), (e): two rounds, the parent of the second is the first candidate.
++#[tokio::test]
++async fn two_rounds_and_a_third_admission() {
++    let fx = dev_fixture().await;
++    let mut all = Vec::new();
++    println!("== round 1");
++    let first = first_round(&fx, &mut all).await;
++    let record = bundle_skill(&fx, &first).await;
++    assert_eq!(record["bundle"]["skill"]["content"], GEN1);
++
++    println!("== round 2, template of round 1 reused");
++    *fx.gate.edit.lock().unwrap() =
++        edit_of(GEN1, "lowest_layer_first", Some("highest_layer_first"));
++    let compiler = derive(&fx, &first).await.unwrap();
++    let (selection, ids) = sources(&fx, "r2", &first).await;
++    all.extend(ids);
++    control(&fx, "control-r2", all.clone()).await;
++    let mut step = Step {
++        key: "step-r2-old-template".into(),
++        compiler: compiler.clone(),
++        selection: format!("optgrant-{}", fingerprint(&selection).unwrap()),
++        template: "template-r1".into(),
++        control: "control-r2".into(),
++    };
++    let stale = submit(&fx, &step).await;
++    assert_ne!(stale.state, "succeeded");
++    println!(
++        "  terminal_rejected fact: {:?}",
++        fact(&fx, &stale.episode, "terminal_rejected")
++            .await
++            .map(|f| f["payload"].clone())
++    );
++    // The function that refuses, called directly with the stale template.
++    let mut s = fx.store.session().await.unwrap();
++    let old: SkillEditBatch = s.need(&fx.admin, "artifact", "template-r1").await.unwrap();
++    s.commit().await.unwrap();
++    let edit_context = TrustedEditContext::new(
++        NS,
++        PROFILE,
++        "skill-a",
++        "v1",
++        &compiler.profile.parent_digest,
++        &compiler.profile.baseline_digest,
++        &compiler.search_parent,
++        [],
++    )
++    .unwrap();
++    let error =
++        compile_skill_edit_batch(&compiler.search_parent, &edit_context, &old, &[]).unwrap_err();
++    println!("  compile_skill_edit_batch with the round-1 template: {error:?}");
++
++    println!("== round 2, template registered for this round");
++    template(&fx, "template-r2", &compiler).await;
++    step.key = "step-r2".into();
++    step.template = "template-r2".into();
++    let outcome = submit(&fx, &step).await;
++    assert_eq!(
++        (outcome.state.as_str(), outcome.error.clone()),
++        ("succeeded", None)
++    );
++    let (parent, second, scores) = evaluated(&fx, &outcome).await;
++    assert_eq!(parent, first);
++    assert_ne!(second, first);
++    assert_eq!(scores, vec![(0, 1_000_000), (1_000_000, 1_000_000)]);
++    let record = bundle_skill(&fx, &second).await;
++    assert_eq!(record["original_parent"]["authority"], "dev_candidate");
++
++    println!("== enable the second candidate, then ask for the first as parent again");
++    enable(&fx, &second).await;
++    step.key = "step-not-current".into();
++    let stale = submit(&fx, &step).await;
++    assert_ne!(stale.state, "succeeded");
++    assert_eq!(stale.model_calls, 0);
++    admission(&fx, &first).await;
++
++    println!("== round 3 on the second candidate: a deletion, nothing left to gain");
++    let content = record["bundle"]["skill"]["content"]
++        .as_str()
++        .unwrap()
++        .to_owned();
++    *fx.gate.edit.lock().unwrap() = edit_of(&content, "note: draft\n", None);
++    let (third, mut step) = round(&fx, "r3", &second, &mut all).await;
++    assert_eq!(third.error.as_deref(), Some("keep_incumbent_not_improved"));
++    let (parent, unselected, _) = evaluated(&fx, &third).await;
++    assert_eq!(parent, second);
++    let compiled = fact(&fx, &third.episode, "edit_compiled").await.unwrap();
++    println!(
++        "  edit_compiled output content={} removed_text={}",
++        compiled["payload"]["output"]["content"],
++        compiled["payload"]["report"]["edits"][0]["removed_text"]
++    );
++    let error = stage(&fx, &unselected).await.unwrap_err();
++    println!("  candidate record for a candidate that was not selected: {error:?}");
++
++    println!("== disabled");
++    dev::disable(&fx.admin, &fx.store, PROFILE).await.unwrap();
++    step.key = "step-disabled".into();
++    let off = submit(&fx, &step).await;
++    assert_ne!(off.state, "succeeded");
++    assert_eq!(off.model_calls, 0);
++    admission(&fx, &second).await;
++
++    println!("== a source of the first generation is revoked after the second was enabled");
++    LifecycleCoordinator::revoke_source(&fx.admin, &fx.store, "run-failure-r1", "probe", 2)
++        .await
++        .unwrap();
++    let error = derive(&fx, &second).await.unwrap_err();
++    println!("  derive on the second candidate: {error:?}");
++}
++
++/// The admission rule itself, to show which error the job hides.
++async fn admission(fx: &Fx, parent: &str) {
++    let mut s = fx.store.session().await.unwrap();
++    let mut enabled = dev::enabled_digest(&mut s, &fx.admin, PROFILE)
++        .await
++        .unwrap();
++    enabled.as_mut().map(|d| d.truncate(8));
++    let resolved = derive_compiler_input(&mut s, &fx.admin, PROFILE, parent)
++        .await
++        .map(|_| ());
++    let admitted = dev::require_admissible_parent(&mut s, &fx.admin, PROFILE, parent).await;
++    println!(
++        "  currently enabled={enabled:?}; lineage replay of {}..: {resolved:?}; admission of a new step: {admitted:?}",
++        &parent[..8]
++    );
++}
++
++/// (c) counter cases that need their own store.
++#[tokio::test]
++async fn revoked_source_and_formal_instance_refuse_the_candidate_parent() {
++    for case in ["revoked-source", "unrelated-revocation", "formal-host"] {
++        println!("== {case}");
++        let fx = dev_fixture().await;
++        let mut all = Vec::new();
++        let first = first_round(&fx, &mut all).await;
++        *fx.gate.edit.lock().unwrap() =
++            edit_of(GEN1, "lowest_layer_first", Some("highest_layer_first"));
++        let compiler = derive(&fx, &first).await.unwrap();
++        let (selection, ids) = sources(&fx, "r2", &first).await;
++        all.extend(ids);
++        control(&fx, "control-r2", all.clone()).await;
++        template(&fx, "template-r2", &compiler).await;
++        let mut step = Step {
++            key: format!("step-{case}"),
++            compiler,
++            selection: format!("optgrant-{}", fingerprint(&selection).unwrap()),
++            template: "template-r2".into(),
++            control: "control-r2".into(),
++        };
++        match case {
++            "revoked-source" => {
++                LifecycleCoordinator::revoke_source(
++                    &fx.admin,
++                    &fx.store,
++                    "run-failure-r1",
++                    "probe",
++                    2,
++                )
++                .await
++                .unwrap();
++            }
++            "unrelated-revocation" => {
++                // A real revocation of a source no candidate ever used.
++                let (_, ids) = sources(&fx, "x", &first).await;
++                LifecycleCoordinator::revoke_source(
++                    &fx.admin,
++                    &fx.store,
++                    ids[1].clone(),
++                    "probe",
++                    2,
++                )
++                .await
++                .unwrap();
++            }
++            _ => {
++                let formal = trusted_compiler_inputs::inputs(
++                    NS,
++                    "p08-formal",
++                    SkillSnapshot::empty(),
++                    Strategy::default(),
++                    caps(),
++                    &hash(b"environment"),
++                );
++                trusted_compiler_inputs::install(&fx.store, &formal)
++                    .await
++                    .unwrap();
++            }
++        }
++        match derive(&fx, &first).await {
++            Ok(current) => {
++                println!("  derive: ok watermark={}", current.revoke_watermark);
++                step.compiler = current;
++            }
++            Err(error) => println!("  derive: {error:?}"),
++        }
++        let outcome = submit(&fx, &step).await;
++        assert_eq!(outcome.state == "succeeded", case == "unrelated-revocation");
++        if case == "unrelated-revocation" {
++            let watermark = derive(&fx, &first).await.unwrap().revoke_watermark;
++            let zero = derive(&fx, &fx.zero).await.unwrap();
++            let mut s = fx.store.session().await.unwrap();
++            // What the evaluator does with a dev candidate parent after the bump.
++            let parent = verify_current_bundle_in_session(
++                &mut s,
++                &fx.admin,
++                &first,
++                &hash(b"environment"),
++                watermark,
++            )
++            .await
++            .map(|_| ());
++            println!(
++                "  evaluator read of the parent candidate at watermark {watermark}: {parent:?}"
++            );
++            // The all-Keep zero package of an empty-root parent, compiled again.
++            let again = compile_current_in_session(
++                &mut s,
++                &fx.admin,
++                &zero,
++                &Default::default(),
++                &Default::default(),
++            )
++            .await
++            .map(|b| b.digest);
++            println!("  zero package compiled again at watermark {watermark}: {again:?}");
++        }
++    }
++}
++
++/// Which sources a round's control has to list.
++#[tokio::test]
++async fn control_scope_across_generations() {
++    for scope in ["round-1-control-unchanged", "new-sources-only"] {
++        println!("== {scope}");
++        let fx = dev_fixture().await;
++        let mut all = Vec::new();
++        let first = first_round(&fx, &mut all).await;
++        *fx.gate.edit.lock().unwrap() =
++            edit_of(GEN1, "lowest_layer_first", Some("highest_layer_first"));
++        let compiler = derive(&fx, &first).await.unwrap();
++        let (selection, ids) = sources(&fx, "r2", &first).await;
++        let control_id = if scope == "new-sources-only" {
++            control(&fx, "control-r2", ids).await;
++            "control-r2"
++        } else {
++            "control-r1"
++        };
++        template(&fx, "template-r2", &compiler).await;
++        let step = Step {
++            key: format!("step-{scope}"),
++            compiler,
++            selection: format!("optgrant-{}", fingerprint(&selection).unwrap()),
++            template: "template-r2".into(),
++            control: control_id.into(),
++        };
++        let outcome = submit(&fx, &step).await;
++        println!("  {scope}: {} {:?}", outcome.state, outcome.error);
++    }
++}
++
++mod erased {
++    pub trait Json {
++        fn value(&self) -> serde_json::Value;
++    }
++    impl<T: serde::Serialize> Json for T {
++        fn value(&self) -> serde_json::Value {
++            serde_json::to_value(self).unwrap()
++        }
++    }
++}
++
++fn settings() -> ManagementOptimizationSettings {
++    ManagementOptimizationSettings {
++        model_digest: hash(b"fixture-model"),
++        sampling_digest: hash(b"sampling"),
++        max_suggestions: 1,
++        protected_ranges: vec![],
++        allow_rank_call: false,
++    }
++}
++
++async fn wait(
++    dispatcher: &ManagementDispatcher,
++    admin: &Context,
++    id: &str,
++) -> (String, Option<String>) {
++    let mut state = String::new();
++    let mut error = None;
++    let started = std::time::Instant::now();
++    while started.elapsed() < Duration::from_secs(90) {
++        tokio::time::sleep(Duration::from_millis(20)).await;
++        // The view refuses a job that changes while it is projected; poll again.
++        let Ok(job) = dispatcher.status_view(admin, id).await else {
++            continue;
++        };
++        let view = serde_json::to_value(&job).unwrap();
++        state = view["state"].as_str().unwrap_or_default().to_owned();
++        error = view["error_code"].as_str().map(str::to_owned);
++        if !matches!(state.as_str(), "queued" | "running" | "draining") {
++            break;
++        }
++    }
++    (state, error)
++}
++
++/// The production revocation entry: the `source.revoke` management job.
++async fn management_revoke(fx: &Fx, source_id: &str) {
++    let dispatcher = dispatcher(fx, "control-r1");
++    let request = json!({"schema_version":"rsia.management.source_revoke.v1",
++        "request_key": format!("revoke-{source_id}"), "source_kind":"run", "source_id": source_id});
++    let id = dispatcher
++        .submit(&fx.admin, "source.revoke", request)
++        .await
++        .unwrap()
++        .identity()
++        .id
++        .to_owned();
++    let (state, error) = wait(&dispatcher, &fx.admin, &id).await;
++    let mut s = fx.store.session().await.unwrap();
++    let watermark = s.watermark(&fx.admin).await.unwrap().map(|w| w.0);
++    println!("  source.revoke {source_id}: {state} {error:?} watermark={watermark:?}");
++    assert_eq!(state, "succeeded");
++}
++
++async fn current_read(fx: &Fx, digest: &str, watermark: u64) -> Result<String> {
++    let mut s = fx.store.session().await?;
++    let record = verify_current_bundle_in_session(
++        &mut s,
++        &fx.admin,
++        digest,
++        &hash(b"environment"),
++        watermark,
++    )
++    .await?;
++    s.commit().await?;
++    fingerprint(&record.binding)
++}
++
++/// Does enabling, on its own, age the previous generation's credential?
++#[tokio::test]
++async fn enable_does_not_age_the_parent_record() {
++    let fx = dev_fixture().await;
++    let mut all = Vec::new();
++    let (outcome, _) = round(&fx, "r1", &fx.zero.clone(), &mut all).await;
++    let (_, first, _) = evaluated(&fx, &outcome).await;
++    let before = current_read(&fx, &first, 1).await;
++    println!("  current verification before enable: {before:?}");
++    enable(&fx, &first).await;
++    let after = current_read(&fx, &first, 1).await;
++    println!("  current verification after enable:  {after:?}");
++    dev::disable(&fx.admin, &fx.store, PROFILE).await.unwrap();
++    let off = current_read(&fx, &first, 1).await;
++    println!("  current verification after disable: {off:?}");
++    let mut s = fx.store.session().await.unwrap();
++    let record = s
++        .get::<Value>(&fx.admin, "artifact", &format!("formal-bundle-{first}"))
++        .await
++        .unwrap()
++        .unwrap();
++    println!(
++        "  stored observations: watermark={} live_profile_pointer_digest={} closure_kinds={:?}",
++        record["binding"]["watermark"][0],
++        record["binding"]["live_profile_pointer_digest"],
++        record["binding"]["closure"]["nodes"]
++            .as_array()
++            .unwrap()
++            .iter()
++            .map(|n| n["kind"].as_str().unwrap())
++            .collect::<Vec<_>>()
++    );
++    assert_eq!(before.unwrap(), after.unwrap());
++}
++
++/// Second generation on the dev candidate, with a real revocation in between.
++#[tokio::test]
++async fn second_generation_across_revocations() {
++    for (history, case) in [
++        (false, "no-revocation"),
++        (false, "unrelated-source"),
++        (true, "no-revocation"),
++        (true, "unrelated-source"),
++        (true, "candidate-source"),
++    ] {
++        SPIKE_PARENT_HISTORY.store(history, Ordering::SeqCst);
++        println!("== parent read as history={history}: {case}");
++        let fx = dev_fixture().await;
++        let mut all = Vec::new();
++        let first = first_round(&fx, &mut all).await;
++        match case {
++            "unrelated-source" => {
++                let (_, ids) = sources(&fx, "x", &first).await;
++                management_revoke(&fx, &ids[1]).await;
++            }
++            "candidate-source" => management_revoke(&fx, "run-success-r1").await,
++            _ => {}
++        }
++        *fx.gate.edit.lock().unwrap() =
++            edit_of(GEN1, "lowest_layer_first", Some("highest_layer_first"));
++        if case == "candidate-source" {
++            println!("  derive: {:?}", derive(&fx, &first).await.map(|_| ()));
++            let mut s = fx.store.session().await.unwrap();
++            let watermark =
++                u64::try_from(s.watermark(&fx.admin).await.unwrap().unwrap().0).unwrap();
++            drop(s);
++            println!(
++                "  current verification of the candidate: {:?}",
++                current_read(&fx, &first, watermark).await
++            );
++            continue;
++        }
++        let (second, _) = round(&fx, "r2", &first, &mut all).await;
++        println!(
++            "  {case}: {} {:?} paid_model_calls={}",
++            second.state, second.error, second.model_calls
++        );
++        assert_eq!(
++            second.state == "succeeded",
++            history || case == "no-revocation"
++        );
++        if second.state == "succeeded" {
++            let (parent, _, scores) = evaluated(&fx, &second).await;
++            assert_eq!(parent, first);
++            println!("  scores={scores:?}");
++        } else {
++            println!(
++                "  current verification of the parent at watermark 2: {:?}",
++                current_read(&fx, &first, 2).await
++            );
++        }
++    }
++    SPIKE_PARENT_HISTORY.store(true, Ordering::SeqCst);
++}
++
++/// Where staging a candidate record stops on an instance without a formal host.
++#[tokio::test]
++async fn candidate_record_staging_on_the_dev_lane() {
++    let fx = dev_fixture().await;
++    let mut all = Vec::new();
++    let (outcome, _) = round(&fx, "r1", &fx.zero.clone(), &mut all).await;
++    let (_, first, _) = evaluated(&fx, &outcome).await;
++    for (lane, label) in [
++        (0, "formal readers only"),
++        (1, "dev resolution, principal checks unchanged"),
++        (2, "dev resolution and no principal on the dev lane"),
++    ] {
++        SPIKE_STAGE_LANE.store(lane, Ordering::SeqCst);
++        match stage(&fx, &first).await {
++            Ok(record) => println!(
++                "  stage, {label}: ok id={} sources={:?}",
++                record.id,
++                record.sources.iter().map(|s| &s.id).collect::<Vec<_>>()
++            ),
++            Err(error) => println!("  stage, {label}: {error:?}"),
++        }
++    }
++    SPIKE_STAGE_LANE.store(2, Ordering::SeqCst);
++}
++
++/// Revocation judged from candidate records alone, over one and two generations.
++#[tokio::test]
++async fn revocation_reaches_candidate_records() {
++    for (authority, lineage, revoked) in [
++        (false, false, "run-success-r1"),
++        (false, true, "run-success-r1"),
++        (false, true, "unrelated"),
++        (true, false, "run-success-r1"),
++    ] {
++        SPIKE_AUTHORITY_EDGE.store(authority, Ordering::SeqCst);
++        SPIKE_LINEAGE_EDGE.store(lineage, Ordering::SeqCst);
++        println!(
++            "== enablement-to-record edge={authority}, child-to-parent record edge={lineage}, revoke {revoked}"
++        );
++        let fx = dev_fixture().await;
++        let mut all = Vec::new();
++        let first = first_round(&fx, &mut all).await;
++        *fx.gate.edit.lock().unwrap() =
++            edit_of(GEN1, "lowest_layer_first", Some("highest_layer_first"));
++        let (outcome, _) = round(&fx, "r2", &first, &mut all).await;
++        let (_, second, _) = evaluated(&fx, &outcome).await;
++        enable(&fx, &second).await;
++        println!(
++            "  before: first={} second={}",
++            judge(&fx, &first).await,
++            judge(&fx, &second).await
++        );
++        let source = if revoked == "unrelated" {
++            sources(&fx, "x", &second).await.1[1].clone()
++        } else {
++            revoked.to_owned()
++        };
++        management_revoke(&fx, &source).await;
++        println!("  first  record: {}", judge(&fx, &first).await);
++        println!("  second record: {}", judge(&fx, &second).await);
++        println!(
++            "  derive on second: {:?}",
++            derive(&fx, &second).await.map(|_| "ok")
++        );
++    }
++    SPIKE_AUTHORITY_EDGE.store(true, Ordering::SeqCst);
++    SPIKE_LINEAGE_EDGE.store(true, Ordering::SeqCst);
++}
++
++/// After the enabled candidate's source is revoked, is there a way back to zero?
++#[tokio::test]
++async fn after_revocation_the_zero_parent() {
++    let fx = dev_fixture().await;
++    let mut all = Vec::new();
++    let first = first_round(&fx, &mut all).await;
++    management_revoke(&fx, "run-success-r1").await;
++    println!("  candidate record: {}", judge(&fx, &first).await);
++    let mut s = fx.store.session().await.unwrap();
++    let enabled = dev::enabled_digest(&mut s, &fx.admin, PROFILE)
++        .await
++        .unwrap();
++    let admitted = dev::require_admissible_parent(&mut s, &fx.admin, PROFILE, &first).await;
++    drop(s);
++    println!(
++        "  channel still points at {:?}; admission: {admitted:?}",
++        enabled.map(|d| d[..8].to_owned())
++    );
++    *fx.gate.edit.lock().unwrap() = edit_of("", "", Some(GEN1));
++    // Fresh sources only: a control that still lists the revoked run is refused.
++    let (back, _) = round(&fx, "r2", &fx.zero.clone(), &mut Vec::new()).await;
++    println!(
++        "  step on the zero parent: {} {:?} paid_model_calls={}",
++        back.state, back.error, back.model_calls
++    );
++}

@@ -1,0 +1,12 @@
+diff --git a/crates/evo-engine/src/dispatch.rs b/crates/evo-engine/src/dispatch.rs
+index 7f12b5b..bdf717f 100644
+--- a/crates/evo-engine/src/dispatch.rs
++++ b/crates/evo-engine/src/dispatch.rs
+@@ -2682,6 +2682,7 @@ fn execution_outcome(mut job: ManagementJobV2, result: Result<()>) -> Result<Job
+         result => result,
+     };
+     if let Err(error) = result {
++        eprintln!("p08-trace: {} failed: {error:?}", job.operation);
+         job.state = ManagementJobState::Failed;
+         job.step = "failed".into();
+         job.error_code = Some(error_code(&error).into());

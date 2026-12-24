@@ -1,0 +1,160 @@
+{
+  "note": "输入为示例；生效待重写稿",
+  "schema": "rsia.norms.derivation_vectors.v1",
+  "canonicalization": "RFC 8785",
+  "groups": [
+    {
+      "id": "envsig_id",
+      "algorithm": "envsig- + hex32(sha256(JCS({schema,subject_kind,subject_id})))",
+      "anchors": [
+        "plan2:D-87"
+      ],
+      "cases": [
+        {
+          "name": "ticket-0001",
+          "input": {
+            "subject_kind": "formal_report",
+            "subject_id": "ticket-0001"
+          },
+          "jcs": "{\"schema\":\"rsia.environment_signature_id.v1\",\"subject_id\":\"ticket-0001\",\"subject_kind\":\"formal_report\"}",
+          "jcs_hex": "7b22736368656d61223a22727369612e656e7669726f6e6d656e745f7369676e61747572655f69642e7631222c227375626a6563745f6964223a227469636b65742d30303031222c227375626a6563745f6b696e64223a22666f726d616c5f7265706f7274227d",
+          "sha256": "1541fa69cc5c9de3e578161080e10aa3f0c24587058b56020d01ec3c05a1d9da",
+          "value": "envsig-1541fa69cc5c9de3e578161080e10aa3"
+        },
+        {
+          "name": "e05j-0001",
+          "input": {
+            "subject_kind": "formal_report",
+            "subject_id": "e05j-0001"
+          },
+          "jcs": "{\"schema\":\"rsia.environment_signature_id.v1\",\"subject_id\":\"e05j-0001\",\"subject_kind\":\"formal_report\"}",
+          "jcs_hex": "7b22736368656d61223a22727369612e656e7669726f6e6d656e745f7369676e61747572655f69642e7631222c227375626a6563745f6964223a226530356a2d30303031222c227375626a6563745f6b696e64223a22666f726d616c5f7265706f7274227d",
+          "sha256": "0e802542d7e5c8e1f890612c040b095d5bd5bd57cf26413f930ab0c014743576",
+          "value": "envsig-0e802542d7e5c8e1f890612c040b095d"
+        }
+      ]
+    },
+    {
+      "id": "launch_args_sha256",
+      "algorithm": "sha256(JCS(args in original order))",
+      "anchors": [
+        "plan2:RV-138"
+      ],
+      "cases": [
+        {
+          "name": "order_kept",
+          "input": [
+            "--model",
+            "example-model",
+            "--flag",
+            "é"
+          ],
+          "jcs": "[\"--model\",\"example-model\",\"--flag\",\"é\"]",
+          "jcs_hex": "5b222d2d6d6f64656c222c226578616d706c652d6d6f64656c222c222d2d666c6167222c22c3a9225d",
+          "sha256": "97e7c8db3e58d78836c1c4fcce5296f8ca8f9d138e672f904a3758360b4603a2"
+        }
+      ]
+    },
+    {
+      "id": "hook_config_sha256",
+      "algorithm": "sha256(JCS([{path,sha256(file bytes)}] sorted by UTF-8 bytes of path relative to the directory; exactly three files))",
+      "anchors": [
+        "plan2:D-85",
+        "plan2:RV-101",
+        "plan2:RV-138"
+      ],
+      "cases": [
+        {
+          "name": "sorted_by_path",
+          "input": [
+            {
+              "path": "moved-paths.json",
+              "sha256": "3333333333333333333333333333333333333333333333333333333333333333"
+            },
+            {
+              "path": "hooks.json",
+              "sha256": "1111111111111111111111111111111111111111111111111111111111111111"
+            },
+            {
+              "path": "mcp.json",
+              "sha256": "2222222222222222222222222222222222222222222222222222222222222222"
+            }
+          ],
+          "jcs": "[{\"path\":\"hooks.json\",\"sha256\":\"1111111111111111111111111111111111111111111111111111111111111111\"},{\"path\":\"mcp.json\",\"sha256\":\"2222222222222222222222222222222222222222222222222222222222222222\"},{\"path\":\"moved-paths.json\",\"sha256\":\"3333333333333333333333333333333333333333333333333333333333333333\"}]",
+          "jcs_hex": "5b7b2270617468223a22686f6f6b732e6a736f6e222c22736861323536223a2231313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131227d2c7b2270617468223a226d63702e6a736f6e222c22736861323536223a2232323232323232323232323232323232323232323232323232323232323232323232323232323232323232323232323232323232323232323232323232323232227d2c7b2270617468223a226d6f7665642d70617468732e6a736f6e222c22736861323536223a2233333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333227d5d",
+          "sha256": "0bb1ddacc1d4c834efba526c71746396b6ac6b9abeb808330fc92577c4d58d59"
+        },
+        {
+          "name": "from_file_bytes",
+          "input": [
+            {
+              "path": "moved-paths.json",
+              "sha256": "2d27838de931f9b725389fba601ac86879aa3794f0bcb8ab3e3e663cf66cda42"
+            },
+            {
+              "path": "mcp.json",
+              "sha256": "e93fc8db2b1bd77107fe6c758bca9545fa864cf7cce8ab93a7b2b93a1d566a7b"
+            },
+            {
+              "path": "hooks.json",
+              "sha256": "835ebdaad11cf79db45900077122021ff66145ffd446ee5b45f21aec9b7d9ce2"
+            }
+          ],
+          "jcs": "[{\"path\":\"hooks.json\",\"sha256\":\"835ebdaad11cf79db45900077122021ff66145ffd446ee5b45f21aec9b7d9ce2\"},{\"path\":\"mcp.json\",\"sha256\":\"e93fc8db2b1bd77107fe6c758bca9545fa864cf7cce8ab93a7b2b93a1d566a7b\"},{\"path\":\"moved-paths.json\",\"sha256\":\"2d27838de931f9b725389fba601ac86879aa3794f0bcb8ab3e3e663cf66cda42\"}]",
+          "jcs_hex": "5b7b2270617468223a22686f6f6b732e6a736f6e222c22736861323536223a2238333565626461616431316366373964623435393030303737313232303231666636363134356666643434366565356234356632316165633962376439636532227d2c7b2270617468223a226d63702e6a736f6e222c22736861323536223a2265393366633864623262316264373731303766653663373538626361393534356661383634636637636365386162393361376232623933613164353636613762227d2c7b2270617468223a226d6f7665642d70617468732e6a736f6e222c22736861323536223a2232643237383338646539333166396237323533383966626136303161633836383739616133373934663062636238616233653365363633636636366364613432227d5d",
+          "sha256": "48b974c609ba4ffd76b398431bc9af8a5aa7b5f54e657cb4625de2e70af22ad1",
+          "files": [
+            {
+              "path": "moved-paths.json",
+              "content_hex": "5b222e73796e2f225d0a"
+            },
+            {
+              "path": "mcp.json",
+              "content_hex": "7b226d637053657276657273223a7b7d7d0a"
+            },
+            {
+              "path": "hooks.json",
+              "content_hex": "7b22686f6f6b73223a7b7d7d0a"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "tool_surface_digest",
+      "algorithm": "sha256(JCS([{name,description,input_schema}] sorted by name))",
+      "anchors": [
+        "plan2:RV-138"
+      ],
+      "cases": [
+        {
+          "name": "sorted_by_name",
+          "input": [
+            {
+              "name": "write_file",
+              "description": "write",
+              "input_schema": {
+                "type": "object"
+              }
+            },
+            {
+              "name": "read_file",
+              "description": "read é",
+              "input_schema": {
+                "type": "object",
+                "properties": {
+                  "path": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          ],
+          "jcs": "[{\"description\":\"read é\",\"input_schema\":{\"properties\":{\"path\":{\"type\":\"string\"}},\"type\":\"object\"},\"name\":\"read_file\"},{\"description\":\"write\",\"input_schema\":{\"type\":\"object\"},\"name\":\"write_file\"}]",
+          "jcs_hex": "5b7b226465736372697074696f6e223a227265616420c3a9222c22696e7075745f736368656d61223a7b2270726f70657274696573223a7b2270617468223a7b2274797065223a22737472696e67227d7d2c2274797065223a226f626a656374227d2c226e616d65223a22726561645f66696c65227d2c7b226465736372697074696f6e223a227772697465222c22696e7075745f736368656d61223a7b2274797065223a226f626a656374227d2c226e616d65223a2277726974655f66696c65227d5d",
+          "sha256": "2fb8786ec3a6e7dcc37690f339e9800f6de487033da4e0eb4465c062717621f5"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,90 @@
+{
+  "anchors": [
+    "plan2:RV-73",
+    "plan2:RV-76",
+    "plan2:RV-80"
+  ],
+  "input_note": "输入为示例值，仅算法为规范性；normative_input 除外",
+  "dir_mode": "0700",
+  "file_mode": "0600",
+  "pending_name_template": "<session_id>.<batch>.pending.json",
+  "cases": [
+    {
+      "state_dir": "/home/u/.local/state/rsia",
+      "tool": "claude-code",
+      "host_session_id": "example-host-session-0001",
+      "session_id": "80e1389982d550e59904e270c13f226e",
+      "directory": "/home/u/.local/state/rsia/claude-code",
+      "files": {
+        "recall_all": "/home/u/.local/state/rsia/claude-code/80e1389982d550e59904e270c13f226e.recall.json",
+        "recall_memory": "/home/u/.local/state/rsia/claude-code/80e1389982d550e59904e270c13f226e.memory.json",
+        "recall_skills": "/home/u/.local/state/rsia/claude-code/80e1389982d550e59904e270c13f226e.skills.json",
+        "recall_notices": "/home/u/.local/state/rsia/claude-code/80e1389982d550e59904e270c13f226e.notices.json",
+        "compact": "/home/u/.local/state/rsia/claude-code/80e1389982d550e59904e270c13f226e.compact.json",
+        "events": "/home/u/.local/state/rsia/claude-code/80e1389982d550e59904e270c13f226e.events.jsonl",
+        "lock": "/home/u/.local/state/rsia/claude-code/80e1389982d550e59904e270c13f226e.lock"
+      }
+    },
+    {
+      "state_dir": "/home/u/.local/state/rsia",
+      "tool": "codex",
+      "host_session_id": "s-1",
+      "session_id": "345a98aa2d771c5d5ab0a95dd6040619",
+      "directory": "/home/u/.local/state/rsia/codex",
+      "files": {
+        "recall_all": "/home/u/.local/state/rsia/codex/345a98aa2d771c5d5ab0a95dd6040619.recall.json",
+        "recall_memory": "/home/u/.local/state/rsia/codex/345a98aa2d771c5d5ab0a95dd6040619.memory.json",
+        "recall_skills": "/home/u/.local/state/rsia/codex/345a98aa2d771c5d5ab0a95dd6040619.skills.json",
+        "recall_notices": "/home/u/.local/state/rsia/codex/345a98aa2d771c5d5ab0a95dd6040619.notices.json",
+        "compact": "/home/u/.local/state/rsia/codex/345a98aa2d771c5d5ab0a95dd6040619.compact.json",
+        "events": "/home/u/.local/state/rsia/codex/345a98aa2d771c5d5ab0a95dd6040619.events.jsonl",
+        "lock": "/home/u/.local/state/rsia/codex/345a98aa2d771c5d5ab0a95dd6040619.lock"
+      }
+    },
+    {
+      "state_dir": "/home/u/.local/state/rsia",
+      "tool": "generic",
+      "host_session_id": "s-1",
+      "session_id": "03379746dc38c53a8ff9fbfdd132deae",
+      "directory": "/home/u/.local/state/rsia/generic",
+      "files": {
+        "recall_all": "/home/u/.local/state/rsia/generic/03379746dc38c53a8ff9fbfdd132deae.recall.json",
+        "recall_memory": "/home/u/.local/state/rsia/generic/03379746dc38c53a8ff9fbfdd132deae.memory.json",
+        "recall_skills": "/home/u/.local/state/rsia/generic/03379746dc38c53a8ff9fbfdd132deae.skills.json",
+        "recall_notices": "/home/u/.local/state/rsia/generic/03379746dc38c53a8ff9fbfdd132deae.notices.json",
+        "compact": "/home/u/.local/state/rsia/generic/03379746dc38c53a8ff9fbfdd132deae.compact.json",
+        "events": "/home/u/.local/state/rsia/generic/03379746dc38c53a8ff9fbfdd132deae.events.jsonl",
+        "lock": "/home/u/.local/state/rsia/generic/03379746dc38c53a8ff9fbfdd132deae.lock"
+      }
+    }
+  ],
+  "run_id_source": {
+    "scope": "dependency",
+    "cases": [
+      {
+        "present": [
+          "recall"
+        ],
+        "selected": "recall"
+      },
+      {
+        "present": [
+          "memory",
+          "skills"
+        ],
+        "selected": "memory"
+      },
+      {
+        "present": [
+          "skills"
+        ],
+        "selected": "skills"
+      },
+      {
+        "present": [],
+        "selected": null,
+        "error_class": "run_id_unavailable"
+      }
+    ]
+  }
+}

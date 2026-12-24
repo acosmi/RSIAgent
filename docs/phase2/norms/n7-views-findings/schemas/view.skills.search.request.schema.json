@@ -1,0 +1,42 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "view.skills.search.request",
+  "x-anchors": [
+    "plan2:AM-27",
+    "plan2:D-69",
+    "plan2:D-75",
+    "plan2:H1-04",
+    "plan2:D-60",
+    "plan2:H1-10"
+  ],
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "profile_id",
+    "query"
+  ],
+  "properties": {
+    "page_size": {
+      "type": "integer",
+      "maximum": 50,
+      "default": 25,
+      "x-note": "下限见 OQ-02"
+    },
+    "cursor": {
+      "type": "string",
+      "maxLength": 512,
+      "x-maxBytes": 512
+    },
+    "profile_id": {
+      "type": "string"
+    },
+    "query": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 256,
+      "x-maxBytes": 256
+    }
+  },
+  "x-maxBytes": 16384,
+  "x-note": "未知键返 invalid_input"
+}

@@ -1,0 +1,84 @@
+{
+  "anchors": [
+    "plan2:D-115",
+    "plan2:RV-72",
+    "plan2:RV-78"
+  ],
+  "input_note": "路径与端点为占位值",
+  "compare": "按解析出的数组比较；示例的空白、选项次序与首元素写法非规范",
+  "launch": "按数组直接启动，不经 shell",
+  "cases": [
+    {
+      "name": "token_path_with_space",
+      "inputs": {
+        "endpoint": "http://127.0.0.1:7788",
+        "token_file": "/tmp/fake dir/fake agent token.txt",
+        "scope": []
+      },
+      "stdout": "[\"rsia\",\"mcp-bridge\",\"--tool\",\"generic\",\"--endpoint\",\"http://127.0.0.1:7788\",\"--token-file\",\"/tmp/fake dir/fake agent token.txt\"]\n",
+      "argv": [
+        "rsia",
+        "mcp-bridge",
+        "--tool",
+        "generic",
+        "--endpoint",
+        "http://127.0.0.1:7788",
+        "--token-file",
+        "/tmp/fake dir/fake agent token.txt"
+      ]
+    },
+    {
+      "name": "with_scope",
+      "inputs": {
+        "endpoint": "http://127.0.0.1:7788",
+        "token_file": "/tmp/fake dir/fake agent token.txt",
+        "scope": [
+          "proj:00000000000000000000000000000000"
+        ]
+      },
+      "stdout": "[\"rsia\",\"mcp-bridge\",\"--tool\",\"generic\",\"--endpoint\",\"http://127.0.0.1:7788\",\"--token-file\",\"/tmp/fake dir/fake agent token.txt\",\"--scope\",\"proj:00000000000000000000000000000000\"]\n",
+      "argv": [
+        "rsia",
+        "mcp-bridge",
+        "--tool",
+        "generic",
+        "--endpoint",
+        "http://127.0.0.1:7788",
+        "--token-file",
+        "/tmp/fake dir/fake agent token.txt",
+        "--scope",
+        "proj:00000000000000000000000000000000"
+      ]
+    }
+  ],
+  "reject_cases": [
+    {
+      "name": "shell_command_string",
+      "stdout": "rsia mcp-bridge --tool generic --token-file \"/tmp/fake dir/t\"\n"
+    },
+    {
+      "name": "two_lines",
+      "stdout": "[\"rsia\",\"mcp-bridge\"]\n[\"--tool\",\"generic\"]\n"
+    },
+    {
+      "name": "no_trailing_newline",
+      "stdout": "[\"rsia\",\"mcp-bridge\"]"
+    },
+    {
+      "name": "extra_blank_line",
+      "stdout": "[\"rsia\",\"mcp-bridge\"]\n\n"
+    },
+    {
+      "name": "object_not_array",
+      "stdout": "{\"argv\":[\"rsia\",\"mcp-bridge\"]}\n"
+    },
+    {
+      "name": "non_string_element",
+      "stdout": "[\"rsia\",\"mcp-bridge\",7788]\n"
+    },
+    {
+      "name": "null_element",
+      "stdout": "[\"rsia\",null]\n"
+    }
+  ]
+}

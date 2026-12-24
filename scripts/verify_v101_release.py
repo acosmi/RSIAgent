@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
-"""Fail-closed verifier for the signed rsia-v1.0.1-kernel release and completion ledger.
+"""Fail-closed verifier for the owner-approved rsia-v1.0.1-kernel release and completion ledger.
 
 Implements two verification phases for plan v4.7 §18.10 release-bound re-verification:
   - --phase tag:
-      (1) Verify the signed annotated Git tag with real `git tag -v`, confirm the tag
-          object headers match the requested tag name and commit S, and extract the
-          signed annotation text.
+      (1) Verify that the owner's GitHub comment approves the annotated Git tag object
+          (scripts/owner_approval.py), confirm the tag object headers match the requested
+          tag name and commit S, and extract the annotation text.
       (2) Verify the tag annotation carries exactly one `ci_run <id> head_sha <S>` line
           matching S and that the corresponding CI run succeeded on head_sha == S
           (including the `verify` job and `Quality gate` step when job metadata is present).
@@ -42,10 +42,10 @@ from typing import Any
 
 try:
     import check_support_scope as css
-    import signer_registry
+    import owner_approval
 except ImportError:  # pragma: no cover - when imported as scripts.verify_v101_release
     from scripts import check_support_scope as css
-    from scripts import signer_registry
+    from scripts import owner_approval
 
 REPORT_SCHEMA_VERSION = "rsia.v101_release_verification.v1"
 DEFAULT_TAG = "rsia-v1.0.1-kernel"
@@ -106,6 +106,7 @@ class VerificationReport:
     ci_run: dict[str, Any] | None = None
     assets: dict[str, Any] | None = None
     complete_checks: dict[str, Any] | None = None
+    approval: dict[str, Any] | None = None
     errors: list[str] = field(default_factory=list)
 
     def fail(self, message: str) -> None:
@@ -119,6 +120,7 @@ class VerificationReport:
             "phase": self.phase,
             "tag": self.tag,
             "tag_commit": self.tag_commit,
+            "approval": self.approval,
             "complete_commit": self.complete_commit,
             "ci_run": self.ci_run,
             "assets": self.assets,
@@ -262,8 +264,8 @@ def _git_read_regular_blob(repo_root: Path, commit: str, rel_path: str, what: st
     return proc.stdout
 
 
-def _verify_signed_tag(repo_root: Path, tag: str) -> tuple[str, str]:
-    """Verify signed annotated tag with real `git tag -v` and return (tag_commit_S, annotation_text)."""
+def _verify_approved_tag(repo_root: Path, tag: str) -> tuple[owner_approval.Approval, str]:
+    """Check the owner's approval of the annotated tag and return (approval, annotation_text)."""
     ref = f"refs/tags/{tag}"
     type_proc = _run_git(repo_root, ["cat-file", "-t", ref])
     if type_proc.returncode != 0:
@@ -271,35 +273,21 @@ def _verify_signed_tag(repo_root: Path, tag: str) -> tuple[str, str]:
         raise VerificationError(f"tag {tag!r} does not exist: {detail}")
     obj_type = type_proc.stdout.strip()
     if obj_type != "tag":
-        raise VerificationError(f"tag {tag!r} is a {obj_type!r} object, not a signed annotated tag")
+        raise VerificationError(f"tag {tag!r} is a {obj_type!r} object, not an annotated tag")
 
-    # Production fail-closed signature check: always execute real `git tag -v`, trusting only the
-    # signer registry committed at the tagged commit.
-    tag_commit = _resolve_commit(repo_root, ref, f"tag {tag!r}")
+    # Production fail-closed approval check: the owner's newest web comment must name this tag object.
     try:
-        verify_proc = signer_registry.verify_signature(repo_root, ["tag", "-v", "--", tag], tag_commit)
-    except signer_registry.SignerRegistryError as exc:
-        raise VerificationError(f"git tag -v {tag!r} refused: {exc}") from exc
-    if verify_proc.returncode != 0:
-        detail = (verify_proc.stderr or verify_proc.stdout).decode("utf-8", errors="replace").strip()
-        raise VerificationError(f"git tag -v {tag!r} failed: {detail or f'exit {verify_proc.returncode}'}")
+        approval = owner_approval.verify_tag(repo_root, tag)
+    except owner_approval.ApprovalError as exc:
+        raise VerificationError(f"owner approval of tag {tag!r} refused: {exc}") from exc
+    tag_commit = approval.commit
 
-    sig_proc = _run_git(repo_root, ["for-each-ref", "--format=%(contents:signature)", ref])
-    if sig_proc.returncode != 0:
-        detail = sig_proc.stderr.strip() or f"exit {sig_proc.returncode}"
-        raise VerificationError(f"failed to inspect tag signature for {tag!r}: {detail}")
-    sig_raw = sig_proc.stdout
-    if sig_raw.endswith("\n"):
-        sig_raw = sig_raw[:-1]
-    if not sig_raw.strip():
-        raise VerificationError(f"tag {tag!r} carries no cryptographic signature payload")
-
-    raw_proc = _run_git(repo_root, ["cat-file", "tag", ref])
-    if raw_proc.returncode != 0:
-        detail = raw_proc.stderr.strip() or f"exit {raw_proc.returncode}"
-        raise VerificationError(f"git cat-file tag {tag!r} failed: {detail}")
-    raw_tag = raw_proc.stdout
-    header_block, sep, body_with_sig = raw_tag.partition("\n\n")
+    # Parse the very bytes that were hashed to the approved object id.
+    try:
+        raw_tag = approval.tag_bytes.decode("utf-8")
+    except UnicodeDecodeError as exc:
+        raise VerificationError(f"tag {tag!r} object is not UTF-8: {exc}") from exc
+    header_block, sep, annotation = raw_tag.partition("\n\n")
     if not sep:
         raise VerificationError(f"tag {tag!r} object has no annotation body")
 
@@ -320,20 +308,10 @@ def _verify_signed_tag(repo_root: Path, tag: str) -> tuple[str, str]:
         )
     if headers.get("tag") != tag:
         raise VerificationError(
-            f"tag {tag!r} signed object header tag {headers.get('tag')!r} does not match ref name {tag!r}"
+            f"tag {tag!r} object header tag {headers.get('tag')!r} does not match ref name {tag!r}"
         )
 
-    sig_suffix = sig_raw.rstrip("\n") + "\n"
-    sig_bare = sig_raw.rstrip("\n")
-    if body_with_sig.endswith(sig_raw):
-        annotation = body_with_sig[: len(body_with_sig) - len(sig_raw)]
-    elif body_with_sig.endswith(sig_suffix):
-        annotation = body_with_sig[: len(body_with_sig) - len(sig_suffix)]
-    elif body_with_sig.endswith(sig_bare):
-        annotation = body_with_sig[: len(body_with_sig) - len(sig_bare)]
-    else:
-        raise VerificationError(f"tag {tag!r} signature payload does not match trailing signed tag bytes")
-    return tag_commit, annotation
+    return approval, annotation
 
 
 def parse_tag_annotation(annotation: str) -> tuple[int, str, dict[str, str]]:
@@ -1093,7 +1071,7 @@ def _validate_rerun_record(
             if "/" in candidate_asset or not ASSET_BASENAME_RE.fullmatch(candidate_asset):
                 errs.append(f"{rerun_id}: log_path asset filename is invalid: {candidate_asset!r}")
             elif candidate_asset not in annotated_assets:
-                errs.append(f"{rerun_id}: log_path asset {candidate_asset!r} is not listed in signed tag annotation")
+                errs.append(f"{rerun_id}: log_path asset {candidate_asset!r} is not listed in tag annotation")
             else:
                 log_asset = candidate_asset
                 log_missing_entry = missing_entries.get((rerun_id, "log_path"))
@@ -1119,7 +1097,7 @@ def _validate_rerun_record(
     if not input_digest_ok:
         errs.append(f"{rerun_id}: input_digest must be lowercase 64-hex, got {input_digest!r}")
     elif input_digest not in annotated_digest_set:
-        errs.append(f"{rerun_id}: input_digest {input_digest!r} is not in signed tag annotation asset digests")
+        errs.append(f"{rerun_id}: input_digest {input_digest!r} is not in tag annotation asset digests")
 
     # Validate input_ref and its consistency with input_digest and evidence-missing.json.
     input_ref = rec.get("input_ref")
@@ -1133,7 +1111,7 @@ def _validate_rerun_record(
             if "/" in input_asset or not ASSET_BASENAME_RE.fullmatch(input_asset):
                 errs.append(f"{rerun_id}: input_ref asset filename is invalid: {input_asset!r}")
             elif input_asset not in annotated_assets:
-                errs.append(f"{rerun_id}: input_ref asset {input_asset!r} is not listed in signed tag annotation")
+                errs.append(f"{rerun_id}: input_ref asset {input_asset!r} is not listed in tag annotation")
             else:
                 if input_digest_ok and input_digest != annotated_assets[input_asset]:
                     errs.append(
@@ -1197,7 +1175,7 @@ def _validate_rerun_record(
             if "/" in src_asset or not ASSET_BASENAME_RE.fullmatch(src_asset):
                 errs.append(f"{rerun_id}: record_source asset filename is invalid: {src_asset!r}")
             elif src_asset not in annotated_assets:
-                errs.append(f"{rerun_id}: record_source asset {src_asset!r} is not listed in signed tag annotation")
+                errs.append(f"{rerun_id}: record_source asset {src_asset!r} is not listed in tag annotation")
             else:
                 src_entry = missing_entries.get((rerun_id, "record_source"))
                 if src_entry is None:
@@ -1290,10 +1268,12 @@ def verify_release(
         report.fail(f"repo root {repo_root} does not match Git top-level {top_proc.stdout.strip()}")
         return report
 
-    # (1) Signed annotated tag verification (always real `git tag -v`).
+    # (1) Annotated tag approved by the owner (always read from GitHub).
     try:
-        tag_commit, annotation = _verify_signed_tag(repo_root, tag)
+        approval, annotation = _verify_approved_tag(repo_root, tag)
+        tag_commit = approval.commit
         report.tag_commit = tag_commit
+        report.approval = approval.as_dict()
     except VerificationError as exc:
         report.fail(str(exc))
         return report
@@ -1302,7 +1282,7 @@ def verify_release(
         try:
             resolved_expected = _resolve_commit(repo_root, expected_tag_commit, "--commit")
             if resolved_expected != tag_commit:
-                report.fail(f"--commit {resolved_expected} does not match signed tag commit {tag_commit}")
+                report.fail(f"--commit {resolved_expected} does not match approved tag commit {tag_commit}")
         except VerificationError as exc:
             report.fail(str(exc))
 
@@ -1547,13 +1527,13 @@ def verify_release(
 
 def build_arg_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
-        description="Verify signed rsia-v1.0.1-kernel release tag, CI run, Release assets, and completion records."
+        description="Verify the owner-approved rsia-v1.0.1-kernel release tag, CI run, Release assets, and completion records."
     )
     parser.add_argument(
         "--phase",
         required=True,
         choices=("tag", "complete"),
-        help="Verification phase: 'tag' checks signed tag + CI run + Release assets; 'complete' also verifies S' ledger records.",
+        help="Verification phase: 'tag' checks the approved tag + CI run + Release assets; 'complete' also verifies S' ledger records.",
     )
     parser.add_argument(
         "--repo-root",
@@ -1564,12 +1544,12 @@ def build_arg_parser() -> argparse.ArgumentParser:
     parser.add_argument(
         "--tag",
         default=DEFAULT_TAG,
-        help=f"Signed annotated release tag name (default: {DEFAULT_TAG}).",
+        help=f"Annotated release tag name (default: {DEFAULT_TAG}).",
     )
     parser.add_argument(
         "--commit",
         default=None,
-        help="Optional expected tag target commit S (verified against the resolved signed tag commit).",
+        help="Optional expected tag target commit S (verified against the resolved approved tag commit).",
     )
     parser.add_argument(
         "--complete-commit",

@@ -1,0 +1,23 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "development-edit-template-register.request",
+  "x-anchors": [
+    "plan2:D-107",
+    "plan2:RV-26"
+  ],
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "request_key",
+    "template"
+  ],
+  "properties": {
+    "request_key": {
+      "type": "string",
+      "x-note": "长度与字符集见 N5-Q02"
+    },
+    "template": {
+      "$ref": "urn:rsia:n5:skill-edit-batch"
+    }
+  }
+}

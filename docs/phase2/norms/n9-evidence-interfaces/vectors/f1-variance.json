@@ -1,0 +1,271 @@
+{
+  "anchors": [
+    "plan2:D-105",
+    "plan2:D-116",
+    "plan2:RV-103"
+  ],
+  "note": "合成数据；不涉及门限判定",
+  "cases": [
+    {
+      "name": "positive_between",
+      "input": {
+        "clusters": [
+          {
+            "cluster_id": "syn-1",
+            "invalid": false,
+            "treatment_y": [
+              1,
+              1
+            ],
+            "control_y": [
+              0,
+              0
+            ]
+          },
+          {
+            "cluster_id": "syn-2",
+            "invalid": false,
+            "treatment_y": [
+              1,
+              0
+            ],
+            "control_y": [
+              0,
+              0
+            ]
+          },
+          {
+            "cluster_id": "syn-3",
+            "invalid": false,
+            "treatment_y": [
+              0,
+              0
+            ],
+            "control_y": [
+              1,
+              1
+            ]
+          },
+          {
+            "cluster_id": "syn-4",
+            "invalid": false,
+            "treatment_y": [
+              1,
+              1
+            ],
+            "control_y": [
+              1,
+              0
+            ]
+          }
+        ]
+      },
+      "expected": {
+        "n_valid": 4,
+        "sigma2_t": {
+          "num": 1,
+          "den": 8
+        },
+        "sigma2_c": {
+          "num": 1,
+          "den": 8
+        },
+        "s2_d": {
+          "num": 3,
+          "den": 4
+        },
+        "tau2_untruncated": {
+          "num": 5,
+          "den": 8
+        },
+        "tau2_truncated_to_zero": false,
+        "tau2": {
+          "num": 5,
+          "den": 8
+        },
+        "sigma_d_squared": {
+          "num": 17,
+          "den": 24
+        }
+      }
+    },
+    {
+      "name": "tau2_truncated",
+      "input": {
+        "clusters": [
+          {
+            "cluster_id": "syn-1",
+            "invalid": false,
+            "treatment_y": [
+              1,
+              0
+            ],
+            "control_y": [
+              1,
+              0
+            ]
+          },
+          {
+            "cluster_id": "syn-2",
+            "invalid": false,
+            "treatment_y": [
+              0,
+              1
+            ],
+            "control_y": [
+              0,
+              1
+            ]
+          },
+          {
+            "cluster_id": "syn-3",
+            "invalid": false,
+            "treatment_y": [
+              1,
+              0
+            ],
+            "control_y": [
+              0,
+              1
+            ]
+          }
+        ]
+      },
+      "expected": {
+        "n_valid": 3,
+        "sigma2_t": {
+          "num": 1,
+          "den": 2
+        },
+        "sigma2_c": {
+          "num": 1,
+          "den": 2
+        },
+        "s2_d": {
+          "num": 0,
+          "den": 1
+        },
+        "tau2_untruncated": {
+          "num": -1,
+          "den": 2
+        },
+        "tau2_truncated_to_zero": true,
+        "tau2": {
+          "num": 0,
+          "den": 1
+        },
+        "sigma_d_squared": {
+          "num": 1,
+          "den": 3
+        }
+      }
+    },
+    {
+      "name": "invalid_excluded",
+      "input": {
+        "clusters": [
+          {
+            "cluster_id": "syn-1",
+            "invalid": false,
+            "treatment_y": [
+              1,
+              1
+            ],
+            "control_y": [
+              0,
+              0
+            ]
+          },
+          {
+            "cluster_id": "syn-2",
+            "invalid": false,
+            "treatment_y": [
+              1,
+              1
+            ],
+            "control_y": [
+              1,
+              1
+            ]
+          },
+          {
+            "cluster_id": "syn-3",
+            "invalid": false,
+            "treatment_y": [
+              0,
+              1
+            ],
+            "control_y": [
+              1,
+              1
+            ]
+          },
+          {
+            "cluster_id": "syn-4",
+            "invalid": true,
+            "treatment_y": [
+              1,
+              1
+            ],
+            "control_y": [
+              0,
+              0
+            ]
+          },
+          {
+            "cluster_id": "syn-5",
+            "invalid": false,
+            "treatment_y": [
+              1,
+              0
+            ],
+            "control_y": [
+              0,
+              0
+            ]
+          },
+          {
+            "cluster_id": "syn-6",
+            "invalid": false,
+            "treatment_y": [
+              0,
+              0
+            ],
+            "control_y": [
+              0,
+              0
+            ]
+          }
+        ]
+      },
+      "expected": {
+        "n_valid": 5,
+        "sigma2_t": {
+          "num": 1,
+          "den": 5
+        },
+        "sigma2_c": {
+          "num": 0,
+          "den": 1
+        },
+        "s2_d": {
+          "num": 13,
+          "den": 40
+        },
+        "tau2_untruncated": {
+          "num": 9,
+          "den": 40
+        },
+        "tau2_truncated_to_zero": false,
+        "tau2": {
+          "num": 9,
+          "den": 40
+        },
+        "sigma_d_squared": {
+          "num": 7,
+          "den": 24
+        }
+      }
+    }
+  ]
+}

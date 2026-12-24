@@ -1,0 +1,180 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "model-service-registration.v1.schema.json",
+  "title": "rsia.model_service_registration.v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "model_digest",
+    "pricing_version",
+    "transport_code_digest",
+    "service_id",
+    "protocol",
+    "endpoint",
+    "model",
+    "credential_kind",
+    "credential_environment_key",
+    "credential_principal",
+    "max_output_tokens",
+    "timeout_ms",
+    "price",
+    "sampling_support",
+    "declared_default_effort"
+  ],
+  "x-maxBytes": 16384,
+  "x-maxBytes-of": "JCS",
+  "properties": {
+    "schema": {
+      "const": "rsia.model_service_registration.v1"
+    },
+    "service_id": {
+      "type": "string",
+      "pattern": "^[a-z0-9-]{1,64}$"
+    },
+    "protocol": {
+      "const": "chat_completions_nonstream_v1"
+    },
+    "endpoint": {
+      "type": "string",
+      "maxLength": 512,
+      "x-maxBytes": 512,
+      "anyOf": [
+        {
+          "pattern": "^https://[^/?#@]+(/[^?#]*)?$"
+        },
+        {
+          "pattern": "^http://(127\\.0\\.0\\.1|\\[::1\\]):[0-9]{1,5}(/[^?#]*)?$"
+        }
+      ]
+    },
+    "model": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128,
+      "x-maxBytes": 128
+    },
+    "credential_kind": {
+      "enum": [
+        "console_api_key",
+        "cloud_provider",
+        "local_loopback"
+      ],
+      "x-note": "值域外与闭合违反分属两个错误码"
+    },
+    "credential_environment_key": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "pattern": "^[A-Z][A-Z0-9_]{0,63}$"
+    },
+    "credential_principal": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128,
+      "x-maxBytes": 128
+    },
+    "max_output_tokens": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 32768
+    },
+    "timeout_ms": {
+      "type": "integer",
+      "minimum": 1000,
+      "maximum": 600000
+    },
+    "price": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "currency",
+        "input_micros_per_mtok",
+        "output_micros_per_mtok"
+      ],
+      "properties": {
+        "currency": {
+          "const": "USD"
+        },
+        "input_micros_per_mtok": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 1000000000000
+        },
+        "output_micros_per_mtok": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 1000000000000
+        }
+      }
+    },
+    "sampling_support": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "enum": [
+          "vendor_default_v1",
+          "temperature_zero_v1"
+        ]
+      },
+      "x-note": "重复与次序未约束，见 n6-q8c"
+    },
+    "declared_default_effort": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "pattern": "^[a-z0-9_-]{1,32}$"
+    },
+    "model_digest": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "pricing_version": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "transport_code_digest": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "required": [
+          "endpoint"
+        ],
+        "properties": {
+          "endpoint": {
+            "pattern": "^https://"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "credential_kind": {
+            "enum": [
+              "console_api_key",
+              "cloud_provider"
+            ]
+          },
+          "credential_environment_key": {
+            "type": "string"
+          }
+        }
+      },
+      "else": {
+        "properties": {
+          "credential_kind": {
+            "const": "local_loopback"
+          },
+          "credential_environment_key": {
+            "type": "null"
+          }
+        }
+      }
+    }
+  ]
+}

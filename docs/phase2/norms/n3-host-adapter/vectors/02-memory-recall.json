@@ -1,0 +1,100 @@
+{
+  "id": "host-adapter-02-memory-recall",
+  "sequence": 2,
+  "anchors": [
+    "plan2:AM-55",
+    "plan2:D-96",
+    "plan2:D-115",
+    "plan2:RV-72",
+    "plan2:A2-28",
+    "plan2:ER-15"
+  ],
+  "applicability": {
+    "applicable_when": "always"
+  },
+  "env": [
+    "RSIA_ENDPOINT",
+    "RSIA_AGENT_TOKEN_FILE",
+    "RSIA_HOST_TOKEN_FILE",
+    "RSIA_STATE_DIR"
+  ],
+  "suite": {
+    "order_by": "sequence",
+    "state_dir": "shared"
+  },
+  "placeholders": {
+    "${WORKSPACE}": {
+      "substituted_by": "runner",
+      "value": "absolute_path",
+      "exists": true,
+      "symlinks_resolved": true,
+      "inside_git_worktree": false,
+      "json_string_escaped": true
+    }
+  },
+  "status_source": {
+    "stream": "stderr",
+    "line": "last",
+    "format": "json",
+    "field": "status"
+  },
+  "preconditions": [
+    "回环实例须在运行，零付费",
+    "恰有 1 个 active 库",
+    "Agent 与 Host 令牌的 host_class 相同",
+    "该类 mcp_bridge 指针的记忆策略已启用",
+    "运行器用 Host 身份写入并晋升种子记忆 1 条",
+    "种子须与提问相关，约束见 seed_memory",
+    "被测命令不自带作用域参数与库参数"
+  ],
+  "steps": [
+    {
+      "step": 1,
+      "command": "recall_command",
+      "stdin": {
+        "schema": "rsia.hook_input.v1",
+        "session_id": "conformance-session-a",
+        "prompt": "cargo test 失败时如何处理",
+        "event": "user_prompt",
+        "cwd": "${WORKSPACE}",
+        "host_model": null,
+        "host_version": null
+      },
+      "expect": {
+        "exit_code": 0,
+        "status": "delivered",
+        "stdout_watermark": {
+          "block_tag": "rsia_memory_context",
+          "open_tag_regex": "<rsia_memory_context watermark=\"rsia-derived:([0-9a-f]{64})\">",
+          "close_tag": "</rsia_memory_context>",
+          "digest": "SHA-256",
+          "digest_input": "开闭标签之间的全部字节（含首尾换行）",
+          "relation": "hex(digest(digest_input)) == capture_group_1"
+        }
+      }
+    }
+  ],
+  "seed_memory": {
+    "writer": "runner",
+    "identity_role": "host",
+    "count": 1,
+    "promoted": true,
+    "promote_target_scope": {
+      "equals": "project_scope_of_cwd",
+      "formula": "'proj:' + hex(SHA-256(UTF-8('rsia.project_scope.v1\\0' + WORKSPACE)))[0:32]"
+    },
+    "session_id_not_in": [
+      "conformance-session-a",
+      "conformance-session-b",
+      "conformance-session-c",
+      "conformance-session-d"
+    ],
+    "command_differs_from": {
+      "vector": 3,
+      "value": "cargo test"
+    },
+    "content_differs_from": {
+      "vector": 3
+    }
+  }
+}

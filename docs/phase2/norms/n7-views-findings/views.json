@@ -1,0 +1,505 @@
+{
+  "anchors": [
+    "plan2:AM-27",
+    "plan2:AM-54",
+    "plan2:D-69",
+    "plan2:D-95",
+    "plan2:H1-04"
+  ],
+  "common_rules": {
+    "scope": "dependency",
+    "needed_by": [
+      "plan2:AM-54",
+      "plan2:D-95"
+    ],
+    "page_size_default": 25,
+    "request_max_bytes": 16384,
+    "response_max_bytes": 458752,
+    "item_max_bytes": 456704,
+    "cursor_max_bytes": 512,
+    "denied_principals": {
+      "roles": [
+        "Agent",
+        "Host"
+      ],
+      "http_status": 403,
+      "code": "forbidden",
+      "checked_before_wiring": true
+    },
+    "bff_path": "POST /api/view/<name>",
+    "serve_path": "POST /v1/manage/<name>",
+    "shape_error": {
+      "code": "invalid_input",
+      "http_status": 400,
+      "cursor_null_included": true
+    },
+    "response_envelope": {
+      "required": [
+        "items",
+        "next_cursor",
+        "as_of_ms"
+      ],
+      "memory_views_also_required": [
+        "as_of_seq"
+      ]
+    },
+    "revoked_stub": {
+      "keys": [
+        "id",
+        "state"
+      ],
+      "state": "revoked",
+      "other_keys_allowed": false
+    },
+    "truncation": {
+      "item_flag": "item_truncated",
+      "cut_at": "utf8_char_boundary",
+      "item_over": "item_max_bytes",
+      "page_over": "response_max_bytes",
+      "next_cursor_from": "last_returned_item",
+      "applies_to": "paginated"
+    }
+  },
+  "views": [
+    {
+      "name": "view.candidates.list",
+      "principals": [
+        "Observer",
+        "Admin",
+        "Evaluator"
+      ],
+      "wired_stage": "H-1",
+      "paginated": true,
+      "page_size": {
+        "default": 25,
+        "max": 100
+      },
+      "order": [
+        {
+          "key": "created_at_ms",
+          "dir": "desc"
+        },
+        {
+          "key": "seq",
+          "dir": "desc"
+        }
+      ],
+      "indexes": [
+        "view_candidate_index_keyset",
+        "view_candidate_index_state"
+      ],
+      "request_max_bytes": 16384,
+      "response_max_bytes": 458752,
+      "cursor_max_bytes": 512,
+      "item_max_bytes": 456704,
+      "request_schema": "schemas/view.candidates.list.request.schema.json",
+      "response_schema": "schemas/view.candidates.list.response.schema.json",
+      "scope": "extra"
+    },
+    {
+      "name": "view.candidates.pending",
+      "principals": [
+        "Observer",
+        "Admin",
+        "Evaluator"
+      ],
+      "wired_stage": "H-1",
+      "paginated": true,
+      "page_size": {
+        "default": 25,
+        "max": 100
+      },
+      "order": [
+        {
+          "key": "created_at_ms",
+          "dir": "desc"
+        },
+        {
+          "key": "seq",
+          "dir": "desc"
+        }
+      ],
+      "indexes": [
+        "view_candidate_index_state"
+      ],
+      "request_max_bytes": 16384,
+      "response_max_bytes": 458752,
+      "cursor_max_bytes": 512,
+      "item_max_bytes": 456704,
+      "request_schema": "schemas/view.candidates.pending.request.schema.json",
+      "response_schema": "schemas/view.candidates.pending.response.schema.json",
+      "scope": "dependency",
+      "needed_by": [
+        "plan2:D-75",
+        "plan2:RV-121"
+      ],
+      "row_filter": {
+        "state": "pending"
+      }
+    },
+    {
+      "name": "view.candidate.diff",
+      "principals": [
+        "Observer",
+        "Admin",
+        "Evaluator"
+      ],
+      "wired_stage": "H-1",
+      "paginated": false,
+      "page_size": null,
+      "order": [],
+      "indexes": [],
+      "request_max_bytes": 16384,
+      "response_max_bytes": 458752,
+      "cursor_max_bytes": 512,
+      "item_max_bytes": null,
+      "request_schema": "schemas/view.candidate.diff.request.schema.json",
+      "response_schema": null,
+      "response_pending": "N7-P1",
+      "body_max_bytes": 262144,
+      "over_limit_flag": "truncated",
+      "scope": "extra",
+      "non_paginated": {
+        "page_size": "type_checked_ignored",
+        "cursor": {
+          "rejected_with": "invalid_cursor",
+          "over_max_bytes": "view_bound_exceeded"
+        },
+        "next_cursor": null
+      }
+    },
+    {
+      "name": "view.releases.chain",
+      "principals": [
+        "Observer",
+        "Admin",
+        "Evaluator"
+      ],
+      "wired_stage": "H-1",
+      "paginated": false,
+      "page_size": null,
+      "order": [],
+      "indexes": [],
+      "request_max_bytes": 16384,
+      "response_max_bytes": 458752,
+      "cursor_max_bytes": 512,
+      "item_max_bytes": null,
+      "request_schema": "schemas/view.releases.chain.request.schema.json",
+      "response_schema": "schemas/view.releases.chain.response.schema.json",
+      "max_nodes": 200,
+      "over_limit_flag": "truncated",
+      "response_status": "pending",
+      "scope": "extra",
+      "non_paginated": {
+        "page_size": "type_checked_ignored",
+        "cursor": {
+          "rejected_with": "invalid_cursor",
+          "over_max_bytes": "view_bound_exceeded"
+        },
+        "next_cursor": null
+      }
+    },
+    {
+      "name": "view.reports.list",
+      "principals": [
+        "Observer",
+        "Admin",
+        "Evaluator"
+      ],
+      "wired_stage": "H-1",
+      "paginated": true,
+      "page_size": {
+        "default": 25,
+        "max": 100
+      },
+      "order": [
+        {
+          "key": "created_at_ms",
+          "dir": "desc"
+        },
+        {
+          "key": "seq",
+          "dir": "desc"
+        }
+      ],
+      "indexes": [
+        "view_report_index_keyset",
+        "view_report_index_kind"
+      ],
+      "request_max_bytes": 16384,
+      "response_max_bytes": 458752,
+      "cursor_max_bytes": 512,
+      "item_max_bytes": 456704,
+      "request_schema": "schemas/view.reports.list.request.schema.json",
+      "response_schema": "schemas/view.reports.list.response.schema.json",
+      "scope": "extra"
+    },
+    {
+      "name": "view.skills.list",
+      "principals": [
+        "Observer",
+        "Admin",
+        "Evaluator"
+      ],
+      "wired_stage": "H-1",
+      "paginated": true,
+      "page_size": {
+        "default": 25,
+        "max": 50
+      },
+      "order": [
+        {
+          "key": "skill_id",
+          "dir": "asc"
+        }
+      ],
+      "indexes": [],
+      "request_max_bytes": 16384,
+      "response_max_bytes": 458752,
+      "cursor_max_bytes": 512,
+      "item_max_bytes": 456704,
+      "request_schema": "schemas/view.skills.list.request.schema.json",
+      "response_schema": "schemas/view.skills.list.response.schema.json",
+      "scope": "extra"
+    },
+    {
+      "name": "view.skills.search",
+      "principals": [
+        "Observer",
+        "Admin",
+        "Evaluator"
+      ],
+      "wired_stage": "H-1",
+      "paginated": true,
+      "page_size": {
+        "default": 25,
+        "max": 50
+      },
+      "order": [
+        {
+          "key": "score",
+          "dir": "desc"
+        },
+        {
+          "key": "skill_id",
+          "dir": "asc"
+        }
+      ],
+      "indexes": [],
+      "request_max_bytes": 16384,
+      "response_max_bytes": 458752,
+      "cursor_max_bytes": 512,
+      "item_max_bytes": 456704,
+      "request_schema": "schemas/view.skills.search.request.schema.json",
+      "response_schema": null,
+      "response_pending": "N7-P2",
+      "scope": "extra"
+    },
+    {
+      "name": "view.jobs.list",
+      "principals": [
+        "Observer",
+        "Admin",
+        "Evaluator"
+      ],
+      "wired_stage": "H-1",
+      "paginated": true,
+      "page_size": {
+        "default": 25,
+        "max": 100
+      },
+      "order": [
+        {
+          "key": "created_at",
+          "dir": "desc"
+        },
+        {
+          "key": "job_id",
+          "dir": "desc"
+        }
+      ],
+      "indexes": [
+        "objects_view_job",
+        "objects_view_job_state",
+        "objects_view_job_operation"
+      ],
+      "request_max_bytes": 16384,
+      "response_max_bytes": 458752,
+      "cursor_max_bytes": 512,
+      "item_max_bytes": 456704,
+      "request_schema": "schemas/view.jobs.list.request.schema.json",
+      "response_schema": "schemas/view.jobs.list.response.schema.json",
+      "response_partial": "N7-P3",
+      "response_status": "pending",
+      "scope": "extra"
+    },
+    {
+      "name": "view.budget.summary",
+      "principals": [
+        "Observer",
+        "Admin",
+        "Evaluator"
+      ],
+      "wired_stage": "H-1",
+      "paginated": true,
+      "page_size": {
+        "default": 25,
+        "max": 100
+      },
+      "order": [
+        {
+          "key": "billing_scope",
+          "dir": "asc"
+        }
+      ],
+      "indexes": [
+        "root_budget_namespaces_ns"
+      ],
+      "request_max_bytes": 16384,
+      "response_max_bytes": 458752,
+      "cursor_max_bytes": 512,
+      "item_max_bytes": 456704,
+      "request_schema": "schemas/view.budget.summary.request.schema.json",
+      "response_schema": "schemas/view.budget.summary.response.schema.json",
+      "response_partial": "N7-P4",
+      "response_status": "pending",
+      "scope": "extra"
+    },
+    {
+      "name": "view.memory.banks",
+      "principals": [
+        "Observer",
+        "Admin",
+        "Evaluator"
+      ],
+      "wired_stage": "A-2",
+      "paginated": true,
+      "page_size": {
+        "default": 25,
+        "max": 100
+      },
+      "order": [
+        {
+          "key": "bank_id",
+          "dir": "asc"
+        }
+      ],
+      "indexes": [
+        "memory_banks_namespace"
+      ],
+      "request_max_bytes": 16384,
+      "response_max_bytes": 458752,
+      "cursor_max_bytes": 512,
+      "item_max_bytes": 456704,
+      "request_schema": "schemas/view.memory.banks.request.schema.json",
+      "response_schema": "schemas/view.memory.banks.response.schema.json",
+      "response_partial": "N7-P5",
+      "response_status": "pending",
+      "scope": "extra"
+    },
+    {
+      "name": "view.memory.records",
+      "principals": [
+        "Observer",
+        "Admin",
+        "Evaluator"
+      ],
+      "wired_stage": "A-2",
+      "paginated": true,
+      "page_size": {
+        "default": 25,
+        "max": 50
+      },
+      "order": [
+        {
+          "key": "commit_seq",
+          "dir": "desc"
+        }
+      ],
+      "indexes": [
+        "memory_records_seq",
+        "memory_records_state_seq",
+        "memory_records_scope_seq",
+        "memory_records_scope"
+      ],
+      "request_max_bytes": 16384,
+      "response_max_bytes": 458752,
+      "cursor_max_bytes": 512,
+      "item_max_bytes": 456704,
+      "request_schema": "schemas/view.memory.records.request.schema.json",
+      "response_schema": "schemas/view.memory.records.response.schema.json",
+      "scope": "extra"
+    },
+    {
+      "name": "view.memory.recall",
+      "principals": [
+        "Observer",
+        "Admin",
+        "Evaluator"
+      ],
+      "wired_stage": "A-2",
+      "paginated": true,
+      "page_size": {
+        "default": 25,
+        "max": 100
+      },
+      "order": [
+        {
+          "key": "recorded_at_ms",
+          "dir": "desc"
+        },
+        {
+          "key": "receipt_id",
+          "dir": "desc"
+        }
+      ],
+      "indexes": [
+        "memory_recall_receipts_recent",
+        "memory_recall_receipts_run"
+      ],
+      "request_max_bytes": 16384,
+      "response_max_bytes": 458752,
+      "cursor_max_bytes": 512,
+      "item_max_bytes": 456704,
+      "request_schema": "schemas/view.memory.recall.request.schema.json",
+      "response_schema": "schemas/view.memory.recall.response.schema.json",
+      "scope": "extra"
+    },
+    {
+      "name": "view.findings.list",
+      "principals": [
+        "Observer",
+        "Admin",
+        "Evaluator"
+      ],
+      "wired_stage": "H-3",
+      "paginated": true,
+      "page_size": {
+        "default": 25,
+        "max": 50
+      },
+      "order": [
+        {
+          "key": "severity",
+          "dir": "critical>warn>info"
+        },
+        {
+          "key": "finding_key",
+          "dir": "asc"
+        }
+      ],
+      "indexes": [],
+      "request_max_bytes": 16384,
+      "response_max_bytes": 458752,
+      "cursor_max_bytes": 512,
+      "item_max_bytes": 456704,
+      "request_schema": "schemas/view.findings.list.request.schema.json",
+      "response_schema": "schemas/view.findings.list.response.schema.json",
+      "per_kind_candidate_max": 64,
+      "per_kind_return_max": 14,
+      "total_max": 182,
+      "spec_total_ceiling": 200,
+      "scope": "indexed"
+    }
+  ]
+}

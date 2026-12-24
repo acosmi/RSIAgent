@@ -1,0 +1,97 @@
+{
+  "id": "host-adapter-05-invalid-input",
+  "sequence": 5,
+  "anchors": [
+    "plan2:AM-55",
+    "plan2:D-96",
+    "plan2:D-115",
+    "plan2:RV-72",
+    "plan2:A2-28"
+  ],
+  "applicability": {
+    "applicable_when": "always"
+  },
+  "env": [
+    "RSIA_ENDPOINT",
+    "RSIA_AGENT_TOKEN_FILE",
+    "RSIA_HOST_TOKEN_FILE",
+    "RSIA_STATE_DIR"
+  ],
+  "suite": {
+    "order_by": "sequence",
+    "state_dir": "shared"
+  },
+  "placeholders": {
+    "${WORKSPACE}": {
+      "substituted_by": "runner",
+      "value": "absolute_path",
+      "exists": true,
+      "symlinks_resolved": true,
+      "inside_git_worktree": false,
+      "json_string_escaped": true
+    }
+  },
+  "preconditions": [
+    "serve 状态不限"
+  ],
+  "steps": [
+    {
+      "step": 1,
+      "command": "recall_command",
+      "invalid_reason": "unknown_key",
+      "stdin": {
+        "schema": "rsia.hook_input.v1",
+        "session_id": "conformance-session-c",
+        "prompt": "cargo test",
+        "event": "user_prompt",
+        "cwd": "${WORKSPACE}",
+        "host_model": null,
+        "host_version": null,
+        "unexpected_key": true
+      },
+      "expect": {
+        "exit_code": 1,
+        "stdout": "empty"
+      }
+    },
+    {
+      "step": 2,
+      "command": "capture_command",
+      "step_applicability": {
+        "manifest_field": "capture_command",
+        "applicable_when": "not_null",
+        "otherwise": "skip_step"
+      },
+      "invalid_reason": "unknown_key",
+      "stdin": {
+        "schema": "rsia.hook_event.v1",
+        "session_id": "conformance-session-c",
+        "event": "session_end",
+        "cwd": "${WORKSPACE}",
+        "unexpected_key": true
+      },
+      "expect": {
+        "exit_code": 1,
+        "stdout": "empty"
+      }
+    },
+    {
+      "step": 3,
+      "command": "recall_command",
+      "invalid_reason": "missing_key",
+      "missing_key": "host_model",
+      "stdin": {
+        "schema": "rsia.hook_input.v1",
+        "session_id": "conformance-session-c",
+        "prompt": "cargo test",
+        "event": "user_prompt",
+        "cwd": "${WORKSPACE}",
+        "host_version": null
+      },
+      "expect": {
+        "exit_code": 1,
+        "stdout": "empty"
+      }
+    }
+  ]
+}

@@ -1,0 +1,107 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "host-certification.v1.schema.json",
+  "title": "rsia.host_certification.v1",
+  "type": "object",
+  "required": [
+    "schema",
+    "id",
+    "host_id",
+    "host_class",
+    "semver_exact",
+    "binary_sha256",
+    "mcp_protocol_version",
+    "capability_surface_digest",
+    "terms_snapshot",
+    "credential_reachability",
+    "certified_at_utc",
+    "expires_at_utc",
+    "manifest_digest",
+    "smoke_receipts_sha256",
+    "approval_presence"
+  ],
+  "x-note": "摘要与时间见 n6-q9b；续期键见 n6-q9c",
+  "x-unchecked": [
+    "host_id_equals_host_class",
+    "semver_equals_manifest_host_version",
+    "manifest_digest_matches",
+    "surface_digest_matches",
+    "now_within_validity",
+    "validity_is_90_days",
+    "id_sequence",
+    "approval_presence_matches_health",
+    "capability_level_check",
+    "renewal_conditions"
+  ],
+  "properties": {
+    "schema": {
+      "const": "rsia.host_certification.v1"
+    },
+    "id": {
+      "type": "string",
+      "pattern": "^hostcert-[a-z0-9-]{1,32}-[0-9]+\\.[0-9]+-[0-9]+$",
+      "x-note": "序号的十进制写法未写明，不限前导零"
+    },
+    "host_id": {
+      "type": "string",
+      "pattern": "^[a-z0-9-]{1,32}$"
+    },
+    "host_class": {
+      "type": "string",
+      "pattern": "^[a-z0-9-]{1,32}$"
+    },
+    "semver_exact": {
+      "type": "string",
+      "not": {
+        "pattern": "^unverified-"
+      }
+    },
+    "binary_sha256": {},
+    "mcp_protocol_version": {},
+    "capability_surface_digest": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "terms_snapshot": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": [
+          "url",
+          "retrieved_at_utc",
+          "sha256",
+          "source_grade"
+        ],
+        "properties": {
+          "url": {},
+          "retrieved_at_utc": {},
+          "sha256": {},
+          "source_grade": {
+            "const": "first_hand"
+          }
+        }
+      }
+    },
+    "credential_reachability": {},
+    "certified_at_utc": {},
+    "expires_at_utc": {},
+    "manifest_digest": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "smoke_receipts_sha256": {},
+    "approval_presence": {
+      "enum": [
+        "enforced",
+        "unenforced"
+      ]
+    },
+    "renewal_of": {
+      "type": [
+        "string",
+        "null"
+      ]
+    }
+  }
+}

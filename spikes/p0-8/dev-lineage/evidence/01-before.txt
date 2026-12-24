@@ -1,0 +1,14 @@
+$ [before] RUST_MIN_STACK=16777216 <test binary> --nocapture --test-threads=1 repro_
+running 2 tests
+test repro_candidate_cannot_be_the_next_parent ... job state=succeeded error_code=None model_calls=2
+step on the candidate parent: failed Some("not_found")
+paid model calls of the second step: 0
+parent selection record for the candidate: None
+ok
+test repro_profile_needs_a_registered_host ... freeze_profile without a registered host: Forbidden
+ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 14 filtered out; finished in 20.97s
+
+exit=0
+

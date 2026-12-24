@@ -1,0 +1,144 @@
+diff --git a/crates/evo-engine/src/formal_authority/dev.rs b/crates/evo-engine/src/formal_authority/dev.rs
+index 883d539..8df5e79 100644
+--- a/crates/evo-engine/src/formal_authority/dev.rs
++++ b/crates/evo-engine/src/formal_authority/dev.rs
+@@ -599,6 +599,20 @@ pub(crate) async fn link_lineage(
+     Ok(())
+ }
+ 
++/// The selection rule for the next step: the enabled candidate, unless there is
++/// none or its candidate record is revoked, then the zero skill parent.
++pub async fn select_parent(s: &mut Session, ctx: &Context, profile_id: &str) -> Result<String> {
++    let (selection, _) = load_profile(s, ctx, profile_id).await?;
++    let Some(enabled) = enabled_digest(s, ctx, profile_id).await? else {
++        return Ok(selection.zero_parent_digest);
++    };
++    match judge_parent(s, ctx, &enabled).await {
++        Ok(()) => Ok(enabled),
++        Err(Error::Conflict(_)) => Ok(selection.zero_parent_digest),
++        Err(error) => Err(error),
++    }
++}
++
+ /// Admission of a *new* step. Replay of stored lineage must not call this: an
+ /// ancestor stops being "currently enabled" as soon as its child is enabled.
+ pub async fn require_admissible_parent(
+diff --git a/crates/evo-engine/src/optimization.rs b/crates/evo-engine/src/optimization.rs
+index 0cd519f..82314e5 100644
+--- a/crates/evo-engine/src/optimization.rs
++++ b/crates/evo-engine/src/optimization.rs
+@@ -2725,15 +2725,41 @@ impl ManagementOptimizationRuntime {
+         // object, which has no bundle record. The evaluator's parent is the
+         // zero-skill package: the all-Keep compile of that root.
+         let parent_bundle_digest = if current.parent_is_empty_root() {
+-            crate::compiler::compile_current_in_session(
+-                &mut session,
+-                caller,
+-                &request.compiler,
+-                &Default::default(),
+-                &Default::default(),
+-            )
+-            .await?
+-            .digest
++            // The zero-skill credential is written once. Later steps replay the
++            // stored record under its own watermark: no re-store, no comparison
++            // with the current watermark.
++            let digest = current
++                .compile(&Default::default(), &Default::default())?
++                .digest;
++            let stored = session
++                .get::<crate::compiler::LoadedAuthenticatedBundleRecord>(
++                    caller,
++                    "artifact",
++                    &format!("formal-bundle-{digest}"),
++                )
++                .await?;
++            if let Some(stored) = stored {
++                crate::compiler::read_current_parent_bundle_in_session(
++                    &mut session,
++                    caller,
++                    &digest,
++                    &request.compiler.environment_digest,
++                    stored.input.revoke_watermark,
++                    &mut std::collections::BTreeSet::new(),
++                )
++                .await?;
++                digest
++            } else {
++                crate::compiler::compile_current_in_session(
++                    &mut session,
++                    caller,
++                    &request.compiler,
++                    &Default::default(),
++                    &Default::default(),
++                )
++                .await?
++                .digest
++            }
+         } else {
+             crate::formal_authority::dev::parent_record_digest(
+                 &mut session,
+diff --git a/crates/evo-engine/tests/dev_lineage_p08.rs b/crates/evo-engine/tests/dev_lineage_p08.rs
+index ecd69a3..544363f 100644
+--- a/crates/evo-engine/tests/dev_lineage_p08.rs
++++ b/crates/evo-engine/tests/dev_lineage_p08.rs
+@@ -1355,3 +1355,59 @@ async fn after_revocation_the_zero_parent() {
+         back.state, back.error, back.model_calls
+     );
+ }
++
++/// Zero skill credential written once, then read as history: the way back after a
++/// revocation.
++#[tokio::test]
++async fn zero_skill_fallback_after_revocation() {
++    // Not the text of round one: an identical candidate would reuse its bundle.
++    const AGAIN: &str = "note: again\nconfig_precedence.v1: lowest_layer_first";
++    for (case, content) in [
++        ("candidate-source", AGAIN),
++        ("unrelated-source", AGAIN),
++        ("candidate-source, same text as round one", GEN1),
++    ] {
++        println!("== {case}");
++        let fx = dev_fixture().await;
++        let mut all = Vec::new();
++        let first = first_round(&fx, &mut all).await;
++        let select = async || {
++            let mut s = fx.store.session().await.unwrap();
++            dev::select_parent(&mut s, &fx.admin, PROFILE)
++                .await
++                .unwrap()
++        };
++        assert_eq!(select().await, first);
++        if case == "unrelated-source" {
++            let (_, ids) = sources(&fx, "x", &first).await;
++            management_revoke(&fx, &ids[1]).await;
++        } else {
++            management_revoke(&fx, "run-success-r1").await;
++        }
++        let selected = select().await;
++        println!(
++            "  selection: {}",
++            if selected == fx.zero {
++                "zero skill baseline"
++            } else if selected == first {
++                "the enabled candidate"
++            } else {
++                "other"
++            }
++        );
++        assert_eq!(selected == fx.zero, case != "unrelated-source");
++        *fx.gate.edit.lock().unwrap() = edit_of("", "", Some(content));
++        // Fresh sources only: a control that still lists the revoked run is refused.
++        let (back, _) = round(&fx, "r2", &fx.zero.clone(), &mut Vec::new()).await;
++        println!(
++            "  step on the zero parent: {} {:?} paid_model_calls={}",
++            back.state, back.error, back.model_calls
++        );
++        if content == AGAIN {
++            assert_eq!(back.state, "succeeded");
++            let (_, _, scores) = evaluated(&fx, &back).await;
++            println!("  scores (parent, candidate)={scores:?}");
++            assert!(scores.iter().all(|(parent, _)| *parent == 0));
++        }
++    }
++}

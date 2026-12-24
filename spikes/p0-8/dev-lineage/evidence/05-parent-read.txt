@@ -1,0 +1,90 @@
+$ [main] RUST_MIN_STACK=16777216 <test binary> --nocapture --test-threads=1 second_generation
+running 1 test
+test second_generation_across_revocations ... == parent read as history=false: no-revocation
+step-r1: job state=succeeded error_code=None model_calls=2
+  task="F-L2-B-M-s1" parent_score_micros=0 candidate_score_micros=1000000
+  task="F-L2-B-E-s1" parent_score_micros=0 candidate_score_micros=0
+  parent bundle=bd42facc433f3222b7bcc62f268ec0350a71a962abcbf54fd3edd8017041f05b
+  candidate bundle=3ed729ec4c9d308a0af0bca7d5b79c97fe590c81568ce74aa6ab0d0e8edd0df1
+enabled candidate 3ed729ec.. source_ids=["run-failure-r1", "run-success-r1"]
+step-r2: job state=succeeded error_code=None model_calls=2
+  no-revocation: succeeded None paid_model_calls=2
+  task="F-L2-B-M-s1" parent_score_micros=1000000 candidate_score_micros=1000000
+  task="F-L2-B-E-s1" parent_score_micros=0 candidate_score_micros=1000000
+  parent bundle=3ed729ec4c9d308a0af0bca7d5b79c97fe590c81568ce74aa6ab0d0e8edd0df1
+  candidate bundle=3d16348f7f9cf6833c6c52b3117678798a76cfd032a8e7829e7bddef44b493c0
+  scores=[(0, 1000000), (1000000, 1000000)]
+== parent read as history=false: unrelated-source
+step-r1: job state=succeeded error_code=None model_calls=2
+  task="F-L2-B-M-s1" parent_score_micros=0 candidate_score_micros=1000000
+  task="F-L2-B-E-s1" parent_score_micros=0 candidate_score_micros=0
+  parent bundle=bd42facc433f3222b7bcc62f268ec0350a71a962abcbf54fd3edd8017041f05b
+  candidate bundle=3ed729ec4c9d308a0af0bca7d5b79c97fe590c81568ce74aa6ab0d0e8edd0df1
+enabled candidate 3ed729ec.. source_ids=["run-failure-r1", "run-success-r1"]
+  source.revoke run-success-x: succeeded None watermark=Some(2)
+step-r2: job state=blocked error_code=Some("blocked_partial_commit") model_calls=2
+  unrelated-source: blocked Some("blocked_partial_commit") paid_model_calls=2
+  current verification of the parent at watermark 2: Err(Conflict("compiled bundle record identity mismatch"))
+== parent read as history=true: no-revocation
+step-r1: job state=succeeded error_code=None model_calls=2
+  task="F-L2-B-M-s1" parent_score_micros=0 candidate_score_micros=1000000
+  task="F-L2-B-E-s1" parent_score_micros=0 candidate_score_micros=0
+  parent bundle=bd42facc433f3222b7bcc62f268ec0350a71a962abcbf54fd3edd8017041f05b
+  candidate bundle=3ed729ec4c9d308a0af0bca7d5b79c97fe590c81568ce74aa6ab0d0e8edd0df1
+enabled candidate 3ed729ec.. source_ids=["run-failure-r1", "run-success-r1"]
+step-r2: job state=succeeded error_code=None model_calls=2
+  no-revocation: succeeded None paid_model_calls=2
+  task="F-L2-B-M-s1" parent_score_micros=1000000 candidate_score_micros=1000000
+  task="F-L2-B-E-s1" parent_score_micros=0 candidate_score_micros=1000000
+  parent bundle=3ed729ec4c9d308a0af0bca7d5b79c97fe590c81568ce74aa6ab0d0e8edd0df1
+  candidate bundle=3d16348f7f9cf6833c6c52b3117678798a76cfd032a8e7829e7bddef44b493c0
+  scores=[(0, 1000000), (1000000, 1000000)]
+== parent read as history=true: unrelated-source
+step-r1: job state=succeeded error_code=None model_calls=2
+  task="F-L2-B-M-s1" parent_score_micros=0 candidate_score_micros=1000000
+  task="F-L2-B-E-s1" parent_score_micros=0 candidate_score_micros=0
+  parent bundle=bd42facc433f3222b7bcc62f268ec0350a71a962abcbf54fd3edd8017041f05b
+  candidate bundle=3ed729ec4c9d308a0af0bca7d5b79c97fe590c81568ce74aa6ab0d0e8edd0df1
+enabled candidate 3ed729ec.. source_ids=["run-failure-r1", "run-success-r1"]
+  source.revoke run-success-x: succeeded None watermark=Some(2)
+step-r2: job state=succeeded error_code=None model_calls=2
+  unrelated-source: succeeded None paid_model_calls=2
+  task="F-L2-B-M-s1" parent_score_micros=1000000 candidate_score_micros=1000000
+  task="F-L2-B-E-s1" parent_score_micros=0 candidate_score_micros=1000000
+  parent bundle=3ed729ec4c9d308a0af0bca7d5b79c97fe590c81568ce74aa6ab0d0e8edd0df1
+  candidate bundle=3d16348f7f9cf6833c6c52b3117678798a76cfd032a8e7829e7bddef44b493c0
+  scores=[(0, 1000000), (1000000, 1000000)]
+== parent read as history=true: candidate-source
+step-r1: job state=succeeded error_code=None model_calls=2
+  task="F-L2-B-M-s1" parent_score_micros=0 candidate_score_micros=1000000
+  task="F-L2-B-E-s1" parent_score_micros=0 candidate_score_micros=0
+  parent bundle=bd42facc433f3222b7bcc62f268ec0350a71a962abcbf54fd3edd8017041f05b
+  candidate bundle=3ed729ec4c9d308a0af0bca7d5b79c97fe590c81568ce74aa6ab0d0e8edd0df1
+enabled candidate 3ed729ec.. source_ids=["run-failure-r1", "run-success-r1"]
+  source.revoke run-success-r1: succeeded None watermark=Some(2)
+  derive: Err(Conflict("formal content's dependency closure holds run run-success-r1, whose source was revoked"))
+  current verification of the candidate: Err(Conflict("compiled bundle record identity mismatch"))
+ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 10 filtered out; finished in 241.03s
+
+exit=0
+
+$ [main] RUST_MIN_STACK=16777216 <test binary> --nocapture --test-threads=1 enable_does_not
+running 1 test
+test enable_does_not_age_the_parent_record ... step-r1: job state=succeeded error_code=None model_calls=2
+  task="F-L2-B-M-s1" parent_score_micros=0 candidate_score_micros=1000000
+  task="F-L2-B-E-s1" parent_score_micros=0 candidate_score_micros=0
+  parent bundle=bd42facc433f3222b7bcc62f268ec0350a71a962abcbf54fd3edd8017041f05b
+  candidate bundle=3ed729ec4c9d308a0af0bca7d5b79c97fe590c81568ce74aa6ab0d0e8edd0df1
+  current verification before enable: Ok("1430b0313314cecaf0a6f2145d6ba08483c85bacb125634c5aa20df409d7b30f")
+enabled candidate 3ed729ec.. source_ids=["run-failure-r1", "run-success-r1"]
+  current verification after enable:  Ok("1430b0313314cecaf0a6f2145d6ba08483c85bacb125634c5aa20df409d7b30f")
+  current verification after disable: Ok("1430b0313314cecaf0a6f2145d6ba08483c85bacb125634c5aa20df409d7b30f")
+  stored observations: watermark=1 live_profile_pointer_digest=null closure_kinds=["artifact", "artifact", "artifact", "artifact"]
+ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 10 filtered out; finished in 27.81s
+
+exit=0
+

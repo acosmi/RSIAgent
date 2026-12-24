@@ -1,0 +1,457 @@
+{
+  "anchors": [
+    "plan2:AM-54",
+    "plan2:D-95",
+    "plan2:D-111",
+    "plan2:RV-04",
+    "plan2:RV-10",
+    "plan2:RV-21"
+  ],
+  "rules": {
+    "per_kind_candidate_max": 64,
+    "per_kind_return_max": 14,
+    "truncated_when": "candidates>=64 或 candidates>14",
+    "within_kind_order": "unacked_first_stable",
+    "sort": [
+      "severity critical,warn,info",
+      "finding_key asc"
+    ],
+    "since_ms_null_when": [
+      "记录无时间列",
+      "never:<YYYY-MM>",
+      "capacity_near_limit"
+    ],
+    "month": "UTC(as_of_ms) YYYY-MM",
+    "identifier_fallback": "sha256(utf8) 前 16 位十六进制",
+    "ack_capacity": 10000,
+    "notices_see": "n4-http-routes/schemas/prepare-v2.response.schema.json",
+    "notices": {
+      "max_items": 5,
+      "max_jcs_bytes": 1024,
+      "on_overflow": "stop",
+      "cache_seconds": 60
+    }
+  },
+  "summary_templates": {
+    "budget_low": "billing_scope {id} used {percent}% of limit",
+    "budget_low_note": "条文举例，取整不约束",
+    "others": "not_frozen:OQ-17"
+  },
+  "kinds": [
+    {
+      "kind": "host_cert_expiring",
+      "severity": [
+        "warn",
+        "critical"
+      ],
+      "ackable": true,
+      "in_notices": true,
+      "stage": "A-3",
+      "condition": {
+        "warn_age_days": 60,
+        "critical_age_days": 90,
+        "inclusive": true
+      },
+      "sources": {
+        "records": [
+          "rsia.host_certification.v1"
+        ],
+        "access": "id 前缀主键区间"
+      },
+      "read_bound": {
+        "rows_per_instance": 100
+      },
+      "subject_id": "<host_id>",
+      "occurrence": "<certification_id>[#expired]",
+      "since_ms_from": "认证记录时间"
+    },
+    {
+      "kind": "budget_low",
+      "severity": [
+        "warn"
+      ],
+      "ackable": true,
+      "in_notices": true,
+      "stage": "H-3",
+      "condition": {
+        "used_plus_reserved_percent_min": 80,
+        "excludes": "stopped"
+      },
+      "sources": {
+        "tables": [
+          "root_budgets"
+        ],
+        "indexes": [
+          "root_budget_namespaces_ns"
+        ]
+      },
+      "read_bound": {
+        "rows_per_billing_scope": 1
+      },
+      "subject_id": "<billing_scope>",
+      "occurrence": "<budget_authorization_id>",
+      "since_ms_from": "created_at*1000",
+      "since_ms_source_ref": "crates/evo-storage/migrations/0005_root_budget.sql:19@df5fc78"
+    },
+    {
+      "kind": "budget_unreconciled",
+      "severity": [
+        "warn"
+      ],
+      "ackable": true,
+      "in_notices": true,
+      "stage": "H-3",
+      "condition": {
+        "state": "uncertain",
+        "min_age_seconds": 86400,
+        "inclusive": true
+      },
+      "sources": {
+        "tables": [
+          "root_budget_calls"
+        ],
+        "indexes": [
+          "root_budget_calls_active"
+        ],
+        "time_column": "dispatched_at",
+        "time_unit": "s"
+      },
+      "read_bound": {
+        "rows_per_billing_scope": 64,
+        "order_by": false
+      },
+      "subject_id": "<billing_scope>",
+      "occurrence": "<call_id>",
+      "since_ms_from": "dispatched_at*1000"
+    },
+    {
+      "kind": "candidate_pending_stale",
+      "severity": [
+        "info"
+      ],
+      "ackable": true,
+      "in_notices": false,
+      "stage": "H-3",
+      "condition": {
+        "state": "pending",
+        "min_age_days": 7,
+        "inclusive": true
+      },
+      "sources": {
+        "tables": [
+          "view_candidate_index"
+        ],
+        "indexes": [
+          "view_candidate_index_state"
+        ]
+      },
+      "read_bound": {
+        "rows": 64
+      },
+      "subject_id": "<candidate_id>",
+      "occurrence": "<candidate_id>",
+      "since_ms_from": "created_at_ms"
+    },
+    {
+      "kind": "rollback_recorded",
+      "severity": [
+        "warn"
+      ],
+      "ackable": true,
+      "in_notices": true,
+      "stage": "H-3",
+      "condition": {
+        "release_state": "rolled_back",
+        "time_window": null
+      },
+      "sources": {
+        "records": [
+          "PersistentRelease 发布链"
+        ]
+      },
+      "read_bound": {
+        "nodes_per_pointer": 200
+      },
+      "subject_id": "<profile_id>",
+      "occurrence": "<release_id>",
+      "since_ms_from": null
+    },
+    {
+      "kind": "job_blocked",
+      "severity": [
+        "warn"
+      ],
+      "ackable": true,
+      "in_notices": true,
+      "stage": "H-3",
+      "condition": {
+        "latest_job_state": "blocked"
+      },
+      "sources": {
+        "tables": [
+          "objects"
+        ],
+        "indexes": [
+          "objects_view_job_operation"
+        ]
+      },
+      "read_bound": {
+        "rows_per_operation_name": 1,
+        "max_reads": 108
+      },
+      "subject_id": "<operation>",
+      "occurrence": "<job_id>",
+      "since_ms_from": "created_at*1000"
+    },
+    {
+      "kind": "recall_silent",
+      "severity": [
+        "warn"
+      ],
+      "ackable": true,
+      "in_notices": true,
+      "stage": "A-2",
+      "condition": {
+        "window_days": 7,
+        "ingests_min": 1,
+        "mcp_bridge_receipts": 0,
+        "requires_enabled_policy": true
+      },
+      "sources": {
+        "tables": [
+          "memory_ingests",
+          "memory_recall_receipts"
+        ],
+        "indexes": [
+          "memory_ingests_host_recent",
+          "memory_recall_receipts_host_recent"
+        ],
+        "host_class_from": "身份表的 Host 身份",
+        "x-note": "bank 状态与启用指针取自其表，≤100 个"
+      },
+      "read_bound": {
+        "banks_max": 100
+      },
+      "subject_id": "<bank_id>:<host_class>",
+      "occurrence": "<receipt_id>|never:<YYYY-MM>",
+      "since_ms_from": "回执时间"
+    },
+    {
+      "kind": "capture_silent",
+      "severity": [
+        "warn"
+      ],
+      "ackable": true,
+      "in_notices": true,
+      "stage": "A-2",
+      "condition": {
+        "window_days": 7,
+        "receipts_min": 5,
+        "new_ingests": 0,
+        "bank_state": "active",
+        "extraction_enabled": 1
+      },
+      "sources": {
+        "tables": [
+          "memory_ingests",
+          "memory_recall_receipts"
+        ],
+        "indexes": [
+          "memory_ingests_host_recent",
+          "memory_recall_receipts_host_recent"
+        ],
+        "host_class_from": "身份表的 Host 身份",
+        "x-note": "bank 状态与启用指针取自其表，≤100 个"
+      },
+      "read_bound": {
+        "banks_max": 100
+      },
+      "subject_id": "<bank_id>:<host_class>",
+      "occurrence": "<ingest_id>|never:<YYYY-MM>",
+      "since_ms_from": "写入记录时间"
+    },
+    {
+      "kind": "capacity_near_limit",
+      "severity": [
+        "warn"
+      ],
+      "ackable": true,
+      "in_notices": true,
+      "stage": {
+        "instance": "H-3",
+        "bank": "A-1"
+      },
+      "condition": {
+        "used_percent_min": 90
+      },
+      "sources": {
+        "tables": [
+          "memory_banks"
+        ],
+        "columns": [
+          "record_count",
+          "active_count",
+          "session_active_count"
+        ],
+        "instance_limits": [
+          "Run",
+          "Event"
+        ]
+      },
+      "read_bound": {
+        "bank_rows": 100
+      },
+      "subject_id": "<limit_name>:<bank_id>|<limit_name>:instance",
+      "occurrence": "<subject_id>:<YYYY-MM>",
+      "since_ms_from": null,
+      "limit_names": {
+        "bank": [
+          "records_total",
+          "active_records_shared",
+          "active_records_session"
+        ],
+        "instance": [
+          "runs",
+          "events"
+        ]
+      },
+      "limit_usage": {
+        "records_total": "record_count",
+        "active_records_shared": "active_count-session_active_count",
+        "active_records_session": "session_active_count",
+        "runs": "Run",
+        "events": "Event"
+      }
+    },
+    {
+      "kind": "revoke_cleanup_pending",
+      "severity": [
+        "critical"
+      ],
+      "ackable": true,
+      "in_notices": true,
+      "stage": "H-3",
+      "condition": {
+        "states": [
+          "pending",
+          "running",
+          "failed"
+        ],
+        "min_age_seconds": 86400,
+        "x-note": "是否含界见 OQ-28"
+      },
+      "sources": {
+        "tables": [
+          "revoke_cleanup_jobs"
+        ],
+        "indexes": [
+          "revoke_cleanup_jobs_open"
+        ],
+        "time_column": "created_at",
+        "time_unit": "s"
+      },
+      "read_bound": {
+        "rows": 64
+      },
+      "subject_id": "<source_id>",
+      "occurrence": "<cleanup_job_id>",
+      "since_ms_from": "created_at*1000"
+    },
+    {
+      "kind": "backup_stale",
+      "severity": [
+        "info"
+      ],
+      "ackable": true,
+      "in_notices": false,
+      "stage": "H-3",
+      "condition": {
+        "any_of": [
+          {
+            "last_success_older_than_days": 7,
+            "inclusive": true
+          },
+          {
+            "no_success_in_last": 20
+          },
+          {
+            "never_run": true
+          }
+        ]
+      },
+      "sources": {
+        "tables": [
+          "objects"
+        ],
+        "indexes": [
+          "objects_view_job_operation"
+        ],
+        "operation": "backup.create",
+        "time_column": "created_at",
+        "time_unit": "s",
+        "latest_order": [
+          "created_at desc",
+          "id desc"
+        ]
+      },
+      "read_bound": {
+        "rows": 20
+      },
+      "subject_id": "instance",
+      "occurrence": "<job_id>|never:<YYYY-MM>",
+      "since_ms_from": "created_at*1000；never 为 null"
+    },
+    {
+      "kind": "dev_channel_active",
+      "severity": [
+        "info"
+      ],
+      "ackable": false,
+      "in_notices": false,
+      "stage": "A-3",
+      "condition": {
+        "active_enablement": true
+      },
+      "sources": {
+        "records": [
+          "rsia.dev_channel_enablement.v1"
+        ],
+        "access": "id 前缀主键区间"
+      },
+      "read_bound": {
+        "enable_records_max": 1000
+      },
+      "subject_id": "<pointer>|improver",
+      "occurrence": "<enablement_id>",
+      "since_ms_from": "启用记录时间",
+      "subject_split_note": "按 kind 拆分主体为推断",
+      "sources_note": "随重写稿",
+      "subject_note": "随重写稿"
+    },
+    {
+      "kind": "policy_unverified_benefit",
+      "severity": [
+        "info"
+      ],
+      "ackable": false,
+      "in_notices": false,
+      "stage": "A-2",
+      "condition": {
+        "active_enablement_benefit": "none"
+      },
+      "sources": {
+        "records": [
+          "rsia.memory_policy_enablement.v1"
+        ],
+        "access": "id 前缀主键区间"
+      },
+      "read_bound": {
+        "enable_records_max": 1000
+      },
+      "subject_id": "<pointer>",
+      "occurrence": "<enablement_id>",
+      "since_ms_from": "启用记录时间",
+      "subject_split_note": "按 kind 拆分主体为推断"
+    }
+  ]
+}

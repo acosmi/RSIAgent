@@ -1,0 +1,28 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "optimization-source-selection-grant.response",
+  "x-anchors": [
+    "plan2:D-107",
+    "plan2:RV-37"
+  ],
+  "type": "object",
+  "required": [
+    "source_selection_ref",
+    "revoke_watermark"
+  ],
+  "properties": {
+    "source_selection_ref": {
+      "type": "string",
+      "pattern": "^optgrant-[0-9a-f]{64}$"
+    },
+    "revoke_watermark": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "replayed": {
+      "type": "boolean",
+      "x-note": "首次是否必带见 N5-Q05"
+    }
+  },
+  "x-note": "未知键处置见 N5-Q01"
+}

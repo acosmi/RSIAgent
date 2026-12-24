@@ -1,0 +1,69 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "F1 方差换算输出",
+  "x-anchors": [
+    "plan2:D-105",
+    "plan2:D-116",
+    "plan2:RV-111"
+  ],
+  "$defs": {
+    "rational": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "num",
+        "den"
+      ],
+      "properties": {
+        "num": {
+          "type": "integer"
+        },
+        "den": {
+          "type": "integer",
+          "minimum": 1
+        }
+      }
+    }
+  },
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "n_valid",
+    "sigma2_t",
+    "sigma2_c",
+    "s2_d",
+    "tau2_untruncated",
+    "tau2_truncated_to_zero",
+    "tau2",
+    "sigma_d_squared"
+  ],
+  "properties": {
+    "n_valid": {
+      "type": "integer",
+      "minimum": 2,
+      "x-note": "判定所需下限见 plan2:RV-103"
+    },
+    "sigma2_t": {
+      "$ref": "#/$defs/rational"
+    },
+    "sigma2_c": {
+      "$ref": "#/$defs/rational"
+    },
+    "s2_d": {
+      "$ref": "#/$defs/rational"
+    },
+    "tau2_untruncated": {
+      "$ref": "#/$defs/rational"
+    },
+    "tau2_truncated_to_zero": {
+      "type": "boolean"
+    },
+    "tau2": {
+      "$ref": "#/$defs/rational"
+    },
+    "sigma_d_squared": {
+      "$ref": "#/$defs/rational"
+    }
+  },
+  "x-note": "有理数写法为向量约定"
+}
