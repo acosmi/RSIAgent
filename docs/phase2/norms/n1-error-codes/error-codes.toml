@@ -755,3 +755,9 @@ code = "write_deadline_exceeded"
 http_status = 503
 condition = "记忆库同步写超过写阶段总时限"
 interfaces = ["POST /v1/tools/prepare", "POST /v1/host/memory/snapshot", "POST /v1/host/memory/snapshot/renew", "POST /v1/host/memory/promote_scope", "memory.bank.create", "memory.bank.configure", "memory.bank.archive", "memory.policy.enable", "memory.policy.disable", "memory.records.correct"]
+
+[[codes]]
+code = "blocked_unknown_scope"
+http_status = "none"
+condition = "撤权清理遇到无法识别范围的记录，作业转为阻塞"
+interfaces = ["cleanup.continue"]

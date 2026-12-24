@@ -11,7 +11,7 @@
     {
       "id": "n1-error-codes-table",
       "path": "error-codes.toml",
-      "sha256": "d3233be8f7c5fa695704df8918cdf02a6144ab8332bbefae30965d58feff975d",
+      "sha256": "524a3a7ef74a6afde21d7040149fe6a6a455d2cf67553714e97a4d8abe2de2cf",
       "anchors": [
         "plan2:D-107",
         "plan2:D-114",
@@ -203,7 +203,7 @@
         "表的下限是规范点名的码",
         "表覆盖实现返回的全部码"
       ],
-      "handled_as": "不入表：authentication_not_configured bearer_token_required shutting_down review_unavailable review_internal_error cancelled clock_regressed occurrence_time_column_invalid internal_error blocked_unknown_scope",
+      "handled_as": "不入表：authentication_not_configured bearer_token_required shutting_down review_unavailable review_internal_error cancelled clock_regressed occurrence_time_column_invalid internal_error。表外的现行线上码保持现有行为不变，本表不是封闭集合",
       "resolution": "determined"
     },
     {
@@ -287,6 +287,19 @@
       "handled_as": "write_deadline_exceeded 入表；development_projection_mismatch 不入表；fragment_budget_exhausted 待定",
       "resolution": "ruled",
       "ruling": "E03"
+    },
+    {
+      "id": "n1-q12",
+      "anchors": [
+        "plan2:D-112"
+      ],
+      "question": "blocked_feature 是否算错误码",
+      "readings": [
+        "入表",
+        "它是作业的步骤名，不入表"
+      ],
+      "handled_as": "不入表：现行源码只把它写在作业的 step；伴随的 error_code 随重写稿核对",
+      "resolution": "determined"
     }
   ],
   "scope_note": "冻结范围口径见 plan2:D-103；逐条看 scope",
