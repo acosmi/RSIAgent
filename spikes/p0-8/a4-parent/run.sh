@@ -2,7 +2,8 @@
 # usage: run.sh <repo-root> [evidence-output-dir]
 # Re-runs every piece of evidence in a throw-away worktree of the baseline with the two
 # prerequisite patches applied, using its own cargo target directory.
-# SKIP_REGRESSION=1 leaves out the existing targets (07-regression.txt).
+# SKIP_REGRESSION=1 leaves out the regression targets and any 07-regression.txt already there.
+# exit=0 in the output means no assertion failed; several cases only print what they observe.
 set -euo pipefail
 
 repo=$(cd "${1:?usage: run.sh <repo-root> [evidence-output-dir]}" && pwd)
@@ -64,7 +65,11 @@ reset() {
   git -C "$wt" clean --quiet -fd
   git -C "$wt" apply --index "$here/prereq-1-zero-skill-parent.patch" "$here/prereq-2-dev-lineage.patch"
 }
-rm -f "$out"/[01]*.txt
+# Clear only what this run writes; 14-stack-control.txt comes from steps/stack-control.sh.
+for n in 01 02 03 04 05 06 07 08 09 10 11 12 13; do
+  if [ "$n" = 07 ] && [ "${SKIP_REGRESSION:-0}" = 1 ]; then continue; fi
+  rm -f "$out/$n"-*.txt
+done
 
 # 1. Baseline + prerequisites, plus tests only (no product change of this probe).
 reset
