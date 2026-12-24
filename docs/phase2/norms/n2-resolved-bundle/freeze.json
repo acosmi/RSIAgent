@@ -253,7 +253,7 @@
     {
       "id": "x1-v3-parent-v4-child",
       "path": "vectors/x1-v3-parent-v4-child.json",
-      "sha256": "dafb67894e99de97928247ddf508d8940f5268dffd95043d8f928e3a71fcb5d9",
+      "sha256": "6b5b9fcd05f7b14f570b6f029fb29623dacdc66324ae98a59be681ee4ef59f4a",
       "anchors": [
         "plan2:D-81",
         "plan2:RV-45",
@@ -308,7 +308,7 @@
     },
     {
       "id": "staging-execution",
-      "reason": "g5 拒绝与 x1 暂存成功只给输入与期望，未经实现执行",
+      "reason": "g5 的拒绝与 x1 的版本组合只给输入与期望，未经实现执行",
       "blocked_by": [
         "V4 暂存实现"
       ]
