@@ -1,0 +1,110 @@
+diff --git a/crates/evo-engine/src/development_projection.rs b/crates/evo-engine/src/development_projection.rs
+index 583e3a3..8779c0b 100644
+--- a/crates/evo-engine/src/development_projection.rs
++++ b/crates/evo-engine/src/development_projection.rs
+@@ -23,7 +23,7 @@ use crate::evidence::load_stored_source;
+ use crate::optimization::{
+     DevRunner, DevelopmentExecutionProvenance, DevelopmentManifest, DevelopmentRunReport,
+     DevelopmentRunRequest, DevelopmentTask, OPTIMIZATION_STAGE_FACT_SCHEMA,
+-    OptimizationJournalStage, PairedTaskResult, StageFact, StageFactKind,
++    OptimizationJournalStage, PairedTaskResult, StageFact, StageFactKind, StepFuture,
+     validate_development_request,
+ };
+ use async_trait::async_trait;
+@@ -1489,6 +1489,49 @@ pub async fn issue_config_projection_execution_receipt(
+     .await
+ }
+ 
++/// The job claim check of a side whose receipt already exists. Not `async`: the
++/// future is built and boxed in this frame (`StepFuture`), so `execute_side`
++/// holds a pointer only.
++fn require_receipt_call_boxed<'a>(
++    claim: &'a crate::dispatch::ManagementOptimizationClaim,
++    s: &'a mut Session,
++    ctx: &'a Context,
++    billing_scope: &'a str,
++    call_id: &'a str,
++) -> StepFuture<'a, ()> {
++    Box::pin(async move {
++        let call = s
++            .budget_call(ctx, billing_scope, call_id)
++            .await?
++            .ok_or(Error::NotFound)?;
++        let artifact = call
++            .request_artifact
++            .as_ref()
++            .ok_or_else(|| Error::Conflict("management_optimization_origin_unknown".into()))?;
++        claim.require_call(s, &call, artifact).await
++    })
++}
++
++/// The job claim checks before a reservation, boxed like the one above: an
++/// existing call must be the job's, and a job that may no longer pay is not
++/// admitted to reserve or to dispatch a still reserved call.
++fn admit_side_call_boxed<'a>(
++    claim: &'a crate::dispatch::ManagementOptimizationClaim,
++    s: &'a mut Session,
++    existing: Option<&'a BudgetCallRecord>,
++    artifact: &'a BudgetArtifact,
++) -> StepFuture<'a, ()> {
++    Box::pin(async move {
++        if let Some(call) = existing {
++            claim.require_call(s, call, artifact).await?;
++        }
++        if existing.is_none_or(|call| call.state == BudgetCallState::Reserved) {
++            claim.admit_new(s).await?;
++        }
++        Ok(())
++    })
++}
++
+ #[allow(clippy::too_many_arguments)]
+ async fn execute_side(
+     store: &Store,
+@@ -1507,6 +1550,7 @@ async fn execute_side(
+     let frozen = freeze_request(c, request, bundles, task, case, side)?;
+     let receipt_id =
+         config_projection_execution_receipt_id(&request.request_id, &task.task_id, side)?;
++    let call_id = execution_budget_call_id(&request.request_id, &task.task_id, side)?;
+     let mut s = store.session().await?;
+     if get_record::<serde_json::Value>(&mut s, ctx, EXECUTION_RECEIPT_KIND, &receipt_id)
+         .await?
+@@ -1514,11 +1558,14 @@ async fn execute_side(
+     {
+         let current = load_bundles(&mut s, ctx, c, request).await?;
+         let verified = verify_side(&mut s, ctx, c, request, &current, (task, case), side).await?;
++        if let Some(claim) = management {
++            require_receipt_call_boxed(claim, &mut s, ctx, &c.record.billing_scope, &call_id)
++                .await?;
++        }
+         s.commit().await?;
+         return Ok(verified.receipt);
+     }
+     let request_digest = fingerprint(&frozen)?;
+-    let call_id = execution_budget_call_id(&request.request_id, &task.task_id, side)?;
+     let reservation = BudgetCallReservation {
+         billing_scope: c.record.billing_scope.clone(),
+         call_id: call_id.clone(),
+@@ -1541,10 +1588,19 @@ async fn execute_side(
+     if fingerprint(&freeze_request(c, request, &current, task, case, side)?)? != request_digest {
+         return Err(projection_mismatch());
+     }
+-    let new_call = s
++    let existing = s
+         .budget_call(ctx, &c.record.billing_scope, &call_id)
+-        .await?
+-        .is_none();
++        .await?;
++    let new_call = existing.is_none();
++    // Under `optimization.step` an existing call must already belong to the job,
++    // and nothing new is reserved for a job that may no longer pay.
++    if let Some(claim) = management {
++        let artifact = reservation
++            .request_artifact
++            .as_ref()
++            .ok_or(Error::Internal)?;
++        admit_side_call_boxed(claim, &mut s, existing.as_ref(), artifact).await?;
++    }
+     let attribution = StagePlanAttribution::Control(StagePlanControlSelector {
+         control_kind: CONTROL_KIND.into(),
+         namespace: ctx.namespace().into(),
