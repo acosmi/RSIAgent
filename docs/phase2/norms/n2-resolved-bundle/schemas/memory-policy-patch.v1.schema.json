@@ -65,7 +65,7 @@
     }
   },
   "x-constraints": [
-    "Nested value only; not stored as a standalone record",
+    "No record currently nests this value; its carrier is undecided",
     "set with value null means explicitly no policy",
     "Baseline content (empty root, frozen profile) reads as no policy; v3 parents too"
   ],

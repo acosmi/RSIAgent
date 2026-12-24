@@ -178,5 +178,6 @@
     "error_code": "invalid_input",
     "stage": "stage",
     "writes": 0
-  }
+  },
+  "staging_premise": "父包已批准；来源非空有效，环境摘要匹配，提案人即调用者"
 }
