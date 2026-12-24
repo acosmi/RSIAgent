@@ -1,0 +1,28 @@
+{
+  "inputs_note": "输入均为示例值；仅算法具规范性",
+  "anchors": [
+    "plan2:AM-54",
+    "plan2:H3-04"
+  ],
+  "cases": [
+    {
+      "id": "no-note",
+      "request": {
+        "request_key": "ack-no-note",
+        "finding_key": "00000000000000000000000000000000"
+      },
+      "note_utf8_hex": null,
+      "note_sha256": null
+    },
+    {
+      "id": "empty-note",
+      "request": {
+        "request_key": "ack-empty-note",
+        "finding_key": "00000000000000000000000000000000",
+        "note": ""
+      },
+      "note_utf8_hex": "",
+      "note_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    }
+  ]
+}

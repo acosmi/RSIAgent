@@ -1,0 +1,151 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "view.memory.recall.response",
+  "x-anchors": [
+    "plan2:AM-27",
+    "plan2:D-69",
+    "plan2:D-75",
+    "plan2:H1-04",
+    "plan2:A2-17",
+    "plan2:RV-06"
+  ],
+  "type": "object",
+  "required": [
+    "items",
+    "next_cursor",
+    "as_of_ms",
+    "as_of_seq"
+  ],
+  "properties": {
+    "items": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "x-maxBytes": 456704,
+        "anyOf": [
+          {
+            "type": "object",
+            "required": [
+              "receipt_id"
+            ],
+            "properties": {
+              "receipt_id": {
+                "type": "string"
+              },
+              "bank_id": {
+                "type": "string"
+              },
+              "bank_epoch_id": {
+                "type": "string"
+              },
+              "snapshot_id": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "actor": {
+                "type": "string"
+              },
+              "actor_host_class": {
+                "type": "string"
+              },
+              "source_ingress": {
+                "enum": [
+                  "http",
+                  "mcp_bridge",
+                  null
+                ]
+              },
+              "request_key": {
+                "type": "string"
+              },
+              "request_payload_sha256": {
+                "type": "string",
+                "pattern": "^[0-9a-f]{64}$"
+              },
+              "run_id": {
+                "type": "string"
+              },
+              "read_watermark_seq": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "ns_revoke_seq": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "ns_revoke_digest": {
+                "type": "string"
+              },
+              "memory_context_sha256": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "policy_digest": {
+                "type": "string"
+              },
+              "offered_count": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 50
+              },
+              "delivered_count": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 5
+              },
+              "attached_status": {
+                "const": "not_claimed"
+              },
+              "recorded_at_ms": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "item_truncated": {
+                "type": "boolean"
+              }
+            },
+            "x-note": "条目列表与必带性见 OQ-09b"
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "id",
+              "state"
+            ],
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "state": {
+                "const": "revoked"
+              }
+            }
+          }
+        ],
+        "x-note": "已撤判定依据见 OQ-26"
+      },
+      "maxItems": 100
+    },
+    "next_cursor": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "maxLength": 512,
+      "x-maxBytes": 512
+    },
+    "as_of_ms": {
+      "type": "integer"
+    },
+    "as_of_seq": {
+      "type": "integer",
+      "x-note": "取值口径见 OQ-04"
+    }
+  },
+  "x-maxBytes": 458752
+}

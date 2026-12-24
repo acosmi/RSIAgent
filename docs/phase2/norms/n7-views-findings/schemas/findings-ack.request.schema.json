@@ -1,0 +1,32 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "findings.ack.request",
+  "x-anchors": [
+    "plan2:AM-54",
+    "plan2:D-95",
+    "plan2:H3-04",
+    "plan2:RV-18"
+  ],
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "request_key",
+    "finding_key"
+  ],
+  "properties": {
+    "request_key": {
+      "type": "string"
+    },
+    "finding_key": {
+      "type": "string"
+    },
+    "note": {
+      "type": "string",
+      "maxLength": 512,
+      "x-maxBytes": 512,
+      "x-error": "invalid_input",
+      "x-note": "只能省略，不收 null"
+    }
+  },
+  "x-note": "未知键返 invalid_input"
+}

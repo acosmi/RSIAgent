@@ -1,0 +1,516 @@
+{
+  "anchors": [
+    "plan2:AM-54",
+    "plan2:RV-18",
+    "plan2:RV-128",
+    "plan2:H1-08",
+    "plan2:H3-04"
+  ],
+  "operations": [
+    {
+      "operation": "view.candidates.list",
+      "kind": "dispatch_view",
+      "error_codes": [
+        {
+          "code": "forbidden",
+          "http_status": 403
+        },
+        {
+          "code": "management_operation_not_wired",
+          "http_status": 400,
+          "when": "接线之前"
+        },
+        {
+          "code": "view_bound_exceeded",
+          "http_status": 400
+        },
+        {
+          "code": "invalid_cursor",
+          "http_status": 400
+        }
+      ],
+      "scope": "extra"
+    },
+    {
+      "operation": "view.candidates.pending",
+      "kind": "dispatch_view",
+      "error_codes": [
+        {
+          "code": "forbidden",
+          "http_status": 403
+        },
+        {
+          "code": "management_operation_not_wired",
+          "http_status": 400,
+          "when": "接线之前"
+        },
+        {
+          "code": "view_bound_exceeded",
+          "http_status": 400
+        },
+        {
+          "code": "invalid_cursor",
+          "http_status": 400
+        }
+      ],
+      "scope": "dependency",
+      "needed_by": [
+        "plan2:D-75",
+        "plan2:RV-121"
+      ]
+    },
+    {
+      "operation": "view.candidate.diff",
+      "kind": "dispatch_view",
+      "error_codes": [
+        {
+          "code": "forbidden",
+          "http_status": 403
+        },
+        {
+          "code": "management_operation_not_wired",
+          "http_status": 400,
+          "when": "接线之前"
+        },
+        {
+          "code": "view_bound_exceeded",
+          "http_status": 400
+        },
+        {
+          "code": "not_found",
+          "http_status": 404
+        }
+      ],
+      "scope": "extra"
+    },
+    {
+      "operation": "view.releases.chain",
+      "kind": "dispatch_view",
+      "error_codes": [
+        {
+          "code": "forbidden",
+          "http_status": 403
+        },
+        {
+          "code": "management_operation_not_wired",
+          "http_status": 400,
+          "when": "接线之前"
+        },
+        {
+          "code": "view_bound_exceeded",
+          "http_status": 400
+        },
+        {
+          "code": "not_found",
+          "http_status": 404
+        }
+      ],
+      "scope": "extra"
+    },
+    {
+      "operation": "view.reports.list",
+      "kind": "dispatch_view",
+      "error_codes": [
+        {
+          "code": "forbidden",
+          "http_status": 403
+        },
+        {
+          "code": "management_operation_not_wired",
+          "http_status": 400,
+          "when": "接线之前"
+        },
+        {
+          "code": "view_bound_exceeded",
+          "http_status": 400
+        },
+        {
+          "code": "invalid_cursor",
+          "http_status": 400
+        }
+      ],
+      "scope": "extra"
+    },
+    {
+      "operation": "view.skills.list",
+      "kind": "dispatch_view",
+      "open": "OQ-14",
+      "error_codes": [
+        {
+          "code": "forbidden",
+          "http_status": 403
+        },
+        {
+          "code": "management_operation_not_wired",
+          "http_status": 400,
+          "when": "接线之前"
+        },
+        {
+          "code": "view_bound_exceeded",
+          "http_status": 400
+        },
+        {
+          "code": "invalid_cursor",
+          "http_status": 400
+        }
+      ],
+      "scope": "extra"
+    },
+    {
+      "operation": "view.skills.search",
+      "kind": "dispatch_view",
+      "open": "OQ-14",
+      "error_codes": [
+        {
+          "code": "forbidden",
+          "http_status": 403
+        },
+        {
+          "code": "management_operation_not_wired",
+          "http_status": 400,
+          "when": "接线之前"
+        },
+        {
+          "code": "view_bound_exceeded",
+          "http_status": 400
+        },
+        {
+          "code": "invalid_cursor",
+          "http_status": 400
+        }
+      ],
+      "scope": "extra"
+    },
+    {
+      "operation": "view.jobs.list",
+      "kind": "dispatch_view",
+      "error_codes": [
+        {
+          "code": "forbidden",
+          "http_status": 403
+        },
+        {
+          "code": "management_operation_not_wired",
+          "http_status": 400,
+          "when": "接线之前"
+        },
+        {
+          "code": "view_bound_exceeded",
+          "http_status": 400
+        },
+        {
+          "code": "invalid_cursor",
+          "http_status": 400
+        }
+      ],
+      "scope": "extra"
+    },
+    {
+      "operation": "view.budget.summary",
+      "kind": "dispatch_view",
+      "error_codes": [
+        {
+          "code": "forbidden",
+          "http_status": 403
+        },
+        {
+          "code": "management_operation_not_wired",
+          "http_status": 400,
+          "when": "接线之前"
+        },
+        {
+          "code": "view_bound_exceeded",
+          "http_status": 400
+        },
+        {
+          "code": "invalid_cursor",
+          "http_status": 400
+        }
+      ],
+      "scope": "extra"
+    },
+    {
+      "operation": "view.memory.banks",
+      "kind": "dispatch_view",
+      "error_codes": [
+        {
+          "code": "forbidden",
+          "http_status": 403
+        },
+        {
+          "code": "management_operation_not_wired",
+          "http_status": 400,
+          "when": "接线之前"
+        },
+        {
+          "code": "view_bound_exceeded",
+          "http_status": 400
+        },
+        {
+          "code": "invalid_cursor",
+          "http_status": 400
+        }
+      ],
+      "scope": "extra"
+    },
+    {
+      "operation": "view.memory.records",
+      "kind": "dispatch_view",
+      "error_codes": [
+        {
+          "code": "forbidden",
+          "http_status": 403
+        },
+        {
+          "code": "management_operation_not_wired",
+          "http_status": 400,
+          "when": "接线之前"
+        },
+        {
+          "code": "view_bound_exceeded",
+          "http_status": 400
+        },
+        {
+          "code": "invalid_cursor",
+          "http_status": 400
+        },
+        {
+          "code": "not_found",
+          "http_status": 404
+        }
+      ],
+      "scope": "extra"
+    },
+    {
+      "operation": "view.memory.recall",
+      "kind": "dispatch_view",
+      "error_codes": [
+        {
+          "code": "forbidden",
+          "http_status": 403
+        },
+        {
+          "code": "management_operation_not_wired",
+          "http_status": 400,
+          "when": "接线之前"
+        },
+        {
+          "code": "view_bound_exceeded",
+          "http_status": 400
+        },
+        {
+          "code": "invalid_cursor",
+          "http_status": 400
+        },
+        {
+          "code": "not_found",
+          "http_status": 404
+        }
+      ],
+      "scope": "extra"
+    },
+    {
+      "operation": "view.findings.list",
+      "kind": "dispatch_view",
+      "error_codes": [
+        {
+          "code": "forbidden",
+          "http_status": 403
+        },
+        {
+          "code": "management_operation_not_wired",
+          "http_status": 400,
+          "when": "接线之前"
+        },
+        {
+          "code": "view_bound_exceeded",
+          "http_status": 400
+        },
+        {
+          "code": "invalid_cursor",
+          "http_status": 400
+        },
+        {
+          "code": "invalid_input",
+          "http_status": 400
+        }
+      ],
+      "scope": "indexed"
+    },
+    {
+      "operation": "findings.ack",
+      "kind": "dispatch_sync",
+      "principals": [
+        "Admin"
+      ],
+      "request_schema": "schemas/findings-ack.request.schema.json",
+      "response_schema": "schemas/findings-ack.response.schema.json",
+      "error_codes": [
+        {
+          "code": "forbidden",
+          "http_status": 403
+        },
+        {
+          "code": "management_operation_not_wired",
+          "http_status": 400,
+          "when": "接线之前"
+        },
+        {
+          "code": "invalid_input",
+          "http_status": 400
+        },
+        {
+          "code": "not_found",
+          "http_status": 404
+        },
+        {
+          "code": "finding_not_ackable",
+          "http_status": 409
+        },
+        {
+          "code": "finding_ack_capacity_exceeded",
+          "http_status": 409
+        }
+      ],
+      "scope": "indexed"
+    },
+    {
+      "operation": "POST /api/commands/render",
+      "kind": "bff",
+      "request_schema": "schemas/commands-render.request.schema.json",
+      "response_schema": "schemas/commands-render.response.schema.json",
+      "renderable": {
+        "dispatch": [
+          "budget.root.authorize",
+          "budget.root.amend",
+          "budget.stage_plan.bind",
+          "service.register",
+          "service.routing.bind",
+          "source.revoke",
+          "development.control.register",
+          "development.edit_template.register",
+          "development.improver_patch.register",
+          "optimization.source_selection.grant",
+          "memory.bank.create",
+          "memory.bank.configure",
+          "memory.bank.archive",
+          "memory.records.archive",
+          "memory.cleanup.run",
+          "memory.records.correct",
+          "memory.taint.trace",
+          "memory.policy.enable",
+          "memory.policy.disable",
+          "dev.channel.enable",
+          "dev.channel.disable",
+          "findings.ack"
+        ],
+        "formal": [
+          "release.approve",
+          "release.canary",
+          "release.activate",
+          "release.rollback"
+        ]
+      },
+      "request_max_bytes": 73728,
+      "check_order": [
+        {
+          "code": "invalid_input",
+          "http_status": 400
+        },
+        {
+          "code": "operation_not_renderable",
+          "http_status": 400
+        },
+        {
+          "code": "formal_channel_unconfigured",
+          "http_status": 400
+        },
+        {
+          "code": "approval_material_incomplete",
+          "http_status": 400
+        }
+      ],
+      "digest": {
+        "dispatch": "SHA-256(JCS(payload))",
+        "formal": "SHA-256(JCS(command))",
+        "formal_command": "payload + operation=<x>"
+      },
+      "stdin": {
+        "dispatch": "JCS(payload)+0x0A",
+        "formal": "JCS(envelope)+0x0A"
+      },
+      "error_codes": [
+        {
+          "code": "invalid_input",
+          "http_status": 400
+        },
+        {
+          "code": "operation_not_renderable",
+          "http_status": 400
+        },
+        {
+          "code": "formal_channel_unconfigured",
+          "http_status": 400
+        },
+        {
+          "code": "approval_material_incomplete",
+          "http_status": 400
+        }
+      ],
+      "scope": "indexed"
+    },
+    {
+      "operation": "hub-bff",
+      "part": "request_checks",
+      "kind": "bff_checks",
+      "scope": "dependency",
+      "needed_by": [
+        "plan2:D-75",
+        "plan2:RV-121"
+      ],
+      "request_max_bytes": 16384,
+      "render_request_max_bytes": 73728,
+      "error_codes": [
+        {
+          "code": "host_mismatch",
+          "http_status": 403
+        },
+        {
+          "code": "cross_site_forbidden",
+          "http_status": 403
+        },
+        {
+          "code": "origin_mismatch",
+          "http_status": 403
+        }
+      ],
+      "uncoded_statuses": [
+        404,
+        405,
+        413
+      ]
+    },
+    {
+      "operation": "hub-bff",
+      "part": "upstream_and_startup",
+      "kind": "bff_checks",
+      "scope": "extra",
+      "error_codes": [
+        {
+          "code": "upstream_timeout",
+          "http_status": 504,
+          "timeout_seconds": 4
+        },
+        {
+          "code": "upstream_too_large",
+          "http_status": 502,
+          "max_bytes": 524288
+        }
+      ],
+      "startup_exit": {
+        "code": "bff_forbidden_credential_env",
+        "exit": 2
+      }
+    }
+  ]
+}

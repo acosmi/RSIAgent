@@ -1,0 +1,213 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "view.releases.chain.response",
+  "x-anchors": [
+    "plan2:AM-27",
+    "plan2:D-69",
+    "plan2:D-75",
+    "plan2:H1-04",
+    "plan2:D-49",
+    "plan2:H1-11"
+  ],
+  "type": "object",
+  "required": [
+    "items",
+    "next_cursor",
+    "as_of_ms",
+    "uncertified"
+  ],
+  "properties": {
+    "items": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "anyOf": [
+          {
+            "type": "object",
+            "required": [
+              "id",
+              "schema_version",
+              "candidate_id",
+              "bundle_digest",
+              "environment_digest",
+              "profile_id",
+              "parent_digest",
+              "baseline_bundle_digest",
+              "report_id",
+              "report_digest",
+              "proposer_actor",
+              "evaluator_actor",
+              "approved_by",
+              "expected_parent_release_id",
+              "expected_pointer_epoch",
+              "state",
+              "approval_presence",
+              "canary_presence",
+              "activate_presence",
+              "edit_manifest_digest"
+            ],
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "schema_version": {
+                "type": "string"
+              },
+              "candidate_id": {
+                "type": "string"
+              },
+              "bundle_digest": {
+                "type": "string"
+              },
+              "environment_digest": {
+                "type": "string"
+              },
+              "profile_id": {
+                "type": "string"
+              },
+              "parent_digest": {
+                "type": "string"
+              },
+              "baseline_bundle_digest": {
+                "type": "string"
+              },
+              "report_id": {
+                "type": "string"
+              },
+              "report_digest": {
+                "type": "string"
+              },
+              "proposer_actor": {
+                "type": "string"
+              },
+              "evaluator_actor": {
+                "type": "string"
+              },
+              "approved_by": {
+                "type": "string"
+              },
+              "expected_parent_release_id": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "expected_pointer_epoch": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "state": {
+                "enum": [
+                  "approved",
+                  "canary",
+                  "active",
+                  "superseded",
+                  "rolled_back",
+                  "revoked"
+                ]
+              },
+              "approval_presence": {
+                "enum": [
+                  "enforced",
+                  "unenforced"
+                ]
+              },
+              "canary_presence": {
+                "enum": [
+                  "enforced",
+                  "unenforced"
+                ]
+              },
+              "activate_presence": {
+                "enum": [
+                  "enforced",
+                  "unenforced"
+                ]
+              },
+              "edit_manifest_digest": {
+                "type": "string",
+                "pattern": "^[0-9a-f]{64}$"
+              }
+            }
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "id",
+              "state"
+            ],
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "state": {
+                "const": "revoked"
+              }
+            }
+          }
+        ],
+        "x-note": "已撤判定依据见 OQ-26"
+      },
+      "maxItems": 200
+    },
+    "next_cursor": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "maxLength": 512,
+      "x-maxBytes": 512
+    },
+    "as_of_ms": {
+      "type": "integer"
+    },
+    "truncated": {
+      "type": "boolean"
+    },
+    "memory_policy_enablement": {
+      "oneOf": [
+        {
+          "type": "null"
+        },
+        {
+          "type": "object",
+          "required": [
+            "seq",
+            "policy_sha256",
+            "approval_presence",
+            "unverified_host_class",
+            "unverified_benefit"
+          ],
+          "properties": {
+            "seq": {
+              "type": "integer"
+            },
+            "policy_sha256": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{64}$"
+            },
+            "approval_presence": {
+              "enum": [
+                "enforced",
+                "unenforced"
+              ]
+            },
+            "unverified_host_class": {
+              "type": "boolean"
+            },
+            "unverified_benefit": {
+              "type": "boolean"
+            }
+          },
+          "additionalProperties": false
+        }
+      ]
+    },
+    "uncertified": {
+      "type": "boolean",
+      "x-note": "无宿主类后缀的指针见 OQ-06b"
+    }
+  },
+  "x-maxBytes": 458752
+}
