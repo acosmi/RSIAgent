@@ -1,0 +1,53 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "rsia.capture_source_header.v1",
+  "x-anchors": [
+    "plan2:D-120"
+  ],
+  "x-note": "以 JCS 序列化加一个换行，作 record.body 首行",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "batch",
+    "project_scope",
+    "run_id",
+    "schema",
+    "session_id",
+    "tool"
+  ],
+  "properties": {
+    "batch": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "project_scope": {
+      "type": "string",
+      "minLength": 1,
+      "x-note": "实际使用的 ScopeId"
+    },
+    "run_id": {
+      "type": "string",
+      "minLength": 1,
+      "x-note": "prepare 的 run_id"
+    },
+    "schema": {
+      "const": "rsia.capture_source_header.v1"
+    },
+    "session_id": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{32}$"
+    },
+    "tool": {
+      "enum": [
+        "claude-code",
+        "codex",
+        "gemini-cli",
+        "opencode",
+        "antigravity",
+        "cursor",
+        "pi",
+        "generic"
+      ]
+    }
+  }
+}
