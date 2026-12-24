@@ -1,0 +1,18 @@
+--- a/crates/evo-engine/tests/management_cancellation_v43.rs	2026-12-24 00:33:10.978997608 +0000
++++ b/crates/evo-engine/tests/management_cancellation_v43.rs	2026-12-24 00:33:10.982794171 +0000
+@@ -247,6 +247,15 @@
+             LEGACY_CONTROL_AUDIT.len()
+         );
+     }
++    // Probe (plan2:D-112): what the offline backfill would do to this instance.
++    if std::env::var_os("RSIA_PROBE_BACKFILL").is_some() {
++        sqlx::query("INSERT OR IGNORE INTO revoke_watermark(namespace,seq,digest) VALUES(?,0,?)")
++            .bind(sample["namespace"].as_str().unwrap())
++            .bind("0".repeat(64))
++            .execute(&pool)
++            .await
++            .unwrap();
++    }
+     pool.close().await;
+     LegacyFixture {
+         _dir: dir,

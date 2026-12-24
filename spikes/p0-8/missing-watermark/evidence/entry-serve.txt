@@ -1,0 +1,12 @@
+# baseline: scripts/smoke_cli.py unchanged, then a scan of every database it left
+$ cargo build --locked -p rsia
+exit 0
+$ env TMPDIR=<work>/smoke python3 spikes/p0-8/missing-watermark/smoke_keep.py scripts/smoke_cli.py <work>/target/debug/rsia
+SMOKE_CLI_OK model_transport=disabled benefit_claimed=false
+exit 0
+$ python3 spikes/p0-8/missing-watermark/scan_null_watermarks.py <work>/smoke
+smoke: databases=17 with_rowless_state=9 unreadable=0 null_watermark_cells=0
+exit 0
+$ python3 spikes/p0-8/missing-watermark/precheck_rowless_bindings.py --compare <work>/smoke
+databases=17 unreadable=0 listed=0 not_caught=0
+exit 0
