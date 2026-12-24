@@ -221,6 +221,14 @@ class OwnerApprovalTests(unittest.TestCase):
             "link": f"撤销 https://github.com/openwrok/RSIAgent/blob/main/{FILE}",
             "trailing slash": f"RSIA revoke file {FILE}/",
             "slash at the end of a sentence": f"revoke {FILE}/ now",
+            "reject": f"I reject {FILE}",
+            "chinese cancel": f"取消 {FILE}",
+            "chinese take away": f"收回 {FILE}",
+            "owner and repository": f"RSIA revoke file openwrok/RSIAgent/{FILE}",
+            "address without scheme": f"RSIA revoke file github.com/openwrok/RSIAgent/blob/main/{FILE}",
+            "parent directory": f"RSIA revoke file ../{FILE}",
+            "longer path": f"RSIA revoke file docs/{FILE}",
+            "other directory, other case": f"RSIA revoke file x/{FILE.upper()}/",
             "old format": f"RSIA approve file {FILE} sha256 {self.digest}",
             "chinese approve": f"批准 {FILE}",
             "plain words": f"I Approve of {FILE}",
@@ -236,13 +244,13 @@ class OwnerApprovalTests(unittest.TestCase):
             f"is {FILE} the final version?",
             f"这个 {FILE} 是最终版吗？",
             f"openwrok/RSIAgent 的 {FILE} 看过了",
-            f"RSIA revoke file docs/{FILE}",
+            f"RSIA approve file docs/{FILE} commit {self.commit} sha256 {self.digest}",
             f"revoke {FILE}/x",
             f"revoke {FILE}/.hidden",
             f"revoke {FILE}-old and old-{FILE}",
             "RSIA approve",
             f"RSIA revoke file {FILE}.bak",
-            f"RSIA revoke file x/{FILE}",
+            f"RSIA revoke file x{FILE}",
             f"RSIA revoke file {FILE}/x",
             f"RSIA revoke file {FILE[:-2]}",
             f"RSIA revoke file {FILE}.bak please",
@@ -275,6 +283,8 @@ class OwnerApprovalTests(unittest.TestCase):
     def test_tag_revocations_in_other_spellings_refuse(self) -> None:
         for body in (
             f"RSIA revoke tag refs/tags/{TAG}",
+            f"RSIA revoke tag tags/{TAG}",
+            f"RSIA revoke tag releases/tag/{TAG}",
             f"revoke https://github.com/openwrok/RSIAgent/releases/tag/{TAG}",
             f"撤回 {TAG}。",
         ):
@@ -328,6 +338,7 @@ class OwnerApprovalTests(unittest.TestCase):
                     self.check(*history)
                 self.assertEqual(caught.exception.code, "approval_commit_missing")
                 self.assertIn(f"git fetch origin {'1' * 40}", caught.exception.message)
+                self.assertIn("if it cannot be fetched, the owner deletes that comment", caught.exception.message)
 
     # ---- where the comment is --------------------------------------------------------------------
 
@@ -510,7 +521,8 @@ class OwnerApprovalTests(unittest.TestCase):
         text = oa._git(self.repo, "cat-file", "tag", self.tag_oid).decode()
         git(self.repo, "tag", "-d", TAG)  # the object needs no ref yet
         code, line, _ = self.run_cli("line-tag", self.tag_oid)
-        self.assertEqual((code, line), (0, f"{self.approve_tag}\n{web}/commit/{self.commit}\n{text}"))
+        api = f"https://api.github.com/repos/openwrok/RSIAgent/git/tags/{self.tag_oid}"
+        self.assertEqual((code, line), (0, f"{self.approve_tag}\n{web}/commit/{self.commit}\n{api}\n{text}"))
         git(self.repo, "update-ref", f"refs/tags/{TAG}", self.tag_oid)
         self.github.comments = [comment(self.approve_file, 1), comment(self.approve_tag, 2)]
         code, url, _ = self.run_cli("check-file", "--commit", self.commit, FILE)

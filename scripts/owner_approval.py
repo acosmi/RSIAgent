@@ -12,7 +12,8 @@ GitHub records on every comment whether it was made through a GitHub App
 (`performed_via_github_app`). AI windows post through an app under the owner's account; a comment
 typed in the browser carries null.
 
-A well-formed line is a statement about the file path or tag name it gives. Any other owner comment
+A well-formed line is a statement about the file path or tag name it gives; a revoke also about a
+name it ends with after a "/", so that a revoke typed with a longer path is not lost. Any other owner comment
 is a statement about a subject when it names it and, outside the name, has a statement word, so that
 a mistyped revoke still counts. The newest such statement decides and must be exactly one of the
 lines above. The approval counts from the first of the unbroken run of identical approvals that ends
@@ -61,7 +62,9 @@ STATEMENT_RES = (
 )
 # A comment that is not a well-formed line, names the subject and has one of these words outside the
 # name is a statement about it. "RSIAgent" is the project's name, not the word. The owner writes Chinese.
-STATEMENT_WORDS_RE = re.compile(r"rsia(?!gent)|approv|revok|withdraw|cancel|批准|撤销|撤回|作废|撤銷", re.IGNORECASE)
+STATEMENT_WORDS_RE = re.compile(
+    r"rsia(?!gent)|approv|revok|withdraw|cancel|批准|撤销|撤回|作废|撤銷|reject|取消|收回", re.IGNORECASE
+)
 
 
 class ApprovalError(Exception):
@@ -197,7 +200,9 @@ def _concerns(body: str, name: str) -> bool:
             if given.startswith(prefix):
                 given = given[len(prefix) :]
                 break
-        return given.removesuffix("/").lower() == name.lower()
+        given, wanted = given.removesuffix("/").lower(), name.lower()
+        # A revoke such as "owner/repository/<name>" or "../<name>" means this name; it is then refused.
+        return given == wanted or (statement["verb"] == "revoke" and given.endswith(f"/{wanted}"))
     # The whole name, also at the end of a URL: a longer name that starts or ends with it is another.
     mention = rf"(?<![A-Za-z0-9_.-]){re.escape(name)}(?![A-Za-z0-9_-]|\.[A-Za-z0-9]|/\.?[A-Za-z0-9_-])"
     # The words are looked for outside the name: a tag such as rsia-v1.0.1-kernel carries one itself.
@@ -230,7 +235,8 @@ def _refusal(
             raise ApprovalError(
                 "approval_commit_missing",
                 f"{comment.url} names commit {commit}, which is not in this repository; "
-                f"fetch it (git fetch origin {commit}) and run the check again",
+                f"fetch it (git fetch origin {commit}) and run the check again; "
+                "if it cannot be fetched, the owner deletes that comment",
             ) from exc
         try:
             there = file_sha256(repo_root, commit, name)
@@ -386,6 +392,7 @@ def main(argv: Sequence[str] | None = None) -> int:
             name, commit, raw = tag_object(args.repo_root, args.object_id)
             print(f"RSIA approve tag {name} commit {commit} object {args.object_id}")
             print(f"{web}/commit/{commit}")
+            print(f"https://api.github.com/repos/{REPOSITORY}/git/tags/{args.object_id}")
             sys.stdout.write(raw.decode("utf-8", errors="replace"))
         elif args.command == "check-file":
             print(verify_file(args.repo_root, args.commit, args.path).url)
