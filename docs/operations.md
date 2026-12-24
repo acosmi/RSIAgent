@@ -34,6 +34,8 @@ Do not clone with `--depth`, `--shallow-since`, `--shallow-exclude` or `--no-tag
 
 ## Owner approval
 
+**Status: not yet confirmed.** No comment typed by the owner has been checked yet. Until one has, and its address is written here: the release commit is not fixed, no release or `eval-config-*` tag is created, no budget, Gate 0, L1 or L2 authorization is relied on, and `governance/plan2-manifest.json` is not merged.
+
 No private keys and no signatures are used. The owner approves something by writing one comment on GitHub in a web browser. The rule is that a comment sent through a GitHub App, as the AI windows send theirs, does not count.
 
 These need it:
