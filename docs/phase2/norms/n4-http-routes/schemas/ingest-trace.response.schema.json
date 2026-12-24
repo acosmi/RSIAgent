@@ -1,0 +1,188 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "ingest-trace.response",
+  "x-anchors": [
+    "plan2:RV-43",
+    "plan2:RV-66",
+    "plan2:AM-42"
+  ],
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "status",
+    "ingest_id",
+    "bank_epoch_id",
+    "commit_seq_range",
+    "records",
+    "thread_id",
+    "round_seq",
+    "redactions",
+    "echo_spans_truncated",
+    "gap_reasons",
+    "replayed"
+  ],
+  "properties": {
+    "status": {
+      "enum": [
+        "committed",
+        "no_candidates"
+      ]
+    },
+    "ingest_id": {
+      "$ref": "common.schema.json#/$defs/identifier"
+    },
+    "bank_epoch_id": {
+      "$ref": "common.schema.json#/$defs/bank_epoch_id"
+    },
+    "commit_seq_range": {
+      "anyOf": [
+        {
+          "type": "array",
+          "items": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "maxItems": 2,
+          "minItems": 2
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "records": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "record_id",
+          "lineage_id",
+          "scope_id",
+          "state",
+          "supersedes",
+          "content_sha256"
+        ],
+        "properties": {
+          "record_id": {
+            "$ref": "common.schema.json#/$defs/record_id"
+          },
+          "lineage_id": {
+            "$ref": "common.schema.json#/$defs/lineage_id"
+          },
+          "scope_id": {
+            "$ref": "common.schema.json#/$defs/stored_scope_id"
+          },
+          "state": {
+            "enum": [
+              "active",
+              "superseded",
+              "archived",
+              "revoked"
+            ]
+          },
+          "supersedes": {
+            "anyOf": [
+              {
+                "$ref": "common.schema.json#/$defs/record_id"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "content_sha256": {
+            "$ref": "common.schema.json#/$defs/sha256"
+          }
+        }
+      },
+      "maxItems": 16
+    },
+    "thread_id": {
+      "anyOf": [
+        {
+          "$ref": "common.schema.json#/$defs/thread_id"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "round_seq": {
+      "anyOf": [
+        {
+          "type": "integer",
+          "minimum": 1
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "redactions": {
+      "type": "object",
+      "propertyNames": {
+        "minLength": 1
+      },
+      "additionalProperties": {
+        "type": "integer",
+        "minimum": 0
+      }
+    },
+    "echo_spans_truncated": {
+      "type": "boolean",
+      "x-note": "布尔类型为推断"
+    },
+    "gap_reasons": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^(echo_[a-z_]+(:.+)?|(orphan_tool_result|candidates_truncated|output_tripwire|human_record_protected|lineage_restarted|active_capacity_skipped):.+|code_round_skipped)$"
+      }
+    },
+    "replayed": {
+      "type": "boolean"
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "status": {
+            "const": "no_candidates"
+          }
+        },
+        "required": [
+          "status"
+        ]
+      },
+      "then": {
+        "properties": {
+          "records": {
+            "maxItems": 0
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "status": {
+            "const": "committed"
+          }
+        },
+        "required": [
+          "status"
+        ]
+      },
+      "then": {
+        "properties": {
+          "records": {
+            "minItems": 1
+          }
+        }
+      }
+    }
+  ],
+  "x-maxBytes": 65536
+}

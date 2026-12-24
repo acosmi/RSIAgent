@@ -1,0 +1,77 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "memory-promote-scope.request",
+  "x-anchors": [
+    "plan2:D-83",
+    "plan2:RV-66",
+    "plan2:RV-67"
+  ],
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "bank_id",
+    "bank_epoch_id",
+    "intent_id",
+    "source_run_id",
+    "source_scope",
+    "target_scope",
+    "selected_records",
+    "payload_sha256",
+    "acceptance_attestation_digest"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "rsia.memory_promote.v1"
+    },
+    "bank_id": {
+      "$ref": "common.schema.json#/$defs/bank_id"
+    },
+    "bank_epoch_id": {
+      "$ref": "common.schema.json#/$defs/bank_epoch_id"
+    },
+    "intent_id": {
+      "type": "string",
+      "maxLength": 128,
+      "minLength": 1
+    },
+    "source_run_id": {
+      "$ref": "common.schema.json#/$defs/identifier"
+    },
+    "source_scope": {
+      "$ref": "common.schema.json#/$defs/scope_id_or_session"
+    },
+    "target_scope": {
+      "$ref": "common.schema.json#/$defs/scope_id"
+    },
+    "selected_records": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "record_id",
+          "content_sha256"
+        ],
+        "properties": {
+          "record_id": {
+            "$ref": "common.schema.json#/$defs/record_id"
+          },
+          "content_sha256": {
+            "$ref": "common.schema.json#/$defs/sha256"
+          }
+        }
+      },
+      "maxItems": 50,
+      "minItems": 1
+    },
+    "payload_sha256": {
+      "$ref": "common.schema.json#/$defs/sha256"
+    },
+    "acceptance_attestation_digest": {
+      "$ref": "common.schema.json#/$defs/sha256",
+      "x-note": "格式不符返 invalid_attestation，非 400"
+    }
+  },
+  "x-maxBytes": 65536
+}

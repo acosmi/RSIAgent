@@ -1,0 +1,574 @@
+{
+  "baseline_values_note": "现行路由取值以源码基线为准",
+  "error_body_schema": "schemas/error-body.schema.json",
+  "global_request_body_max_bytes": 65536,
+  "common_error_codes": {
+    "all-routes": [
+      "identity_headers_forbidden"
+    ],
+    "all-authenticated-routes": [
+      "invalid_bearer_token",
+      "forbidden"
+    ],
+    "all-body-routes": [
+      "body_identity_forbidden",
+      "payload_too_large",
+      "invalid_input"
+    ]
+  },
+  "route_count_by_phase": {
+    "baseline": 13,
+    "A-0a-Bind": 14,
+    "A-1": 15,
+    "A-2": 19
+  },
+  "route_count_source": {
+    "file": "crates/evo-http/src/lib.rs",
+    "lines": "231-256",
+    "rev": "df5fc78",
+    "count": 13
+  },
+  "anchors": [
+    "plan2:MT-19"
+  ],
+  "routes": [
+    {
+      "method": "GET",
+      "path": "/healthz",
+      "auth": {
+        "roles": [],
+        "note": "loopback peer only"
+      },
+      "phase": "baseline",
+      "phase2_change": "none",
+      "request_schema": null,
+      "response_schema": null,
+      "error_codes": [],
+      "request_body_max_bytes": 0,
+      "anchors": [
+        "crates/evo-http/src/lib.rs:231@df5fc78"
+      ],
+      "source_codes": [
+        "forbidden",
+        "payload_too_large",
+        "shutting_down"
+      ],
+      "scope": "dependency"
+    },
+    {
+      "method": "GET",
+      "path": "/v1/health",
+      "auth": {
+        "roles": [
+          "agent",
+          "host",
+          "admin",
+          "evaluator"
+        ],
+        "operation": "health.read",
+        "plane": "health",
+        "roles_added_later": {
+          "observer": "H-1"
+        }
+      },
+      "phase": "baseline",
+      "phase2_change": "compat_frozen",
+      "request_schema": null,
+      "response_schema": "schemas/v1-health.response.schema.json",
+      "error_codes": [],
+      "request_body_max_bytes": 0,
+      "anchors": [
+        "plan2:AM-34",
+        "plan2:D-78",
+        "crates/evo-http/src/lib.rs:192@df5fc78",
+        "crates/evo-http/src/lib.rs:335@df5fc78"
+      ],
+      "source_codes": [
+        "payload_too_large"
+      ],
+      "scope": "dependency"
+    },
+    {
+      "method": "GET",
+      "path": "/v2/health",
+      "auth": {
+        "roles": [
+          "agent",
+          "host",
+          "admin",
+          "evaluator"
+        ],
+        "operation": "health.read",
+        "plane": "health",
+        "roles_added_later": {
+          "observer": "H-1"
+        }
+      },
+      "phase": "A-0a-Bind",
+      "phase2_change": "new",
+      "request_schema": null,
+      "response_schema": "schemas/v2-health.response.schema.json",
+      "error_codes": [],
+      "request_body_max_bytes": 0,
+      "anchors": [
+        "plan2:AM-34",
+        "plan2:AM-49",
+        "plan2:D-56"
+      ],
+      "scope": "dependency"
+    },
+    {
+      "method": "POST",
+      "path": "/v1/tools/prepare",
+      "auth": {
+        "roles": [
+          "agent"
+        ]
+      },
+      "phase": "baseline",
+      "phase2_change": "protocol_version_2_in_A-2",
+      "request_schema": "schemas/prepare-v2.request.schema.json",
+      "response_schema": "schemas/prepare-v2.response.schema.json",
+      "error_codes": [
+        "unsupported_protocol_version",
+        "reserved_scope_prefix",
+        "epoch_mismatch",
+        "snapshot_expired",
+        "idempotency_payload_mismatch",
+        "source_revoked",
+        "memory_capacity_exceeded",
+        "recall_receipt_expired",
+        "run_archived",
+        "invalid_input",
+        "not_found",
+        "conflict",
+        "invalid_prepare_payload",
+        "write_deadline_exceeded"
+      ],
+      "request_body_max_bytes": 65536,
+      "anchors": [
+        "plan2:AM-12",
+        "plan2:AM-17",
+        "plan2:D-05",
+        "plan2:RV-60",
+        "plan2:RV-65",
+        "crates/evo-http/src/lib.rs:233@df5fc78"
+      ],
+      "change_phase": "A-2",
+      "v1_request_and_response": "unchanged",
+      "scope": "indexed"
+    },
+    {
+      "method": "POST",
+      "path": "/v1/tools/feedback",
+      "auth": {
+        "roles": [
+          "agent"
+        ]
+      },
+      "phase": "baseline",
+      "phase2_change": "adds_run_archived",
+      "request_schema": null,
+      "response_schema": null,
+      "error_codes": [
+        "run_archived",
+        "conflict",
+        "invalid_feedback_payload"
+      ],
+      "request_body_max_bytes": 65536,
+      "anchors": [
+        "plan2:D-84",
+        "plan2:RV-61",
+        "crates/evo-http/src/lib.rs:241@df5fc78"
+      ],
+      "scope": "dependency"
+    },
+    {
+      "method": "POST",
+      "path": "/v1/tools/propose",
+      "auth": {
+        "roles": [
+          "agent"
+        ]
+      },
+      "phase": "baseline",
+      "phase2_change": "none",
+      "request_schema": null,
+      "response_schema": null,
+      "error_codes": [
+        "conflict",
+        "invalid_proposal_payload"
+      ],
+      "request_body_max_bytes": 65536,
+      "anchors": [
+        "crates/evo-http/src/lib.rs:242@df5fc78"
+      ],
+      "scope": "dependency"
+    },
+    {
+      "method": "POST",
+      "path": "/v1/tools/inspect",
+      "auth": {
+        "roles": [
+          "agent",
+          "host",
+          "admin"
+        ]
+      },
+      "phase": "baseline",
+      "phase2_change": "none",
+      "request_schema": null,
+      "response_schema": null,
+      "error_codes": [
+        "invalid_inspect_payload"
+      ],
+      "request_body_max_bytes": 65536,
+      "anchors": [
+        "crates/evo-http/src/lib.rs:243@df5fc78"
+      ],
+      "scope": "dependency"
+    },
+    {
+      "method": "POST",
+      "path": "/v1/host/trace",
+      "auth": {
+        "roles": [
+          "host"
+        ]
+      },
+      "phase": "baseline",
+      "phase2_change": "none",
+      "request_schema": null,
+      "response_schema": null,
+      "error_codes": [
+        "conflict",
+        "invalid_trace_payload"
+      ],
+      "request_body_max_bytes": 65536,
+      "anchors": [
+        "plan2:AM-42",
+        "crates/evo-http/src/lib.rs:244@df5fc78"
+      ],
+      "scope": "dependency"
+    },
+    {
+      "method": "POST",
+      "path": "/v1/host/snapshot",
+      "auth": {
+        "roles": [
+          "host"
+        ]
+      },
+      "phase": "baseline",
+      "phase2_change": "host_class_scoping",
+      "request_schema": null,
+      "response_schema": null,
+      "error_codes": [
+        "not_found",
+        "invalid_snapshot_payload"
+      ],
+      "request_body_max_bytes": 65536,
+      "anchors": [
+        "plan2:AM-42",
+        "plan2:MT-14",
+        "crates/evo-http/src/lib.rs:245@df5fc78"
+      ],
+      "scope": "dependency"
+    },
+    {
+      "method": "POST",
+      "path": "/v1/host/application",
+      "auth": {
+        "roles": [
+          "host"
+        ]
+      },
+      "phase": "baseline",
+      "phase2_change": "host_class_scoping",
+      "request_schema": null,
+      "response_schema": null,
+      "error_codes": [
+        "not_found",
+        "conflict",
+        "invalid_application_payload"
+      ],
+      "request_body_max_bytes": 65536,
+      "anchors": [
+        "plan2:AM-42",
+        "plan2:MT-14",
+        "crates/evo-http/src/lib.rs:246@df5fc78"
+      ],
+      "scope": "dependency"
+    },
+    {
+      "method": "POST",
+      "path": "/v1/manage/control.review",
+      "auth": {
+        "roles": [
+          "admin"
+        ]
+      },
+      "phase": "baseline",
+      "phase2_change": "none",
+      "request_schema": null,
+      "response_schema": null,
+      "error_codes": [
+        "invalid_review_payload"
+      ],
+      "request_body_max_bytes": 65536,
+      "anchors": [
+        "crates/evo-http/src/lib.rs:253@df5fc78"
+      ],
+      "source_codes": [
+        "review_unavailable",
+        "review_internal_error"
+      ],
+      "scope": "dependency"
+    },
+    {
+      "method": "POST",
+      "path": "/v1/manage/{operation}",
+      "auth": {
+        "roles": [],
+        "note": "per operation"
+      },
+      "phase": "baseline",
+      "phase2_change": "30_new_operation_names",
+      "request_schema": null,
+      "response_schema": null,
+      "error_codes": [
+        "unknown_management_operation",
+        "management_operation_plane_mismatch",
+        "management_operation_not_wired",
+        "conflict",
+        "invalid_input",
+        "not_found",
+        "invalid_management_payload"
+      ],
+      "request_body_max_bytes": 65536,
+      "anchors": [
+        "plan2:D-15",
+        "plan2:AM-27",
+        "crates/evo-http/src/lib.rs:254@df5fc78"
+      ],
+      "per_operation_schemas": "out_of_scope",
+      "scope": "dependency"
+    },
+    {
+      "method": "GET",
+      "path": "/v1/manage/jobs/{job_id}",
+      "auth": {
+        "roles": [
+          "admin",
+          "evaluator"
+        ]
+      },
+      "phase": "baseline",
+      "phase2_change": "none",
+      "request_schema": null,
+      "response_schema": null,
+      "error_codes": [],
+      "request_body_max_bytes": null,
+      "anchors": [
+        "crates/evo-http/src/lib.rs:255@df5fc78"
+      ],
+      "source_codes": [
+        "not_found",
+        "conflict"
+      ],
+      "scope": "dependency"
+    },
+    {
+      "method": "POST",
+      "path": "/v1/manage/jobs/{job_id}/cancel",
+      "auth": {
+        "roles": [
+          "admin",
+          "evaluator"
+        ]
+      },
+      "phase": "baseline",
+      "phase2_change": "none",
+      "request_schema": null,
+      "response_schema": null,
+      "error_codes": [
+        "invalid_management_cancel_payload"
+      ],
+      "request_body_max_bytes": 65536,
+      "anchors": [
+        "crates/evo-http/src/lib.rs:256@df5fc78"
+      ],
+      "source_codes": [
+        "not_found",
+        "conflict"
+      ],
+      "scope": "dependency"
+    },
+    {
+      "method": "POST",
+      "path": "/v1/host/memory/ingest_trace",
+      "auth": {
+        "roles": [
+          "host"
+        ]
+      },
+      "phase": "A-1",
+      "phase2_change": "new",
+      "request_schema": "schemas/ingest-trace.request.schema.json",
+      "response_schema": "schemas/ingest-trace.response.schema.json",
+      "error_codes": [
+        "reserved_scope_prefix",
+        "epoch_mismatch",
+        "ingest_payload_mismatch",
+        "memory_capacity_exceeded",
+        "memory_closure_limit",
+        "memory_lineage_conflict",
+        "extraction_disabled",
+        "bank_archived",
+        "session_scope_unavailable",
+        "source_revoked",
+        "run_archived",
+        "extraction_budget_exceeded",
+        "invalid_input",
+        "not_found",
+        "payload_too_large",
+        "invalid_memory_ingest_trace_payload"
+      ],
+      "request_body_max_bytes": 2097152,
+      "anchors": [
+        "plan2:AM-11",
+        "plan2:D-38",
+        "plan2:D-64",
+        "plan2:RV-61",
+        "plan2:A1-15"
+      ],
+      "scope": "indexed"
+    },
+    {
+      "method": "POST",
+      "path": "/v1/host/memory/snapshot",
+      "auth": {
+        "roles": [
+          "host"
+        ]
+      },
+      "phase": "A-2",
+      "phase2_change": "new",
+      "request_schema": "schemas/memory-snapshot.request.schema.json",
+      "response_schema": "schemas/memory-snapshot.response.schema.json",
+      "error_codes": [
+        "reserved_scope_prefix",
+        "epoch_mismatch",
+        "snapshot_request_mismatch",
+        "memory_capacity_exceeded",
+        "session_scope_unavailable",
+        "bank_archived",
+        "run_archived",
+        "not_found",
+        "invalid_memory_snapshot_payload",
+        "write_deadline_exceeded"
+      ],
+      "request_body_max_bytes": 65536,
+      "anchors": [
+        "plan2:RV-61",
+        "plan2:RV-68"
+      ],
+      "scope": "indexed"
+    },
+    {
+      "method": "POST",
+      "path": "/v1/host/memory/snapshot/renew",
+      "auth": {
+        "roles": [
+          "host"
+        ],
+        "precheck": "anchor_run host_class"
+      },
+      "phase": "A-2",
+      "phase2_change": "new",
+      "request_schema": "schemas/memory-snapshot-renew.request.schema.json",
+      "response_schema": null,
+      "error_codes": [
+        "epoch_mismatch",
+        "snapshot_expired",
+        "renew_limit_exceeded",
+        "bank_archived",
+        "not_found",
+        "invalid_memory_snapshot_renew_payload",
+        "write_deadline_exceeded"
+      ],
+      "request_body_max_bytes": 65536,
+      "anchors": [
+        "plan2:D-64",
+        "plan2:AM-26"
+      ],
+      "scope": "extra"
+    },
+    {
+      "method": "POST",
+      "path": "/v1/host/memory/promote_scope",
+      "auth": {
+        "roles": [
+          "host"
+        ],
+        "bank_flag": "allow_host_scope_promotion=1"
+      },
+      "phase": "A-2",
+      "phase2_change": "new",
+      "request_schema": "schemas/memory-promote-scope.request.schema.json",
+      "response_schema": "schemas/memory-promote-scope.response.schema.json",
+      "error_codes": [
+        "payload_digest_mismatch",
+        "reserved_scope_prefix",
+        "promotion_disabled",
+        "epoch_mismatch",
+        "source_revoked",
+        "source_not_active",
+        "promotion_owned_by_other_intent",
+        "promotion_payload_mismatch",
+        "promotion_scope_mismatch",
+        "memory_lineage_conflict",
+        "invalid_attestation",
+        "memory_capacity_exceeded",
+        "memory_closure_limit",
+        "bank_archived",
+        "session_scope_unavailable",
+        "not_found",
+        "invalid_memory_promote_scope_payload",
+        "write_deadline_exceeded"
+      ],
+      "request_body_max_bytes": 65536,
+      "anchors": [
+        "plan2:D-64",
+        "plan2:D-83",
+        "plan2:RV-66",
+        "plan2:RV-67"
+      ],
+      "scope": "indexed"
+    },
+    {
+      "method": "GET",
+      "path": "/v1/host/memory/promotion",
+      "auth": {
+        "roles": [
+          "host"
+        ],
+        "precheck": "source_run host_class"
+      },
+      "phase": "A-2",
+      "phase2_change": "new",
+      "request_schema": "schemas/memory-promotion.request.schema.json",
+      "response_schema": "schemas/memory-promotion.response.schema.json",
+      "error_codes": [
+        "epoch_mismatch",
+        "not_found",
+        "invalid_memory_promotion_payload"
+      ],
+      "request_body_max_bytes": null,
+      "anchors": [
+        "plan2:AM-26"
+      ],
+      "scope": "indexed"
+    }
+  ]
+}
