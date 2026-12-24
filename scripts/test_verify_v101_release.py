@@ -27,7 +27,7 @@ if str(SCRIPTS_DIR) not in sys.path:
 
 import check_support_scope as css
 import verify_v101_release as v101
-from test_owner_approval import FakeGitHub, comment
+from test_owner_approval import FakeGitHub, comment, overwrite_tag_object
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 TAG_NAME = v101.DEFAULT_TAG
@@ -463,6 +463,22 @@ class VerifyV101ReleaseTests(unittest.TestCase):
         _git(repo, "update-ref", f"refs/tags/{TAG_NAME}", other_oid)
         self.github.comments = [_approval_of(repo)]
         self.assertTrue(any("names itself other-tag" in e for e in errors_of()))
+
+    def test_phase_tag_parses_the_bytes_that_were_checked(self) -> None:
+        repo, assets, ci_json, _ = self._clone_fixture()
+        check = v101.owner_approval.verify_tag
+
+        def check_then_overwrite(repo_root: Path, tag: str):
+            approval = check(repo_root, tag)
+            altered = approval.tag_bytes.replace(b"ci_run", b"no_run")
+            overwrite_tag_object(repo, approval.object_id, altered)
+            return approval
+
+        with patch.object(v101.owner_approval, "verify_tag", check_then_overwrite):
+            report = v101.verify_release(
+                phase="tag", repo_root=repo, tag=TAG_NAME, ci_run_json=ci_json, release_assets_dir=assets
+            )
+        self.assertTrue(report.valid, report.errors)
 
     def test_default_github_repository_is_the_canonical_one(self) -> None:
         self.assertEqual(v101.DEFAULT_GITHUB_REPO, "openwrok/RSIAgent")

@@ -282,12 +282,11 @@ def _verify_approved_tag(repo_root: Path, tag: str) -> tuple[owner_approval.Appr
         raise VerificationError(f"owner approval of tag {tag!r} refused: {exc}") from exc
     tag_commit = approval.commit
 
-    # Read the approved object by id, so that a ref moved meanwhile changes nothing.
-    raw_proc = _run_git(repo_root, ["cat-file", "tag", approval.object_id])
-    if raw_proc.returncode != 0:
-        detail = raw_proc.stderr.strip() or f"exit {raw_proc.returncode}"
-        raise VerificationError(f"git cat-file tag {tag!r} failed: {detail}")
-    raw_tag = raw_proc.stdout
+    # Parse the very bytes that were hashed to the approved object id.
+    try:
+        raw_tag = approval.tag_bytes.decode("utf-8")
+    except UnicodeDecodeError as exc:
+        raise VerificationError(f"tag {tag!r} object is not UTF-8: {exc}") from exc
     header_block, sep, annotation = raw_tag.partition("\n\n")
     if not sep:
         raise VerificationError(f"tag {tag!r} object has no annotation body")

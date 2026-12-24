@@ -10,6 +10,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+import zlib
 from contextlib import redirect_stderr, redirect_stdout
 from pathlib import Path
 from unittest.mock import patch
@@ -61,6 +62,13 @@ class FakeGitHub:
         return subprocess.CompletedProcess(args, 0, raw, b"")
 
 
+def overwrite_tag_object(repo: Path, oid: str, raw: bytes) -> None:
+    """Put other content under an existing loose object id."""
+    path = repo / ".git" / "objects" / oid[:2] / oid[2:]
+    path.chmod(0o644)
+    path.write_bytes(zlib.compress(b"tag %d\0" % len(raw) + raw))
+
+
 def git(repo: Path, *args: str) -> str:
     env = {k: v for k, v in os.environ.items() if not k.startswith("GIT_")}
     env.update(GIT_CONFIG_NOSYSTEM="1", GIT_CONFIG_GLOBAL=os.devnull)
@@ -84,7 +92,7 @@ class OwnerApprovalTests(unittest.TestCase):
         git(self.repo, "tag", "-a", TAG, "-m", "annotation", self.commit)
         self.tag_oid = git(self.repo, "rev-parse", f"refs/tags/{TAG}")
         self.digest = oa.hashlib.sha256(CONTENT).hexdigest()
-        self.approve_file = f"RSIA approve file {FILE} sha256 {self.digest}"
+        self.approve_file = f"RSIA approve file {FILE} commit {self.commit} sha256 {self.digest}"
         self.approve_tag = f"RSIA approve tag {TAG} commit {self.commit} object {self.tag_oid}"
         self.revoke_file = f"RSIA revoke file {FILE}"
         self.github = FakeGitHub()
@@ -97,6 +105,9 @@ class OwnerApprovalTests(unittest.TestCase):
         git(self.repo, "add", FILE)
         git(self.repo, "commit", "-q", "-m", "file")
         return git(self.repo, "rev-parse", "HEAD")
+
+    def line(self, commit: str, digest: str) -> str:
+        return f"RSIA approve file {FILE} commit {commit} sha256 {digest}"
 
     def check(self, *comments: dict) -> oa.Approval:
         self.github.comments = list(comments)
@@ -177,13 +188,13 @@ class OwnerApprovalTests(unittest.TestCase):
         self.assert_refused("approval_revoked", comment(self.revoke_file, 2, early), comment(self.approve_file, 1, early))
 
     def test_newest_approves_another_digest(self) -> None:
-        other = f"RSIA approve file {FILE} sha256 {'0' * 64}"
+        other = self.line(self.commit, "0" * 64)
         self.assert_refused("approval_digest_mismatch", comment(self.approve_file, 1), comment(other, 2))
 
     def test_mistyped_newest_refuses_instead_of_falling_back(self) -> None:
         bad = {
             "short digest": self.approve_file[:-1],
-            "upper-case digest": f"RSIA approve file {FILE} sha256 {self.digest.upper()}",
+            "upper-case digest": self.line(self.commit, self.digest.upper()),
             "extra line": self.approve_file + "\nthanks",
             "leading line": "here:\n" + self.approve_file,
             "double space": self.approve_file.replace("approve ", "approve  "),
@@ -202,6 +213,15 @@ class OwnerApprovalTests(unittest.TestCase):
             "typo in prefix": f"RSAI revoke file {FILE}",
             "without prefix": f"revoke file {FILE}",
             "chinese revoke": f"撤销 {FILE}",
+            "chinese take back": f"撤回 {FILE}",
+            "chinese void": f"{FILE} 作废",
+            "traditional chinese": f"撤銷 {FILE}",
+            "withdraw": f"I withdraw {FILE}",
+            "cancel": f"Cancel {FILE}",
+            "link": f"撤销 https://github.com/openwrok/RSIAgent/blob/main/{FILE}",
+            "trailing slash": f"RSIA revoke file {FILE}/",
+            "slash at the end of a sentence": f"revoke {FILE}/ now",
+            "old format": f"RSIA approve file {FILE} sha256 {self.digest}",
             "chinese approve": f"批准 {FILE}",
             "plain words": f"I Approve of {FILE}",
         }
@@ -215,6 +235,11 @@ class OwnerApprovalTests(unittest.TestCase):
             f"please look at {FILE} again",
             f"is {FILE} the final version?",
             f"这个 {FILE} 是最终版吗？",
+            f"openwrok/RSIAgent 的 {FILE} 看过了",
+            f"RSIA revoke file docs/{FILE}",
+            f"revoke {FILE}/x",
+            f"revoke {FILE}/.hidden",
+            f"revoke {FILE}-old and old-{FILE}",
             "RSIA approve",
             f"RSIA revoke file {FILE}.bak",
             f"RSIA revoke file x/{FILE}",
@@ -240,15 +265,33 @@ class OwnerApprovalTests(unittest.TestCase):
 
     def test_anything_else_in_between_starts_a_new_run(self) -> None:
         a = self.approve_file
-        other = f"RSIA approve file {FILE} sha256 {'0' * 64}"
+        other = self.line(self.commit, "0" * 64)
         self.assertEqual(self.times(a, self.revoke_file, a), (3, 3))
         self.assertEqual(self.times(a, other, a), (3, 3))
         self.assertEqual(self.times(a, a + " x", a, a), (4, 3))
         edited = comment(a, 2, updated_at="2027-06-02T00:00:00Z")
         self.assertEqual(self.check(comment(a, 1), edited, comment(a, 3)).effective_comment_id, 3)
 
+    def test_tag_revocations_in_other_spellings_refuse(self) -> None:
+        for body in (
+            f"RSIA revoke tag refs/tags/{TAG}",
+            f"revoke https://github.com/openwrok/RSIAgent/releases/tag/{TAG}",
+            f"撤回 {TAG}。",
+        ):
+            with self.subTest(body=body):
+                self.github.comments = [comment(self.approve_tag, 1), comment(body, 2)]
+                self.assert_tag_refused("approval_malformed")
+
+    def test_a_statement_about_a_longer_tag_name_does_not_touch_the_shorter(self) -> None:
+        git(self.repo, "tag", "-a", "eval-config-v1.1", "-m", "m", self.commit)
+        oid = git(self.repo, "rev-parse", "refs/tags/eval-config-v1.1")
+        line = f"RSIA approve tag eval-config-v1.1 commit {self.commit} object {oid}"
+        others = ["RSIA revoke tag eval-config-v1.10", "revoke eval-config-v1.10 please"]
+        self.github.comments = [comment(line, 1), *(comment(body, n) for n, body in enumerate(others, start=2))]
+        self.assertEqual(oa.verify_tag(self.repo, "eval-config-v1.1").comment_id, 1)
+
     def test_a_path_that_is_a_prefix_of_another(self) -> None:
-        longer = f"RSIA approve file {FILE}.sig sha256 {self.digest}"
+        longer = f"RSIA approve file {FILE}.sig commit {self.commit} sha256 {self.digest}"
         self.assert_refused("approval_missing", comment(longer))
 
     def test_tag_named_like_the_project_is_not_blocked_by_a_mention(self) -> None:
@@ -259,11 +302,55 @@ class OwnerApprovalTests(unittest.TestCase):
         self.github.comments = [comment(line, 1), comment(f"when do we publish {name}?", 2)]
         self.assertEqual(oa.verify_tag(self.repo, name).comment_id, 1)
 
+    # ---- the commit in a file line ---------------------------------------------------------------
+
+    def test_file_approved_at_one_commit_and_checked_at_another(self) -> None:
+        later = self.commit_file(CONTENT + b"x")
+        later = self.commit_file(CONTENT)
+        self.github.comments = [comment(self.approve_file)]
+        self.assertEqual(oa.verify_file(self.repo, later, FILE).comment_id, 1)
+
+    def test_the_approved_commit_must_hold_the_approved_digest(self) -> None:
+        other = self.commit_file(b"other\n")
+        self.assert_refused("approval_digest_mismatch", comment(self.line(other, self.digest)))
+        empty = git(self.repo, "commit-tree", "-m", "no file", git(self.repo, "hash-object", "-t", "tree", "-w", os.devnull))
+        self.assert_refused("approval_digest_mismatch", comment(self.line(empty, self.digest)))
+        # Such a line in the middle of a run breaks it.
+        a = self.approve_file
+        approval = self.check(comment(a, 1), comment(self.line(other, self.digest), 2), comment(a, 3))
+        self.assertEqual(approval.effective_comment_id, 3)
+
+    def test_an_approved_commit_that_is_not_here_refuses_and_says_to_fetch(self) -> None:
+        absent = comment(self.line("1" * 40, self.digest), 1)
+        for history in ([absent], [absent, comment(self.approve_file, 2)]):
+            with self.subTest(length=len(history)):
+                with self.assertRaises(oa.ApprovalError) as caught:
+                    self.check(*history)
+                self.assertEqual(caught.exception.code, "approval_commit_missing")
+                self.assertIn(f"git fetch origin {'1' * 40}", caught.exception.message)
+
+    # ---- where the comment is --------------------------------------------------------------------
+
+    def test_only_pull_request_comments_approve(self) -> None:
+        base = "https://github.com/openwrok/RSIAgent"
+        for url in (
+            f"{base}/issues/1#issuecomment-1",
+            f"{base}/pull/1#issuecomment-2",
+            f"{base}-fork/pull/1#issuecomment-1",
+            f"{base}/pull/1#issuecomment-1x",
+            "https://github.com/other/RSIAgent/pull/1#issuecomment-1",
+        ):
+            with self.subTest(url=url):
+                self.assert_refused("approval_not_on_pull_request", comment(self.approve_file, html_url=url))
+        self.check(comment(self.approve_file, html_url="https://github.com/OpenWrok/rsiagent/pull/9#issuecomment-1"))
+        on_issue = comment(self.approve_file, 1, html_url=f"{base}/issues/1#issuecomment-1")
+        self.assertEqual(self.check(on_issue, comment(self.approve_file, 2)).effective_comment_id, 2)
+
     # ---- reading GitHub -------------------------------------------------------------------------
 
     def test_empty_repository(self) -> None:
         self.assert_refused("approval_missing")
-        self.assertEqual(len(self.github.requested), 1)
+        self.assertEqual(len(self.github.requested), 2)
 
     def test_reads_every_page_until_an_empty_one(self) -> None:
         self.github.per_page = 2  # a short page is not the end either
@@ -273,7 +360,7 @@ class OwnerApprovalTests(unittest.TestCase):
             self.github.requested,
             [
                 f"repos/openwrok/RSIAgent/issues/comments?per_page=100&page={page}&sort=created&direction=asc"
-                for page in (1, 2, 3)
+                for page in (1, 2, 3, 1, 2, 3)
             ],
         )
 
@@ -291,6 +378,39 @@ class OwnerApprovalTests(unittest.TestCase):
                 self.github.pages = {2: answer}
                 self.assert_refused("approval_source_error", comment(self.approve_file, 1))
 
+    def test_a_deletion_between_two_pages_cannot_hide_a_revocation(self) -> None:
+        self.github.per_page = 2
+
+        def deleting(args: list[str]) -> subprocess.CompletedProcess[bytes]:
+            if "&page=2&" in args[3] and len(self.github.comments) == 3:
+                del self.github.comments[0]  # the revocation moves onto page 1, already read
+            return self.github(args)
+
+        self.github.comments = [comment("x", 1), comment(self.approve_file, 2), comment(self.revoke_file, 3)]
+        with patch.object(oa, "_run_gh", deleting), self.assertRaises(oa.ApprovalError) as caught:
+            oa.verify_file(self.repo, self.commit, FILE)
+        self.assertEqual(caught.exception.code, "approval_source_error")
+        self.assertIn("changed between two readings", caught.exception.message)
+
+    def test_any_difference_between_the_readings_refuses(self) -> None:
+        first = comment(self.approve_file, 1)
+        for override in (
+            {"body": "x"},
+            {"created_at": "2027-06-01T00:00:00Z"},
+            {"updated_at": "2027-06-02T00:00:00Z"},
+            {"user": {"id": 1}},
+            {"performed_via_github_app": {"slug": "claude"}},
+        ):
+            with self.subTest(override=override):
+                answers = iter([[first], [], [{**first, **override}], []])
+
+                def changing(args: list[str]) -> subprocess.CompletedProcess[bytes]:
+                    return subprocess.CompletedProcess(args, 0, json.dumps(next(answers)).encode(), b"")
+
+                with patch.object(oa, "_run_gh", changing), self.assertRaises(oa.ApprovalError) as caught:
+                    oa.verify_file(self.repo, self.commit, FILE)
+                self.assertEqual(caught.exception.code, "approval_source_error")
+
     def test_gh_that_cannot_run_and_a_list_that_never_ends_refuse(self) -> None:
         for error in (FileNotFoundError("gh"), subprocess.TimeoutExpired("gh", 60)):
             with patch.object(oa, "_run_gh", side_effect=error):
@@ -307,7 +427,7 @@ class OwnerApprovalTests(unittest.TestCase):
 
     def test_going_back_to_an_older_file_is_refused(self) -> None:
         newer = self.commit_file(b'{"limit": 2}\n')
-        second = f"RSIA approve file {FILE} sha256 {oa.file_sha256(self.repo, newer, FILE)}"
+        second = self.line(newer, oa.file_sha256(self.repo, newer, FILE))
         self.github.comments = [comment(self.approve_file, 1), comment(second, 2)]
         oa.verify_file(self.repo, newer, FILE)
         with self.assertRaises(oa.ApprovalError) as caught:
@@ -320,7 +440,7 @@ class OwnerApprovalTests(unittest.TestCase):
         git(self.repo, "commit", "-q", "-m", "link")
         head = git(self.repo, "rev-parse", "HEAD")
         blob = oa.hashlib.sha256(FILE.encode()).hexdigest()
-        self.github.comments = [comment(f"RSIA approve file link sha256 {blob}")]
+        self.github.comments = [comment(f"RSIA approve file link commit {head} sha256 {blob}")]
         for path in ("link", "eval/budget", "absent", "eval/budget/", "*"):
             with self.subTest(path=path), self.assertRaises(oa.ApprovalError) as caught:
                 oa.verify_file(self.repo, head, path)
@@ -368,6 +488,13 @@ class OwnerApprovalTests(unittest.TestCase):
         git(self.repo, "tag", "-f", TAG, self.commit)
         self.assert_tag_refused("approval_tag_not_annotated")
 
+    def test_overwritten_tag_object(self) -> None:
+        self.github.comments = [comment(self.approve_tag)]
+        self.assertEqual(oa.verify_tag(self.repo, TAG).tag_bytes, oa._git(self.repo, "cat-file", "tag", self.tag_oid))
+        raw = oa._git(self.repo, "cat-file", "tag", self.tag_oid).replace(b"annotation", b"altered!!!")
+        overwrite_tag_object(self.repo, self.tag_oid, raw)
+        self.assert_tag_refused("approval_tag_invalid")
+
     # ---- command line ---------------------------------------------------------------------------
 
     def run_cli(self, *args: str) -> tuple[int, str, str]:
@@ -378,10 +505,12 @@ class OwnerApprovalTests(unittest.TestCase):
 
     def test_cli_prints_the_lines_to_paste_and_checks_them(self) -> None:
         code, line, _ = self.run_cli("line-file", "--commit", self.commit, FILE)
-        self.assertEqual((code, line), (0, self.approve_file + "\n"))
+        web = "https://github.com/openwrok/RSIAgent"
+        self.assertEqual((code, line), (0, f"{self.approve_file}\n{web}/blob/{self.commit}/{FILE}\n"))
+        text = oa._git(self.repo, "cat-file", "tag", self.tag_oid).decode()
         git(self.repo, "tag", "-d", TAG)  # the object needs no ref yet
         code, line, _ = self.run_cli("line-tag", self.tag_oid)
-        self.assertEqual((code, line), (0, self.approve_tag + "\n"))
+        self.assertEqual((code, line), (0, f"{self.approve_tag}\n{web}/commit/{self.commit}\n{text}"))
         git(self.repo, "update-ref", f"refs/tags/{TAG}", self.tag_oid)
         self.github.comments = [comment(self.approve_file, 1), comment(self.approve_tag, 2)]
         code, url, _ = self.run_cli("check-file", "--commit", self.commit, FILE)

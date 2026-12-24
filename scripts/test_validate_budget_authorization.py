@@ -1092,7 +1092,8 @@ class BudgetAuthorizationValidatorTests(unittest.TestCase):
 
     def _approve(self, repo: Path, rel: str, number: int, at: str) -> dict:
         digest = hashlib.sha256((repo / rel).read_bytes()).hexdigest()
-        return comment(f"RSIA approve file {rel} sha256 {digest}", number, at)
+        commit = self._git(repo, "rev-parse", "HEAD")
+        return comment(f"RSIA approve file {rel} commit {commit} sha256 {digest}", number, at)
 
     def _entry_errors(self, repo: Path, *args: str) -> set[str]:
         code, stdout, _ = self.run_cli("--repo-root", str(repo), "--verify-git-commit", *args)

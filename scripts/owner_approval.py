@@ -1,24 +1,28 @@
 #!/usr/bin/env python3
 """Owner approval by one GitHub comment, typed in the web page (plan2:A0A-13, plan2:D-108, plan2:D-117).
 
-The owner writes one line as a conversation comment in the canonical repository:
+The owner writes one line as a conversation comment on a pull request of the canonical repository:
 
-    RSIA approve file <repo path> sha256 <64 hex>
+    RSIA approve file <repo path> commit <40 hex> sha256 <64 hex>
     RSIA approve tag <tag name> commit <40 hex> object <40 hex>
     RSIA revoke file <repo path>
     RSIA revoke tag <tag name>
 
 GitHub records on every comment whether it was made through a GitHub App
 (`performed_via_github_app`). AI windows post through an app under the owner's account; a comment
-typed in the browser carries null. An owner comment is a statement about a file path or tag name when
-it names it and, outside the name, contains rsia, approv, revok, 批准 or 撤销 in any letter case, so
-that a mistyped revoke still counts. The newest such statement decides and must be exactly one of the
-lines above. The approval counts from the first of the unbroken run of identical approvals that ends
-there.
+typed in the browser carries null.
 
-The only source is the conversation comments of pull requests and issues (the issues/comments
-endpoint), read on every check. Review comments, reviews and commit comments are not read.
-Everything fails closed.
+A well-formed line is a statement about the file path or tag name it gives. Any other owner comment
+is a statement about a subject when it names it and, outside the name, has a statement word, so that
+a mistyped revoke still counts. The newest such statement decides and must be exactly one of the
+lines above. The approval counts from the first of the unbroken run of identical approvals that ends
+there. For a file, the commit in the line is where the owner could read it: the file there must have
+the approved digest, and so must the file being checked, at whatever commit.
+
+The only source is the conversation comments (the issues/comments endpoint), read in full twice on
+every check; the two readings must agree. Review comments, reviews and commit comments are not read.
+GraphQL fields that would show same-second edits and e-mail replies are not read, because the
+windows' GitHub access is REST only. Everything fails closed.
 """
 from __future__ import annotations
 
@@ -38,22 +42,26 @@ OWNER_ID = 367355690
 PER_PAGE = 100
 MAX_PAGES = 1000
 
-# A path or tag name in a statement: ASCII only.
-NAME = r"[A-Za-z0-9._/-]+"
+# A path or tag name in a statement: ASCII only. It cannot end with ".", so that a full stop after a
+# revoke does not turn it into a well-formed statement about another name.
+NAME = r"[A-Za-z0-9._/-]*[A-Za-z0-9_/-]"
 NAME_RE = re.compile(NAME)
 OID_RE = re.compile(r"[0-9a-f]{40}")
 TIME_RE = re.compile(r"[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z")
 STATEMENT_RES = (
-    re.compile(rf"RSIA (?P<verb>approve) (?P<kind>file) (?P<name>{NAME}) sha256 (?P<digest>[0-9a-f]{{64}})"),
+    re.compile(
+        rf"RSIA (?P<verb>approve) (?P<kind>file) (?P<name>{NAME}) commit (?P<commit>[0-9a-f]{{40}})"
+        r" sha256 (?P<digest>[0-9a-f]{64})"
+    ),
     re.compile(
         rf"RSIA (?P<verb>approve) (?P<kind>tag) (?P<name>{NAME}) commit (?P<commit>[0-9a-f]{{40}})"
         r" object (?P<object>[0-9a-f]{40})"
     ),
     re.compile(rf"RSIA (?P<verb>revoke) (?P<kind>file|tag) (?P<name>{NAME})"),
 )
-# A comment that names the subject and has one of these words outside the name is a statement about
-# it, however mistyped. The owner writes Chinese too.
-STATEMENT_WORDS_RE = re.compile(r"rsia|approv|revok|批准|撤销", re.IGNORECASE)
+# A comment that is not a well-formed line, names the subject and has one of these words outside the
+# name is a statement about it. "RSIAgent" is the project's name, not the word. The owner writes Chinese.
+STATEMENT_WORDS_RE = re.compile(r"rsia(?!gent)|approv|revok|withdraw|cancel|批准|撤销|撤回|作废|撤銷", re.IGNORECASE)
 
 
 class ApprovalError(Exception):
@@ -84,6 +92,7 @@ class Approval:
     effective_url: str
     object_id: str | None = None  # tags only
     commit: str | None = None  # tags only
+    tag_bytes: bytes | None = None  # tags only: the object whose hash is object_id
 
     def as_dict(self) -> dict[str, Any]:
         return {
@@ -125,14 +134,14 @@ def _fetch_page(page: int) -> list[Any]:
     return data
 
 
-def owner_comments() -> list[Comment]:
-    """Read every conversation comment; return those the owner typed outside any GitHub App."""
+def _read_comments() -> list[tuple[Comment, int | None, bool]]:
+    """One reading of the complete list: each comment, its author's id, and whether no app made it."""
     seen: set[int] = set()
-    owned: list[Comment] = []
+    listed: list[tuple[Comment, int | None, bool]] = []
     for page in range(1, MAX_PAGES + 1):
         items = _fetch_page(page)
         if not items:
-            return owned
+            return listed
         for item in items:
             try:
                 comment = Comment(
@@ -155,9 +164,17 @@ def owner_comments() -> list[Comment]:
             if comment.comment_id in seen:
                 raise _source_error(f"comment {comment.comment_id} was listed twice")
             seen.add(comment.comment_id)
-            if type(user_id) is int and user_id == OWNER_ID and app is None:
-                owned.append(comment)
+            listed.append((comment, user_id if type(user_id) is int else None, app is None))
     raise _source_error(f"the comment list did not end within {MAX_PAGES} pages")
+
+
+def owner_comments() -> list[Comment]:
+    """Return the comments the owner typed outside any GitHub App."""
+    listed = _read_comments()
+    # A deletion while pages are read moves a later comment onto a page already read. Read again.
+    if _read_comments() != listed:
+        raise _source_error("the comments changed between two readings; run the check again")
+    return [comment for comment, user_id, no_app in listed if user_id == OWNER_ID and no_app]
 
 
 def _parse(body: str) -> dict[str, str] | None:
@@ -173,16 +190,28 @@ def _parse(body: str) -> dict[str, str] | None:
 
 def _concerns(body: str, name: str) -> bool:
     """Is this owner comment a statement, right or mistyped, about that file path or tag name?"""
-    # The whole name: a longer path that merely starts or ends with it is another name. A wrong
-    # case or a leading "/" or "./" is a mistyped statement about it, not a statement about another.
-    mention = rf"(?<![A-Za-z0-9_./-])(?:\.?/)?{re.escape(name)}(?![A-Za-z0-9_/-]|\.[A-Za-z0-9_])"
+    statement = _parse(body)
+    if statement is not None:
+        given = statement["name"]
+        for prefix in ("./", "/", "refs/tags/"):
+            if given.startswith(prefix):
+                given = given[len(prefix) :]
+                break
+        return given.removesuffix("/").lower() == name.lower()
+    # The whole name, also at the end of a URL: a longer name that starts or ends with it is another.
+    mention = rf"(?<![A-Za-z0-9_.-]){re.escape(name)}(?![A-Za-z0-9_-]|\.[A-Za-z0-9]|/\.?[A-Za-z0-9_-])"
     # The words are looked for outside the name: a tag such as rsia-v1.0.1-kernel carries one itself.
     rest, found = re.subn(mention, " ", body, flags=re.IGNORECASE)
     return bool(found) and STATEMENT_WORDS_RE.search(rest) is not None
 
 
-def _refusal(comment: Comment, kind: str, name: str, expected: dict[str, str]) -> tuple[str, str] | None:
+def _refusal(
+    repo_root: Path, comment: Comment, kind: str, name: str, expected: dict[str, str]
+) -> tuple[str, str] | None:
     """Why this statement does not approve exactly `expected`, or None if it does."""
+    repository = rf"https://github\.com/(?i:{re.escape(REPOSITORY)})"
+    if not re.fullmatch(rf"{repository}/pull/[0-9]+#issuecomment-{comment.comment_id}", comment.url):
+        return "approval_not_on_pull_request", "is not a comment on a pull request"
     if comment.created_at != comment.updated_at:
         return "approval_edited", "was edited"
     statement = _parse(comment.body)
@@ -193,10 +222,30 @@ def _refusal(comment: Comment, kind: str, name: str, expected: dict[str, str]) -
     for key, value in expected.items():
         if statement[key] != value:
             return "approval_digest_mismatch", f"approves {key} {statement[key]}, not {value}"
+    if kind == "file":
+        commit = statement["commit"]
+        try:
+            _git(repo_root, "cat-file", "-e", f"{commit}^{{commit}}")
+        except ApprovalError as exc:
+            raise ApprovalError(
+                "approval_commit_missing",
+                f"{comment.url} names commit {commit}, which is not in this repository; "
+                f"fetch it (git fetch origin {commit}) and run the check again",
+            ) from exc
+        try:
+            there = file_sha256(repo_root, commit, name)
+        except ApprovalError as exc:
+            if exc.code != "approval_file_unavailable":
+                raise
+            there = None
+        if there != statement["digest"]:
+            return "approval_digest_mismatch", f"names commit {commit}, where {name} does not have that digest"
     return None
 
 
-def _decide(kind: str, name: str, expected: dict[str, str]) -> tuple[Comment, Comment]:
+def _decide(
+    repo_root: Path, kind: str, name: str, expected: dict[str, str]
+) -> tuple[Comment, Comment]:
     """Return (deciding, effective): the newest statement, which must approve exactly `expected`,
     and the first of the unbroken run of such approvals that ends at it."""
     what = f"{kind} {name}"
@@ -208,18 +257,18 @@ def _decide(kind: str, name: str, expected: dict[str, str]) -> tuple[Comment, Co
     if not about:
         raise ApprovalError("approval_missing", f"no approval: the owner has made no statement about {what}")
     deciding = effective = about[0]
-    refusal = _refusal(deciding, kind, name, expected)
+    refusal = _refusal(repo_root, deciding, kind, name, expected)
     if refusal:
         code, reason = refusal
         raise ApprovalError(code, f"the newest owner statement about {what} ({deciding.url}) {reason}")
     for earlier in about[1:]:
-        if _refusal(earlier, kind, name, expected):
+        if _refusal(repo_root, earlier, kind, name, expected):
             break
         effective = earlier
     return deciding, effective
 
 
-def _approval(decision: tuple[Comment, Comment], **tag: str) -> Approval:
+def _approval(decision: tuple[Comment, Comment], **tag: Any) -> Approval:
     deciding, effective = decision
     return Approval(
         deciding.comment_id,
@@ -276,14 +325,17 @@ def file_sha256(repo_root: Path, commit: str, path: str) -> str:
     return hashlib.sha256(_git(repo_root, "cat-file", "blob", parts[2].decode("ascii"))).hexdigest()
 
 
-def tag_object(repo_root: Path, object_id: str) -> tuple[str, str]:
-    """(tag name, target commit) of an annotated tag object, which needs no ref yet."""
+def tag_object(repo_root: Path, object_id: str) -> tuple[str, str, bytes]:
+    """(tag name, target commit, bytes) of an annotated tag object, which needs no ref yet."""
     if not OID_RE.fullmatch(object_id):
         raise ApprovalError("approval_git_error", f"tag object must be a full object id, got {object_id!r}")
     if _git(repo_root, "cat-file", "-t", object_id).strip() != b"tag":
         raise ApprovalError("approval_tag_not_annotated", f"{object_id} is not an annotated tag object")
-    head = _git(repo_root, "cat-file", "tag", object_id).decode("utf-8", errors="replace").split("\n\n", 1)[0]
-    lines = head.split("\n")
+    raw = _git(repo_root, "cat-file", "tag", object_id)
+    # git does not rehash what it reads, so an overwritten object would pass under the approved id.
+    if hashlib.sha1(b"tag %d\0" % len(raw) + raw).hexdigest() != object_id:
+        raise ApprovalError("approval_tag_invalid", f"the content of tag object {object_id} does not have that id")
+    lines = raw.decode("utf-8", errors="replace").split("\n\n", 1)[0].split("\n")
     fields = [line.partition(" ") for line in lines[:3]]
     if [field[0] for field in fields] != ["object", "type", "tag"] or fields[1][2] != "commit":
         raise ApprovalError("approval_tag_invalid", f"tag object {object_id} does not point directly at a commit")
@@ -291,12 +343,12 @@ def tag_object(repo_root: Path, object_id: str) -> tuple[str, str]:
     _check_name(name)
     if not OID_RE.fullmatch(commit) or _git(repo_root, "cat-file", "-t", commit).strip() != b"commit":
         raise ApprovalError("approval_tag_invalid", f"tag object {object_id} has no commit target")
-    return name, commit
+    return name, commit, raw
 
 
 def verify_file(repo_root: Path, commit: str, path: str) -> Approval:
     digest = file_sha256(repo_root, commit, path)
-    return _approval(_decide("file", path, {"digest": digest}))
+    return _approval(_decide(repo_root, "file", path, {"digest": digest}))
 
 
 def verify_tag(repo_root: Path, tag: str) -> Approval:
@@ -306,11 +358,11 @@ def verify_tag(repo_root: Path, tag: str) -> Approval:
     object_id = dict(line.split(" ", 1) for line in listing.splitlines()).get(ref)
     if object_id is None:
         raise ApprovalError("approval_tag_missing", f"tag {tag} does not exist")
-    name, commit = tag_object(repo_root, object_id)
+    name, commit, raw = tag_object(repo_root, object_id)
     if name != tag:
         raise ApprovalError("approval_tag_invalid", f"the object behind tag {tag} names itself {name}")
-    decision = _decide("tag", tag, {"commit": commit, "object": object_id})
-    return _approval(decision, object_id=object_id, commit=commit)
+    decision = _decide(repo_root, "tag", tag, {"commit": commit, "object": object_id})
+    return _approval(decision, object_id=object_id, commit=commit, tag_bytes=raw)
 
 
 def main(argv: Sequence[str] | None = None) -> int:
@@ -325,11 +377,16 @@ def main(argv: Sequence[str] | None = None) -> int:
     commands.add_parser("line-tag").add_argument("object_id", help="Annotated tag object id.")
     args = parser.parse_args(argv)
     try:
+        web = f"https://github.com/{REPOSITORY}"
         if args.command == "line-file":
-            print(f"RSIA approve file {args.path} sha256 {file_sha256(args.repo_root, args.commit, args.path)}")
+            digest = file_sha256(args.repo_root, args.commit, args.path)
+            print(f"RSIA approve file {args.path} commit {args.commit} sha256 {digest}")
+            print(f"{web}/blob/{args.commit}/{args.path}")
         elif args.command == "line-tag":
-            name, commit = tag_object(args.repo_root, args.object_id)
+            name, commit, raw = tag_object(args.repo_root, args.object_id)
             print(f"RSIA approve tag {name} commit {commit} object {args.object_id}")
+            print(f"{web}/commit/{commit}")
+            sys.stdout.write(raw.decode("utf-8", errors="replace"))
         elif args.command == "check-file":
             print(verify_file(args.repo_root, args.commit, args.path).url)
         else:

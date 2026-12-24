@@ -34,9 +34,9 @@ Do not clone with `--depth`, `--shallow-since`, `--shallow-exclude` or `--no-tag
 
 ## Owner approval
 
-No private keys and no signatures are used. The owner approves an object by writing one comment on GitHub in a web browser. A comment sent by an AI window goes through a GitHub App and never counts.
+No private keys and no signatures are used. The owner approves something by writing one comment on GitHub in a web browser. The rule is that a comment sent through a GitHub App, as the AI windows send theirs, does not count.
 
-Which objects need it:
+These need it:
 
 - a release tag;
 - an `eval-config-*` tag;
@@ -45,21 +45,23 @@ Which objects need it:
 
 To approve:
 
-1. Ask a window for the line. It prints it with `scripts/owner_approval.py` (`line-file` or `line-tag`) and pastes it for you to copy.
-2. In a web browser, signed in as `openwrok`, open any pull request of `openwrok/RSIAgent`. The phone app has not been checked; do not use it.
-3. Paste the line into the comment box at the bottom of the **Conversation** tab. The comment must be that one line and nothing else. A review comment or a comment on a line of code is not read.
-4. Press **Comment**. Then ask a window to run the check (`check-file` or `check-tag`). It answers with the address of your comment, or says why it refuses.
+1. Ask a window for the line. It runs `scripts/owner_approval.py` (`line-file` or `line-tag`) and gives you the line in a code block, together with a sentence, and a link. A window never posts a comment that is only the line. For a tag it also shows you the tag's text.
+2. Open the link and read the file (for a tag: the commit, and the tag's text). Check that the commit in the address is the one in the line.
+3. In a web browser, signed in as `openwrok`, open any pull request of `openwrok/RSIAgent`. Do not use the phone app (not checked).
+4. Paste the line into the comment box at the bottom of the **Conversation** tab, with nothing else.
+5. Press **Comment**, not **Close with comment**. Never approve by replying to a notification e-mail.
+6. Ask a window to run the check (`check-file` or `check-tag`). It answers with the address of your comment, or says why it refuses. If comments are being written at that moment it refuses; run it again.
 
 A line looks like one of these:
 
 ```
-RSIA approve file <path> sha256 <64 characters>
+RSIA approve file <path> commit <40 characters> sha256 <64 characters>
 RSIA approve tag <name> commit <40 characters> object <40 characters>
 ```
 
-Do not edit the comment: an edited comment is refused. If you made a mistake, write a new comment. For each file or tag only your newest statement counts: a comment of yours that names it and also contains `rsia`, `approv`, `revok`, `批准` or `撤销` (in any letter case, not counting the name itself), and it is refused unless it is exactly one of the lines. Your other comments block nothing.
+Do not edit the comment: an edited comment is refused. For each file or tag only your newest statement counts. A statement is one of the lines, or any comment of yours that names the file or tag and has a word such as `RSIA`, `approve`, `revoke`, `withdraw`, `cancel`, `批准`, `撤销`, `撤回` or `作废`; a statement that is not exactly a line is refused. So an unrelated comment of yours can block an approval. Delete that comment. Do not approve again instead: that moves the time.
 
-The approval counts from your first comment of an unbroken series of identical approvals. Writing the same line again does not move that time. A revocation, a different approval or a refused comment in between starts a new series.
+The approval counts from your first comment of an unbroken series of identical approvals. Writing the same approval again does not move that time. A revocation, a different approval or a refused comment in between starts a new series.
 
 To revoke, write one of these as a new comment, then ask a window to check that it is now refused (a misspelled path or name revokes nothing):
 
@@ -70,7 +72,10 @@ RSIA revoke tag <name>
 
 What an approval does not prove:
 
-- The check only recognises GitHub Apps. A comment sent with your personal access token, with an OAuth app token or by a `gh` command logged in as you looks the same as one typed in the browser, and so does one written by a tool driving your signed-in browser. Never give any of these to an automated window.
-- A window can delete or edit comments. Deleting or editing away an approval makes the check fail. Deleting a revocation, or editing it so that it no longer names the object, brings the earlier approval back. Note the address of each approval you relied on in the pull request or release notes.
+- The check only recognises GitHub Apps. A comment sent with your personal access token, with an OAuth app token or by a `gh` command logged in as you looks the same as one typed in the browser, and so does one written by a tool driving your signed-in browser. Never give any of these to an automated window, and never store a personal token as a repository secret.
+- Whoever can read your mailbox can post as you by replying to a notification.
+- An edit made within the same second as the comment cannot be seen.
+- A window can delete or edit comments. Deleting or editing away an approval makes the check fail or moves its time later. Deleting a revocation, or editing it so that it no longer names the file or tag, brings the earlier approval back and can move its time back. Note the address of every approval and revocation you rely on in the pull request or release notes.
+- The check itself lives in the repository, so a window could change it. A change to `scripts/owner_approval.py` goes into its own pull request, is reviewed by someone who did not write it, and you are told before it is merged. Whoever wants to be sure opens the comment on GitHub and compares.
 - It depends on the security of GitHub and of your account.
 - It is not a signature. Do not call a release "signed". Release notes say `owner_approval: github_comment <address>` and `tag_signature: none`.
